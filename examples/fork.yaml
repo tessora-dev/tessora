@@ -1,0 +1,39 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: fork
+version: 1.0.0
+start: split
+nodes:
+- id: split
+  kind: fork
+  edges:
+    left: count
+    right: echo
+  pair: both
+- id: count
+  kind: task
+  edges:
+    ok: both
+  uses: text.length@1.0.0
+  bind:
+    text: $input.text
+- id: echo
+  kind: task
+  edges:
+    ok: both
+  uses: text.echo@1.0.0
+  bind:
+    text: $input.text
+- id: both
+  kind: join
+  edges:
+    ok: done
+  pair: split
+- id: done
+  kind: end
+  edges: {}
+  outcome: COMPLETED
+  bind:
+    length: $nodes.count.output.length
+    text: $nodes.echo.output.text

@@ -1,0 +1,65 @@
+package main
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+
+	"example.com/tessora/internal/compiler"
+)
+
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+
+type report struct {
+	ID          string                 `json:"correlationId"`
+	Diagnostics []*compiler.Diagnostic `json:"diagnostics"`
+	Nodes       int                    `json:"nodes,omitempty"`
+	Digest      string                 `json:"digest,omitempty"`
+	LockDigest  string                 `json:"lockDigest,omitempty"`
+	Lock        map[string]string      `json:"lock,omitempty"`
+}
+
+func run(args []string, out, stderr io.Writer) int {
+	machine := slices.Contains(args, "--json")
+	args = slices.DeleteFunc(args, func(s string) bool { return s == "--json" })
+	r := report{ID: rand.Text(), Diagnostics: []*compiler.Diagnostic{}}
+	if machine {
+		defer func() { json.NewEncoder(out).Encode(r) }()
+	}
+	fail := func(code int, d *compiler.Diagnostic) int {
+		r.Diagnostics = append(r.Diagnostics, d)
+		if !machine {
+			fmt.Fprintln(stderr, d)
+		}
+		return code
+	}
+	if len(args) != 2 || args[0] != "validate" {
+		return fail(2, &compiler.Diagnostic{Code: "INVALID_SCHEMA", Message: "usage: tessora validate [--json] FILE"})
+	}
+	f, err := os.Open(args[1])
+	if err != nil {
+		return fail(2, &compiler.Diagnostic{Code: "INVALID_SCHEMA", Message: "cannot open workflow"})
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, compiler.MaxSource+1))
+	if err != nil {
+		return fail(4, &compiler.Diagnostic{Code: "UNAVAILABLE", Message: "cannot read workflow"})
+	}
+	p, err := compiler.Compile(b)
+	if err != nil {
+		var d *compiler.Diagnostic
+		if errors.As(err, &d) {
+			return fail(2, d)
+		}
+		return fail(4, &compiler.Diagnostic{Code: "UNAVAILABLE", Message: "compiler unavailable"})
+	}
+	r.Nodes, r.Digest, r.LockDigest, r.Lock = p.Len(), p.Digest(), p.LockDigest(), p.Lock()
+	if !machine {
+		fmt.Fprintf(out, "valid M1 workflow (%d reachable nodes, %d capabilities)\ndigest %s\nlockDigest %s\n", r.Nodes, len(r.Lock), r.Digest, r.LockDigest)
+	}
+	return 0
+}

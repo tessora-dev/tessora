@@ -1,0 +1,286 @@
+// Package compiler validates and locks the structured M1 graph profile.
+package compiler
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+
+	"example.com/tessora/internal/registry"
+	schema "github.com/santhosh-tekuri/jsonschema/v6"
+)
+
+type Node struct {
+	ID, Kind, Uses, Pair, Outcome string
+	Edges                         map[string]string
+	Bind                          map[string]any
+	Path                          string
+	Reads                         []string
+}
+
+func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
+
+type Plan struct {
+	start, namespace, digest, lockDigest string
+	nodes                                map[string]Node
+	lock                                 map[string]string
+	graph                                []byte
+}
+
+func (p *Plan) Len() int                { return len(p.nodes) }
+func (p *Plan) Digest() string          { return p.digest }
+func (p *Plan) LockDigest() string      { return p.lockDigest }
+func (p *Plan) Lock() map[string]string { return maps.Clone(p.lock) }
+func (p *Plan) Start() string           { return p.start }
+func (p *Plan) Namespace() string       { return p.namespace }
+func (p *Plan) Graph() []byte           { return slices.Clone(p.graph) }
+func (p *Plan) Node(id string) Node {
+	n := p.nodes[id]
+	n.Edges = maps.Clone(n.Edges)
+	n.Reads = slices.Clone(n.Reads)
+	n.Bind = maps.Clone(n.Bind)
+	for k, v := range n.Bind {
+		switch v.(type) {
+		case map[string]any, []any:
+			b, _ := json.Marshal(v)
+			var copy any
+			json.Unmarshal(b, &copy)
+			n.Bind[k] = copy
+		}
+	}
+	return n
+}
+
+func Compile(src []byte) (*Plan, error) {
+	m, err := parse(src)
+	if err != nil {
+		return nil, err
+	}
+	cat, err := registry.Development()
+	if err != nil {
+		return nil, err
+	}
+	if err := cat.Workflow.Validate(m); err != nil {
+		return nil, structural(m, err)
+	}
+	p := &Plan{start: m["start"].(string), namespace: m["namespace"].(string), nodes: map[string]Node{}, lock: map[string]string{}}
+	nodes := m["nodes"].([]any)
+	for i, raw := range nodes {
+		obj := raw.(map[string]any)
+		var n Node
+		b, _ := json.Marshal(obj)
+		if err := json.Unmarshal(b, &n); err != nil {
+			return nil, err
+		}
+		n.Path = fmt.Sprintf("/nodes/%d", i)
+		if _, ok := p.nodes[n.ID]; ok {
+			return nil, n.invalid("/id", "duplicate node ID")
+		}
+		allowed := []string{"kind", "id", "edges"}
+		switch n.Kind {
+		case "task":
+			allowed = append(allowed, "uses", "bind")
+			cap, ok := cat.Providers[n.Uses]
+			if !ok {
+				return nil, issue("UNRESOLVED_CAPABILITY", n.ID, n.Path+"/uses", "expected pinned provider", slices.Sorted(maps.Keys(cat.Providers))...)
+			}
+			p.lock[n.Uses] = cap.Digest
+		case "end":
+			allowed = append(allowed, "outcome", "bind")
+			if len(n.Edges) != 0 {
+				return nil, n.invalid("/edges", "end must have no outgoing edges")
+			}
+		case "fork", "join":
+			allowed = append(allowed, "pair")
+			if n.Kind == "fork" {
+				if len(n.Edges) > 64 {
+					return nil, issue("LIMIT_EXCEEDED", n.ID, n.Path+"/edges", "maximum 64 branches")
+				}
+				if len(n.Edges) < 2 {
+					return nil, n.invalid("/edges", "fork requires at least two named branches")
+				}
+			}
+		default:
+			return nil, n.invalid("/kind", "unsupported M1 node kind", "task", "fork", "join", "end")
+		}
+		for _, key := range slices.Sorted(maps.Keys(obj)) {
+			if !slices.Contains(allowed, key) {
+				return nil, n.invalid("/"+key, "property unavailable on this M1 node", allowed...)
+			}
+		}
+		if (n.Kind == "task" || n.Kind == "join") && (len(n.Edges) != 1 || n.Edges["ok"] == "") {
+			return nil, n.invalid("/edges", "expected a single success edge", "ok")
+		}
+		p.nodes[n.ID] = n
+	}
+	if err := p.check(cat); err != nil {
+		return nil, err
+	}
+	slices.SortFunc(nodes, func(a, b any) int {
+		return strings.Compare(a.(map[string]any)["id"].(string), b.(map[string]any)["id"].(string))
+	})
+	p.graph, err = json.Marshal(m)
+	if err != nil {
+		return nil, err
+	}
+	p.lockDigest, err = registry.Digest(p.lock)
+	if err != nil {
+		return nil, err
+	}
+	p.digest, err = registry.Digest(map[string]any{"graph": m, "lock": p.lock})
+	if err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+func (n Node) invalid(path, msg string, legal ...string) error {
+	return issue("INVALID_SCHEMA", n.ID, n.Path+path, msg, legal...)
+}
+
+func (p *Plan) check(cat *registry.Catalog) error {
+	ids := slices.Sorted(maps.Keys(p.nodes))
+	if _, ok := p.nodes[p.start]; !ok {
+		return issue("INVALID_SCHEMA", "", "/start", "missing start node", ids...)
+	}
+	order := slices.Clone(ids)
+	// Check the declaring fork before its reciprocal join.
+	slices.SortStableFunc(order, func(a, b string) int { return strings.Compare(p.nodes[a].Kind, p.nodes[b].Kind) })
+	for _, id := range order {
+		n := p.nodes[id]
+		if n.Pair != "" {
+			other := p.nodes[n.Pair]
+			if other.Pair != id || other.Kind == n.Kind {
+				return n.invalid("/pair", "expected reciprocal fork and join")
+			}
+		}
+		for _, key := range slices.Sorted(maps.Keys(n.Edges)) {
+			if strings.TrimSpace(key) == "" {
+				return n.invalid("/edges", "empty edge label")
+			}
+			if _, ok := p.nodes[n.Edges[key]]; !ok {
+				return n.invalid(child("/edges", key), "missing target", ids...)
+			}
+		}
+	}
+	seen := map[string]bool{}
+	if err := p.walk(cat, p.start, "", seen, map[string]bool{}); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if !seen[id] {
+			return p.nodes[id].invalid("/id", "unreachable node")
+		}
+	}
+	return nil
+}
+
+// The only M1 split is all-of. Walk each branch with the same incoming
+// exports, making new outputs visible only after the paired barrier.
+func (p *Plan) walk(cat *registry.Catalog, id, stop string, seen, available map[string]bool) error {
+	for id != stop {
+		n := p.nodes[id]
+		if n.Kind == "join" {
+			return n.invalid("/pair", "join entered outside its fork")
+		}
+		seen[id] = true
+		if err := p.bind(cat, n, available); err != nil {
+			return err
+		}
+		switch n.Kind {
+		case "end":
+			return nil
+		case "task":
+			available[id] = true
+		case "fork":
+			merged := maps.Clone(available)
+			for _, label := range slices.Sorted(maps.Keys(n.Edges)) {
+				target := n.Edges[label]
+				if seen[target] || target == n.Pair || p.nodes[target].Kind == "end" {
+					return n.invalid(child("/edges", label), "expected a distinct branch reaching the join")
+				}
+				branch := maps.Clone(available)
+				if err := p.walk(cat, target, n.Pair, seen, branch); err != nil {
+					return err
+				}
+				maps.Copy(merged, branch)
+			}
+			maps.Copy(available, merged)
+			n = p.nodes[n.Pair]
+			seen[n.ID] = true
+		}
+		id = n.Edges["ok"]
+		if seen[id] || (stop != "" && p.nodes[id].Kind == "end") || (p.nodes[id].Kind == "join" && id != stop) {
+			return n.invalid("/edges/ok", "cycle, overlapping branch or bypassed join")
+		}
+	}
+	return nil
+}
+
+func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) error {
+	in := cat.Providers[n.Uses].Inputs
+	for _, key := range slices.Sorted(maps.Keys(n.Bind)) {
+		v := n.Bind[key]
+		path := child(n.Path+"/bind", key)
+		var target *schema.Schema
+		if in != nil {
+			target = in.Properties[key]
+			if target == nil {
+				return issue("UNKNOWN_PORT", n.ID, path, "unknown task input", slices.Sorted(maps.Keys(in.Properties))...)
+			}
+		}
+		s, _ := v.(string)
+		if !strings.HasPrefix(s, "$") || strings.HasPrefix(s, "$$") {
+			if strings.HasPrefix(s, "$$") {
+				v = s[1:]
+			}
+			if target != nil && target.Validate(v) != nil {
+				return issue("INVALID_SCHEMA", n.ID, path, "literal violates input schema")
+			}
+			continue
+		}
+		n.Reads = append(n.Reads, s)
+		parts := strings.Split(s, ".")
+		var source *schema.Schema
+		switch {
+		case s == "$input.text":
+			// M1 run input has the same nonempty text contract as echo.
+			source = cat.Providers["text.echo@1.0.0"].Inputs.Properties["text"]
+		case s == "$input" && target == nil:
+			continue
+		case parts[0] == "$input":
+			return issue("UNKNOWN_PORT", n.ID, path, "unknown run input", "$input.text")
+		case len(parts) >= 3 && parts[0] == "$nodes" && parts[2] == "output":
+			if !available[parts[1]] {
+				return issue("PATH_UNAVAILABLE", n.ID, path, "output unavailable in this branch", slices.Sorted(maps.Keys(available))...)
+			}
+			out := cat.Providers[p.nodes[parts[1]].Uses].Outputs
+			if len(parts) == 3 {
+				source = out
+			} else if len(parts) == 4 && slices.Contains(out.Required, parts[3]) {
+				source = out.Properties[parts[3]]
+			}
+			if source == nil {
+				return issue("UNKNOWN_PORT", n.ID, path, "unknown or optional output", out.Required...)
+			}
+		default:
+			return issue("PATH_UNAVAILABLE", n.ID, path, "unsupported M1 binding", "$input.text", "$nodes.NAME.output.PORT")
+		}
+		// The only registered task input is a nonempty string. Require
+		// identical constraints for the fixed development catalog.
+		if target != nil && (source.Types.String() != target.Types.String() || source.MinLength == nil || *source.MinLength < *target.MinLength) {
+			return issue("INVALID_SCHEMA", n.ID, path, "incompatible port types")
+		}
+	}
+	if in != nil {
+		for _, k := range in.Required {
+			if _, ok := n.Bind[k]; !ok {
+				return n.invalid(child("/bind", k), "missing required input", k)
+			}
+		}
+	}
+	p.nodes[n.ID] = n
+	return nil
+}

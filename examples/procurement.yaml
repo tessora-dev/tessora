@@ -1,0 +1,221 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: finance-prod
+name: procurement
+version: 1.0.0
+start: review
+nodes:
+- id: review
+  kind: agent
+  edges:
+    ok: manager
+    incomplete: correct
+  uses: procurement.review@1.0.0
+  bind:
+    doc: $case.request
+  maxVisits: 10
+- id: correct
+  kind: human
+  edges:
+    submit: review
+  assign: requester
+  maxVisits: 10
+- id: manager
+  kind: human
+  edges:
+    approve: buyer
+    return: correct
+    reject: rejected
+  assign: managerOfRequester
+  bind:
+    doc: $case.request
+  maxVisits: 10
+- id: buyer
+  kind: human
+  edges:
+    approve: source
+    return: correct
+    reject: rejected
+  assign: procurementGroup
+  maxVisits: 10
+- id: source
+  kind: call
+  edges:
+    ok: split
+    reissue: source
+  uses: procurement.rfq@1.0.0
+  bind:
+    doc: $case.request
+  maxVisits: 10
+- id: split
+  kind: fork
+  edges:
+    ai: compare
+    buyer: inspect
+  pair: ready
+  maxVisits: 10
+- id: compare
+  kind: agent
+  edges:
+    ok: ready
+  uses: procurement.compare@1.0.0
+  bind:
+    bids: $nodes.source.output.bids
+  maxVisits: 10
+- id: inspect
+  kind: human
+  edges:
+    submit: ready
+  assign: assignedBuyer
+  bind:
+    bids: $nodes.source.output.bids
+  maxVisits: 10
+- id: ready
+  kind: join
+  edges:
+    ok: recommend
+  pair: split
+  maxVisits: 10
+- id: recommend
+  kind: human
+  edges:
+    submit: rule
+    reissue: source
+  assign: assignedBuyer
+  bind:
+    report: $nodes.compare.output.report
+    notes: $nodes.inspect.output.notes
+  maxVisits: 10
+- id: rule
+  kind: decision
+  edges:
+    ok: supplement
+  uses: procurement.award@1.0.0
+  bind:
+    amount: $nodes.recommend.output.amount
+  maxVisits: 10
+- id: supplement
+  kind: call
+  edges:
+    ok: route
+    reject: rejected
+  uses: procurement.additional@1.0.0
+  bind:
+    award: $nodes.recommend.output
+  maxVisits: 10
+- id: route
+  kind: decision
+  edges:
+    none: order
+    head: head
+    executive: executive
+  uses: procurement.route@1.0.0
+  bind:
+    role: $nodes.rule.output.role
+  maxVisits: 10
+- id: head
+  kind: human
+  edges:
+    approve: order
+    return: recommend
+    reject: rejected
+  assign: departmentHead
+  bind:
+    award: $nodes.recommend.output
+  maxVisits: 10
+- id: executive
+  kind: human
+  edges:
+    approve: order
+    return: recommend
+    reject: rejected
+  assign: generalManager
+  bind:
+    award: $nodes.recommend.output
+  maxVisits: 10
+- id: order
+  kind: task
+  edges:
+    ok: delivery
+  uses: erp.order@1.0.0
+  bind:
+    award: $nodes.recommend.output
+  maxVisits: 10
+- id: delivery
+  kind: wait
+  edges:
+    received: accept
+    timeout: escalate
+  correlate: poId
+  deadline: P45D
+  bind:
+    poId: $nodes.order.output.poId
+  maxVisits: 10
+- id: escalate
+  kind: human
+  edges:
+    extend: delivery
+    cancel: undo
+  assign: assignedBuyer
+  maxVisits: 10
+- id: undo
+  kind: call
+  edges:
+    ok: cancelled
+  uses: procurement.compensate@1.0.0
+  maxVisits: 10
+- id: accept
+  kind: call
+  edges:
+    ok: match
+    defect: delivery
+  uses: procurement.acceptance@1.0.0
+  bind:
+    receipt: $nodes.delivery.output.receipt
+  maxVisits: 10
+- id: match
+  kind: call
+  edges:
+    ok: finance
+    mismatch: repair
+  uses: finance.match@1.0.0
+  bind:
+    poId: $nodes.order.output.poId
+  maxVisits: 10
+- id: repair
+  kind: human
+  edges:
+    submit: match
+  assign: assignedBuyer
+  maxVisits: 10
+- id: finance
+  kind: human
+  edges:
+    approve: pay
+    return: repair
+  assign: financeOfficer
+  bind:
+    payable: $nodes.match.output.payable
+  maxVisits: 10
+- id: pay
+  kind: task
+  edges:
+    ok: done
+  uses: erp.pay@1.0.0
+  bind:
+    payable: $nodes.match.output.payable
+  maxVisits: 10
+- id: done
+  kind: end
+  edges: {}
+  outcome: COMPLETED
+  bind:
+    receipt: $nodes.pay.output.receipt
+- id: rejected
+  kind: end
+  edges: {}
+  outcome: REJECTED
+- id: cancelled
+  kind: end
+  edges: {}
+  outcome: CANCELLED
