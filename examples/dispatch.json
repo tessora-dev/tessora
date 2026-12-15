@@ -1,0 +1,15 @@
+{
+  "id": "msg1",
+  "tenant": "acme",
+  "namespace": "lab",
+  "executionId": "run1",
+  "taskId": "job1",
+  "dispatchId": "dispatch1",
+  "pool": "cpu",
+  "version": 1,
+  "kind": "dispatch",
+  "capability": "text.length@1.0.0",
+  "input": {
+    "text": "hello"
+  }
+}

@@ -1,0 +1,65 @@
+# Delivery backlog and test traceability
+
+Each row is one implementation ticket. Initial status for every ticket is OPEN. Dependencies are mandatory. Scope numbers refer to docs chapters. IDs refer to tests/acceptance.tsv. Before merging, append a dated evidence entry to the ticket log with the commands, observed behavior and revision.
+
+|ID|Depends on|Scope|Deliverable and exit condition|Tests|
+|---|---|---|---|---|
+|K01|–|5,6|Typed graph loader, offline schema catalog, CLI validate and source diagnostics. Compile only M1 supported nodes.|T01–02|
+|K02|K01|7,8|Pure transition reducer, token and visit allocation, frozen branch barrier. Stable outputs in either order.|T03–04|
+|K03|K02|4,9|Migrations, transaction adapter, tenancy policies, command receipt and history. Run concurrent transitions from two schedulers.|T05–06|
+|K04|K03|10,22|HTTP start, claim, renewal, history and actions. Outbox relay, durable consumers and result inbox. Rebuild missing dispatch.|T07–09|
+|K05|K04|8,16,17|Go SDK, local admission, echo and length workers, Compose and failure injection. Demonstrate M1 with two distinct worker IDs.|T10–12|
+|B01|K05|12–14|OIDC, organization, roles, grant broker, NewChat action session and task inbox. Reject stale revisions.|T13–16|
+|B02|B01|6,12|Artifact staging and lineage, case heads, scope resolver, retention. Reproduce original and corrected evidence.|T17–18|
+|B03|B02|7,14,15|Human, decision, bounded return, wait, call and map. Correlate early events and expire with virtual time.|T19–22|
+|B04|B03|11,20,21|Simulated ERP, irreversible effect ledger, compensation and incident resolution. Verify provider counts after lost responses.|T23–25|
+|B05|B04|16–18|Python SDK, signed manifest, agent checkpoint, shared budgets and simulated provider. Complete M2 case.|T26–29|
+|R01|B05|16,19|Registry install, namespace exports, editor, layout, patch and safe import. Show incompatible changes.|T30–31|
+|R02|R01|18,19,22|Design agent and NewChat cards use production authorization endpoints. No direct publish or sign by model.|T32–33|
+|R03|R02|17,23–26|Kubernetes manifests, OTel, release, recovery drills and measured objectives. Issue evidence pack.|T34–38|
+
+## M1 runnable acceptance target
+
+Start a clean local stack via `docker compose up -d --build`. Load the signed development catalog. Publish examples/fork.yaml with its compiled lock digest. Start with input {"text":"hello"} and key lab-run-1. Run two scheduler replicas and two workers with distinct eligibility, one for each capability. Deliver the echo result twice, expire the first length lease and complete the second. The final response must contain {"length":5,"text":"hello"}. Assert one join release, two accepted task outputs, three attempts and one root completion even after restart. The terminal summary is derived from the end node bindings and exposed in history.
+
+## Working instructions for an AI implementer
+
+Start K01 now. Treat AGENTS.md as the local implementation guide. Read the test oracles before implementing. Produce the working code, negative tests, fixture command output and a short evidence entry. Continue in dependency order within the assigned scope. When the next item needs a real dependency, provision it locally if authorized. Never use a live ERP, model account or supplier for these tests.
+
+## Ticket log • 2026-12-16 • M1
+
+Implementation revisions `5a72622` (K01) and `03945c7` (K02–K05, signed development lock and additional compiler checks). The observations below use synthetic fixtures and real local processes. No production credentials, ERP calls or load measurements were involved.
+
+|Issue|Changed interfaces|Observed acceptance results|
+|---|---|---|
+|K01|Offline `compiler.Compile`, signed fixture catalog, `tessora validate [--json] FILE`|T01–02 passed. Five reachable nodes and two locked providers. Node order and layout sidecar edits preserved the digest. The built CLI exited 2 for an unknown output at `done /nodes/4/bind/length`, a missing target at `both /nodes/3/edges/ok` and a missing branch at `split /nodes/0/edges`. Procurement fails explicitly at `review /nodes/0/kind`.|
+|K02|Kernel Start, Success, Fail and Cancel transitions, generated visits and tokens, frozen fork visits|T03–04 passed. Both orders produced the same summary and one successor. Repeated first-branch arrivals left the barrier closed. Invalid output fenced the sibling.|
+|K03|Apply `design/kernel.sql` then `migrations/002_runtime.sql` on a fresh PostgreSQL 16+ database. Use a separate login in `tessora_runtime`. Scoped pgx transactions, receipts, run snapshots and relational history|T05–06 passed. Two independent pools raced the final arrival. One released fork, one end visit and one completion persisted. Changing tenant or namespace hid the run and updated zero rows. The HTTP test also returned 404 for a foreign read, history and cancellation.|
+|K04|Loopback release, start, status, history, action, claim and renew endpoints, JetStream WORK and RESULTS, outbox and inbox|T07–09 passed. A child relay exited after PubAck and before SQL marking. The replacement sent the original message ID. Changed content under one event ID produced one quarantine row. Deleting both streams and starting a fresh scheduler restored just the outstanding dispatch and preserved the echo output.|
+|K05|Go worker SDK, admission, echo and length processes, two schedulers, Compose and demo|T10–12 passed. The expired attempt could neither renew nor advance. The second epoch won. A 2-core request failed with 1.5 cores free and succeeded after release. Compose observed the second echo delivery, the first length lease expiring after 60 seconds and two distinct workers.|
+
+### Reproduce from the repository root
+
+Use a Go 1.24-compatible toolchain, Docker Compose, OpenSSL, a local `nats-server` executable and the Python verifier dependencies. The integration script provisions a disposable PostgreSQL instance and runs the race suite with database tests enabled. The M1 script creates its own Compose project with `M1_FAILURES=1`, runs `docker compose up -d --build`, calls `/demo`, checks SQL, restarts the services twice and removes its own volumes. A plain Go test run skips external integration cases when `TESSORA_TEST_DATABASE` is absent.
+
+```sh
+go run ./cmd/tessora validate examples/fork.yaml
+go vet ./...
+tests/integration.sh
+tests/m1.sh
+uv run --no-project --with-requirements tests/requirements.txt python tests/verify.py
+```
+
+The CLI printed the following result.
+
+```text
+valid M1 workflow (5 reachable nodes, 2 capabilities)
+digest 1ff0b042d98428fccf3ac403071822747c4566fb84c2ff87405ed9d97228ddeb
+lockDigest a6d2c7a2c9f5141d69883ee8b4bdb3b37f778f86d72f04ca2e6030529cc0fe47
+```
+
+Go vet, the race suite, the Compose script and the Python verifier passed. Execution `XT4ERCF3D4D6XZVIX6EYEQMBV2` returned `{"length":5,"text":"hello"}` before and after both restarts. PostgreSQL retained two outputs, three attempts, zero unfinished attempts and two succeeded tasks. Sequence 12 was JOIN_RELEASED `SVS66CXR5CRUSV34DYLURACGMQ` and sequence 13 was RUN_COMPLETED `UOF6CUVUSGI7JDSUBIBVKKCPBL` on all three reads.
+
+### Boundaries and next issue
+
+This lab uses fixed pure providers, a nonempty text input, one loopback development namespace, a disposable signing key and one worker identity per pool. The kernel snapshot is specific to the acyclic M1 profile. Transport recovery runs at scheduler startup. External effects, production identity, broad schema conversion, operational recovery drills and production performance remain unverified. The next unblocked issue is **B01** for identity, grants and human task access. Procurement and agent execution remain M2 work.

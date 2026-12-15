@@ -1,0 +1,30 @@
+{
+  "caseId": "PR-2026-00128",
+  "tenant": "acme",
+  "requester": "bob",
+  "manager": "john",
+  "buyer": "may",
+  "executive": "alex",
+  "finance": "carol",
+  "currency": "TWD",
+  "estimate": "3000000",
+  "bids": [
+    {
+      "vendor": "A",
+      "amount": "2850000",
+      "compliant": true
+    },
+    {
+      "vendor": "B",
+      "amount": "2720000",
+      "compliant": false
+    },
+    {
+      "vendor": "C",
+      "amount": "2950000",
+      "compliant": true
+    }
+  ],
+  "selected": "A",
+  "expectedRole": "executive"
+}

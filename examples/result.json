@@ -1,0 +1,17 @@
+{
+  "id": "msg2",
+  "tenant": "acme",
+  "namespace": "lab",
+  "executionId": "run1",
+  "taskId": "job1",
+  "dispatchId": "dispatch1",
+  "pool": "cpu",
+  "version": 1,
+  "kind": "result",
+  "attemptId": "a1",
+  "epoch": 1,
+  "status": "success",
+  "payload": {
+    "length": 5
+  }
+}

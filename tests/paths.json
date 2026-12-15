@@ -1,0 +1,157 @@
+[
+  {
+    "case": "normal",
+    "steps": [
+      "review.ok",
+      "manager.approve",
+      "buyer.approve",
+      "source.ok",
+      "split.*",
+      "ready.ok",
+      "recommend.submit",
+      "rule.ok",
+      "supplement.ok",
+      "route.executive",
+      "executive.approve",
+      "order.ok",
+      "delivery.received",
+      "accept.ok",
+      "match.ok",
+      "finance.approve",
+      "pay.ok"
+    ],
+    "expected": "COMPLETED"
+  },
+  {
+    "case": "correction",
+    "steps": [
+      "review.incomplete",
+      "correct.submit",
+      "review.ok",
+      "manager.approve",
+      "buyer.approve",
+      "source.ok",
+      "split.*",
+      "ready.ok",
+      "recommend.submit",
+      "rule.ok",
+      "supplement.ok",
+      "route.executive",
+      "executive.approve",
+      "order.ok",
+      "delivery.received",
+      "accept.ok",
+      "match.ok",
+      "finance.approve",
+      "pay.ok"
+    ],
+    "expected": "COMPLETED"
+  },
+  {
+    "case": "rejected",
+    "steps": [
+      "review.ok",
+      "manager.reject"
+    ],
+    "expected": "REJECTED"
+  },
+  {
+    "case": "reprice",
+    "steps": [
+      "review.ok",
+      "manager.approve",
+      "buyer.approve",
+      "source.ok",
+      "split.*",
+      "ready.ok",
+      "recommend.submit",
+      "rule.ok",
+      "supplement.ok",
+      "route.executive",
+      "executive.return",
+      "recommend.submit",
+      "rule.ok",
+      "supplement.ok",
+      "route.executive",
+      "executive.approve",
+      "order.ok",
+      "delivery.received",
+      "accept.ok",
+      "match.ok",
+      "finance.approve",
+      "pay.ok"
+    ],
+    "expected": "COMPLETED"
+  },
+  {
+    "case": "withdraw",
+    "steps": [
+      "review.ok",
+      "manager.approve",
+      "buyer.approve",
+      "source.ok",
+      "split.*",
+      "ready.ok",
+      "recommend.submit",
+      "rule.ok",
+      "supplement.ok",
+      "route.executive",
+      "executive.approve",
+      "order.ok",
+      "delivery.timeout",
+      "escalate.cancel",
+      "undo.ok"
+    ],
+    "expected": "CANCELLED"
+  },
+  {
+    "case": "repair",
+    "steps": [
+      "review.ok",
+      "manager.approve",
+      "buyer.approve",
+      "source.ok",
+      "split.*",
+      "ready.ok",
+      "recommend.submit",
+      "rule.ok",
+      "supplement.ok",
+      "route.executive",
+      "executive.approve",
+      "order.ok",
+      "delivery.received",
+      "accept.ok",
+      "match.mismatch",
+      "repair.submit",
+      "match.ok",
+      "finance.approve",
+      "pay.ok"
+    ],
+    "expected": "COMPLETED"
+  },
+  {
+    "case": "redo",
+    "steps": [
+      "review.ok",
+      "manager.approve",
+      "buyer.approve",
+      "source.ok",
+      "split.*",
+      "ready.ok",
+      "recommend.submit",
+      "rule.ok",
+      "supplement.ok",
+      "route.executive",
+      "executive.approve",
+      "order.ok",
+      "delivery.received",
+      "accept.defect",
+      "delivery.received",
+      "accept.ok",
+      "match.ok",
+      "finance.approve",
+      "pay.ok"
+    ],
+    "expected": "COMPLETED"
+  }
+]

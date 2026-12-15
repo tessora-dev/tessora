@@ -1,0 +1,22 @@
+{
+  "id": "procurement.award@1.0.0",
+  "currency": "TWD",
+  "hitPolicy": "UNIQUE",
+  "rules": [
+    {
+      "minInclusive": 0,
+      "maxExclusive": 50000,
+      "role": "none"
+    },
+    {
+      "minInclusive": 50000,
+      "maxExclusive": 1000000,
+      "role": "head"
+    },
+    {
+      "minInclusive": 1000000,
+      "maxExclusive": null,
+      "role": "executive"
+    }
+  ]
+}

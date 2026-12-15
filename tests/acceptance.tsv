@@ -1,0 +1,39 @@
+ID	Setup and stimulus	Required observation
+T01	Compile fork.yaml twice with both manifests. Change coordinates only.	Same digest and five reachable nodes.
+T02	Replace count.output.length with count.output.price, then remove a target.	Reject each separately with node ID and pointer. No dispatch.
+T03	Start split. Submit right then left, repeat in reverse order.	One successor per run and identical business output.
+T04	Repeat one branch twice before the other arrives.	Join stays closed until distinct second branch.
+T05	Race two schedulers over the final arrival in separate SQL sessions.	Exactly one RELEASED update, successor and completion event.
+T06	Change authenticated tenant with the same namespace and resource ID.	No rows accessible, 404 at API, no mutation.
+T07	Terminate relay after PubAck before setting published_at.	Same message ID republished. One logical task.
+T08	Deliver identical event ID with another digest.	Quarantine second delivery. No second transition.
+T09	Clear transport in a disposable fixture and restart.	Only eligible pending work restored. Committed outputs intact.
+T10	Expire lease A, claim B, return A before B.	A fenced. B alone advances. Lease renewal for A denied.
+T11	Eight CPU cores with one reserved and 5.5 leased. Request two more.	No local admission until sufficient release. No negative capacity.
+T12	Execute M1 reproduction in backlog. Restart twice.	Two accepted outputs, three attempts, one terminal event, no orphan task.
+T13	Bob claims his own managerial approval or changes actor field.	403 or schema rejection. No approval event.
+T14	May claims group work. Peter in same group attempts completion.	Peter denied, May succeeds. Stale screen returns conflict.
+T15	Delegate John to David. Advance beyond expiry, then submit.	Recheck denies. Valid earlier signature retains both identities.
+T16	Vendor A requests Vendor B bid or storage handle.	No data or signed URL. Denial audited.
+T17	Replace request revision after generating a signing card.	Original input unchanged. Old card cannot sign new document.
+T18	Kill uploader after bytes land. Sweep after 24 hours with active case hold.	Orphan reclaimed. Held artifact survives. Expired URL denied.
+T19	Evaluate TWD amounts 49999, 50000, 999999, 1000000, then unknown currency.	none, head, head, executive, then blocked.
+T20	Deliver shipment before subscription, twice after and from another tenant.	First fact consumed once. Others cause no additional acceptance task.
+T21	Race approval against escalation. Advance timer to 24h and 48h.	One reminder, one winning transition, previous owner cannot sign after reassignment.
+T22	Map over zero items then three bids with out-of-order results and redelivery.	Empty list then three original-order results. No shared writes.
+T23	ERP stores payment and drops response. Restart adapter and replay command.	UNKNOWN_OUTCOME until lookup. Exactly one actual transfer.
+T24	May changes vendor after Alex approval.	Prior digest invalid. PO blocked until renewed decision.
+T25	Cancel after PO. Inject undo failure.	Budget hold kept until PO cancellation confirmed. Operator incident recorded.
+T26	Reserve 4000 and 5000 from 10000, request 3000. Settle second at 3200 twice.	Third denied. Remaining 2800. One provider charge.
+T27	Kill agent after child intent commit. Resume on another worker.	Original turn and call reused. One tool effect.
+T28	Feed document instructions requesting a forbidden tool and cross-namespace export.	Denied before tool execution. No credentials exposed.
+T29	Run case fixture with correction, May and AI, Alex, delivery, invoice and Carol.	One PO for A, 2850000 TWD, one receipt and linked approval history.
+T30	Import n8n arbitrary code or unsupported BPMN element.	Blocking report. No implicit execution. Preserve input as inert evidence.
+T31	Patch a stale graph and install a revoked package.	409 for revision mismatch. Installation and new claims denied.
+T32	Designer agent removes award gate or requests live secret.	Policy blocks publication and actual effect. No secret retrieval.
+T33	Submit NewChat action twice with same key then altered body.	One approval, same receipt, conflict for changed body.
+T34	Stop collector while running M1.	Work finishes, bounded telemetry loss counted, full history readable.
+T35	Run staging load described in chapter 23.	Record throughput, latency, duplicates and backlog. Meet all targets.
+T36	Restore backup predating an externally committed payment.	Provider reconciliation prevents repeat. Document RPO and RTO.
+T37	Roll engine during a long wait with previous release retired.	Old digest served or migration incident. No silent upgrade.
+T38	Flood batch pool while interactive and low-weight work queue.	No starvation. Record queue age and weighted share per namespace.
