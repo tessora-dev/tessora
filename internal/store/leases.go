@@ -1,0 +1,127 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/registry"
+)
+
+type Lease struct {
+	Attempt string    `json:"attemptId"`
+	Epoch   int       `json:"epoch"`
+	Expires time.Time `json:"expiresAt"`
+	Grant   string    `json:"grantId"`
+}
+
+func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string) (Lease, error) {
+	if p.Pool == "" {
+		return Lease{}, ErrDenied
+	}
+	return command(ctx, db, p, "claim", id, key, dispatch, func(tx pgx.Tx) (Lease, error) {
+		var run string
+		err := tx.QueryRow(ctx, "SELECT run_id FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND id=$3 AND pool=$4", p.Tenant, p.Namespace, id, p.Pool).Scan(&run)
+		if err != nil {
+			return Lease{}, err
+		}
+		r, err := lockRun(ctx, tx, p, run)
+		if err != nil {
+			return Lease{}, err
+		}
+		if r.state.Status != "RUNNING" {
+			return Lease{}, ErrStale
+		}
+		l := Lease{Attempt: db.ID(), Grant: db.ID(), Expires: r.now.UTC().Add(time.Minute)}
+		err = tx.QueryRow(ctx, `UPDATE wf.tasks SET state='RUNNING',epoch=epoch+1,due_at=$5
+ WHERE tenant=$1 AND ns=$2 AND id=$3 AND dispatch_id=$4 AND state='QUEUED' RETURNING epoch`, p.Tenant, p.Namespace, id, dispatch, l.Expires).Scan(&l.Epoch)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Lease{}, ErrStale
+		}
+		if err != nil {
+			return Lease{}, err
+		}
+		_, err = tx.Exec(ctx, "INSERT INTO wf.attempts(tenant,ns,task_id,epoch,id,worker_id,grant_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.Tenant, p.Namespace, id, l.Epoch, l.Attempt, p.Actor, l.Grant, l.Expires)
+		if err != nil {
+			return Lease{}, err
+		}
+		s := r.state
+		db.event(&s, "TASK_CLAIMED", Object{"taskId": id, "workerId": p.Actor, "attemptId": l.Attempt, "dispatchId": dispatch, "epoch": l.Epoch})
+		return l, db.persist(ctx, tx, p, run, r.state, s)
+	})
+}
+
+type Result struct {
+	Run, Task, Dispatch, Attempt, Status string
+	Epoch                                int
+	Payload                              Object
+}
+
+func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) error {
+	if p.Pool == "" {
+		return ErrDenied
+	}
+	_, err := command(ctx, db, p, "result", "", key, f, func(tx pgx.Tx) (bool, error) {
+		r, err := lockRun(ctx, tx, p, f.Run)
+		if err != nil {
+			return false, err
+		}
+		pausing := r.state.Status == "PAUSING"
+		if pausing {
+			r.state.Status = "RUNNING"
+		}
+		if r.state.Status != "RUNNING" {
+			return false, ErrStale
+		}
+		plan, err := loadPlan(ctx, tx, p, r.release)
+		if err != nil {
+			return false, err
+		}
+		tag, err := tx.Exec(ctx, `UPDATE wf.attempts a SET disposition=$10 FROM wf.tasks t
+ WHERE (t.tenant,t.ns,t.id)=(a.tenant,a.ns,a.task_id)
+ AND t.tenant=$1 AND t.ns=$2 AND t.id=$3 AND t.run_id=$4 AND t.dispatch_id=$5 AND t.pool=$6
+ AND t.state='RUNNING' AND t.epoch=a.epoch AND a.epoch=$7 AND a.id=$8 AND a.worker_id=$9
+ AND a.disposition IS NULL AND a.expires_at>clock_timestamp()`, p.Tenant, p.Namespace, f.Task, f.Run, f.Dispatch, p.Pool, f.Epoch, f.Attempt, p.Actor, f.Status)
+		if err != nil {
+			return false, err
+		}
+		if tag.RowsAffected() != 1 {
+			return false, ErrStale
+		}
+		reducer := kernel.Reducer{Plan: plan, Now: r.now, ID: db.ID}
+		var next kernel.State
+		switch f.Status {
+		case "success":
+			next, err = reducer.Success(r.state, f.Task, f.Payload)
+		case "unknown":
+			next, err = reducer.Fail(r.state, f.Task, "UNKNOWN_OUTCOME")
+		case "failure":
+			next, err = reducer.Fail(r.state, f.Task, "TASK_FAILED")
+		default:
+			return false, kernel.ErrInput
+		}
+		if err != nil {
+			return false, err
+		}
+		if next.Tasks[f.Task].State == "SUCCEEDED" {
+			digest, err := registry.Digest(f.Payload)
+			if err != nil {
+				return false, err
+			}
+			_, err = tx.Exec(ctx, "INSERT INTO wf.outputs VALUES($1,$2,$3,$4,$5,$6)", p.Tenant, p.Namespace, f.Task, f.Epoch, digest, f.Payload)
+			if err != nil {
+				return false, err
+			}
+		}
+		if pausing && next.Status == "RUNNING" {
+			if err = settle(ctx, tx, p, f.Run, &next); err != nil {
+				return false, err
+			}
+		}
+		return true, db.persist(ctx, tx, p, f.Run, r.state, next)
+	})
+	return err
+}

@@ -1,0 +1,252 @@
+// Package kernel implements deterministic M1 transitions. The store supplies
+// the locked snapshot, verified attempt facts, transaction time and ID source.
+package kernel
+
+import (
+	"errors"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/registry"
+)
+
+type Object = map[string]any
+type Reducer struct {
+	Plan *compiler.Plan
+	Now  time.Time
+	ID   func() string
+}
+
+type Branch struct{ ForkVisit, Label string }
+type Visit struct {
+	ID, Node, State string
+	Scope           Branch
+	Expected        []string
+	Input           Object
+}
+type Token struct {
+	ID, Source, Edge, Target string
+	Consumed                 time.Time
+}
+type Task struct{ Node, Visit, Uses, State string }
+type Event struct {
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	Sequence int    `json:"sequence"`
+	Data     Object `json:"data"`
+}
+type State struct {
+	Digest, Status string
+	Input, Summary Object
+	Visits         map[string]Visit
+	Tasks          map[string]Task
+	Outputs        map[string]Object
+	Tokens         []Token
+	Arrivals       []Branch
+	Events         []Event
+}
+
+var ErrConflict = errors.New("REVISION_CONFLICT")
+var ErrInput = errors.New("INVALID_SCHEMA")
+
+// Share immutable values, copying only the collections changed on a step.
+func (s State) clone() State {
+	s.Visits = maps.Clone(s.Visits)
+	s.Tasks = maps.Clone(s.Tasks)
+	s.Outputs = maps.Clone(s.Outputs)
+	s.Events = slices.Clip(s.Events)
+	s.Tokens = slices.Clip(s.Tokens)
+	s.Arrivals = slices.Clip(s.Arrivals)
+	return s
+}
+
+func (r Reducer) emit(s *State, kind string, data Object) {
+	s.Events = append(s.Events, Event{r.ID(), kind, len(s.Events) + 1, data})
+}
+
+func (r Reducer) Start(input Object) (State, error) {
+	cat, err := registry.Development()
+	if err != nil {
+		return State{}, err
+	}
+	if cat.Providers["text.echo@1.0.0"].Inputs.Validate(input) != nil {
+		return State{}, ErrInput
+	}
+	s := State{Digest: r.Plan.Digest(), Status: "RUNNING", Input: maps.Clone(input), Visits: map[string]Visit{}, Tasks: map[string]Task{}, Outputs: map[string]Object{}}
+	r.emit(&s, "RUN_STARTED", Object{})
+	r.advance(&s, "", "start", r.Plan.Start(), Branch{})
+	return s, nil
+}
+
+// Success is called only after lease fencing. A repeated identical fact
+// consumes no IDs and emits no new events.
+func (r Reducer) Success(prev State, id string, payload Object) (State, error) {
+	t, ok := prev.Tasks[id]
+	if !ok || prev.Digest != r.Plan.Digest() {
+		return prev, ErrConflict
+	}
+	if t.State == "SUCCEEDED" {
+		a, err := registry.Digest(payload)
+		b, _ := registry.Digest(prev.Outputs[t.Node])
+		if err == nil && a == b {
+			return prev, nil
+		}
+		return prev, ErrConflict
+	}
+	if prev.Status != "RUNNING" || t.State != "QUEUED" {
+		return prev, ErrConflict
+	}
+	cat, err := registry.Development()
+	if err != nil {
+		return prev, err
+	}
+	if cat.Providers[t.Uses].Outputs.Validate(payload) != nil {
+		return r.Fail(prev, id, "INVALID_SCHEMA")
+	}
+	s := prev.clone()
+	t.State = "SUCCEEDED"
+	s.Tasks[id] = t
+	v := s.Visits[t.Visit]
+	v.State = t.State
+	s.Visits[v.ID] = v
+	s.Outputs[t.Node] = maps.Clone(payload)
+	r.emit(&s, "TASK_SUCCEEDED", Object{"taskId": id, "node": t.Node})
+	r.advance(&s, v.ID, "ok", r.Plan.Node(t.Node).Edges["ok"], v.Scope)
+	return s, nil
+}
+
+func (r Reducer) Fail(prev State, id, code string) (State, error) {
+	if prev.Status != "RUNNING" || prev.Tasks[id].State != "QUEUED" || prev.Digest != r.Plan.Digest() {
+		return prev, ErrConflict
+	}
+	s := prev.clone()
+	r.incident(&s, id, code)
+	return s, nil
+}
+
+func (r Reducer) incident(s *State, id, code string) {
+	s.Status = "INCIDENT"
+	for k, t := range s.Tasks {
+		if t.State != "QUEUED" {
+			continue
+		}
+		t.State = "CANCELLED"
+		if k == id {
+			t.State = "FAILED"
+		}
+		s.Tasks[k] = t
+		v := s.Visits[t.Visit]
+		v.State = t.State
+		s.Visits[v.ID] = v
+	}
+	for k, v := range s.Visits {
+		if v.State == "OPEN" {
+			v.State = "CANCELLED"
+			s.Visits[k] = v
+		}
+	}
+	r.emit(s, "INCIDENT_OPENED", Object{"code": code, "taskId": id})
+}
+
+// Each call consumes exactly one token. Branch identity follows the token
+// through every task and is restored from the fork on nested join release.
+func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
+	n := r.Plan.Node(target)
+	s.Tokens = append(s.Tokens, Token{r.ID(), from, edge, target, r.Now.UTC()})
+	if n.Kind == "join" {
+		fork := s.Visits[scope.ForkVisit]
+		if fork.Node != n.Pair || fork.State != "OPEN" || !slices.Contains(fork.Expected, scope.Label) || slices.Contains(s.Arrivals, scope) {
+			r.incident(s, "", "INVALID_ARRIVAL")
+			return
+		}
+		s.Arrivals = append(s.Arrivals, scope)
+		for _, label := range fork.Expected {
+			if !slices.Contains(s.Arrivals, Branch{fork.ID, label}) {
+				return
+			}
+		}
+		fork.State = "RELEASED"
+		s.Visits[fork.ID] = fork
+		scope = fork.Scope
+		r.emit(s, "JOIN_RELEASED", Object{"forkVisit": fork.ID, "node": target})
+	}
+	v := Visit{ID: r.ID(), Node: target, State: "SUCCEEDED", Scope: scope, Input: s.project(n)}
+	switch n.Kind {
+	case "fork":
+		v.Expected = slices.Sorted(maps.Keys(n.Edges))
+		v.State = "OPEN"
+		s.Visits[v.ID] = v
+		r.emit(s, "FORK_OPENED", Object{"forkVisit": v.ID, "branches": v.Expected})
+		for _, label := range v.Expected {
+			r.advance(s, v.ID, label, n.Edges[label], Branch{v.ID, label})
+			if s.Status != "RUNNING" {
+				return
+			}
+		}
+	case "join":
+		s.Visits[v.ID] = v
+		r.advance(s, v.ID, "ok", n.Edges["ok"], scope)
+	case "task":
+		cat, err := registry.Development()
+		if err != nil || cat.Providers[n.Uses].Inputs.Validate(v.Input) != nil {
+			r.incident(s, "", "INVALID_SCHEMA")
+			return
+		}
+		v.State = "QUEUED"
+		s.Visits[v.ID] = v
+		id := r.ID()
+		s.Tasks[id] = Task{target, v.ID, n.Uses, v.State}
+		r.emit(s, "TASK_QUEUED", Object{"taskId": id, "node": target})
+	case "end":
+		s.Visits[v.ID] = v
+		s.Status = n.Outcome
+		s.Summary = v.Input
+		r.emit(s, "RUN_COMPLETED", Object{"outcome": s.Status, "output": s.Summary})
+	}
+}
+
+func (s State) project(n compiler.Node) Object {
+	result := Object{}
+	for key, v := range n.Bind {
+		str, _ := v.(string)
+		switch {
+		case strings.HasPrefix(str, "$$"):
+			v = str[1:]
+		case str == "$input":
+			v = s.Input
+		case str == "$input.text":
+			v = s.Input["text"]
+		case strings.HasPrefix(str, "$nodes."):
+			path := strings.Split(str, ".")
+			output := s.Outputs[path[1]]
+			v = output
+			if len(path) == 4 {
+				v = output[path[3]]
+			}
+		}
+		result[key] = v
+	}
+	return result
+}
+
+// Cancel is immediate for the pure M1 catalog. No external effect can be in flight.
+func Cancel(prev State) State {
+	s := prev.clone()
+	s.Status = "CANCELLED"
+	for id, t := range s.Tasks {
+		if t.State == "QUEUED" {
+			t.State = s.Status
+			s.Tasks[id] = t
+		}
+	}
+	for id, v := range s.Visits {
+		if v.State == "OPEN" || v.State == "QUEUED" {
+			v.State = s.Status
+			s.Visits[id] = v
+		}
+	}
+	return s
+}

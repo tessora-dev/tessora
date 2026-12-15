@@ -1,0 +1,21 @@
+FROM golang:1.25-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd cmd
+COPY sdk sdk
+COPY internal internal
+COPY contracts contracts
+COPY examples examples
+RUN CGO_ENABLED=0 go build -trimpath -o /bin/ ./cmd/...
+
+FROM scratch AS worker
+COPY --from=build /bin/worker /worker-bin
+USER 65532
+ENTRYPOINT ["/worker-bin"]
+
+FROM scratch AS server
+COPY --from=build /bin/server /server-bin
+COPY --from=build /bin/demo /demo
+COPY examples/fork.yaml /fork.yaml
+ENTRYPOINT ["/server-bin"]

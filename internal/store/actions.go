@@ -1,0 +1,118 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"example.com/tessora/internal/kernel"
+)
+
+func (db Store) Renew(ctx context.Context, p Principal, key, id, attempt string, epoch int) (time.Time, error) {
+	if p.Pool == "" {
+		return time.Time{}, ErrDenied
+	}
+	return command(ctx, db, p, "renew", id, key, []any{attempt, epoch}, func(tx pgx.Tx) (time.Time, error) {
+		var run string
+		err := tx.QueryRow(ctx, "SELECT run_id FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND id=$3 AND pool=$4", p.Tenant, p.Namespace, id, p.Pool).Scan(&run)
+		if err != nil {
+			return time.Time{}, err
+		}
+		r, err := lockRun(ctx, tx, p, run)
+		if err != nil {
+			return time.Time{}, err
+		}
+		if r.state.Status != "RUNNING" {
+			return time.Time{}, ErrStale
+		}
+		var until time.Time
+		err = tx.QueryRow(ctx, `UPDATE wf.attempts a SET expires_at=clock_timestamp()+interval '60 seconds'
+ FROM wf.tasks t WHERE (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
+ AND t.tenant=$1 AND t.ns=$2 AND t.id=$3 AND t.state='RUNNING' AND a.id=$4 AND a.epoch=$5
+ AND a.worker_id=$6 AND a.disposition IS NULL AND a.expires_at>clock_timestamp() RETURNING a.expires_at`, p.Tenant, p.Namespace, id, attempt, epoch, p.Actor).Scan(&until)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return time.Time{}, ErrStale
+		}
+		if err != nil {
+			return time.Time{}, err
+		}
+		_, err = tx.Exec(ctx, "UPDATE wf.tasks SET due_at=$4 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id, until)
+		return until.UTC(), err
+	})
+}
+
+func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason string, revision int) (Run, error) {
+	if p.Pool != "" {
+		return Run{}, ErrDenied
+	}
+	return command(ctx, db, p, "action", id, key, []any{action, reason, revision}, func(tx pgx.Tx) (Run, error) {
+		r, err := lockRun(ctx, tx, p, id)
+		if err != nil {
+			return Run{}, err
+		}
+		if r.revision != revision {
+			return Run{}, kernel.ErrConflict
+		}
+		s := r.state
+		switch {
+		case action == "pause" && s.Status == "RUNNING":
+			s.Status = "PAUSING"
+			if err = settle(ctx, tx, p, id, &s); err != nil {
+				return Run{}, err
+			}
+		case action == "resume" && s.Status == "PAUSED":
+			s.Status = "RUNNING"
+			// A worker may have ACKed a paused delivery. Rotate its ID
+			// so JetStream deduplication cannot suppress resumed work.
+			rows, e := tx.Query(ctx, "SELECT id,pool FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND state='QUEUED' ORDER BY id", p.Tenant, p.Namespace, id)
+			if e != nil {
+				return Run{}, e
+			}
+			batch := &pgx.Batch{}
+			for rows.Next() {
+				var taskID, pool string
+				if e = rows.Scan(&taskID, &pool); e != nil {
+					rows.Close()
+					return Run{}, e
+				}
+				dispatch := db.ID()
+				task := s.Tasks[taskID]
+				batch.Queue("UPDATE wf.tasks SET dispatch_id=$4 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, taskID, dispatch)
+				if e = queue(batch, p, id, taskID, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); e != nil {
+					rows.Close()
+					return Run{}, e
+				}
+			}
+			if rows.Err() != nil {
+				return Run{}, rows.Err()
+			}
+			err = tx.SendBatch(ctx, batch).Close()
+		case action == "cancel" && (s.Status == "RUNNING" || s.Status == "PAUSING" || s.Status == "PAUSED"):
+			s = kernel.Cancel(s)
+			_, err = tx.Exec(ctx, `UPDATE wf.attempts a SET disposition='CANCELLED' FROM wf.tasks t
+ WHERE (a.tenant,a.ns,a.task_id)=(t.tenant,t.ns,t.id) AND t.tenant=$1 AND t.ns=$2 AND t.run_id=$3 AND a.disposition IS NULL`, p.Tenant, p.Namespace, id)
+		default:
+			return Run{}, kernel.ErrConflict
+		}
+		if err != nil {
+			return Run{}, err
+		}
+		db.event(&s, "RUN_"+s.Status, Object{"action": action})
+		return Run{id, s.Status, r.revision + 1}, db.persist(ctx, tx, p, id, r.state, s)
+	})
+}
+
+func settle(ctx context.Context, tx pgx.Tx, p Principal, id string, s *kernel.State) error {
+	var active bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM wf.tasks t JOIN wf.attempts a ON
+ (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=$3 AND a.disposition IS NULL)`, p.Tenant, p.Namespace, id).Scan(&active)
+	if active {
+		s.Status = "PAUSING"
+	} else {
+		s.Status = "PAUSED"
+	}
+	return err
+}

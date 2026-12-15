@@ -1,0 +1,68 @@
+x-server: &server
+  build: {context: ., target: server}
+  user: "65532"
+  network_mode: service:broker
+  restart: on-failure
+  volumes: [server:/server:ro]
+  depends_on:
+    postgres: {condition: service_healthy}
+    broker: {condition: service_started}
+
+x-worker: &worker
+  build: {context: ., target: worker}
+  network_mode: service:broker
+  restart: on-failure
+  depends_on: [scheduler, scheduler2]
+
+services:
+  init:
+    build: {context: ., target: server}
+    command: [init]
+    network_mode: none
+    volumes: [server:/server, dbinit:/dbinit, broker:/broker, echo:/echo, length:/length]
+  postgres:
+    image: postgres:16-alpine
+    depends_on:
+      init: {condition: service_completed_successfully}
+    environment:
+      POSTGRES_PASSWORD_FILE: /dbinit/admin
+    volumes:
+      - dbinit:/dbinit:ro
+      - pgdata:/var/lib/postgresql/data
+      - ./design/kernel.sql:/docker-entrypoint-initdb.d/001.sql:ro
+      - ./migrations/002_runtime.sql:/docker-entrypoint-initdb.d/002.sql:ro
+      - ./deploy/local/role.sh:/docker-entrypoint-initdb.d/003.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "scheduler", "-d", "postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  broker:
+    image: nats:2.11-alpine
+    depends_on:
+      init: {condition: service_completed_successfully}
+    command: ["-c", "/broker/nats.conf"]
+    volumes: [broker:/broker:ro, jetstream:/data]
+  scheduler:
+    <<: *server
+    environment: {M1_FAILURES: "${M1_FAILURES:-0}"}
+  scheduler2:
+    <<: *server
+    environment: {PORT: "8081", M1_FAILURES: "${M1_FAILURES:-0}"}
+  echo:
+    <<: *worker
+    environment: {POOL: echo, M1_FAILURES: "${M1_FAILURES:-0}"}
+    volumes: [echo:/worker:ro]
+  length:
+    <<: *worker
+    environment: {POOL: length, M1_FAILURES: "${M1_FAILURES:-0}"}
+    volumes: [length:/worker:ro]
+
+volumes:
+  pgdata:
+  jetstream:
+  server:
+  broker:
+  dbinit:
+  echo:
+  length:

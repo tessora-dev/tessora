@@ -3,5 +3,5 @@ package contracts
 
 import "embed"
 
-//go:embed *.schema.json
+//go:embed *.schema.json openapi.json
 var Schemas embed.FS

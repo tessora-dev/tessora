@@ -1,0 +1,88 @@
+package transport
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/nats-io/nats.go/jetstream"
+
+	"example.com/tessora/internal/registry"
+	"example.com/tessora/internal/store"
+)
+
+type Broker struct {
+	JS            jetstream.JetStream
+	DB            store.Store
+	Service       store.Principal
+	Workers       map[string]store.Principal
+	RedeliverEcho bool
+}
+
+func (b Broker) Setup(ctx context.Context) (jetstream.Consumer, error) {
+	for _, cfg := range []jetstream.StreamConfig{
+		{Name: "WORK", Subjects: []string{"cmd.v1.*.*.pure"}, Retention: jetstream.WorkQueuePolicy, MaxMsgSize: 65536},
+		{Name: "RESULTS", Subjects: []string{"evt.v1.*.*.result"}, Retention: jetstream.LimitsPolicy, MaxAge: 24 * time.Hour, MaxMsgSize: 65536},
+	} {
+		if _, err := b.JS.CreateOrUpdateStream(ctx, cfg); err != nil {
+			return nil, err
+		}
+	}
+	for pool := range b.Workers {
+		_, err := b.JS.CreateOrUpdateConsumer(ctx, "WORK", jetstream.ConsumerConfig{Durable: "work-" + b.Service.Tenant + "-" + pool, FilterSubject: "cmd.v1." + b.Service.Tenant + "." + pool + ".pure", AckPolicy: jetstream.AckExplicitPolicy, AckWait: 90 * time.Second, MaxDeliver: 10, MaxAckPending: 2})
+		if err != nil {
+			return nil, err
+		}
+	}
+	c, err := b.JS.CreateOrUpdateConsumer(ctx, "RESULTS", jetstream.ConsumerConfig{Durable: "kernel-" + b.Service.Tenant, FilterSubject: "evt.v1." + b.Service.Tenant + ".*.result", AckPolicy: jetstream.AckExplicitPolicy, AckWait: 90 * time.Second, MaxDeliver: 10, MaxAckPending: 4})
+	if err != nil {
+		return nil, err
+	}
+	return c, b.DB.Rebuild(ctx, b.Service)
+}
+
+func (b Broker) Relay(ctx context.Context, afterAck func()) error {
+	d, err := b.DB.Take(ctx, b.Service)
+	if err != nil || d.ID == "" {
+		return err
+	}
+	if _, err = b.JS.Publish(ctx, d.Subject, d.Data, jetstream.WithMsgID(d.ID)); err != nil {
+		return err
+	}
+	if afterAck != nil {
+		afterAck()
+	}
+	return b.DB.Published(ctx, b.Service, d)
+}
+
+type result struct {
+	ID, Tenant, Namespace, Kind, ExecutionID, TaskID, DispatchID, Pool, AttemptID, Status string
+	Epoch                                                                                 int
+	Payload                                                                               store.Object
+}
+
+func (b Broker) Receive(ctx context.Context, msg jetstream.Msg) error {
+	var f result
+	if !registry.Decode("message", msg.Data(), &f) || f.Kind != "result" {
+		return msg.Term()
+	}
+	p, ok := b.Workers[f.Pool]
+	if !ok || p.Tenant != f.Tenant || p.Namespace != f.Namespace || p.Pool != f.Pool || msg.Subject() != "evt.v1."+p.Tenant+"."+p.Pool+".result" || msg.Headers().Get("Nats-Msg-Id") != f.ID {
+		return msg.Term()
+	}
+	err := b.DB.Apply(ctx, p, f.ID, store.Result{Run: f.ExecutionID, Task: f.TaskID, Dispatch: f.DispatchID, Attempt: f.AttemptID, Epoch: f.Epoch, Status: f.Status, Payload: f.Payload})
+	if err != nil && !errors.Is(err, store.ErrStale) && !errors.Is(err, store.ErrReused) && !errors.Is(err, store.ErrHidden) {
+		return msg.NakWithDelay(time.Second)
+	}
+	// Exercise inbox idempotency independently of publisher deduplication.
+	if b.RedeliverEcho && f.Pool == "echo" && err == nil {
+		meta, e := msg.Metadata()
+		if e != nil {
+			return e
+		}
+		if meta.NumDelivered == 1 {
+			return msg.Nak()
+		}
+	}
+	return msg.DoubleAck(ctx)
+}

@@ -8,10 +8,11 @@ import (
 	"fmt"
 	"sync"
 
-	"example.com/tessora/contracts"
-	"example.com/tessora/examples"
 	"github.com/gowebpki/jcs"
 	schema "github.com/santhosh-tekuri/jsonschema/v6"
+
+	"example.com/tessora/contracts"
+	"example.com/tessora/examples"
 )
 
 func Digest(v any) (string, error) {
@@ -100,6 +101,9 @@ var Development = sync.OnceValues(func() (*Catalog, error) {
 			return nil, err
 		}
 		cat.Providers[key] = Capability{digest, in, out}
+	}
+	if !signed(cat) {
+		return nil, errors.New("untrusted development catalog")
 	}
 	return cat, nil
 })

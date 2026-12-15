@@ -1,0 +1,197 @@
+// Package sdk hosts the M1 Go worker. It has no database connection.
+package sdk
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"sync"
+	"time"
+	"unicode/utf8"
+
+	"github.com/nats-io/nats.go/jetstream"
+
+	"example.com/tessora/internal/registry"
+)
+
+type Resources struct{ CPUMillis, MemoryMiB, Slots int }
+type Capacity struct {
+	mu   sync.Mutex
+	Free Resources
+}
+
+func (c *Capacity) Reserve(r Resources) (func(), bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if r.CPUMillis <= 0 || r.MemoryMiB <= 0 || r.Slots <= 0 || r.CPUMillis > c.Free.CPUMillis || r.MemoryMiB > c.Free.MemoryMiB || r.Slots > c.Free.Slots {
+		return nil, false
+	}
+	c.Free.CPUMillis -= r.CPUMillis
+	c.Free.MemoryMiB -= r.MemoryMiB
+	c.Free.Slots -= r.Slots
+	return sync.OnceFunc(func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.Free.CPUMillis += r.CPUMillis
+		c.Free.MemoryMiB += r.MemoryMiB
+		c.Free.Slots += r.Slots
+	}), true
+}
+
+type Object = map[string]any
+
+func Echo(s string) Object   { return Object{"text": s} }
+func Length(s string) Object { return Object{"length": utf8.RuneCountInString(s)} }
+
+type Worker struct {
+	JS                                    jetstream.JetStream
+	Tenant, Namespace, Pool, Session, API string
+	Capacity                              *Capacity
+	DropFirst, Duplicate                  bool
+}
+
+type dispatch struct {
+	ID, Tenant, Namespace, ExecutionID, TaskID, DispatchID, Pool, Kind, Capability string
+	Input                                                                          Object
+}
+type lease struct {
+	AttemptID string
+	Epoch     int
+	ExpiresAt time.Time
+}
+
+func (w Worker) call(ctx context.Context, path, key string, body Object, l *lease) (int, error) {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return 0, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "POST", w.API+"/v1/namespaces/"+w.Namespace+"/tasks/"+path, bytes.NewReader(data))
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+w.Session)
+	req.Header.Set("Idempotency-Key", key)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return res.StatusCode, errors.New("lease denied")
+	}
+	return 200, json.NewDecoder(res.Body).Decode(l)
+}
+
+func (w Worker) Run(ctx context.Context) error {
+	if w.Pool != "length" && w.Pool != "echo" {
+		return errors.New("unregistered pool")
+	}
+	if _, err := registry.Development(); err != nil {
+		return err
+	}
+	c, err := w.JS.Consumer(ctx, "WORK", "work-"+w.Tenant+"-"+w.Pool)
+	if err != nil {
+		return err
+	}
+	for ctx.Err() == nil {
+		release, ok := w.Capacity.Reserve(Resources{50, 32, 1})
+		if !ok {
+			return errors.New("NO_CAPACITY")
+		}
+		msg, err := c.Next(jetstream.FetchMaxWait(time.Second))
+		if err == nil {
+			w.handle(ctx, msg)
+		}
+		release()
+		if err != nil && !errors.Is(err, jetstream.ErrNoMessages) && !errors.Is(err, jetstream.ErrConsumerDeleted) {
+			if ctx.Err() == nil {
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+		if errors.Is(err, jetstream.ErrConsumerDeleted) {
+			return err
+		}
+	}
+	return ctx.Err()
+}
+
+func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
+	var d dispatch
+	if !registry.Decode("message", msg.Data(), &d) || d.Kind != "dispatch" || d.Tenant != w.Tenant || d.Namespace != w.Namespace || d.Pool != w.Pool ||
+		d.Capability != "text."+w.Pool+"@1.0.0" || msg.Subject() != "cmd.v1."+w.Tenant+"."+w.Pool+".pure" || msg.Headers().Get("Nats-Msg-Id") != d.ID {
+		msg.Term()
+		return
+	}
+	cat, _ := registry.Development()
+	cap := cat.Providers[d.Capability]
+	if cap.Inputs.Validate(d.Input) != nil {
+		msg.Term()
+		return
+	}
+	key, _ := registry.Digest([]string{d.DispatchID, w.Session})
+	var l lease
+	status, err := w.call(ctx, d.TaskID+"/claim", key, Object{"dispatchId": d.DispatchID}, &l)
+	if err != nil {
+		if status == 409 || status == 404 {
+			msg.Ack()
+		} else {
+			msg.NakWithDelay(time.Second)
+		}
+		return
+	}
+	if !time.Now().Before(l.ExpiresAt) || w.DropFirst && l.Epoch == 1 {
+		msg.Ack()
+		return
+	}
+
+	work, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan Object, 1)
+	go func() {
+		text := d.Input["text"].(string)
+		if w.Pool == "length" {
+			done <- Length(text)
+		} else {
+			done <- Echo(text)
+		}
+	}()
+	ticker := time.NewTicker(20 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-work.Done():
+			return
+		case <-ticker.C:
+			if _, err := w.call(work, d.TaskID+"/renew", rand.Text(), Object{"attemptId": l.AttemptID, "epoch": l.Epoch}, &l); err != nil {
+				return
+			}
+			msg.InProgress()
+		case output := <-done:
+			if cap.Outputs.Validate(output) != nil || !time.Now().Before(l.ExpiresAt) {
+				return
+			}
+			id := l.AttemptID
+			data, err := json.Marshal(Object{"id": id, "kind": "result", "version": 1, "tenant": d.Tenant, "namespace": d.Namespace, "pool": d.Pool, "executionId": d.ExecutionID, "taskId": d.TaskID, "dispatchId": d.DispatchID, "attemptId": l.AttemptID, "epoch": l.Epoch, "status": "success", "payload": output})
+			if err != nil || len(data) > 65536 {
+				return
+			}
+			copies := 1
+			if w.Duplicate {
+				copies = 2
+			}
+			for range copies {
+				if _, err = w.JS.Publish(work, "evt.v1."+w.Tenant+"."+w.Pool+".result", data, jetstream.WithMsgID(id)); err != nil {
+					return
+				}
+			}
+			msg.DoubleAck(work)
+			return
+		}
+	}
+}

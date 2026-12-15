@@ -1,0 +1,123 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+
+	"example.com/tessora/internal/kernel"
+)
+
+type Delivery struct {
+	ID, Owner, Subject string
+	Data               []byte
+}
+
+func (db Store) Take(ctx context.Context, p Principal) (Delivery, error) {
+	d := Delivery{Owner: db.ID()}
+	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
+		var envelope Object
+		err := tx.QueryRow(ctx, `WITH pending AS (
+ SELECT o.id FROM wf.outbox o JOIN wf.tasks t ON (t.tenant,t.ns,t.dispatch_id)=(o.tenant,o.ns,o.id)
+ JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
+ WHERE o.tenant=$1 AND o.ns=$2 AND o.published_at IS NULL AND o.due_at<=now()
+ AND (o.lease_until IS NULL OR o.lease_until<now()) AND t.state='QUEUED' AND r.state='RUNNING'
+ ORDER BY o.due_at LIMIT 1 FOR UPDATE OF o SKIP LOCKED)
+ UPDATE wf.outbox o SET owner_id=$3,lease_until=now()+interval '5 seconds'
+ FROM pending WHERE o.tenant=$1 AND o.ns=$2 AND o.id=pending.id
+ RETURNING o.id,o.subject,o.envelope`, p.Tenant, p.Namespace, d.Owner).Scan(&d.ID, &d.Subject, &envelope)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		d.Data, err = json.Marshal(envelope)
+		return err
+	})
+	return d, err
+}
+
+func (db Store) Published(ctx context.Context, p Principal, d Delivery) error {
+	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE wf.outbox SET published_at=now(),owner_id=NULL,lease_until=NULL
+ WHERE tenant=$1 AND ns=$2 AND id=$3 AND owner_id=$4`, p.Tenant, p.Namespace, d.ID, d.Owner)
+		if err == nil && tag.RowsAffected() != 1 {
+			return ErrStale
+		}
+		return err
+	})
+}
+
+// Rebuild only on startup or stream recovery. Republishing an eligible
+// dispatch retains its ID. Claimed and terminal work is never reset.
+func (db Store) Rebuild(ctx context.Context, p Principal) error {
+	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE wf.outbox o SET published_at=NULL
+ FROM wf.tasks t JOIN wf.runs r ON (t.tenant,t.ns,t.run_id)=(r.tenant,r.ns,r.id)
+ WHERE o.tenant=$1 AND o.ns=$2 AND (o.tenant,o.ns,o.id)=(t.tenant,t.ns,t.dispatch_id)
+ AND t.state='QUEUED' AND r.state='RUNNING' AND o.published_at IS NOT NULL`, p.Tenant, p.Namespace)
+		return err
+	})
+}
+
+// Expire fences one attempt under the run lock and replaces only the
+// dispatch. The visit, branch and logical task identity survive retries.
+func (db Store) Expire(ctx context.Context, p Principal) error {
+	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		var run, id string
+		var epoch int
+		var pool string
+		err := tx.QueryRow(ctx, `SELECT r.id,t.id,t.epoch,t.pool FROM wf.tasks t JOIN wf.runs r
+ ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.state='RUNNING' AND t.due_at<=now()
+ AND r.state IN ('RUNNING','PAUSING') ORDER BY t.due_at LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace).Scan(&run, &id, &epoch, &pool)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		r, err := lockRun(ctx, tx, p, run)
+		if err != nil {
+			return err
+		}
+		tag, err := tx.Exec(ctx, `UPDATE wf.attempts SET disposition='EXPIRED'
+ WHERE tenant=$1 AND ns=$2 AND task_id=$3 AND epoch=$4 AND disposition IS NULL AND expires_at<=clock_timestamp()`, p.Tenant, p.Namespace, id, epoch)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		s := r.state
+		db.event(&s, "TASK_EXPIRED", Object{"taskId": id, "epoch": epoch})
+		if epoch >= 3 {
+			plan, err := loadPlan(ctx, tx, p, r.release)
+			if err != nil {
+				return err
+			}
+			s, err = (kernel.Reducer{Plan: plan, Now: r.now, ID: db.ID}).Fail(s, id, "ATTEMPTS_EXHAUSTED")
+			if err != nil {
+				return err
+			}
+		} else {
+			dispatch := db.ID()
+			b := &pgx.Batch{}
+			b.Queue("UPDATE wf.tasks SET state='QUEUED',dispatch_id=$4,due_at=NULL WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id, dispatch)
+			task := s.Tasks[id]
+			if err = queue(b, p, run, id, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); err != nil {
+				return err
+			}
+			if err = tx.SendBatch(ctx, b).Close(); err != nil {
+				return err
+			}
+			db.event(&s, "TASK_QUEUED", Object{"taskId": id, "node": task.Node})
+			if s.Status == "PAUSING" {
+				if err = settle(ctx, tx, p, run, &s); err != nil {
+					return err
+				}
+			}
+		}
+		return db.persist(ctx, tx, p, run, r.state, s)
+	})
+}

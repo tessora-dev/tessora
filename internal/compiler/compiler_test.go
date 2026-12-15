@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -73,6 +74,57 @@ func TestRejectUnsafeSources(t *testing.T) {
 	for _, src := range []string{fixture(t) + "---\n{}", fixture(t) + "\xff", strings.Repeat(" ", 1<<20+1), strings.Replace(fixture(t), "lab", "!custom lab", 1), strings.Replace(fixture(t), "lab", "&a lab", 1), strings.Replace(fixture(t), "$input.text", ".inf", 1)} {
 		if _, err := Compile([]byte(src)); err == nil {
 			t.Fatal("accepted invalid source")
+		}
+	}
+}
+
+func TestLimits(t *testing.T) {
+	branches := ""
+	for i := range 65 {
+		branches += fmt.Sprintf("    b%d: count\n", i)
+	}
+	for _, tc := range []struct{ src, path string }{
+		{strings.Repeat(" ", MaxSource+1), ""},
+		{"nodes: [" + strings.Repeat("{},", 513) + "]", "/nodes"},
+		{strings.Replace(fixture(t), "    left: count\n", branches, 1), "/nodes/0/edges"},
+	} {
+		_, err := Compile([]byte(tc.src))
+		var d *Diagnostic
+		if !errors.As(err, &d) || d.Code != "LIMIT_EXCEEDED" || d.Pointer != tc.path {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestSerialBindingsAndImmutablePlan(t *testing.T) {
+	const src = `apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: serial
+version: v1
+start: a
+nodes:
+- {id: a, kind: task, uses: text.echo@1.0.0, bind: {text: $$x}, edges: {ok: b}}
+- {id: b, kind: task, uses: text.length@1.0.0, bind: {text: $nodes.a.output.text}, edges: {ok: done}}
+- {id: done, kind: end, edges: {}, outcome: COMPLETED, bind: {array: [1, 2]}}
+`
+	p, err := Compile([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := p.Node("done")
+	n.Bind["array"].([]any)[0] = false
+	if p.Node("done").Bind["array"].([]any)[0] != float64(1) {
+		t.Fatal("mutable IR")
+	}
+	for _, bad := range []string{
+		strings.ReplaceAll(strings.Replace(src, "text.echo", "text.length", 1), "a.output.text", "a.output.length"),
+		strings.Replace(src, "start: a", "start: b", 1),
+		strings.Replace(src, "id: b", "id: a", 1),
+		strings.Replace(src, "outcome: COMPLETED", "outcome: RUNNING", 1),
+	} {
+		if _, err := Compile([]byte(bad)); err == nil {
+			t.Fatal("invalid serial flow accepted")
 		}
 	}
 }

@@ -8,8 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"example.com/tessora/internal/registry"
 	schema "github.com/santhosh-tekuri/jsonschema/v6"
+
+	"example.com/tessora/internal/registry"
 )
 
 type Node struct {
@@ -89,6 +90,11 @@ func Compile(src []byte) (*Plan, error) {
 			p.lock[n.Uses] = cap.Digest
 		case "end":
 			allowed = append(allowed, "outcome", "bind")
+			switch n.Outcome {
+			case "COMPLETED", "REJECTED", "FAILED", "CANCELLED":
+			default:
+				return nil, n.invalid("/outcome", "expected terminal M1 outcome", "COMPLETED", "REJECTED", "FAILED", "CANCELLED")
+			}
 			if len(n.Edges) != 0 {
 				return nil, n.invalid("/edges", "end must have no outgoing edges")
 			}
