@@ -7,7 +7,7 @@ COPY sdk sdk
 COPY internal internal
 COPY contracts contracts
 COPY examples examples
-RUN CGO_ENABLED=0 go build -trimpath -o /bin/ ./cmd/...
+RUN --mount=type=tmpfs,target=/tmp GOCACHE=/tmp/go-cache CGO_ENABLED=0 go build -trimpath -o /bin/ ./cmd/...
 
 FROM scratch AS worker
 COPY --from=build /bin/worker /worker-bin

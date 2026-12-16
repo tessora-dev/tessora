@@ -23,6 +23,9 @@ func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string
 		return Lease{}, ErrDenied
 	}
 	return command(ctx, db, p, "claim", id, key, dispatch, func(tx pgx.Tx) (Lease, error) {
+		if err := requireText(ctx, tx, p, true, true); err != nil {
+			return Lease{}, err
+		}
 		var run string
 		err := tx.QueryRow(ctx, "SELECT run_id FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND id=$3 AND pool=$4", p.Tenant, p.Namespace, id, p.Pool).Scan(&run)
 		if err != nil {

@@ -37,6 +37,9 @@ func (db Store) enqueueAgent(ctx context.Context, tx pgx.Tx, p Principal, id, st
 // Only a small typed projection reaches the model. Document text never
 // becomes a tool name, a target namespace, or a credential.
 func (db Store) beginAgent(ctx context.Context, tx pgx.Tx, p Principal, id, capability, buyer string) error {
+	if err := requirePackage(ctx, tx, p, registry.AgentDigest, true, false); err != nil {
+		return err
+	}
 	agents, err := registry.Agents()
 	if err != nil {
 		return err
@@ -130,6 +133,9 @@ func (db Store) ClaimAgent(ctx context.Context, p Principal, key, id, stage stri
 		return nil, ErrDenied
 	}
 	return command(ctx, db, p, "agent.claim", id, key, stage, func(tx pgx.Tx) (Object, error) {
+		if err := requirePackage(ctx, tx, p, registry.AgentDigest, true, true); err != nil {
+			return nil, err
+		}
 		lease := db.ID()
 		var cap, call string
 		var input Object

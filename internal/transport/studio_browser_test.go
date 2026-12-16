@@ -1,0 +1,62 @@
+package transport
+
+import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+
+	"example.com/tessora/internal/registry"
+)
+
+// Optional browser gate. Only the local test handler supplies the synthetic
+// session. Neither cookies nor worker credentials are passed to Chrome.
+func TestStudioBrowser(t *testing.T) {
+	chrome := os.Getenv("TESSORA_TEST_CHROME")
+	if chrome == "" {
+		t.Skip("set TESSORA_TEST_CHROME to a local Chrome executable")
+	}
+	l := studioLab(t)
+	d, err := registry.TextDigest()
+	check(t, err)
+	l.call("john", "registry", obj{"action": "install", "digest": d}, 200)
+	base := "/v1/namespaces/" + l.scope.Namespace + "/studio/"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == base+"studio.js" {
+			b, e := assets.ReadFile("studio/studio.js")
+			if e != nil {
+				http.Error(w, "missing script", 500)
+				return
+			}
+			w.Header().Set("Content-Type", "text/javascript")
+			w.Write(b)
+			w.Write([]byte(`
+;(async()=>{
+ await document.getElementById('refresh').onclick()
+ await document.getElementById('new').onclick()
+ const node=document.querySelector('.node')
+ node.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}))
+ await document.getElementById('preview').onclick()
+ await document.getElementById('apply').onclick()
+ if(document.querySelectorAll('.node').length===5 &&
+ document.getElementById('title').textContent.includes('v2') &&
+ document.querySelectorAll('#palette button').length===2) document.body.dataset.success='yes'
+})()
+`))
+			return
+		}
+		r.Header.Set("Authorization", "Bearer "+l.sessions["bob"].Token)
+		l.api.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	cmd := exec.CommandContext(t.Context(), chrome, "--headless", "--disable-background-networking", "--no-first-run", "--disable-sync", "--disable-extensions", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--user-data-dir="+t.TempDir(), "--virtual-time-budget=10000", "--dump-dom", srv.URL+base)
+	out, err := cmd.Output()
+	check(t, err)
+	if !bytes.Contains(out, []byte(`data-success="yes"`)) {
+		t.Fatal("Studio browser check failed", strings.TrimSpace(string(out)))
+	}
+	l.count("draft WHERE ns=$1 AND revision=2", 1)
+}

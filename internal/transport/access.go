@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"example.com/tessora/internal/blob"
-
+	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
@@ -41,11 +41,14 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 				return
 			}
 			key := r.Header.Get("Idempotency-Key")
+			var studio store.StudioCommand
 			var cmd store.HumanCommand
 			var evidence store.EvidenceCommand
 			var purchase store.PurchaseCommand
 			var dst any = &cmd
 			switch op {
+			case "changePackage", "comparePackage", "createDraft", "patchDraft", "importDraft":
+				dst = &studio
 			case "changePurchase":
 				dst = &purchase
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument":
@@ -62,6 +65,12 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 			var err error
 			id := r.PathValue("id")
 			switch op {
+			case "registry", "capabilities", "changePackage", "comparePackage", "createDraft", "importDraft", "patchDraft", "getDraft", "inspectRun":
+				if op == "capabilities" {
+					studio.Text = r.URL.Query().Get("text")
+					studio.InputType = r.URL.Query().Get("inputType")
+				}
+				out, err = db.Studio(r.Context(), scope, c, op, id, key, studio)
 			case "getPurchase", "changePurchase":
 				out, err = db.Purchase(r.Context(), scope, c, op, id, key, purchase)
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument", "resolveCase":
@@ -79,6 +88,11 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 				out, err = db.Human(r.Context(), scope, c, op, id, key, r.Header.Get("NewChat-Session"), cmd)
 			}
 			if err != nil {
+				if d, ok := err.(*compiler.Diagnostic); ok {
+					w.WriteHeader(422)
+					json.NewEncoder(w).Encode(store.Object{"diagnostics": []any{d}})
+					return
+				}
 				switch err {
 				case store.ErrUnauthenticated:
 					reject(w, 401, err.Error())
@@ -127,5 +141,16 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 	route("GET", "cases/{id}", "resolveCase")
 	route("GET", "cases/{id}/procurement", "getPurchase")
 	route("POST", "cases/{id}/procurement", "changePurchase")
+	route("GET", "capabilities", "capabilities")
+	route("GET", "registry", "registry")
+	route("POST", "registry/compare", "comparePackage")
+	route("POST", "registry", "changePackage")
+	route("POST", "drafts", "createDraft")
+	route("GET", "drafts/{id}", "getDraft")
+	route("POST", "drafts/import", "importDraft")
+	route("POST", "drafts/{id}/patch", "patchDraft")
+	mux.HandleFunc("GET /v1/namespaces/{namespace}/studio/{$}", studioAssets(scope.Namespace))
+	mux.HandleFunc("GET /v1/namespaces/{namespace}/studio/{file}", studioAssets(scope.Namespace))
+	route("GET", "studio/runs/{id}", "inspectRun")
 	return mux
 }

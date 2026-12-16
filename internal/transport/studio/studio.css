@@ -1,0 +1,34 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fa;color:#1c3141;font:14px/1.5 system-ui,sans-serif}
+header,nav,.bar{display:flex;align-items:center;gap:10px;padding:12px 20px;flex-wrap:wrap}
+header{background:#112636;color:white}
+header b{font-size:19px}header span{color:#59e1c5}
+a{color:#a8f9e6;margin-left:auto}
+code,pre,textarea{font:12px/1.6 ui-monospace,monospace}
+pre{overflow-wrap:anywhere;white-space:pre-wrap;max-height:32vh;overflow:auto}
+nav,.bar{background:white;border-bottom:1px solid #dbe2ea}
+output{margin-left:auto;color:#116251}
+main{display:grid;grid-template-columns:235px minmax(0,1fr) 315px;height:calc(100vh - 122px)}
+aside{background:white;overflow:auto;padding:18px;border-inline:1px solid #dbe2ea}
+h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#496277;margin:16px 0 10px}
+h2:first-child{margin-top:0}
+input,button,select,textarea{background:white;border:1px solid #c8d3dc;color:#162e40;border-radius:6px;padding:8px;max-width:100%}
+button{cursor:pointer;font-weight:550}
+button:hover,button:focus-visible,.selected{border-color:#068065;box-shadow:0 0 0 2px #5dcdb886}
+button:disabled{opacity:.5;cursor:default}
+#apply,#new,#submit{background:#076b5c;color:white;border-color:#076b5c}
+section{min-height:0;display:flex;flex-direction:column}
+.bar{justify-content:space-between;font-size:12px;color:#456077}
+strong{font-size:15px;color:#142d42}
+#viewport{overflow:auto;flex:1;background:radial-gradient(#cbd5df 1px,transparent 1px) 0 0/18px 18px}
+#canvas{position:relative;transform-origin:0 0}
+svg{pointer-events:none;position:absolute;overflow:visible}
+.node{position:absolute;white-space:pre;overflow:hidden;text-overflow:ellipsis;width:174px;height:76px;text-align:left;border-left:5px solid #137968;line-height:1.6;box-shadow:0 3px 10px #17355212}
+.selected{background:#dcf7f2;border-color:#068065}
+textarea,#palette button,aside input{display:block;width:100%;margin:6px 0}
+#palette button{text-align:left;white-space:pre-line;line-height:1.7}
+#report,#error{color:#8d4015}
+dialog{width:min(600px,92vw);border:0;border-radius:12px;padding:24px}
+dialog::backdrop{background:#11263680}
+#close{float:right}
+@media(max-width:900px){main{display:flex;flex-direction:column;height:auto}section{height:540px;order:-1}}
