@@ -90,3 +90,26 @@ The full race suite, vet and offline verifier passed, including 16 OpenAPI opera
 The M1 Compose regression passed with JetStream delivery 2 and one expired lease. Execution `BN56VWKNXIWAHIL76OZFDVBWZB` kept completion event `FW4DN4375CAPB6ZSKAEEZAC2KM` and output `{"length":5,"text":"hello"}` across both restarts.
 
 **Boundaries and next issue.** No live enterprise issuer or directory was contacted. The test directory, reviewed visits and vendor projections were synthetic. Human routes require explicit OIDC configuration. The trusted task creation interface is ready for B03 graph integration. Proxy grants currently resolve authorized projections. Object bytes, document heads, staging and lineage are the next unblocked work in **B02**.
+
+## Ticket log • 2026-12-16 • B02
+
+Implementation revision `dd8522c`. Migration 005 adds staged objects, case heads, immutable document versions, lineage, decision invalidations, retention roots, tombstones and evidence incidents. The [B02 access guide](b02-evidence.md) documents the requester upload and download APIs, scope resolution and deployment choices.
+
+|Test|Observed result|
+|---|---|
+|T17 • PASS|After a correction, the owner read the original bytes through the input reference and corrected bytes through the current request. One lineage edge and one invalidated decision were recorded. The previous decision remained immutable. Submitting against the stale task returned 409, using its card on the replacement returned 403 and redeeming the old reviewer handle returned 404.|
+|T18 • PASS|A separate uploader was killed after the HTTP upload completed and before verification. SeaweedFS contained the object before the sweep. The early sweep retained it. After advancing the injected clock past 24 hours the object was absent and one tombstone remained. The active held case still returned the exact bytes. A handle expired after 60 seconds and returned 404.|
+
+Reproduce with Docker, Go, OpenSSL and a local nats-server from the repository root.
+
+```sh
+tests/integration.sh -v -run '^TestT1[78]$'
+tests/integration.sh -v
+go vet ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/verify.py
+tests/m1.sh
+```
+
+The full race suite passed with PostgreSQL 16, JetStream and SeaweedFS 3.96. Fixtures used synthetic sessions and virtual elapsed time. A concurrent correction race produced one 201, one 409 and one lineage edge. Integrity tests rejected wrong lengths, hashes and versions. Missing bytes blocked approval and recorded MISSING_EVIDENCE. An investigation root retained both versions of a closed case past the test retention deadline. Removing it allowed both objects to be collected while preserving the document rows. Vet and the offline verifier passed with 24 API shapes. The Compose regression retained execution `D3IWQUHNHOFD7SJBBU3OOIZ67R` and completion `QYNUIA2366H6LUHDLFQM6JVXOU` across two restarts. The final evidence incident and replay checks ran in the integration suite after that Compose run.
+
+**Boundaries and next issue.** The requester profile accepts UTF-8 plain text up to 1 MiB and one request head per case. Object versions are opaque server-generated S3 keys. Closed-case deletion needs an explicit retention deadline. No production provider, finance retention policy or arbitrary worker-produced artifacts were exercised. **B03** is next for human and decision nodes, bounded returns, waits, calls and maps.
