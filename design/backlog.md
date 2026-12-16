@@ -63,3 +63,30 @@ Go vet, the race suite, the Compose script and the Python verifier passed. Execu
 ### Boundaries and next issue
 
 This lab uses fixed pure providers, a nonempty text input, one loopback development namespace, a disposable signing key and one worker identity per pool. The kernel snapshot is specific to the acyclic M1 profile. Transport recovery runs at scheduler startup. External effects, production identity, broad schema conversion, operational recovery drills and production performance remain unverified. The next unblocked issue is **B01** for identity, grants and human task access. Procurement and agent execution remain M2 work.
+
+## Ticket log • 2026-12-16 • B01
+
+Implementation revision `e9c7e84`. Added PostgreSQL migrations 003 and 004, OIDC code exchange with PKCE, directory-backed Casbin roles, the human inbox and versioned claim and decision APIs, NewChat action sessions, worker grants and vendor-scoped proxy handles. See [B01 access and deployment](b01-access.md) for configuration, migrations and request details.
+
+|Test|Observed result with synthetic actors and real PostgreSQL 16|
+|---|---|
+|T13 • PASS|Bob received 403 for his own managerial claim and decision. Supplying an actor in either request returned 422. No decision or successful decision audit row was recorded.|
+|T14 • PASS|May claimed the group task at revision 1. Peter lost inbox visibility and received 403 on completion. May's old revision returned 409. Her current decision succeeded exactly once. A separate two-connection race produced one claimant.|
+|T15 • PASS|David approved for John during the delegation interval. The decision retained both principals, delegation and mandate. A second submission at the exclusive expiry boundary returned 403 and the earlier decision remained intact.|
+|T16 • PASS|Vendor A received 404 for B's bid, artifact handle request and handle redemption. All three denials were audited. The owner could access its own projection. An expired handle was denied.|
+
+Reproduce from the repository root with Docker, Go, OpenSSL and a local `nats-server`.
+
+```sh
+tests/integration.sh -v -run '^TestT1[3-6]$'
+tests/integration.sh -v
+go vet ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/verify.py
+tests/m1.sh
+```
+
+The full race suite, vet and offline verifier passed, including 16 OpenAPI operation shapes. A TLS loopback issuer exercised valid login, rejected state, nonce, issuer, subject, audience, expiry and signature cases, callback replay and CSRF. Additional tests verified assignment refresh after manager loss, grant revocation, action expiry, policy changes and idempotent decision replay. The first T14 run exposed a receipt miss incorrectly returned as 404. The corrected implementation passed the focused and full suites.
+
+The M1 Compose regression passed with JetStream delivery 2 and one expired lease. Execution `BN56VWKNXIWAHIL76OZFDVBWZB` kept completion event `FW4DN4375CAPB6ZSKAEEZAC2KM` and output `{"length":5,"text":"hello"}` across both restarts.
+
+**Boundaries and next issue.** No live enterprise issuer or directory was contacted. The test directory, reviewed visits and vendor projections were synthetic. Human routes require explicit OIDC configuration. The trusted task creation interface is ready for B03 graph integration. Proxy grants currently resolve authorized projections. Object bytes, document heads, staging and lineage are the next unblocked work in **B02**.
