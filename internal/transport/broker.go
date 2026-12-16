@@ -3,8 +3,11 @@ package transport
 import (
 	"context"
 	"errors"
+	"net/http"
 	"time"
 
+	"example.com/tessora/internal/telemetry"
+	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/internal/registry"
@@ -48,7 +51,12 @@ func (b Broker) Relay(ctx context.Context, afterAck func()) error {
 	if err != nil || d.ID == "" {
 		return err
 	}
-	if _, err = b.JS.Publish(ctx, d.Subject, d.Data, jetstream.WithMsgID(d.ID)); err != nil {
+	h := http.Header{}
+	h.Set("traceparent", d.Traceparent)
+	h.Set("tracestate", d.Tracestate)
+	ctx, span := telemetry.Receive(ctx, h, "outbox.publish")
+	defer span.End()
+	if _, err = b.JS.PublishMsg(ctx, &nats.Msg{Subject: d.Subject, Data: d.Data, Header: nats.Header(telemetry.Headers(ctx))}, jetstream.WithMsgID(d.ID)); err != nil {
 		return err
 	}
 	if afterAck != nil {
@@ -64,6 +72,8 @@ type result struct {
 }
 
 func (b Broker) Receive(ctx context.Context, msg jetstream.Msg) error {
+	ctx, span := telemetry.Receive(ctx, http.Header(msg.Headers()), "result.commit")
+	defer span.End()
 	var f result
 	if !registry.Decode("message", msg.Data(), &f) || f.Kind != "result" {
 		return msg.Term()

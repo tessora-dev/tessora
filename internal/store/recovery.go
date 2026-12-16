@@ -11,8 +11,8 @@ import (
 )
 
 type Delivery struct {
-	ID, Owner, Subject string
-	Data               []byte
+	ID, Owner, Subject, Traceparent, Tracestate string
+	Data                                        []byte
 }
 
 func (db Store) Take(ctx context.Context, p Principal) (Delivery, error) {
@@ -27,7 +27,7 @@ func (db Store) Take(ctx context.Context, p Principal) (Delivery, error) {
  ORDER BY o.due_at LIMIT 1 FOR UPDATE OF o SKIP LOCKED)
  UPDATE wf.outbox o SET owner_id=$3,lease_until=now()+interval '5 seconds'
  FROM pending WHERE o.tenant=$1 AND o.ns=$2 AND o.id=pending.id
- RETURNING o.id,o.subject,o.envelope`, p.Tenant, p.Namespace, d.Owner, AgentSubject(p)).Scan(&d.ID, &d.Subject, &envelope)
+ RETURNING o.id,o.subject,o.envelope,o.traceparent,o.tracestate`, p.Tenant, p.Namespace, d.Owner, AgentSubject(p)).Scan(&d.ID, &d.Subject, &envelope, &d.Traceparent, &d.Tracestate)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -112,7 +112,7 @@ func (db Store) Expire(ctx context.Context, p Principal) error {
 			b := &pgx.Batch{}
 			b.Queue("UPDATE wf.tasks SET state='QUEUED',dispatch_id=$4,due_at=NULL WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id, dispatch)
 			task := s.Tasks[id]
-			if err = queue(b, p, run, id, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); err != nil {
+			if err = queue(ctx, b, p, run, id, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); err != nil {
 				return err
 			}
 			if err = tx.SendBatch(ctx, b).Close(); err != nil {

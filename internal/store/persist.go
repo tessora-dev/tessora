@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/telemetry"
 )
 
 // The run snapshot is the reducer's restart image. Append only the delta
@@ -46,7 +47,7 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 			dispatch := db.ID()
 			b.Queue("INSERT INTO wf.tasks(tenant,ns,id,run_id,visit_id,state,dispatch_id,pool) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", tenant, ns, id, run, t.Visit, t.State, dispatch, pool)
 			if t.State == "QUEUED" {
-				if err := queue(b, p, run, id, dispatch, pool, t.Uses, s.Visits[t.Visit].Input); err != nil {
+				if err := queue(ctx, b, p, run, id, dispatch, pool, t.Uses, s.Visits[t.Visit].Input); err != nil {
 					return err
 				}
 			}
@@ -60,13 +61,14 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 	return tx.SendBatch(ctx, b).Close()
 }
 
-func queue(b *pgx.Batch, p Principal, run, id, dispatch, pool, uses string, input Object) error {
+func queue(ctx context.Context, b *pgx.Batch, p Principal, run, id, dispatch, pool, uses string, input Object) error {
 	envelope := Object{"id": dispatch, "version": 1, "kind": "dispatch", "tenant": p.Tenant, "namespace": p.Namespace, "taskId": id, "executionId": run, "dispatchId": dispatch, "pool": pool, "capability": uses, "input": input}
 	raw, err := json.Marshal(envelope)
 	if err != nil || len(raw) > 64<<10 {
 		return ErrLimit
 	}
-	b.Queue("INSERT INTO wf.outbox(tenant,ns,id,subject,envelope) VALUES($1,$2,$3,$4,$5)", p.Tenant, p.Namespace, dispatch, "cmd.v1."+p.Tenant+"."+pool+".pure", raw)
+	h := telemetry.Headers(ctx)
+	b.Queue("INSERT INTO wf.outbox(tenant,ns,id,subject,envelope,traceparent,tracestate) VALUES($1,$2,$3,$4,$5,$6,$7)", p.Tenant, p.Namespace, dispatch, "cmd.v1."+p.Tenant+"."+pool+".pure", raw, h.Get("traceparent"), h.Get("tracestate"))
 	return nil
 }
 

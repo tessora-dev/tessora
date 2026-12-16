@@ -12,6 +12,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"example.com/tessora/internal/telemetry"
+	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/internal/registry"
@@ -74,6 +76,7 @@ func (w Worker) call(ctx context.Context, path, key string, body Object, l *leas
 	if err != nil {
 		return 0, err
 	}
+	req.Header = telemetry.Headers(ctx)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+w.Session)
 	req.Header.Set("Idempotency-Key", key)
@@ -122,6 +125,8 @@ func (w Worker) Run(ctx context.Context) error {
 }
 
 func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
+	ctx, span := telemetry.Receive(ctx, http.Header(msg.Headers()), "worker.task")
+	defer span.End()
 	var d dispatch
 	if !registry.Decode("message", msg.Data(), &d) || d.Kind != "dispatch" || d.Tenant != w.Tenant || d.Namespace != w.Namespace || d.Pool != w.Pool ||
 		d.Capability != "text."+w.Pool+"@1.0.0" || msg.Subject() != "cmd.v1."+w.Tenant+"."+w.Pool+".pure" || msg.Headers().Get("Nats-Msg-Id") != d.ID {
@@ -186,7 +191,7 @@ func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 				copies = 2
 			}
 			for range copies {
-				if _, err = w.JS.Publish(work, "evt.v1."+w.Tenant+"."+w.Pool+".result", data, jetstream.WithMsgID(id)); err != nil {
+				if _, err = w.JS.PublishMsg(work, &nats.Msg{Subject: "evt.v1." + w.Tenant + "." + w.Pool + ".result", Data: data, Header: nats.Header(telemetry.Headers(work))}, jetstream.WithMsgID(id)); err != nil {
 					return
 				}
 			}

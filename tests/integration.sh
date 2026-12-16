@@ -31,4 +31,8 @@ SQL
 addr=$(docker port "$cid" 5432)
 export TESSORA_TEST_ADMIN="postgres://postgres:$admin@$addr/postgres?sslmode=disable"
 export TESSORA_TEST_DATABASE="postgres://scheduler:$runtime@$addr/postgres?sslmode=disable"
-go test -race -count=1 "$@" ./...
+if [ -n "${TESSORA_LOAD:-}" ]; then
+  go test -count=1 "$@" ./internal/transport
+else
+  go test -race -count=1 "$@" ./...
+fi

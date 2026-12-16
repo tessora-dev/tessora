@@ -86,6 +86,9 @@ func command[T any](ctx context.Context, db Store, p Principal, op, target, key 
 	var disposition error
 	err = db.scoped(ctx, p, func(tx pgx.Tx) error {
 		disposition = nil
+		if err := admit(ctx, tx, p); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, `INSERT INTO wf.inbox(tenant,ns,source,id,digest,disposition) VALUES($1,$2,$3,$4,$5,'{}') ON CONFLICT DO NOTHING`, p.Tenant, p.Namespace, source, key, digest)
 		if err != nil {
 			return err
@@ -185,6 +188,9 @@ func (db Store) Start(ctx context.Context, p Principal, key, release, business s
 		return Run{}, kernel.ErrInput
 	}
 	return command(ctx, db, p, "start", "", key, []any{release, business, input}, func(tx pgx.Tx) (Run, error) {
+		if err := activeRelease(ctx, tx, p, release); err != nil {
+			return Run{}, err
+		}
 		plan, err := loadPlan(ctx, tx, p, release)
 		if err != nil {
 			return Run{}, err

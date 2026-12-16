@@ -97,7 +97,7 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 				dispatch := db.ID()
 				task := s.Tasks[taskID]
 				batch.Queue("UPDATE wf.tasks SET dispatch_id=$4 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, taskID, dispatch)
-				if e = queue(batch, p, id, taskID, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); e != nil {
+				if e = queue(ctx, batch, p, id, taskID, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); e != nil {
 					rows.Close()
 					return Run{}, e
 				}
