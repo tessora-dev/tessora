@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
@@ -11,6 +12,10 @@ import (
 )
 
 type StudioCommand struct {
+	Instruction, Seed                                                                    string
+	Clock                                                                                time.Time
+	MockBindings                                                                         Object
+	ActionScript                                                                         []studio.MockAction
 	Capability                                                                           string
 	Candidate                                                                            Object
 	Action, Digest, Provider, Recipient, Classification, Text, InputType, Format, Source string
@@ -70,6 +75,8 @@ func (db Store) Studio(ctx context.Context, p Principal, c Credentials, op, id, 
 			out, err = comparePackage(cmd)
 		case "changePackage":
 			out, err = db.changePackage(ctx, tx, i.Principal, cmd)
+		case "designDraft", "simulateDraft":
+			out, err = db.design(ctx, tx, i.Principal, id, op, cmd)
 		case "createDraft", "importDraft", "patchDraft":
 			out, err = db.writeDraft(ctx, tx, i.Principal, op, id, cmd)
 		default:
@@ -128,6 +135,9 @@ func (db Store) writeDraft(ctx context.Context, tx pgx.Tx, p Principal, op, id s
 		layout = Object{}
 	}
 	if evidence == nil {
+		if op == "patchDraft" && !studio.PreservesControls(graph, c.Operations) {
+			return nil, ErrDenied
+		}
 		plan, delta, err := studio.Candidate(graph, c.Operations)
 		if err != nil {
 			return nil, err
@@ -194,4 +204,95 @@ func inspectRun(ctx context.Context, tx pgx.Tx, p Principal, id string) (Object,
 		return Object{"node": node, "visit": visit, "state": status, "attempts": attempts}, e
 	})
 	return Object{"release": release, "digest": digest, "state": state, "visits": visits}, err
+}
+
+// design returns a durable proposal receipt, never a new draft head. The
+// authenticated patch endpoint independently enforces the same controls.
+func (db Store) design(ctx context.Context, tx pgx.Tx, p Principal, id, op string, c StudioCommand) (Object, error) {
+	var graph Object
+	var version int64
+	var imported bool
+	err := tx.QueryRow(ctx, `SELECT revision,graph,coalesce(evidence<>'null'::jsonb,false)
+ FROM wf.draft WHERE tenant=$1 AND ns=$2 AND id=$3 FOR SHARE`, p.Tenant, p.Namespace, id).Scan(&version, &graph, &imported)
+	if err != nil {
+		return nil, err
+	}
+	if version != c.BaseRevision {
+		return nil, kernel.ErrConflict
+	}
+	if imported {
+		return nil, ErrDenied
+	}
+	var result Object
+	if op == "designDraft" {
+		allowed := map[string]string{}
+		cat, e := registry.Development()
+		if e != nil {
+			return nil, e
+		}
+		if e = requireText(ctx, tx, p, false, false); e == nil {
+			for name, m := range cat.Providers {
+				allowed[name] = m.Digest
+			}
+		} else if e != ErrDenied {
+			return nil, e
+		}
+		var ok bool
+		result, ok = studio.Proposal(studio.Project(graph), c.Instruction, allowed)
+		if !ok {
+			return nil, ErrDenied
+		}
+		result["baseRevision"] = version
+		result["turnId"] = db.ID()
+		result["planner"] = studio.Designer
+		result["costMicroUSD"] = 0
+		if result["status"] != "PROPOSED" {
+			return result, nil
+		}
+		raw, e := json.Marshal(result["operations"])
+		if e != nil {
+			return nil, e
+		}
+		if json.Unmarshal(raw, &c.Operations) != nil || len(c.Operations) != 1 {
+			return nil, ErrDenied
+		}
+		proposed := c.Operations[0]
+		uses, _ := proposed.Node["uses"].(string)
+		if proposed.Op != "insertBefore" || proposed.Node["kind"] != "task" || allowed[uses] == "" {
+			return nil, ErrDenied
+		}
+		c.Seed = "design"
+		c.Clock = db.now()
+		c.MockBindings = Object{"text": "sample", "amount": "2850000", "currency": "TWD", "software": false, "restricted": false, "overrun": false}
+	}
+	if !studio.PreservesControls(graph, c.Operations) {
+		return nil, ErrDenied
+	}
+	plan, diff, err := studio.Candidate(graph, c.Operations)
+	if err != nil {
+		return nil, err
+	}
+	if plan.Namespace() != p.Namespace {
+		return nil, ErrHidden
+	}
+	if usesText(plan.Lock()) {
+		if err = requireText(ctx, tx, p, false, false); err != nil {
+			return nil, err
+		}
+	}
+	if op == "designDraft" && !plan.Extended() {
+		c.MockBindings = Object{"text": "sample"}
+	}
+	sim, err := studio.Simulate(plan, c.Seed, c.Clock, c.MockBindings, c.ActionScript)
+	if err != nil {
+		return nil, err
+	}
+	sim["digest"] = plan.Digest()
+	sim["baseRevision"] = version
+	if op == "simulateDraft" {
+		return sim, nil
+	}
+	result["simulation"] = sim
+	result["diff"] = diff
+	return result, nil
 }

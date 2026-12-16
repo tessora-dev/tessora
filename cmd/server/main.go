@@ -176,7 +176,7 @@ func main() {
 		access := transport.AccessHandler(accessDB, scope, login)
 		routes := http.NewServeMux()
 		routes.Handle("/auth/", access)
-		for _, prefix := range []string{"human-tasks", "human-tasks/", "rfqs/", "artifacts/", "read-handles/", "upload-grants", "uploads/", "downloads/", "cases", "cases/", "registry", "registry/", "capabilities", "drafts", "drafts/", "studio/"} {
+		for _, prefix := range []string{"newchat/", "human-tasks", "human-tasks/", "rfqs/", "artifacts/", "read-handles/", "upload-grants", "uploads/", "downloads/", "cases", "cases/", "registry", "registry/", "capabilities", "drafts", "drafts/", "studio/"} {
 			routes.Handle("/v1/namespaces/{namespace}/"+prefix, access)
 		}
 		routes.Handle("/", handler)

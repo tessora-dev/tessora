@@ -41,8 +41,15 @@ func TestStudioBrowser(t *testing.T) {
  node.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}))
  await document.getElementById('preview').onclick()
  await document.getElementById('apply').onclick()
- if(document.querySelectorAll('.node').length===5 &&
- document.getElementById('title').textContent.includes('v2') &&
+ if(document.querySelectorAll('.node').length!==5) return
+ document.getElementById('instruction').value='Insert echo before count'
+ await document.getElementById('propose').onclick()
+ if(!document.getElementById('proposal').textContent.includes('COMPLETED') ||
+    !document.getElementById('title').textContent.includes('v2')) return
+ await document.getElementById('preview').onclick()
+ await document.getElementById('apply').onclick()
+ if(document.querySelectorAll('.node').length===6 &&
+ document.getElementById('title').textContent.includes('v3') &&
  document.querySelectorAll('#palette button').length===2) document.body.dataset.success='yes'
 })()
 `))
@@ -58,5 +65,5 @@ func TestStudioBrowser(t *testing.T) {
 	if !bytes.Contains(out, []byte(`data-success="yes"`)) {
 		t.Fatal("Studio browser check failed", strings.TrimSpace(string(out)))
 	}
-	l.count("draft WHERE ns=$1 AND revision=2", 1)
+	l.count("draft WHERE ns=$1 AND revision=3", 1)
 }

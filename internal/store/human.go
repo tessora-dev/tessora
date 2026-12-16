@@ -312,9 +312,11 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 		if err != nil {
 			return nil, err
 		}
+		var boundRevision int64
+		var boundAction string
 		if card != "" {
 			var expires time.Time
-			err = tx.QueryRow(ctx, `SELECT expires_at FROM wf.action_session WHERE tenant=$1 AND ns=$2 AND id=$3 AND auth_ref=$4 AND task_id=$5 AND revision=$6 AND action=$7 AND digest=$8 AND policy_digest=$9`, i.Tenant, i.Namespace, card, i.ref, id, cmd.Revision, cmd.Action, h.Digest, policyDigest).Scan(&expires)
+			err = tx.QueryRow(ctx, `SELECT expires_at,revision,action FROM wf.action_session WHERE tenant=$1 AND ns=$2 AND id=$3 AND auth_ref=$4 AND task_id=$5 AND digest=$6 AND policy_digest=$7`, i.Tenant, i.Namespace, card, i.ref, id, h.Digest, policyDigest).Scan(&expires, &boundRevision, &boundAction)
 			if err == pgx.ErrNoRows {
 				return nil, ErrDenied
 			}
@@ -343,10 +345,18 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 			if prior != digest {
 				return nil, ErrReused
 			}
-			return response, nil
+			// Encode replay receipts in the same key order as first delivery.
+			var receipt map[string]json.RawMessage
+			if err = json.Unmarshal(response, &receipt); err != nil {
+				return nil, err
+			}
+			return receipt, nil
 		}
 		if err != pgx.ErrNoRows {
 			return nil, err
+		}
+		if card != "" && (cmd.Revision != boundRevision || cmd.Action != boundAction) {
+			return nil, ErrDenied
 		}
 		if cmd.Revision != h.Revision || h.Status == "DECIDED" || (op != "claimHumanTask" && cmd.EvidenceDigest != h.Digest) {
 			return nil, kernel.ErrConflict

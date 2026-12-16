@@ -183,7 +183,7 @@ func (w *purchaseTx) openIncident(kind, category string) error {
 // ProcessEffect reserves exactly one send. The uncertainty fence commits
 // before provider I/O. No scanner selects an unknown operation for dispatch.
 func (db Store) ProcessEffect(ctx context.Context, p Principal) error {
-	if db.ERP == nil || p.Pool != "" {
+	if db.ERP == nil || p.Pool != "" || p.Role != "" {
 		return ErrDenied
 	}
 	var id, key string

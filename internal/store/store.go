@@ -132,7 +132,7 @@ func command[T any](ctx context.Context, db Store, p Principal, op, target, key 
 }
 
 func (db Store) Publish(ctx context.Context, p Principal, key string, src []byte, lock string) (Release, error) {
-	if p.Pool != "" {
+	if p.Pool != "" || p.Role != "" {
 		return Release{}, ErrDenied
 	}
 	plan, err := compiler.Compile(src)

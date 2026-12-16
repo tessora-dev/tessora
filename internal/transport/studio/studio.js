@@ -118,6 +118,7 @@ function load(d) {
   $('title').textContent=(d.graph.name||'Import')+' · v'+d.revision+' · Disabled';
   $('status').textContent='Draft loaded';
   $('timeline').textContent='';
+  $('proposal').textContent='';
   $('report').textContent=d.evidence?print(d.evidence.diagnostics):'';
   draw();
 }
@@ -208,4 +209,20 @@ $('submit').onclick=action(async()=>{
   const source=$('json').value; $('json').value='';
   const result=await api('drafts/import',{format:$('format').value,source});
   modal.close();load(result);
+});
+
+$('propose').onclick=action(async()=>{
+  if (!draft || draft.evidence) throw Error('Open a native draft first.');
+  if (JSON.parse($('ops').value).length) throw Error('Review or clear the staged operations first.');
+  const current=draft, instruction=$('instruction').value;
+  $('proposal').textContent='';
+  const result=await api('drafts/'+draft.id+'/design',{baseRevision:draft.revision,instruction});
+  if (draft!==current || instruction!==$('instruction').value || JSON.parse($('ops').value).length) return;
+  if (result.status==='PROPOSED') {
+    resetPreview();
+    $('ops').value=print(result.operations);
+    $('status').textContent='Proposal staged. Preview the diff before applying.';
+  }
+  $('proposal').textContent=print({status:result.status,rule:result.rule,diagnostics:result.diagnostics,
+    simulated:result.simulation?.status,costMicroUSD:result.costMicroUSD,diff:result.diff});
 });

@@ -15,6 +15,11 @@
 <aside>
 <h2>Capabilities</h2>
 <div id="palette"></div>
+<h2>Design assistant</h2>
+<label for="instruction">Try “Insert echo before count” or “Add legal review for software licenses”.</label>
+<textarea id="instruction" rows="3" maxlength="512" placeholder="Insert echo before count"></textarea>
+<button id="propose">Propose change</button>
+<pre id="proposal" aria-live="polite"></pre>
 <h2>Execution</h2>
 <input aria-label="Run ID" id="run" placeholder="Run ID"><button id="inspect">Inspect</button>
 <pre id="timeline"></pre>

@@ -47,7 +47,7 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 			var purchase store.PurchaseCommand
 			var dst any = &cmd
 			switch op {
-			case "changePackage", "comparePackage", "createDraft", "patchDraft", "importDraft":
+			case "changePackage", "comparePackage", "createDraft", "patchDraft", "importDraft", "designDraft", "simulateDraft":
 				dst = &studio
 			case "changePurchase":
 				dst = &purchase
@@ -65,12 +65,14 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 			var err error
 			id := r.PathValue("id")
 			switch op {
-			case "registry", "capabilities", "changePackage", "comparePackage", "createDraft", "importDraft", "patchDraft", "getDraft", "inspectRun":
+			case "registry", "capabilities", "changePackage", "comparePackage", "createDraft", "importDraft", "patchDraft", "getDraft", "inspectRun", "designDraft", "simulateDraft":
 				if op == "capabilities" {
 					studio.Text = r.URL.Query().Get("text")
 					studio.InputType = r.URL.Query().Get("inputType")
 				}
 				out, err = db.Studio(r.Context(), scope, c, op, id, key, studio)
+			case "getChatCard", "openChatSession", "claimChatTask", "decideChatTask":
+				out, err = newChat(r.Context(), db, scope, c, op, id, key, r.Header.Get("NewChat-Session"), cmd)
 			case "getPurchase", "changePurchase":
 				out, err = db.Purchase(r.Context(), scope, c, op, id, key, purchase)
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument", "resolveCase":
@@ -117,12 +119,18 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 				return
 			}
 			switch op {
-			case "openActionSession", "uploadGrant", "stageArtifact", "createCase", "replaceDocument":
+			case "openChatSession", "openActionSession", "uploadGrant", "stageArtifact", "createCase", "replaceDocument":
 				w.WriteHeader(201)
 			}
 			json.NewEncoder(w).Encode(out)
 		})
 	}
+	route("GET", "newchat/cards/{id}", "getChatCard")
+	route("POST", "newchat/cards/{id}/action-sessions", "openChatSession")
+	route("POST", "newchat/cards/{id}/claim", "claimChatTask")
+	route("POST", "newchat/cards/{id}/decisions", "decideChatTask")
+	route("POST", "drafts/{id}/design", "designDraft")
+	route("POST", "drafts/{id}/simulate", "simulateDraft")
 	route("GET", "human-tasks", "listHumanTasks")
 	route("GET", "human-tasks/{id}", "getHumanTask")
 	route("POST", "human-tasks/{id}/claim", "claimHumanTask")
