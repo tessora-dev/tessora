@@ -140,3 +140,28 @@ tests/m1.sh
 The CLI reported five reachable B03 nodes. The full race suite passed with PostgreSQL 16, JetStream and SeaweedFS. It also verified two distinct returns followed by LOOP_LIMIT, a successful child call, fenced overdue results, a wait timeout and cancellation. Vet and the offline verifier passed with 25 API shapes. Compose preserved execution W6QV2LOYZQVWA2ASHYP7EXVTNQ and completion 7JK24NRNPORXUP2EGADD7LEVPC through two restarts. The Compose run preceded the final workflow hardening and CLI label fix. The integration suite covered the final runtime, followed by another vet and Go race run for the CLI change.
 
 **Boundaries and next issue.** Tests used synthetic identities and virtual elapsed time. The extended profile is sequential with manager and procurement reviews, pinned pure children and all-of maps of up to 16 items. Mixed parallel forks, threshold maps, production calendars and full procurement remain outside the tested profile. **B04** is next for simulated ERP effects, compensation and incident resolution.
+
+## Ticket log • 2026-12-17 • B04
+
+Implementation revision `6940370`. Migration 007 links native service tasks to the scoped effect ledger, purchase snapshots, append-only events and operator incidents. The [fixture recovery guide](b04-effects.md) covers GET and POST on the case procurement resource, the scheduler's ProcessEffect adapter and the independent filesystem ERP.
+
+|Test|Observed result|
+|---|---|
+|T23 • PASS|The fixture recorded payment and dropped the response. Two separate adapter processes and replay of the same authenticated command left UNKNOWN_OUTCOME with one payment command. A replacement, a fresh payment and self-reconciliation were blocked. Independent lookup confirmed the original receipt, closed the incident and settled the case. The provider contained exactly one payment.|
+|T24 • PASS|The buyer switched from A to C after executive approval. The digest changed. B failed compliance. The stale signature and premature PO request returned 409 with zero effects. Renewed approval allowed one confirmed order.|
+|T25 • PASS|Withdrawal after a confirmed PO encountered a refused cancellation. One operator incident remained open and the hold remained HELD. Buyer resolution was forbidden. Authorized resolution of the refusal allowed the same cancellation key to proceed. The confirmed cancellation and separate release left CANCELLED with budget RELEASED.|
+
+Run from the repository root with Docker Compose, Go, OpenSSL, nats-server and cached Python verifier dependencies.
+
+```sh
+tests/integration.sh -v -run '^Test(T2[345]|ProviderCommitCrash|ConcurrentAdapters|RevokeBeforeSubmit|WithdrawalBeforeSubmit)$'
+tests/integration.sh -v
+go vet ./...
+go test -race ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/verify.py
+tests/m1.sh
+```
+
+The full integration race suite passed on PostgreSQL 16, SeaweedFS and JetStream. It also exercised concurrent adapters, withdrawal and mandate revocation before submission, and process exit 75 after provider commit but before SQL confirmation. The recovered PO needed lookup and retained one provider record. Vet, Go race tests and the offline verifier passed with 27 API shapes. The M1 Compose regression retained execution D2AEYEISLPEI5M7TXXHVIFZNVD and completion OSZFODTX7B4XLJM6TWN4NMAMPC across two restarts. Compose ran with the ERP disabled before the final fixture invoice and process-exit tests.
+
+**Boundaries and next issue.** Synthetic sessions, temporary provider directories and the fixed three-server offers were used. No live financial endpoint was contacted. This slice covers a direct manager review, one full shipment, one simulated invoice and one installment with a case-local hold. It does not verify partial performance, shared spending limits or the complete procurement graph. **B05** is next for the Python SDK, signed manifest, agent checkpoints, shared budgets, simulated provider and M2 case.
