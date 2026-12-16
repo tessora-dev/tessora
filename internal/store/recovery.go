@@ -23,11 +23,11 @@ func (db Store) Take(ctx context.Context, p Principal) (Delivery, error) {
  SELECT o.id FROM wf.outbox o LEFT JOIN wf.tasks t ON (t.tenant,t.ns,t.dispatch_id)=(o.tenant,o.ns,o.id)
  LEFT JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
  WHERE o.tenant=$1 AND o.ns=$2 AND o.published_at IS NULL AND o.due_at<=now()
- AND (o.lease_until IS NULL OR o.lease_until<now()) AND ((t.state='QUEUED' AND r.state='RUNNING') OR o.subject='notify.v1.'||o.tenant||'.human')
+ AND (o.lease_until IS NULL OR o.lease_until<now()) AND ((t.state='QUEUED' AND r.state='RUNNING') OR o.subject='notify.v1.'||o.tenant||'.human' OR o.subject=$4)
  ORDER BY o.due_at LIMIT 1 FOR UPDATE OF o SKIP LOCKED)
  UPDATE wf.outbox o SET owner_id=$3,lease_until=now()+interval '5 seconds'
  FROM pending WHERE o.tenant=$1 AND o.ns=$2 AND o.id=pending.id
- RETURNING o.id,o.subject,o.envelope`, p.Tenant, p.Namespace, d.Owner).Scan(&d.ID, &d.Subject, &envelope)
+ RETURNING o.id,o.subject,o.envelope`, p.Tenant, p.Namespace, d.Owner, AgentSubject(p)).Scan(&d.ID, &d.Subject, &envelope)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -55,7 +55,14 @@ func (db Store) Published(ctx context.Context, p Principal, d Delivery) error {
 // dispatch retains its ID. Claimed and terminal work is never reset.
 func (db Store) Rebuild(ctx context.Context, p Principal) error {
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE wf.outbox o SET published_at=NULL
+		_, err := tx.Exec(ctx, `UPDATE wf.outbox o SET published_at=NULL FROM wf.agent_turn a
+ WHERE o.tenant=$1 AND o.ns=$2 AND o.subject=$3 AND o.published_at IS NOT NULL
+ AND (a.tenant,a.ns,a.id,a.state)=(o.tenant,o.ns,o.envelope->>'turn',o.envelope->>'stage')
+ AND a.lease IS NULL AND a.state IN ('model','tool')`, p.Tenant, p.Namespace, AgentSubject(p))
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `UPDATE wf.outbox o SET published_at=NULL
  FROM wf.tasks t JOIN wf.runs r ON (t.tenant,t.ns,t.run_id)=(r.tenant,r.ns,r.id)
  WHERE o.tenant=$1 AND o.ns=$2 AND (o.tenant,o.ns,o.id)=(t.tenant,t.ns,t.dispatch_id)
  AND t.state='QUEUED' AND r.state='RUNNING' AND o.published_at IS NOT NULL`, p.Tenant, p.Namespace)

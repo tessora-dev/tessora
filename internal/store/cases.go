@@ -53,7 +53,17 @@ func (db Store) caseView(ctx context.Context, tx pgx.Tx, i identity, id string) 
 			break
 		}
 	}
-	return Object{"input": input, "request": current, "revision": head}, nil
+	out := Object{"input": input, "request": current, "revision": head}
+	if db.Agents {
+		var state string
+		err = tx.QueryRow(ctx, "SELECT state FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND case_id=$3 AND version=$4 AND capability=$5", i.Tenant, i.Namespace, id, head, review).Scan(&state)
+		if err == nil {
+			out["review"] = state
+		} else if err != pgx.ErrNoRows {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // attach is the publication boundary for requester submissions. The new

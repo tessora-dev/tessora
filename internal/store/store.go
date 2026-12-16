@@ -22,6 +22,7 @@ import (
 type Object = map[string]any
 type Principal = policy.Principal
 type Store struct {
+	Agents  bool
 	Pool    *pgxpool.Pool
 	ID      func() string
 	Now     func() time.Time

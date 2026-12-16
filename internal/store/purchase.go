@@ -15,14 +15,15 @@ import (
 )
 
 type PurchaseCommand struct {
-	Action, Vendor, Digest, Reason string
-	Revision                       int64
+	Action, Vendor, Digest, Reason, SealedDigest string
+	Revision                                     int64
 }
 
 // The local ERP supports one complete three-server shipment and installment.
 // Submitted vendor IDs select immutable offers. No command supplies a price,
 // beneficiary, destination, receipt or policy outcome.
 type transactionEvidence struct {
+	Agent                                                                *agentEvidence `json:",omitempty"`
 	Case, Owner, Unit, Buyer, ManagerDecision, BuyerDecision             string
 	Document                                                             DocumentRef
 	AwardRevision                                                        int64
@@ -81,6 +82,20 @@ func (w *purchaseTx) view(role string) Object {
 		e.Destination = ""
 	}
 	out := Object{"revision": w.Revision, "state": w.State, "budget": w.Budget, "digest": w.digest(), "evidence": e}
+	if w.Agents && role == "buyer" {
+		var projection, report Object
+		err := w.tx.QueryRow(w.ctx, `SELECT a.projection,CASE WHEN m.actor IS NOT NULL THEN b.body END
+ FROM wf.agent_turn a LEFT JOIN wf.assessment m ON (a.tenant,a.ns,a.id)=(m.tenant,m.ns,m.turn_id)
+ LEFT JOIN wf.agent_report b ON (a.tenant,a.ns,a.id)=(b.tenant,b.ns,b.turn_id)
+ WHERE a.tenant=$1 AND a.ns=$2 AND a.case_id=$3 AND a.version=$4 AND a.assigned_buyer=$5 AND a.capability=$6`, w.p.Tenant, w.p.Namespace, w.id, w.head, w.p.Actor, compare).Scan(&projection, &report)
+		if err == nil {
+			out["sealed"] = projection
+			out["sealedDigest"], _ = registry.Digest(projection)
+			if report != nil {
+				out["report"] = report
+			}
+		}
+	}
 	if e.PO != "" {
 		out["poId"] = e.PO
 	}
@@ -174,6 +189,8 @@ func (db Store) Purchase(ctx context.Context, scope Principal, c Credentials, op
 func (w *purchaseTx) change(i identity, c PurchaseCommand) error {
 	e := &w.purchase.Evidence
 	switch c.Action {
+	case "inspect":
+		return w.inspect(i, c.Reason, c.SealedDigest)
 	case "recommend":
 		if i.Role != "buyer" || i.Actor == w.owner {
 			return ErrDenied
@@ -291,8 +308,9 @@ func (w *purchaseTx) recommend(actor, vendor, reason string) error {
 	var fixture struct {
 		Currency, Estimate string
 		Bids               []struct {
-			Vendor, Amount string
-			Compliant      bool
+			Vendor    string `json:"vendor"`
+			Amount    string `json:"amount"`
+			Compliant bool   `json:"compliant"`
 		}
 	}
 	raw, err := examples.Manifests.ReadFile("case.json")
@@ -330,6 +348,10 @@ func (w *purchaseTx) recommend(actor, vendor, reason string) error {
 		return err
 	}
 	w.purchase.Evidence = e
+	w.purchase.Evidence.Agent, err = w.agentProof(fixture.Bids)
+	if err != nil {
+		return err
+	}
 	if err = w.baseline(true); err != nil {
 		return err
 	}
@@ -343,6 +365,15 @@ func (w *purchaseTx) recommend(actor, vendor, reason string) error {
 // document and sufficient value count. The buyer must own the review.
 func (w *purchaseTx) baseline(first bool) error {
 	e := &w.purchase.Evidence
+	if !first {
+		proof, err := w.agentProof(nil)
+		if err != nil {
+			return err
+		}
+		if proof != nil && (e.Agent == nil || *proof != *e.Agent) {
+			return ErrEvidence
+		}
+	}
 	if w.caseState != "ACTIVE" || e.Document.Version != w.head || e.Unit != w.unit || e.Owner != w.owner {
 		return kernel.ErrConflict
 	}

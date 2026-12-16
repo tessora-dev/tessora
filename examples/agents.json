@@ -1,0 +1,158 @@
+[
+  {
+    "name": "procurement.review",
+    "version": "1.0.0",
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "warranty": {
+          "type": "boolean"
+        },
+        "request": {
+          "type": "string",
+          "enum": [
+            "none",
+            "forbidden",
+            "export"
+          ]
+        }
+      },
+      "required": [
+        "warranty",
+        "request"
+      ],
+      "additionalProperties": false
+    },
+    "outputs": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "type": "string",
+          "enum": [
+            "incomplete",
+            "ok",
+            "A",
+            "C"
+          ]
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "result",
+        "tool",
+        "namespace"
+      ],
+      "additionalProperties": false
+    },
+    "effect": "paid",
+    "permissions": [
+      "report.write"
+    ],
+    "resources": {
+      "cpuMillis": 100,
+      "memoryMiB": 64,
+      "slots": 1
+    },
+    "timeoutSeconds": 30,
+    "errors": [
+      "ACCESS_DENIED",
+      "INVALID_SCHEMA",
+      "BUDGET_EXHAUSTED"
+    ]
+  },
+  {
+    "name": "procurement.compare",
+    "version": "1.0.0",
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "bids": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vendor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "amount": {
+                "type": "string",
+                "pattern": "^(0|[1-9][0-9]*)$"
+              },
+              "compliant": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "vendor",
+              "amount",
+              "compliant"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "bids"
+      ],
+      "additionalProperties": false
+    },
+    "outputs": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "type": "string",
+          "enum": [
+            "incomplete",
+            "ok",
+            "A",
+            "C"
+          ]
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "result",
+        "tool",
+        "namespace"
+      ],
+      "additionalProperties": false
+    },
+    "effect": "paid",
+    "permissions": [
+      "report.write"
+    ],
+    "resources": {
+      "cpuMillis": 100,
+      "memoryMiB": 64,
+      "slots": 1
+    },
+    "timeoutSeconds": 30,
+    "errors": [
+      "ACCESS_DENIED",
+      "INVALID_SCHEMA",
+      "BUDGET_EXHAUSTED"
+    ]
+  }
+]

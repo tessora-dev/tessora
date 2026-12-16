@@ -28,6 +28,8 @@ func provision() {
 	}
 	get("user")
 	get("shipment")
+	get("agent1")
+	get("agent2")
 	write("/objects/s3.json", fmt.Sprintf(`{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}`, get("s3")))
 	config := fmt.Sprintf(`listen: "127.0.0.1:4222"
 jetstream {store_dir: "/data"}

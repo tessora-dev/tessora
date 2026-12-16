@@ -147,11 +147,25 @@ func main() {
 				log.Fatal("fixture ERP requires shared storage and the lab scheduler scope")
 			}
 			adapter := db
+			adapter.Agents = true
+			agentBroker := b
+			agentBroker.DB = adapter
+			workers, err := agentBroker.AgentHandler(ctx, map[string]string{secret("agent1"): "agent1", secret("agent2"): "agent2"})
+			if err != nil {
+				log.Fatal("agent startup failed")
+			}
+			agentMux := http.NewServeMux()
+			agentMux.Handle("/v1/namespaces/{namespace}/agent/", workers)
+			agentMux.Handle("/", handler)
+			handler = agentMux
 			adapter.ERP = &erp.Fixture{Dir: dir}
 			go func() {
 				ticker := time.NewTicker(time.Second)
 				defer ticker.Stop()
 				for range ticker.C {
+					if err := adapter.RecoverAgent(ctx, service); err != nil {
+						log.Print("agent recovery failed")
+					}
 					if err := adapter.ProcessEffect(ctx, service); err != nil {
 						log.Print("fixture effect processing failed")
 					}

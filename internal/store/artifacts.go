@@ -106,6 +106,13 @@ func (db Store) Evidence(ctx context.Context, p Principal, c Credentials, op, id
 			out, err = db.verify(ctx, tx, i, id, cmd)
 		case "createCase", "replaceDocument":
 			out, err = db.attach(ctx, tx, i, id, cmd)
+			if err == nil && db.Agents {
+				caseID := id
+				if op == "createCase" {
+					caseID = out["id"].(string)
+				}
+				err = db.beginAgent(ctx, tx, i.Principal, caseID, review, "")
+			}
 		default:
 			return nil, ErrDenied
 		}

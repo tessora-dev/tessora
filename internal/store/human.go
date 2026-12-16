@@ -394,6 +394,11 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 					return nil, err
 				}
 			}
+			if db.Agents && op == "decide" && cmd.Action == "approve" && h.evidence.Kind == "buyer" && h.evidence.CaseID != "" {
+				if err = db.beginAgent(ctx, tx, i.Principal, h.evidence.CaseID, compare, i.Actor); err != nil {
+					return nil, err
+				}
+			}
 			result = Object{"id": id, "status": status, "revision": h.Revision + 1}
 		default:
 			return nil, ErrDenied
