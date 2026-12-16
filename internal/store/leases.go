@@ -48,6 +48,11 @@ func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string
 		if err != nil {
 			return Lease{}, err
 		}
+		_, err = tx.Exec(ctx, `INSERT INTO wf.grants(tenant,ns,id,audience,resource,action,attempt,epoch,expiry,policy_revision)
+ VALUES($1,$2,$3,$4,$5,'dispatch',$6,$7,$8,1)`, p.Tenant, p.Namespace, l.Grant, p.Actor, id, l.Attempt, l.Epoch, l.Expires)
+		if err != nil {
+			return Lease{}, err
+		}
 		s := r.state
 		db.event(&s, "TASK_CLAIMED", Object{"taskId": id, "workerId": p.Actor, "attemptId": l.Attempt, "dispatchId": dispatch, "epoch": l.Epoch})
 		return l, db.persist(ctx, tx, p, run, r.state, s)
@@ -78,6 +83,9 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 		}
 		plan, err := loadPlan(ctx, tx, p, r.release)
 		if err != nil {
+			return false, err
+		}
+		if err := workerGrant(ctx, tx, p, f.Task, f.Attempt, f.Epoch); err != nil {
 			return false, err
 		}
 		tag, err := tx.Exec(ctx, `UPDATE wf.attempts a SET disposition=$10 FROM wf.tasks t

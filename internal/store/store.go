@@ -22,6 +22,7 @@ type Principal = policy.Principal
 type Store struct {
 	Pool *pgxpool.Pool
 	ID   func() string
+	Now  func() time.Time
 }
 
 var (

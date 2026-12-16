@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -89,7 +90,31 @@ func main() {
 	if port != "8081" {
 		port = "8080"
 	}
-	server := http.Server{Addr: "127.0.0.1:" + port, Handler: transport.Handler(db, sessions), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
+	handler := transport.Handler(db, sessions)
+	if issuer := os.Getenv("TESSORA_OIDC_ISSUER"); issuer != "" {
+		scope := store.Principal{Tenant: os.Getenv("TESSORA_TENANT"), Namespace: os.Getenv("TESSORA_NAMESPACE"), Actor: "identity-service"}
+		cfg := transport.OIDCConfig{Issuer: issuer, ClientID: os.Getenv("TESSORA_OIDC_CLIENT_ID"), RedirectURL: os.Getenv("TESSORA_OIDC_REDIRECT_URL")}
+		if file := os.Getenv("TESSORA_OIDC_SECRET_FILE"); file != "" {
+			data, err := os.ReadFile(file)
+			if err != nil {
+				log.Fatal("missing OIDC credential")
+			}
+			cfg.ClientSecret = strings.TrimSpace(string(data))
+		}
+		login, err := transport.Login(ctx, db, scope, cfg)
+		if err != nil {
+			log.Fatal("OIDC initialization failed")
+		}
+		access := transport.AccessHandler(db, scope, login)
+		routes := http.NewServeMux()
+		routes.Handle("/auth/", access)
+		for _, prefix := range []string{"human-tasks", "human-tasks/", "rfqs/", "artifacts/", "read-handles/"} {
+			routes.Handle("/v1/namespaces/{namespace}/"+prefix, access)
+		}
+		routes.Handle("/", handler)
+		handler = routes
+	}
+	server := http.Server{Addr: "127.0.0.1:" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 	log.Printf("lab scheduler listening on %s", server.Addr)
 	log.Fatal(server.ListenAndServe())
 }

@@ -15,6 +15,7 @@ USER 65532
 ENTRYPOINT ["/worker-bin"]
 
 FROM scratch AS server
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /bin/server /server-bin
 COPY --from=build /bin/demo /demo
 COPY examples/fork.yaml /fork.yaml

@@ -6,6 +6,7 @@ import "regexp"
 
 type Principal struct {
 	Tenant, Namespace, Actor, Pool string
+	Role                           string
 }
 
 var routingID = regexp.MustCompile("^[a-z0-9_-]+$")

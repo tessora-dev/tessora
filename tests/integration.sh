@@ -10,12 +10,13 @@ for i in $(seq 1 60); do
   if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1
 done
-for file in design/kernel.sql migrations/002_runtime.sql; do
+for file in design/kernel.sql migrations/*.sql; do
   docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < "$file"
 done
 docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres --set=secret="$runtime" <<'SQL'
 CREATE ROLE scheduler LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'secret' IN ROLE tessora_runtime;
 SQL
 addr=$(docker port "$cid" 5432)
+export TESSORA_TEST_ADMIN="postgres://postgres:$admin@$addr/postgres?sslmode=disable"
 export TESSORA_TEST_DATABASE="postgres://scheduler:$runtime@$addr/postgres?sslmode=disable"
-go test -race -count=1 ./...
+go test -race -count=1 "$@" ./...

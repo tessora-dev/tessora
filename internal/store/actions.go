@@ -27,6 +27,9 @@ func (db Store) Renew(ctx context.Context, p Principal, key, id, attempt string,
 		if r.state.Status != "RUNNING" {
 			return time.Time{}, ErrStale
 		}
+		if err := workerGrant(ctx, tx, p, id, attempt, epoch); err != nil {
+			return time.Time{}, err
+		}
 		var until time.Time
 		err = tx.QueryRow(ctx, `UPDATE wf.attempts a SET expires_at=clock_timestamp()+interval '60 seconds'
  FROM wf.tasks t WHERE (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
@@ -35,6 +38,10 @@ func (db Store) Renew(ctx context.Context, p Principal, key, id, attempt string,
 		if errors.Is(err, pgx.ErrNoRows) {
 			return time.Time{}, ErrStale
 		}
+		if err != nil {
+			return time.Time{}, err
+		}
+		_, err = tx.Exec(ctx, "UPDATE wf.grants SET expiry=$4 WHERE tenant=$1 AND ns=$2 AND attempt=$3 AND action='dispatch'", p.Tenant, p.Namespace, attempt, until)
 		if err != nil {
 			return time.Time{}, err
 		}
