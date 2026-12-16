@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 
+	"example.com/tessora/internal/blob"
+
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
@@ -31,7 +33,7 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 				c.Token, _ = strings.CutPrefix(auth, "Bearer ")
 			} else if cookie, err := r.Cookie("__Host-tessora"); err == nil {
 				c.Token = cookie.Value
-				c.CookieWrite = method == "POST"
+				c.CookieWrite = method != "GET"
 				c.CSRF = r.Header.Get("X-CSRF-Token")
 			}
 			if c.Token == "" {
@@ -40,9 +42,15 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 			}
 			key := r.Header.Get("Idempotency-Key")
 			var cmd store.HumanCommand
+			var evidence store.EvidenceCommand
+			var dst any = &cmd
+			switch op {
+			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument":
+				dst = &evidence
+			}
 			if method == "POST" {
 				b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<10))
-				if err != nil || key == "" || !registry.Decode(op, b, &cmd) {
+				if err != nil || key == "" || !registry.Decode(op, b, dst) {
 					reject(w, 422, "INVALID_SCHEMA")
 					return
 				}
@@ -51,8 +59,17 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 			var err error
 			id := r.PathValue("id")
 			switch op {
-			case "getBid", "getArtifactHandle", "resolveHandle":
-				out, err = db.Vendor(r.Context(), scope, c, op, r.PathValue("rfq"), id)
+			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument", "resolveCase":
+				out, err = db.Evidence(r.Context(), scope, c, op, id, key, evidence)
+			case "uploadBytes":
+				b, e := io.ReadAll(http.MaxBytesReader(w, r.Body, blob.MaxSize))
+				if e != nil || r.Header.Get("Content-Type") != "text/plain" {
+					reject(w, 422, "INVALID_SCHEMA")
+					return
+				}
+				out, err = db.Upload(r.Context(), scope, c, id, b)
+			case "downloadBytes", "getArtifactHandle", "getBid", "resolveHandle":
+				out, err = db.Resource(r.Context(), scope, c, op, r.PathValue("rfq"), id)
 			default:
 				out, err = db.Human(r.Context(), scope, c, op, id, key, r.Header.Get("NewChat-Session"), cmd)
 			}
@@ -64,7 +81,7 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 					reject(w, 403, err.Error())
 				case store.ErrHidden:
 					reject(w, 404, err.Error())
-				case kernel.ErrConflict, store.ErrReused:
+				case kernel.ErrConflict, store.ErrReused, store.ErrEvidence:
 					reject(w, 409, err.Error())
 				case kernel.ErrInput:
 					reject(w, 422, err.Error())
@@ -73,7 +90,15 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 				}
 				return
 			}
-			if op == "openActionSession" {
+			if op == "downloadBytes" {
+				w.Header().Set("Content-Type", "text/plain")
+				w.Header().Set("X-Content-Type-Options", "nosniff")
+				w.Header().Set("Content-Disposition", "attachment")
+				w.Write(out.([]byte))
+				return
+			}
+			switch op {
+			case "openActionSession", "uploadGrant", "stageArtifact", "createCase", "replaceDocument":
 				w.WriteHeader(201)
 			}
 			json.NewEncoder(w).Encode(out)
@@ -87,5 +112,13 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 	route("GET", "rfqs/{rfq}/bids/{id}", "getBid")
 	route("GET", "artifacts/{id}", "getArtifactHandle")
 	route("GET", "read-handles/{id}", "resolveHandle")
+	route("POST", "upload-grants", "uploadGrant")
+	route("POST", "artifacts/staging", "stageArtifact")
+	route("PUT", "uploads/{id}", "uploadBytes")
+	route("POST", "artifacts/{id}/commit", "verifyArtifact")
+	route("GET", "downloads/{id}", "downloadBytes")
+	route("POST", "cases", "createCase")
+	route("POST", "cases/{id}/documents", "replaceDocument")
+	route("GET", "cases/{id}", "resolveCase")
 	return mux
 }

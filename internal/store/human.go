@@ -16,28 +16,36 @@ import (
 // Assignment is a trusted workflow projection, never a client request.
 type Assignment struct {
 	Run, Visit, Kind, Requester, Unit, Amount, Currency, Document string
+	CaseID                                                        string       `json:",omitempty"`
+	Source                                                        *DocumentRef `json:",omitempty"`
 }
 
 var ErrManager = errors.New("MISSING_MANAGER")
 
 func (db Store) OpenHuman(ctx context.Context, p Principal, a Assignment) (string, error) {
-	if p.Pool != "" || a.Run == "" || a.Visit == "" || a.Document == "" || a.Requester == "" || a.Unit == "" || a.Currency != "TWD" || (a.Kind != "manager" && a.Kind != "buyer") {
+	if p.Pool != "" || a.Run == "" || a.Visit == "" || (a.CaseID == "" && (a.Document == "" || a.Requester == "" || a.Source != nil)) || a.Unit == "" || a.Currency != "TWD" || (a.Kind != "manager" && a.Kind != "buyer") {
 		return "", kernel.ErrInput
 	}
 	amount, err := strconv.ParseUint(a.Amount, 10, 63)
 	if err != nil || strconv.FormatUint(amount, 10) != a.Amount {
 		return "", kernel.ErrInput
 	}
-	digest, err := registry.Digest(a)
-	if err != nil {
-		return "", err
-	}
+
 	id := db.ID()
 	var incident bool
 	err = db.scoped(ctx, p, func(tx pgx.Tx) error {
+		if a.CaseID != "" {
+			if err := bindCase(ctx, tx, p, &a); err != nil {
+				return err
+			}
+		}
+		digest, err := registry.Digest(a)
+		if err != nil {
+			return err
+		}
 		var manager string
 		var revision int64
-		err := tx.QueryRow(ctx, `SELECT coalesce(manager,''),revision FROM wf.member WHERE tenant=$1 AND ns=$2 AND actor=$3 AND unit=$4 AND active FOR SHARE`, p.Tenant, p.Namespace, a.Requester, a.Unit).Scan(&manager, &revision)
+		err = tx.QueryRow(ctx, `SELECT coalesce(manager,''),revision FROM wf.member WHERE tenant=$1 AND ns=$2 AND actor=$3 AND unit=$4 AND active FOR SHARE`, p.Tenant, p.Namespace, a.Requester, a.Unit).Scan(&manager, &revision)
 		if err != nil {
 			return err
 		}
@@ -104,6 +112,15 @@ func loadHuman(ctx context.Context, tx pgx.Tx, i identity, id string, write bool
 		return h, kernel.ErrConflict
 	}
 	h.Projection = Object{"requester": a.Requester, "document": a.Document, "amount": a.Amount, "currency": a.Currency, "unit": a.Unit}
+	if a.CaseID != "" {
+		if err := bindCase(ctx, tx, i.Principal, &a); err != nil {
+			return h, err
+		}
+		if h.evidence.Source == nil || *a.Source != *h.evidence.Source || a.Requester != h.evidence.Requester {
+			return h, kernel.ErrConflict
+		}
+		h.Projection["source"] = a.Source
+	}
 	h.Actions = []string{}
 	if h.Status == "PENDING" {
 		h.Actions = []string{"claim"}
@@ -208,6 +225,9 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 			views := []TaskView{}
 			for _, id := range ids {
 				h, err := loadHuman(ctx, tx, i, id, false)
+				if err == kernel.ErrConflict || err == pgx.ErrNoRows {
+					continue
+				}
 				if err != nil {
 					return nil, err
 				}
@@ -232,6 +252,11 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 		q, err := db.qualify(ctx, tx, i, h)
 		if err != nil {
 			return nil, err
+		}
+		if ref := h.evidence.Source; ref != nil && op != "claimHumanTask" {
+			if _, err := db.read(ctx, artifact{version: ref.ObjectVersion, digest: ref.Digest, size: ref.Size}); err != nil {
+				return nil, err
+			}
 		}
 		if op == "getHumanTask" {
 			return h.TaskView, nil

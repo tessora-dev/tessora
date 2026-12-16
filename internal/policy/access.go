@@ -31,6 +31,7 @@ m = r.dom == r.membership && r.role == p.role && r.resource == p.resource && r.a
 		return nil, err
 	}
 	_, err = e.AddPolicies([][]string{
+		{"requester", "case", "write"}, {"manager", "case", "write"},
 		{"manager", "manager", "read"}, {"manager", "manager", "approve"},
 		{"delegate", "manager", "read"}, {"delegate", "manager", "approve"},
 		{"buyer", "buyer", "read"}, {"buyer", "buyer", "claim"}, {"buyer", "buyer", "approve"},

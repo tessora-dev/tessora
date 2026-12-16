@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
@@ -32,6 +34,18 @@ func main() {
 		provision()
 		return
 	}
+	port := os.Getenv("PORT")
+	if port != "8081" {
+		port = "8080"
+	}
+	if len(os.Args) == 2 && os.Args[1] == "ready" {
+		conn, err := net.DialTimeout("tcp", "127.0.0.1:"+port, time.Second)
+		if err != nil {
+			os.Exit(1)
+		}
+		conn.Close()
+		return
+	}
 	ctx := context.Background()
 	if _, err := registry.Development(); err != nil {
 		log.Fatal("catalog verification failed")
@@ -42,6 +56,12 @@ func main() {
 	}
 	defer pool.Close()
 	db := store.Store{Pool: pool, ID: rand.Text}
+	if endpoint := os.Getenv("TESSORA_S3_ENDPOINT"); endpoint != "" {
+		db.Objects, err = blob.Open(ctx, endpoint, "tessora", secret("s3"), endpoint != "objects:8333")
+		if err != nil {
+			log.Fatal("object store unavailable")
+		}
+	}
 	nc, err := nats.Connect(nats.DefaultURL, nats.UserInfo("scheduler", secret("broker")))
 	if err != nil {
 		log.Fatal("broker unavailable")
@@ -86,10 +106,7 @@ func main() {
 			}
 		}
 	}()
-	port := os.Getenv("PORT")
-	if port != "8081" {
-		port = "8080"
-	}
+
 	handler := transport.Handler(db, sessions)
 	if issuer := os.Getenv("TESSORA_OIDC_ISSUER"); issuer != "" {
 		scope := store.Principal{Tenant: os.Getenv("TESSORA_TENANT"), Namespace: os.Getenv("TESSORA_NAMESPACE"), Actor: "identity-service"}
@@ -105,10 +122,22 @@ func main() {
 		if err != nil {
 			log.Fatal("OIDC initialization failed")
 		}
+		if db.Objects != nil {
+			go func() {
+				ticker := time.NewTicker(time.Hour)
+				defer ticker.Stop()
+				for {
+					if err := db.Sweep(ctx, scope); err != nil {
+						log.Print("artifact sweep failed")
+					}
+					<-ticker.C
+				}
+			}()
+		}
 		access := transport.AccessHandler(db, scope, login)
 		routes := http.NewServeMux()
 		routes.Handle("/auth/", access)
-		for _, prefix := range []string{"human-tasks", "human-tasks/", "rfqs/", "artifacts/", "read-handles/"} {
+		for _, prefix := range []string{"human-tasks", "human-tasks/", "rfqs/", "artifacts/", "read-handles/", "upload-grants", "uploads/", "downloads/", "cases", "cases/"} {
 			routes.Handle("/v1/namespaces/{namespace}/"+prefix, access)
 		}
 		routes.Handle("/", handler)

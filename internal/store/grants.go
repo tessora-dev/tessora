@@ -9,8 +9,11 @@ import (
 
 // Vendor handles are opaque references for a checked proxy. The bearer
 // must still have the original session and invitation on every use.
-func (db Store) Vendor(ctx context.Context, p Principal, c Credentials, op, rfq, id string) (any, error) {
+func (db Store) Resource(ctx context.Context, p Principal, c Credentials, op, rfq, id string) (any, error) {
 	return db.access(ctx, p, c, op, id, func(tx pgx.Tx, i identity) (any, error) {
+		if op == "downloadBytes" || op == "getArtifactHandle" && i.Role != "vendor" {
+			return db.download(ctx, tx, i, id, op == "downloadBytes")
+		}
 		if op == "getBid" {
 			if !i.allows("bid", "read") {
 				return nil, ErrHidden

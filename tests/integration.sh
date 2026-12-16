@@ -5,7 +5,19 @@ command -v nats-server >/dev/null
 admin=$(openssl rand -hex 24)
 runtime=$(openssl rand -hex 24)
 cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$admin" postgres:16-alpine)
-trap 'docker stop -t 3 "$cid" >/dev/null' EXIT
+s3dir=$(mktemp -d)
+s3cid=
+cleanup_tessora_integration() {
+  if [ -n "$s3cid" ]; then docker stop -t 3 "$s3cid" >/dev/null; fi
+  docker stop -t 3 "$cid" >/dev/null
+  rm -f "$s3dir/s3.json"
+  rmdir "$s3dir"
+}
+trap cleanup_tessora_integration EXIT
+export TESSORA_TEST_S3_SECRET=$(openssl rand -hex 24)
+printf '{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}' "$TESSORA_TEST_S3_SECRET" > "$s3dir/s3.json"
+s3cid=$(docker run --rm -d --entrypoint weed -p 127.0.0.1::8333 -v "$s3dir:/config:ro" chrislusf/seaweedfs:3.96 server -s3 -s3.config=/config/s3.json -dir=/data -volume.max=3 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0)
+export TESSORA_TEST_S3=$(docker port "$s3cid" 8333)
 for i in $(seq 1 60); do
   if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1

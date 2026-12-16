@@ -108,8 +108,14 @@ for path, methods in api["paths"].items():
         if method == "post":
             check(any(p["name"] == "Idempotency-Key" for p in params), path)
             Validator.check_schema(operation["requestBody"]["content"]["application/json"]["schema"])
-        for response in operation["responses"].values():
-            Validator.check_schema(response["content"]["application/json"]["schema"])
+        if method == "put":
+            check(operation["operationId"] == "uploadBytes", path)
+            Validator.check_schema(operation["requestBody"]["content"]["text/plain"]["schema"])
+        for status, response in operation["responses"].items():
+            media = "application/json"
+            if operation["operationId"] == "downloadBytes" and status == "200":
+                media = "text/plain"
+            Validator.check_schema(response["content"][media]["schema"])
 print(f"PASS: 3 schemas, 2 manifests, 2 graphs, {len(vectors)} routes, 6 award vectors, "
       f"message pair, 2 negative checks and {len(operations)} API operation shapes")
 

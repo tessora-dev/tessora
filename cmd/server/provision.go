@@ -27,6 +27,7 @@ func provision() {
 		write("/dbinit/admin", rand.Text())
 	}
 	get("user")
+	write("/objects/s3.json", fmt.Sprintf(`{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}`, get("s3")))
 	config := fmt.Sprintf(`listen: "127.0.0.1:4222"
 jetstream {store_dir: "/data"}
 authorization {

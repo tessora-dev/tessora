@@ -125,7 +125,7 @@ func (db Store) access(ctx context.Context, scope Principal, c Credentials, op, 
 			return e
 		})
 		outcome := "allow"
-		if err == ErrHidden || err == ErrDenied || err == pgx.ErrNoRows {
+		if err == ErrHidden || err == ErrDenied || err == pgx.ErrNoRows || err == ErrEvidence {
 			denied = err
 			if denied == pgx.ErrNoRows {
 				denied = ErrHidden
@@ -134,8 +134,24 @@ func (db Store) access(ctx context.Context, scope Principal, c Credentials, op, 
 		} else if err != nil {
 			return err
 		}
+		var version string
+		if op == "downloadBytes" {
+			e := tx.QueryRow(ctx, `SELECT a.object_version FROM wf.download_grant g JOIN wf.artifacts a
+ ON (a.tenant,a.ns,a.id)=(g.tenant,g.ns,g.artifact_id)
+ WHERE g.tenant=$1 AND g.ns=$2 AND g.id=$3 AND g.auth_ref=$4`, i.Tenant, i.Namespace, id, i.ref).Scan(&version)
+			if e != nil && e != pgx.ErrNoRows {
+				return e
+			}
+		}
 		event := db.ID()
-		_, err = tx.Exec(ctx, "INSERT INTO wf.audit VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)", i.Tenant, i.Namespace, event, i.Actor, op, hash(id), hash(op+"/"+id), outcome, "b01/"+op, event, db.now())
+		if denied == ErrEvidence {
+			_, err = tx.Exec(ctx, `INSERT INTO wf.evidence_incident(tenant,ns,id,category,scope_ref,evidence_ref,opened_at)
+ VALUES($1,$2,$3,'MISSING_EVIDENCE',$4,$5,$6) ON CONFLICT DO NOTHING`, i.Tenant, i.Namespace, event, op, hash(id), db.now())
+			if err != nil {
+				return err
+			}
+		}
+		_, err = tx.Exec(ctx, "INSERT INTO wf.audit VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULLIF($12,''))", i.Tenant, i.Namespace, event, i.Actor, op, hash(id), hash(op+"/"+id), outcome, "access/"+op, event, db.now(), version)
 		return err
 	})
 	if err != nil {
