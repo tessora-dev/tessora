@@ -192,3 +192,29 @@ tests/m1.sh
 Both Python tests, vet, Go race tests and the full integration suite passed with PostgreSQL 16, SeaweedFS and JetStream. Concurrent roots admitted only one of two 6,000-token reservations with 10,000 left. An expired model lease retained both holds and rejected late completion. The offline verifier passed with 29 API shapes. M1 retained execution HYROAJ2NTOF4T5TWPVNIIGGXWJ and one completion QLHYBLUY7FPNKLGUFQP6RF4J7I across two restarts.
 
 **Boundaries and next issue.** M2 ran through the native fixture case services and compiled intake review. General procurement YAML execution, live suppliers, production signing and model providers remain outside this demonstration. Report objects are outside the general artifact sweep. **R01** is next for registry installation, namespace exports, editor layout, patches and safe import with compatibility checks (T30–31).
+
+## Ticket log • 2026-12-17 • R01
+
+Implementation `31d8f45` adds migration 009 with forced row security, signed bundle installation, lifecycle and export checks, registry comparison, authorized capability search, disabled drafts and an embedded editor. [Studio guide and patch example](r01-studio.md). The server uses B01 sessions, the compiler round-trips native candidates and PostgreSQL compares revisions. BuildKit uses a temporary memory mount for intermediate Go files after the Docker disk filled during compilation.
+
+|Test|Observed with isolated fixture identities and local services|
+|---|---|
+|T30|n8n Code and BPMN complex gateway and extension inputs produced blocking reports and disabled drafts. Reopening preserved the source digest and sanitized fragments. The n8n edge and coordinates survived. Credential and script markers were absent from responses and receipts. No release, run, task, effect or outbox entry appeared.|
+|T31|A layout edit advanced revision 1 to 2 without changing the digest. Reusing base 1 returned 409. Preview of insertBefore left revision 2 intact and applying it produced the preview digest. A dangling removal returned 422 with no partial change. After revocation, reinstall returned 403, new starts and queued claims were denied, no attempt appeared and the release was listed as affected.|
+
+Reproduce from the repository root. Set TESSORA_TEST_CHROME to a local Chrome binary to include the optional UI check.
+
+```sh
+tests/integration.sh -v -run '^Test(T30|T31|Studio.*)$'
+go vet ./...
+go test -race ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/verify.py
+TESSORA_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' tests/integration.sh -v
+tests/m1.sh
+```
+
+Vet, Go race tests, the offline verifier (38 operation shapes) and the full integration suite passed with PostgreSQL 16, SeaweedFS, JetStream and local subprocesses. Headless Chrome loaded two installed capabilities, rendered five nodes, moved a node by keyboard, previewed and persisted revision 2 through the fixture handler. The comparison test flagged changed outputs, effect and permissions. A missing export was denied. With a matching public import, retirement allowed a locked claim and denied a new start. Owner revocation denied the remaining claim. A revoked Python bundle also denied a queued model lease.
+
+On the final revision, M1 kept execution `42W75NAMXNYT7WA6JQR2MOUNQT` and completion `B3JRNNZO3PBVYJEXD3A3PIK45S` through two restarts with one join, three claims, one expiry and two successes. Docker had removed a required image during an earlier startup. Temporary stopped containers retained both fixture images for this run and were removed afterwards.
+
+**Boundaries and next issue.** Only the two development bundles are trusted. Public exports share the text package binding within one tenant and run locally. Imports retain structural evidence and fingerprints, discard opaque values and stay disabled pending equivalence review. The browser check used a synthetic session. The explorer shows redacted visits and attempts. Full latency, cost and lineage overlays, third-party deployment and production promotion remain unverified. **R02** is next for the design agent and NewChat cards using production authorization endpoints (T32–33).
