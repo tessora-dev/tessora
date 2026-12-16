@@ -113,3 +113,30 @@ tests/m1.sh
 The full race suite passed with PostgreSQL 16, JetStream and SeaweedFS 3.96. Fixtures used synthetic sessions and virtual elapsed time. A concurrent correction race produced one 201, one 409 and one lineage edge. Integrity tests rejected wrong lengths, hashes and versions. Missing bytes blocked approval and recorded MISSING_EVIDENCE. An investigation root retained both versions of a closed case past the test retention deadline. Removing it allowed both objects to be collected while preserving the document rows. Vet and the offline verifier passed with 24 API shapes. The Compose regression retained execution `D3IWQUHNHOFD7SJBBU3OOIZ67R` and completion `QYNUIA2366H6LUHDLFQM6JVXOU` across two restarts. The final evidence incident and replay checks ran in the integration suite after that Compose run.
 
 **Boundaries and next issue.** The requester profile accepts UTF-8 plain text up to 1 MiB and one request head per case. Object versions are opaque server-generated S3 keys. Closed-case deletion needs an explicit retention deadline. No production provider, finance retention policy or arbitrary worker-produced artifacts were exercised. **B03** is next for human and decision nodes, bounded returns, waits, calls and maps.
+
+## Ticket log • 2026-12-16 • B03
+
+Implementation revision `2194ee2`. Migration 006 adds scoped timers, signals, child links and escalation state. The [workflow guide](b03-workflow.md) covers the extended compiler, human decisions, signed POST /signals, Store.Tick, notification stream and fixture child definitions.
+
+|Test|Observed result|
+|---|---|
+|T19 • PASS|The pinned award table and route produced none, head, head and executive at 49999, 50000, 999999 and 1000000 TWD. USD blocked the run. Gap, overlap, noncanonical and overflowing values failed closed. COLLECT returned finance and legal in declaration order.|
+|T20 • PASS|A signed early shipment was consumed once. Two replays produced no extra task. Wrong tenant and revision stayed unmatched, unsigned requests returned 403 and changed event content returned 409. A separate live subscription advanced on arrival. An aged unmatched fact queued one alert.|
+|T21 • PASS|Two tasks generated two reminders at 24 elapsed hours, verified in JetStream. At 48 hours approval raced escalation with a single winning transition. On the separate reassignment the previous owner received 403 and the qualified successor completed the run.|
+|T22 • PASS|Empty input completed with an empty list. Child indices 2, 0 and 1 completed with duplicate delivery of each result. Three isolated outputs yielded A, B, C in original order.|
+
+Reproduce from the repository root with Docker Compose, Go, OpenSSL, local nats-server and cached verifier dependencies.
+
+```sh
+go run ./cmd/tessora validate examples/shipment.yaml
+tests/integration.sh -v -run '^TestT(19|2[012])$'
+tests/integration.sh -v
+go vet ./...
+go test -race ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/verify.py
+tests/m1.sh
+```
+
+The CLI reported five reachable B03 nodes. The full race suite passed with PostgreSQL 16, JetStream and SeaweedFS. It also verified two distinct returns followed by LOOP_LIMIT, a successful child call, fenced overdue results, a wait timeout and cancellation. Vet and the offline verifier passed with 25 API shapes. Compose preserved execution W6QV2LOYZQVWA2ASHYP7EXVTNQ and completion 7JK24NRNPORXUP2EGADD7LEVPC through two restarts. The Compose run preceded the final workflow hardening and CLI label fix. The integration suite covered the final runtime, followed by another vet and Go race run for the CLI change.
+
+**Boundaries and next issue.** Tests used synthetic identities and virtual elapsed time. The extended profile is sequential with manager and procurement reviews, pinned pure children and all-of maps of up to 16 items. Mixed parallel forks, threshold maps, production calendars and full procurement remain outside the tested profile. **B04** is next for simulated ERP effects, compensation and incident resolution.
