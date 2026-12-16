@@ -12,11 +12,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"example.com/tessora/internal/telemetry"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/internal/registry"
+	"example.com/tessora/internal/telemetry"
 )
 
 type Resources struct{ CPUMillis, MemoryMiB, Slots int }
@@ -49,6 +49,7 @@ func Echo(s string) Object   { return Object{"text": s} }
 func Length(s string) Object { return Object{"length": utf8.RuneCountInString(s)} }
 
 type Worker struct {
+	Client                                *http.Client
 	JS                                    jetstream.JetStream
 	Tenant, Namespace, Pool, Session, API string
 	Capacity                              *Capacity
@@ -78,9 +79,15 @@ func (w Worker) call(ctx context.Context, path, key string, body Object, l *leas
 	}
 	req.Header = telemetry.Headers(ctx)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+w.Session)
+	if w.Session != "" {
+		req.Header.Set("Authorization", "Bearer "+w.Session)
+	}
 	req.Header.Set("Idempotency-Key", key)
-	res, err := http.DefaultClient.Do(req)
+	client := w.Client
+	if client == nil {
+		client = http.DefaultClient
+	}
+	res, err := client.Do(req)
 	if err != nil {
 		return 0, err
 	}
@@ -109,7 +116,13 @@ func (w Worker) Run(ctx context.Context) error {
 		}
 		msg, err := c.Next(jetstream.FetchMaxWait(time.Second))
 		if err == nil {
-			w.handle(ctx, msg)
+			if ctx.Err() != nil {
+				_ = msg.Nak()
+			} else {
+				active, cancel := context.WithTimeout(context.WithoutCancel(ctx), 45*time.Second)
+				w.handle(active, msg)
+				cancel()
+			}
 		}
 		release()
 		if err != nil && !errors.Is(err, jetstream.ErrNoMessages) && !errors.Is(err, jetstream.ErrConsumerDeleted) {
@@ -155,7 +168,9 @@ func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 		return
 	}
 
-	work, cancel := context.WithCancel(ctx)
+	work, compute := telemetry.Start(ctx, "worker.execute")
+	defer compute.End()
+	work, cancel := context.WithCancel(work)
 	defer cancel()
 	done := make(chan Object, 1)
 	go func() {

@@ -24,14 +24,20 @@ func hash(s string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(s))) 
 type Login struct{ Nonce, Verifier string }
 
 func (db Store) BeginLogin(ctx context.Context, scope Principal, state string, l Login) error {
-	return db.scoped(ctx, scope, func(tx pgx.Tx) error {
+	return db.transaction(ctx, scope, func(tx pgx.Tx) error {
+		if err := lockOps(ctx, tx, scope, "restore", false); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, "INSERT INTO wf.login_state VALUES($1,$2,$3,$4,$5,$6)", scope.Tenant, scope.Namespace, hash(state), l.Nonce, l.Verifier, db.now().Add(5*time.Minute))
 		return err
 	})
 }
 func (db Store) ConsumeLogin(ctx context.Context, scope Principal, state string) (Login, error) {
 	var l Login
-	err := db.scoped(ctx, scope, func(tx pgx.Tx) error {
+	err := db.transaction(ctx, scope, func(tx pgx.Tx) error {
+		if err := lockOps(ctx, tx, scope, "restore", false); err != nil {
+			return err
+		}
 		return tx.QueryRow(ctx, "DELETE FROM wf.login_state WHERE tenant=$1 AND ns=$2 AND digest=$3 AND expires_at>$4 RETURNING nonce,verifier", scope.Tenant, scope.Namespace, hash(state), db.now()).Scan(&l.Nonce, &l.Verifier)
 	})
 	return l, err
@@ -53,7 +59,10 @@ func (db Store) NewSession(ctx context.Context, scope Principal, issuer, subject
 	if s.Expiry.After(now.Add(time.Hour)) {
 		s.Expiry = now.Add(time.Hour)
 	}
-	err := db.scoped(ctx, scope, func(tx pgx.Tx) error {
+	err := db.transaction(ctx, scope, func(tx pgx.Tx) error {
+		if err := lockOps(ctx, tx, scope, "restore", false); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, `INSERT INTO wf.auth_session(tenant,ns,digest,actor,issuer,subject,member_revision,csrf,expiry)
  SELECT tenant,ns,$5,actor,issuer,subject,revision,$6,$7 FROM wf.member
  WHERE tenant=$1 AND ns=$2 AND issuer=$3 AND subject=$4 AND active`, scope.Tenant, scope.Namespace, issuer, subject, hash(s.Token), hash(s.CSRF), s.Expiry)
@@ -112,7 +121,10 @@ var ErrUnauthenticated = errors.New("UNAUTHENTICATED")
 func (db Store) access(ctx context.Context, scope Principal, c Credentials, op, id string, fn func(pgx.Tx, identity) (any, error)) (any, error) {
 	var out any
 	var denied error
-	err := db.scoped(ctx, scope, func(tx pgx.Tx) error {
+	err := db.transaction(ctx, scope, func(tx pgx.Tx) error {
+		if err := lockOps(ctx, tx, scope, "restore", false); err != nil {
+			return err
+		}
 		denied = nil
 		i, err := db.authenticate(ctx, tx, scope, c)
 		if err != nil {
@@ -120,6 +132,13 @@ func (db Store) access(ctx context.Context, scope Principal, c Credentials, op, 
 		}
 		// Roll back the operation on denial, retaining only the audit row.
 		err = pgx.BeginFunc(ctx, tx, func(work pgx.Tx) error {
+			switch op {
+			case "getPurchase", "changePurchase", "getCase", "getRun":
+			default:
+				if e := admit(ctx, work, scope); e != nil {
+					return e
+				}
+			}
 			var e error
 			out, e = fn(work, i)
 			return e

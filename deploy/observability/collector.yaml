@@ -1,0 +1,43 @@
+# External staging collector. Mount its own telemetry identity, not an app key.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        tls:
+          cert_file: /identity/tls.crt
+          key_file: /identity/tls.key
+          client_ca_file: /identity/ca.crt
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 192
+    spike_limit_mib: 32
+  batch:
+    send_batch_size: 128
+    send_batch_max_size: 256
+    timeout: 1s
+exporters:
+  otlphttp/tempo:
+    endpoint: https://tempo.observability.svc:4318
+    tls: &client
+      cert_file: /identity/tls.crt
+      key_file: /identity/tls.key
+      ca_file: /identity/ca.crt
+    sending_queue: {enabled: true, queue_size: 64}
+    retry_on_failure: {enabled: true, max_elapsed_time: 15s}
+  otlphttp/loki:
+    endpoint: https://loki.observability.svc:3100/otlp
+    tls: *client
+    sending_queue: {enabled: true, queue_size: 64}
+    retry_on_failure: {enabled: true, max_elapsed_time: 15s}
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/tempo]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/loki]

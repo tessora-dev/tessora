@@ -7,12 +7,20 @@ COPY sdk sdk
 COPY internal internal
 COPY contracts contracts
 COPY examples examples
-RUN --mount=type=tmpfs,target=/tmp GOCACHE=/tmp/go-cache CGO_ENABLED=0 go build -trimpath -o /bin/ ./cmd/...
+RUN --mount=type=tmpfs,target=/tmp GOCACHE=/tmp/go-cache CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /bin/ ./cmd/control ./cmd/demo ./cmd/server ./cmd/worker
 
 FROM scratch AS worker
 COPY --from=build /bin/worker /worker-bin
 USER 65532
 ENTRYPOINT ["/worker-bin"]
+
+FROM scratch AS control
+COPY --from=build /bin/control /control
+COPY --from=build /bin/demo /demo
+COPY examples/fork.yaml /fork.yaml
+COPY migrations/010_operations.sql migrations/011_links.sql /migrations/
+USER 65532
+ENTRYPOINT ["/control"]
 
 FROM scratch AS server
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt

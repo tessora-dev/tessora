@@ -6,8 +6,8 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
+	"io"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -21,6 +21,7 @@ import (
 	"example.com/tessora/internal/erp"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
+	"example.com/tessora/internal/telemetry"
 	"example.com/tessora/internal/transport"
 )
 
@@ -41,15 +42,26 @@ func main() {
 	if port != "8081" {
 		port = "8080"
 	}
-	if len(os.Args) == 2 && os.Args[1] == "ready" {
-		conn, err := net.DialTimeout("tcp", "127.0.0.1:"+port, time.Second)
-		if err != nil {
-			os.Exit(1)
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "ready", "live", "metrics":
+			resp, err := (&http.Client{Timeout: 2 * time.Second}).Get("http://127.0.0.1:" + port + "/" + os.Args[1])
+			if err != nil || resp.StatusCode != 200 {
+				os.Exit(1)
+			}
+			defer resp.Body.Close()
+			io.Copy(os.Stdout, resp.Body)
+			return
+		default:
+			os.Exit(2)
 		}
-		conn.Close()
-		return
 	}
 	ctx := context.Background()
+	queue, tp, err := telemetry.Install(ctx, "control", 256)
+	if err != nil {
+		log.Fatal("telemetry initialization failed")
+	}
+	defer tp.Shutdown(ctx)
 	if _, err := registry.Development(); err != nil {
 		log.Fatal("catalog verification failed")
 	}
@@ -107,11 +119,13 @@ func main() {
 			if err := db.Expire(ctx, service); err != nil {
 				log.Print("lease sweep failed")
 			}
-			if err := b.Relay(ctx, nil); err != nil {
-				log.Print("relay failed")
-			}
 		}
 	}()
+	dispatcher, err := transport.NewDispatcher([]transport.Partition{{Broker: b, Class: "interactive", Cost: 1, Weight: 1}}, 32)
+	if err != nil {
+		log.Fatal("dispatcher configuration failed")
+	}
+	go dispatcher.Run(ctx, func(error) { log.Print("relay failed") })
 
 	handler := transport.Handler(db, sessions)
 	if issuer := os.Getenv("TESSORA_OIDC_ISSUER"); issuer != "" {
@@ -192,7 +206,22 @@ func main() {
 		mux.Handle("/", handler)
 		handler = mux
 	}
-	server := http.Server{Addr: "127.0.0.1:" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
+	routes := http.NewServeMux()
+	routes.Handle("/", telemetry.HTTP(handler))
+	routes.Handle("/metrics", queue)
+	routes.HandleFunc("/live", func(http.ResponseWriter, *http.Request) {})
+	routes.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
+		c, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		if _, e := pool.Exec(c, "SELECT traceparent FROM wf.history LIMIT 0"); e != nil || !nc.IsConnected() {
+			w.WriteHeader(503)
+			return
+		}
+		if _, e := js.Stream(c, "WORK"); e != nil {
+			w.WriteHeader(503)
+		}
+	})
+	server := http.Server{Addr: "127.0.0.1:" + port, Handler: routes, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 	log.Printf("lab scheduler listening on %s", server.Addr)
 	log.Fatal(server.ListenAndServe())
 }

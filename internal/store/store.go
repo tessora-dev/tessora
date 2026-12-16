@@ -49,6 +49,17 @@ type Run struct {
 }
 
 func (db Store) scoped(ctx context.Context, p Principal, fn func(pgx.Tx) error) error {
+	return db.transaction(ctx, p, func(tx pgx.Tx) error {
+		if err := admit(ctx, tx, p); err != nil {
+			return err
+		}
+		return fn(tx)
+	})
+}
+
+// transaction applies RLS. Normal operations must use scoped, which also
+// serializes them against a regional recovery fence.
+func (db Store) transaction(ctx context.Context, p Principal, fn func(pgx.Tx) error) error {
 	if !p.Valid() {
 		return ErrDenied
 	}
@@ -86,9 +97,6 @@ func command[T any](ctx context.Context, db Store, p Principal, op, target, key 
 	var disposition error
 	err = db.scoped(ctx, p, func(tx pgx.Tx) error {
 		disposition = nil
-		if err := admit(ctx, tx, p); err != nil {
-			return err
-		}
 		tag, err := tx.Exec(ctx, `INSERT INTO wf.inbox(tenant,ns,source,id,digest,disposition) VALUES($1,$2,$3,$4,$5,'{}') ON CONFLICT DO NOTHING`, p.Tenant, p.Namespace, source, key, digest)
 		if err != nil {
 			return err
@@ -258,7 +266,7 @@ func (db Store) Get(ctx context.Context, p Principal, id string) (Run, error) {
 		return Run{}, ErrDenied
 	}
 	r := Run{ID: id}
-	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
+	err := db.transaction(ctx, p, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, "SELECT state,revision FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id).Scan(&r.Status, &r.Revision)
 	})
 	return r, err
@@ -269,7 +277,7 @@ func (db Store) History(ctx context.Context, p Principal, id string) ([]kernel.E
 		return nil, ErrDenied
 	}
 	var events []kernel.Event
-	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
+	err := db.transaction(ctx, p, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, "SELECT id,event_type,sequence,payload FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence", p.Tenant, p.Namespace, id)
 		if err != nil {
 			return err

@@ -3,19 +3,36 @@ package transport
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
-	"example.com/tessora/internal/compiler"
-	"example.com/tessora/internal/store"
-	"example.com/tessora/internal/telemetry"
-	sdk "example.com/tessora/sdk/go"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nats-io/nats.go/jetstream"
+	"fmt"
+	"io"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/nats-io/nats.go/jetstream"
+
+	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/store"
+	"example.com/tessora/internal/telemetry"
+	sdk "example.com/tessora/sdk/go"
 )
+
+func buildDigest(t *testing.T) string {
+	path, err := os.Executable()
+	check(t, err)
+	exe, err := os.Open(path)
+	check(t, err)
+	defer exe.Close()
+	h := sha256.New()
+	_, err = io.Copy(h, exe)
+	check(t, err)
+	return fmt.Sprintf("%x", h.Sum(nil))
+}
 
 // The timed window excludes provisioning, prefill and drain. Closed-loop
 // concurrency counts one slot per outstanding workflow until durable success.
@@ -27,6 +44,7 @@ func TestT35(t *testing.T) {
 	if os.Getenv("TESSORA_LOAD") == "smoke" {
 		duration = 20 * time.Second
 	}
+	binary := buildDigest(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	b := testBroker(t, strings.ToLower(rand.Text()), localNATS(t))
@@ -48,6 +66,12 @@ func TestT35(t *testing.T) {
 	defer api.Close()
 	var version string
 	check(t, admin.QueryRow(ctx, "SHOW server_version").Scan(&version))
+	var settings string
+	check(t, admin.QueryRow(ctx, `SELECT concat_ws('/',current_setting('fsync'),current_setting('synchronous_commit'),current_setting('max_wal_size'),current_setting('wal_compression'))`).Scan(&settings))
+	t.Logf("fsync/synchronous_commit/max_wal_size/wal_compression=%s", settings)
+	if !strings.HasPrefix(settings, "on/on/") {
+		t.Fatal("durability disabled")
+	}
 	t.Logf("tenant=%s postgres=%s release=%s seed=echo-v1 duration=%s", b.Service.Tenant, version, rel.Digest, duration)
 	for range 100 {
 		check(t, start())
@@ -80,8 +104,32 @@ func TestT35(t *testing.T) {
 	check(t, err)
 	defer sub.Stop()
 	seen := map[string]bool{}
-	tick := time.NewTicker(16 * time.Millisecond)
-	defer tick.Stop()
+	dispatcher, err := NewDispatcher([]Partition{{Broker: b, Class: "interactive", Weight: 1, Cost: 1}}, 32)
+	check(t, err)
+	// Offer up to 83 dispatches/s independently of replacement starts. One
+	// publisher, no catch-up burst and no exclusion of time spent queued.
+	finished := make(chan struct{})
+	defer func() { cancel(); <-finished }()
+	go func() {
+		defer close(finished)
+		tick := time.NewTicker(12 * time.Millisecond)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				if _, e := dispatcher.Dispatch(ctx); e != nil {
+					select {
+					case fail <- e:
+					case <-ctx.Done():
+					}
+					return
+				}
+			}
+		}
+	}()
+	var cold time.Duration
 	began := time.Now()
 	next := began.Add(time.Minute)
 	previous, duplicates := 0, 0
@@ -91,14 +139,15 @@ func TestT35(t *testing.T) {
 	// dispatch cadence. Only committed TASK_SUCCEEDED events count below.
 	for time.Since(began) < duration {
 		select {
-		case <-tick.C:
-			check(t, b.Relay(ctx, nil))
 		case e := <-fail:
 			t.Fatal(e)
 		case id := <-done:
 			if seen[id] {
 				duplicates++
 				continue
+			}
+			if len(seen) == 0 {
+				cold = time.Since(began)
 			}
 			seen[id] = true
 			check(t, start())
@@ -114,12 +163,12 @@ func TestT35(t *testing.T) {
 	}
 	elapsed := time.Since(began)
 	completed := len(seen)
-	end := time.Now().Add(30 * time.Second)
+	drain := time.NewTimer(30 * time.Second)
+	defer drain.Stop()
 	for len(seen) < completed+100 {
-		if time.Now().After(end) {
-			t.Fatal("drain timeout", len(seen), completed)
-		}
 		select {
+		case <-drain.C:
+			t.Fatal("drain timeout", len(seen), completed)
 		case e := <-fail:
 			t.Fatal(e)
 		case id := <-done:
@@ -127,8 +176,6 @@ func TestT35(t *testing.T) {
 				duplicates++
 			}
 			seen[id] = true
-		case <-tick.C:
-			check(t, b.Relay(ctx, nil))
 		}
 	}
 	var accepted, distinct, failed, attempts, pending int
@@ -138,8 +185,28 @@ func TestT35(t *testing.T) {
 	check(t, admin.QueryRow(ctx, `SELECT count(*) FILTER(WHERE state<>'COMPLETED') FROM wf.runs WHERE tenant=$1 AND ns='lab'`, tenant).Scan(&failed))
 	check(t, admin.QueryRow(ctx, "SELECT count(*) FROM wf.attempts WHERE tenant=$1 AND ns='lab'", tenant).Scan(&attempts))
 	check(t, admin.QueryRow(ctx, `SELECT count(*) FILTER(WHERE published_at IS NULL),percentile_cont(ARRAY[0.50,0.95,0.99]) WITHIN GROUP (ORDER BY extract(epoch FROM published_at-due_at)*1000) FROM wf.outbox WHERE tenant=$1 AND ns='lab'`, tenant).Scan(&pending, &quantiles))
+	var event string
+	check(t, admin.QueryRow(ctx, "SELECT id FROM wf.history WHERE tenant=$1 AND ns='lab' AND event_type='TASK_SUCCEEDED' LIMIT 1", tenant).Scan(&event))
 	rate := float64(completed) / elapsed.Seconds()
-	report, _ := json.Marshal(obj{"durationSeconds": elapsed.Seconds(), "concurrency": 100, "completedInWindow": completed, "tasksPerSecond": rate, "minuteCompletions": windows, "minuteBacklog": backlog, "readyToDispatchMsP50P95P99": quantiles, "acceptedIncludingDrain": accepted, "duplicateAccepted": accepted - distinct, "duplicateDeliveries": duplicates, "attempts": attempts, "failed": failed, "pendingAfterDrain": pending, "releaseDigest": rel.Digest})
+	report, _ := json.Marshal(obj{
+		"binarySHA256":               binary,
+		"firstCompletionMs":          cold.Milliseconds(),
+		"sampleEvent":                event,
+		"durationSeconds":            elapsed.Seconds(),
+		"concurrency":                100,
+		"completedInWindow":          completed,
+		"tasksPerSecond":             rate,
+		"minuteCompletions":          windows,
+		"minuteBacklog":              backlog,
+		"readyToDispatchMsP50P95P99": quantiles,
+		"acceptedIncludingDrain":     accepted,
+		"duplicateAccepted":          accepted - distinct,
+		"duplicateDeliveries":        duplicates,
+		"attempts":                   attempts,
+		"failed":                     failed,
+		"pendingAfterDrain":          pending,
+		"releaseDigest":              rel.Digest,
+	})
 	t.Logf("T35 %s", report)
 	if accepted != len(seen) || accepted != distinct || failed != 0 || pending != 0 || rate < 50 || len(quantiles) != 3 || quantiles[1] >= 2000 {
 		t.Fatal("load objective missed")

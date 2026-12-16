@@ -1,0 +1,20 @@
+groups:
+  - name: tessora
+    rules:
+      - alert: TessoraDispatchDelayed
+        expr: max by (namespace, pool, class) (tessora_oldest_seconds) > 30
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Check admission, pending outbox, leases and JetStream health"}
+      - alert: TessoraExporterLoss
+        expr: sum by (namespace) (increase(tessora_spans_dropped_total[5m])) > 0
+        labels: {severity: warning}
+        annotations: {summary: "Check collector connectivity and queue depth. Use durable history for reconstruction."}
+      - alert: TessoraNoEligibleWorker
+        expr: |
+          (max by (namespace, pool) (tessora_pending) > 0)
+            unless on (namespace, pool)
+          (max by (namespace, pool) (label_replace(kube_deployment_status_replicas_available{namespace="tessora",deployment=~"worker-(echo|length)"}, "pool", "$1", "deployment", "worker-(.*)")) > 0)
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Queued jobs have no ready worker. Check identity, image, pool and grants."}

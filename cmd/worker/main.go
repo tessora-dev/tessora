@@ -4,14 +4,37 @@ import (
 	"context"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"example.com/tessora/internal/telemetry"
+	"example.com/tessora/internal/workload"
 	sdk "example.com/tessora/sdk/go"
 )
 
 func main() {
+	if len(os.Args) > 1 {
+		if len(os.Args) == 2 && workload.Probe(os.Args[1]) {
+			return
+		}
+		if len(os.Args) != 3 || os.Args[1] != "staging" {
+			os.Exit(2)
+		}
+		if staging(os.Args[2]) != nil {
+			log.Fatal("staging worker unavailable")
+		}
+		return
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	_, tp, err := telemetry.Install(ctx, "worker", 256)
+	if err != nil {
+		log.Fatal("telemetry initialization failed")
+	}
+	defer tp.Shutdown(context.Background())
 	pool := os.Getenv("POOL")
 	token, err := os.ReadFile("/worker/session")
 	if err != nil || len(token) == 0 {
@@ -30,7 +53,7 @@ func main() {
 	w := sdk.Worker{JS: js, Pool: pool, Tenant: "acme", Namespace: "lab", Session: string(token), API: "http://127.0.0.1:8080",
 		Capacity:  &sdk.Capacity{Free: sdk.Resources{CPUMillis: 1000, MemoryMiB: 128, Slots: 1}},
 		DropFirst: fault && pool == "length", Duplicate: fault && pool == "echo"}
-	if err := w.Run(context.Background()); err != nil {
+	if err := w.Run(ctx); err != nil && ctx.Err() == nil {
 		log.Fatal("worker unavailable")
 	}
 }

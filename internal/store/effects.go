@@ -356,6 +356,9 @@ func (w *purchaseTx) resolve(i identity, reason string) error {
 			return err
 		}
 	case "REFUSED", "NOT_SENT":
+		if err = admit(w.ctx, w.tx, w.p); err != nil {
+			return err
+		}
 		if err = w.verify(kind); err != nil {
 			return err
 		}

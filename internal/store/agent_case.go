@@ -32,6 +32,13 @@ func (db Store) reviewFlow(ctx context.Context, tx pgx.Tx, p Principal, id strin
 	if err != nil {
 		return err
 	}
+	var release string
+	if err = tx.QueryRow(ctx, "SELECT id FROM wf.releases WHERE tenant=$1 AND ns=$2 AND digest=$3", p.Tenant, p.Namespace, plan.Digest()).Scan(&release); err != nil {
+		return err
+	}
+	if err = activeRelease(ctx, tx, p, release); err != nil {
+		return err
+	}
 	run := db.ID()
 	w := db.transition(ctx, tx, p, run, plan)
 	s, err := w.reducer.Start(Object{"caseId": id, "revision": float64(version)})

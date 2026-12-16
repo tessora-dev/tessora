@@ -1,0 +1,59 @@
+# R03 staging and recovery
+
+## Reproduce locally
+
+Run from the repository root. Use Docker with free space for the build cache, database and WAL, Go 1.24-compatible tooling, nats-server, openssl, Chrome, kubectl with Kustomize and the Python requirements in tests. Use the disposable projects sequentially. Keep unrelated builds off the measurement host.
+
+```sh
+go vet ./...
+go test -race ./...
+python tests/verify.py
+python tests/kubernetes.py
+TESSORA_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' tests/integration.sh -v
+TESSORA_T34=1 tests/m1.sh
+tests/load.sh smoke
+tests/load.sh full
+```
+
+The integration script starts a fresh PostgreSQL 16 cluster, applies the baseline and migrations and uses a separate scheduler login without RLS bypass. It starts SeaweedFS and uses private JetStream processes. The Chrome path is host-specific. To isolate upgrade, recovery and scheduling, run `tests/integration.sh -v -run '^Test(Upgrade|T36|T37|T38)$'`. The process-only tests run inside their parent tests. The separate load harness is opt-in and runs without race instrumentation.
+
+### Measurement contract
+
+T35 uses one hundred closed-loop execution slots. Each synthetic child workflow has one pure echo task. Two Go SDK workers pull from JetStream, claim via loopback HTTP and publish results. One result consumer commits to PostgreSQL. A replacement starts after the previous execution in that slot completes. The dispatcher offers a turn every 12 ms independently of replacement starts. It checks outstanding messages and the work stream refuses additional messages at 32 per subject. There are no deliberate quota waits. Setup and drain are outside the timed throughput window.
+
+The 30 minute check requires at least 50 completions/s over the window, p95 below 2000 ms, no failed runs, no duplicate accepted task IDs and an empty outbox after drain. Inspect all one-minute samples as well as the aggregate. The latency distribution uses **all** prefilled and replacement tasks including drain, from SQL due time through the SQL transaction marking the broker acknowledgement. Both timestamps use the PostgreSQL clock. First completion includes dispatch and network work with processes already bootstrapped. Cold pod launch and model load are separate cluster measurements. Task acceptance uses unique TASK_SUCCEEDED events. Financial duplicate checks belong to T36. Archive the JSON report and hardware metadata with the exact build. Smoke uses the same checks over 20 seconds.
+
+The first measured implementation at `5dbfed7` used a 16 ms ticker shared with synchronous starts. Its recorded results are retained separately. The subsequent harness uses the staging dispatch implementation. It reports the actual test executable digest, PostgreSQL durability settings, a sample event, minute counts, error and duplicate counters, latency quantiles and residual work. Keep fsync and synchronous_commit enabled. The disposable cluster sets max_wal_size to 192 MB and compresses full page images to limit local storage pressure. The limit is a checkpoint target. Reserve additional headroom.
+
+## Staging deployment
+
+The [Kustomize resources](../deploy/kubernetes/kustomization.yaml) target a dedicated **acme/staging** synthetic M1 cell. There is no external ERP, supplier, model endpoint, development session or human issuer in this cell. The Compose lab stays on loopback. Provision managed data services outside this bundle. A render does not provision any dependencies.
+
+1. Create a restricted `tessora` namespace with NetworkPolicy enforcement, two schedulable zones, KEDA, kube-state-metrics and an issuer for short-lived workload certificates. Verify DNS and the pod selectors in [network.yaml](../deploy/kubernetes/network.yaml). Do not share this namespace with untrusted workloads. Default-deny egress excludes object and provider networks because the canary only executes pure text tasks. Require separately approved bindings, durable versioned object storage and explicit egress before enabling document or provider workloads.
+2. Provision replicated PostgreSQL 16 at `postgres.data.svc:5432`, database `tessora`. Test failover and point-in-time restore. Map verified client certificates to the service logins. Only migration owns schema objects. Grant api, scheduler and dispatcher membership in tessora_runtime with NOSUPERUSER NOBYPASSRLS. Workers and canary have no database login. Budget eight connections per control pod, 48 steady and up to 72 with one surge per role, plus migration and maintenance headroom.
+3. Start from R02 through migration 009. On a clean cluster apply design/kernel.sql followed by 002 through 009 as owner. The migration Job serializes 010 and 011 with an advisory lock and rechecks committed DDL on restart. They add trace context, immutable namespace recovery fences and retirement records under forced RLS. Existing history and outbox entries default to empty trace metadata. Preserve all older columns and readers. Wait for migration success and verify privileges before admitting traffic.
+4. Configure three persistent JetStream replicas in separate failure domains at `nats.data.svc:4222` with TLS and client certificate mapping. Use an isolated account for the cell. Provision WORK and RESULTS using the subjects, retention, ack deadlines, max deliveries and durable names in [Broker.Setup](../internal/transport/broker.go), with file storage and **three** replicas. Require WORK discard-new per subject and a limit of 32. Never run the lab stream provisioner against this account. Allow stream and result consumer info for control readiness. Only scheduler may consume and ack results. Only dispatcher may publish work. Each worker may pull, ack and inspect its own durable, publish its own result subject and receive private replies. Give no worker stream administration rights.
+5. Bind each service account to a separate secret named after the account with suffix `-identity`. Supply ca.crt, tls.crt and tls.key via workload exchange. The leaf must contain exactly one URI SAN of the form `spiffe://tessora.internal/acme/staging/<account>` and last at most 24 hours. Require TLS 1.3. Provide appropriate server DNS SANs including api.tessora.svc and per-pod metrics names. Roll pods before expiration to reload keys and roots. Rotate via overlapping trust bundles. Verify old certificates fail after retirement. Keep keys, bearer sessions and provider credentials out of manifests, images and logs.
+6. Scrape port 9443 over mTLS with the metrics identity. Label scrape targets by namespace. Configure the separate scale-identity for KEDA. Each pool stays warm at one replica and scales to at most two using queued tasks, including eligible SQL work before publication. The metric counts each queued task once. Aggregate replicas with max. Each worker reserves one slot and drains for up to 45 seconds on termination. The pod grace period is 60 seconds. Readiness uses private exec probes for broker state, schema and worker API connectivity. Liveness checks the local listener. Downstream service failures should remove readiness without killing an otherwise responsive pod.
+7. Use a bounded OTLP collector and configure the external telemetry clients in [collector.yaml](../deploy/observability/collector.yaml). Forward redacted structured control logs through a cluster log agent to the collector and Loki. Export traces to Tempo. Load [alerts.yaml](../deploy/observability/alerts.yaml) into Prometheus. Page separately from durable incidents for unknown payments, data loss and verified tenant violations. Check redelivery growth on the broker exporter. Inspect history by execution ID if traces drop. The local collector prints only basic counts. Span loss accounting includes exporter failures and queue overflow at the process boundary. It cannot detect a collector dropping data after a successful response.
+
+### Build and promote
+
+Build control and worker images once per revision. Verify image provenance and signatures with the deployment admission policy. Keep the release under immutable registry digests. The unbound Kustomize base uses registry.invalid intentionally. Supply the two digest references from the approved build to render an installable file.
+
+```sh
+docker build --target control -t tessora-control:staging .
+docker build --target worker -t tessora-worker:staging .
+python tests/kubernetes.py "$CONTROL_IMAGE" "$WORKER_IMAGE" > release.yaml
+```
+
+The renderer checks the deployment structure and reference format. It does not sign or push images. In an authorized staging environment validate against the cluster API, then apply network policies, accounts and the migration Job before the deployments. Wait for all control and worker probes. Unsuspend the canary Job only after rollout. Its certificate authorizes a synthetic fork through the same API as the workers. Require two distinct worker IDs, two successful outputs, one join and one completion. Compare denial rate, queue age, receipts and redeliveries with the prior revision. Retain release digests, evidence and reviewer approval before promotion.
+
+A release-admin service can call Store.Retire with a scoped principal, release ID and command key. New starts conflict. Existing runs load the original graph and check its digest, including pinned child dependencies. Keep old decoders and packages installed. Roll back by routing fresh starts to an active known-good release. Never delete retirement or recovery records to resume traffic. For an incompatible migration require a separately reviewed dry run mapping tokens, scopes, timers, grants and locks, with an audit record and recovery point.
+
+## Recovery procedure
+
+1. Block egress to every write provider and isolate the old writer at the infrastructure boundary, including any older binaries. Record the last confirmed transaction, backup point and restore epoch. Call Store.Fence for **each** affected scope as the recovery service. It serializes against admitted transactions and revokes sessions, grants and active attempts. Keep both regions isolated until containment is verified.
+2. Restore into a new isolated database. Restore matching artifact versions, keys, manifests, policy dependencies and old decoders. Call Store.Fence again in the restored scope before starting any service. Apply Store.Quarantine. It treats even PREPARED sends as uncertain and opens an incident. Check Store.VerifyArtifacts, verify package locks and rotate all external worker credentials. Fail closed on a mismatch.
+3. Enable only authenticated reads and independent resolution. Fresh authorized reviewers can resolve an unknown operation through the purchase command. The fixture looks up the exact provider key and intent. A missing receipt keeps the incident open. Restored grants, claims, automatic submission and reissue stay blocked. Store.VerifyLedger requires a dedicated offline fixture directory for this scope. It compares both directions, including records created after backup without a local intent. Investigate extra records separately. Never insert synthetic evidence or infer non-execution.
+4. Keep financial writes paused. The fence is one-way in this release. Reopening requires a separately reviewed recovery cutover, a verified safe dispatch inventory, deduplicated supplier events and synthetic fork, approval and receipt checks. Schedule quarterly exercises and retain the measured backup age and authenticated read time. T36 uses a logical backup, retained object store and independent fixture ledger. Multi-region failover, reconstruction of lost object storage and production cutover require additional evidence.

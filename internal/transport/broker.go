@@ -6,12 +6,12 @@ import (
 	"net/http"
 	"time"
 
-	"example.com/tessora/internal/telemetry"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
+	"example.com/tessora/internal/telemetry"
 )
 
 type Broker struct {
@@ -26,7 +26,7 @@ func (b Broker) Setup(ctx context.Context) (jetstream.Consumer, error) {
 	for _, cfg := range []jetstream.StreamConfig{
 		{Name: "AGENTS", Subjects: []string{"agent.v1.*.*"}, Retention: jetstream.WorkQueuePolicy, MaxMsgSize: 65536},
 		{Name: "NOTIFICATIONS", Subjects: []string{"notify.v1.*.human"}, MaxAge: 7 * 24 * time.Hour},
-		{Name: "WORK", Subjects: []string{"cmd.v1.*.*.pure"}, Retention: jetstream.WorkQueuePolicy, MaxMsgSize: 65536},
+		{Name: "WORK", MaxMsgsPerSubject: 32, Discard: jetstream.DiscardNew, DiscardNewPerSubject: true, Subjects: []string{"cmd.v1.*.*.pure"}, Retention: jetstream.WorkQueuePolicy, MaxMsgSize: 65536},
 		{Name: "RESULTS", Subjects: []string{"evt.v1.*.*.result"}, Retention: jetstream.LimitsPolicy, MaxAge: 24 * time.Hour, MaxMsgSize: 65536},
 	} {
 		if _, err := b.JS.CreateOrUpdateStream(ctx, cfg); err != nil {
@@ -51,12 +51,15 @@ func (b Broker) Relay(ctx context.Context, afterAck func()) error {
 	if err != nil || d.ID == "" {
 		return err
 	}
+	return b.publish(ctx, d, afterAck)
+}
+func (b Broker) publish(ctx context.Context, d store.Delivery, afterAck func()) error {
 	h := http.Header{}
 	h.Set("traceparent", d.Traceparent)
 	h.Set("tracestate", d.Tracestate)
 	ctx, span := telemetry.Receive(ctx, h, "outbox.publish")
 	defer span.End()
-	if _, err = b.JS.PublishMsg(ctx, &nats.Msg{Subject: d.Subject, Data: d.Data, Header: nats.Header(telemetry.Headers(ctx))}, jetstream.WithMsgID(d.ID)); err != nil {
+	if _, err := b.JS.PublishMsg(ctx, &nats.Msg{Subject: d.Subject, Data: d.Data, Header: nats.Header(telemetry.Headers(ctx))}, jetstream.WithMsgID(d.ID)); err != nil {
 		return err
 	}
 	if afterAck != nil {

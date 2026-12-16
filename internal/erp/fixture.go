@@ -140,3 +140,28 @@ func (f Fixture) Invoice(order Intent) (Invoice, error) {
 	}
 	return record.Invoice, nil
 }
+
+// CheckInventory compares a dedicated, offline fixture ledger with confirmed
+// effects in both directions. Unknown files or keys fail closed. Never expose
+// another namespace's receipts through the comparison.
+func (f Fixture) CheckInventory(expected map[Intent]string) error {
+	entries, err := os.ReadDir(f.Dir)
+	if err != nil {
+		return Unknown
+	}
+	if len(entries) != len(expected) {
+		return Unknown
+	}
+	for _, entry := range entries {
+		if !entry.Type().IsRegular() {
+			return Unknown
+		}
+	}
+	for in, want := range expected {
+		got, err := f.Lookup(in)
+		if err != nil || want != got {
+			return Unknown
+		}
+	}
+	return nil
+}

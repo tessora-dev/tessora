@@ -51,6 +51,8 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 	if err != nil {
 		return s, err
 	}
+	// A locked parent may still call its retired dependency. Its
+	// digest was pinned when the parent was admitted.
 	child := w.reducer
 	child.Plan = plan
 	for i, text := range texts {

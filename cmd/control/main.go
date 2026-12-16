@@ -1,0 +1,257 @@
+// Command control runs one mutually authenticated role in the staging cell.
+// The synthetic cell has no financial adapter or development issuer.
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/tls"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/nats-io/nats.go/jetstream"
+
+	"example.com/tessora/internal/store"
+	"example.com/tessora/internal/telemetry"
+	"example.com/tessora/internal/transport"
+	"example.com/tessora/internal/workload"
+)
+
+func main() {
+	if len(os.Args) != 2 {
+		os.Exit(2)
+	}
+	role := os.Args[1]
+	switch role {
+	case "ready", "live":
+		if !workload.Probe(role) {
+			os.Exit(1)
+		}
+		return
+	case "api", "scheduler", "dispatcher", "migration":
+	default:
+		os.Exit(2)
+	}
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)).With("role", role))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	cfg, err := workload.Identity(role)
+	if err != nil {
+		slog.Error("identity unavailable")
+		os.Exit(1)
+	}
+	if err = run(ctx, role, cfg); err != nil && ctx.Err() == nil {
+		slog.Error("control role unavailable")
+		os.Exit(1)
+	}
+}
+
+func run(parent context.Context, role string, cfg *tls.Config) error {
+	ctx, cancel := context.WithDeadline(parent, cfg.Certificates[0].Leaf.NotAfter)
+	defer cancel()
+	poolCfg, err := pgxpool.ParseConfig("postgres://" + role + "@postgres.data.svc/tessora?sslmode=verify-full")
+	if err != nil {
+		return err
+	}
+	poolCfg.ConnConfig.TLSConfig = cfg.Clone()
+	poolCfg.ConnConfig.TLSConfig.ServerName = "postgres.data.svc"
+	poolCfg.ConnConfig.Fallbacks = nil
+	poolCfg.MaxConns = 8
+	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if role == "migration" {
+		return migrate(ctx, pool, "/migrations")
+	}
+	db := store.Store{Pool: pool, ID: rand.Text}
+	service := store.Principal{Tenant: workload.Tenant, Namespace: workload.Namespace, Actor: role}
+	q, tp, err := telemetry.Install(ctx, role, 256)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		c, stop := context.WithTimeout(context.Background(), 3*time.Second)
+		defer stop()
+		_ = tp.Shutdown(c)
+	}()
+	nc, err := workload.Connect(cfg)
+	if err != nil {
+		return err
+	}
+	defer nc.Close()
+	js, err := jetstream.New(nc)
+	if err != nil {
+		return err
+	}
+	b := transport.Broker{JS: js, DB: db, Service: service, Workers: map[string]store.Principal{}}
+	for _, name := range []string{"echo", "length"} {
+		b.Workers[name] = store.Principal{Tenant: service.Tenant, Namespace: service.Namespace, Actor: "worker-" + name, Pool: name}
+	}
+	ready := func(c context.Context) bool {
+		if !nc.IsConnected() {
+			return false
+		}
+		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence LIMIT 0"); e != nil {
+			return false
+		}
+		for _, name := range []string{"WORK", "RESULTS"} {
+			stream, e := js.Stream(c, name)
+			if e != nil || stream.CachedInfo().Config.Replicas != 3 || stream.CachedInfo().Config.Storage != jetstream.FileStorage {
+				return false
+			}
+			if name == "WORK" {
+				cfg := stream.CachedInfo().Config
+				if cfg.MaxMsgsPerSubject < 1 || cfg.MaxMsgsPerSubject > 32 || !cfg.DiscardNewPerSubject || cfg.Discard != jetstream.DiscardNew || cfg.Retention != jetstream.WorkQueuePolicy {
+					return false
+				}
+			}
+		}
+		_, e := js.Consumer(c, "RESULTS", "kernel-"+service.Tenant)
+		return e == nil
+	}
+	failed := make(chan error, 3)
+	go func() { failed <- workload.Probes(ctx, cfg, ready) }()
+	go func() { failed <- workload.Serve(ctx, cfg, ":9443", workload.Metrics(metrics(db, service, q))) }()
+	for {
+		c, stop := context.WithTimeout(ctx, 2*time.Second)
+		ok := ready(c)
+		stop()
+		if ok {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case e := <-failed:
+			return e
+		case <-time.After(2 * time.Second):
+		}
+	}
+	slog.Info("control role started")
+	switch role {
+	case "api":
+		api := http.NewServeMux()
+		api.Handle("/", telemetry.HTTP(transport.StagingHandler(db)))
+		api.HandleFunc("GET /worker-ready", func(w http.ResponseWriter, r *http.Request) {
+			if !workload.Authorize(r, "worker-echo") && !workload.Authorize(r, "worker-length") {
+				w.WriteHeader(403)
+				return
+			}
+			if !ready(r.Context()) {
+				w.WriteHeader(503)
+			}
+		})
+		stopped := make(chan struct{})
+		go func() {
+			defer close(stopped)
+			failed <- workload.Serve(ctx, cfg, ":8443", api)
+		}()
+		select {
+		case <-ctx.Done():
+			<-stopped
+			return ctx.Err()
+		case e := <-failed:
+			return e
+		}
+	case "dispatcher":
+		dispatcher, e := transport.NewDispatcher([]transport.Partition{{Broker: b, Class: "interactive", Weight: 1, Cost: 1}}, 32)
+		if e != nil {
+			return e
+		}
+		go dispatcher.Run(ctx, func(error) { slog.Warn("dispatch delayed") })
+	case "scheduler":
+		consumer, e := js.Consumer(ctx, "RESULTS", "kernel-"+service.Tenant)
+		if e != nil {
+			return e
+		}
+		sub, e := consumer.Consume(func(m jetstream.Msg) {
+			if b.Receive(ctx, m) != nil {
+				slog.Warn("result acknowledgement failed")
+			}
+		})
+		if e != nil {
+			return e
+		}
+		defer sub.Stop()
+		go func() {
+			tick := time.NewTicker(250 * time.Millisecond)
+			defer tick.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-tick.C:
+					if db.Tick(ctx, service) != nil || db.Expire(ctx, service) != nil {
+						slog.Warn("timer sweep delayed")
+					}
+				}
+			}
+		}()
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case err := <-failed:
+		return err
+	}
+}
+
+func metrics(db store.Store, p store.Principal, q *telemetry.Queue) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		stats, err := db.Backlog(ctx, p)
+		if err != nil {
+			w.WriteHeader(503)
+			return
+		}
+		q.ServeHTTP(w, r)
+		for _, s := range stats {
+			fmt.Fprintf(w, "tessora_pending{pool=%q,class=\"interactive\"} %d\ntessora_oldest_seconds{pool=%q,class=\"interactive\"} %.3f\n", s.Pool, s.Pending, s.Pool, s.Oldest)
+		}
+	})
+}
+
+// Upgrade an R02 database. Each additive migration contains BEGIN/COMMIT.
+// Serialize jobs and check committed DDL before resuming a partial rollout.
+func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	if _, err = conn.Exec(ctx, "SELECT pg_advisory_lock(520031)"); err != nil {
+		return err
+	}
+	defer conn.Exec(ctx, "SELECT pg_advisory_unlock(520031)")
+	for _, m := range []struct{ file, check string }{
+		{"010_operations.sql", "SELECT to_regclass('wf.recovery_fence') IS NOT NULL"},
+		{"011_links.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.history'::regclass AND attname='traceparent' AND NOT attisdropped)"},
+	} {
+		var applied bool
+		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
+			return err
+		}
+		if applied {
+			continue
+		}
+		data, e := os.ReadFile(filepath.Join(dir, m.file))
+		if e != nil {
+			return e
+		}
+		if _, e = conn.Exec(ctx, string(data)); e != nil {
+			return e
+		}
+	}
+	_, err = conn.Exec(ctx, "SELECT h.traceparent,o.traceparent,o.tracestate,f.epoch,r.release_id FROM wf.history h,wf.outbox o,wf.recovery_fence f,wf.retirement r LIMIT 0")
+	return err
+}

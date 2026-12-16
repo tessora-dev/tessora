@@ -12,6 +12,7 @@ import (
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
+	"example.com/tessora/internal/workload"
 )
 
 type request struct {
@@ -23,13 +24,37 @@ type request struct {
 
 // Handler serves the loopback M1 API using provisioned development sessions.
 func Handler(db store.Store, sessions map[string]store.Principal) http.Handler {
+	return executionHandler(db, func(r *http.Request) (store.Principal, bool) {
+		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		p, found := sessions[token]
+		return p, ok && found && token != ""
+	})
+}
+
+// StagingHandler accepts only certificate-bound principals. The canary
+// exercises synthetic workflows. It has no human or provider authority.
+func StagingHandler(db store.Store) http.Handler {
+	return executionHandler(db, func(r *http.Request) (store.Principal, bool) {
+		for _, role := range []string{"canary", "worker-echo", "worker-length"} {
+			if workload.Authorize(r, role) {
+				p := store.Principal{Tenant: workload.Tenant, Namespace: workload.Namespace, Actor: role}
+				if role != "canary" {
+					p.Pool = strings.TrimPrefix(role, "worker-")
+				}
+				return p, true
+			}
+		}
+		return store.Principal{}, false
+	})
+}
+
+func executionHandler(db store.Store, identity func(*http.Request) (store.Principal, bool)) http.Handler {
 	mux := http.NewServeMux()
 	route := func(method, path, op string, status int) {
 		mux.HandleFunc(method+" /v1/namespaces/{namespace}/"+path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			p, found := sessions[token]
-			if !ok || !found || token == "" || !p.Valid() {
+			p, ok := identity(r)
+			if !ok || !p.Valid() {
 				reject(w, 401, "UNAUTHENTICATED")
 				return
 			}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -11,6 +12,8 @@ import (
 )
 
 type Delivery struct {
+	Pool                                        string
+	Ready                                       time.Time
 	ID, Owner, Subject, Traceparent, Tracestate string
 	Data                                        []byte
 }
@@ -27,7 +30,7 @@ func (db Store) Take(ctx context.Context, p Principal) (Delivery, error) {
  ORDER BY o.due_at LIMIT 1 FOR UPDATE OF o SKIP LOCKED)
  UPDATE wf.outbox o SET owner_id=$3,lease_until=now()+interval '5 seconds'
  FROM pending WHERE o.tenant=$1 AND o.ns=$2 AND o.id=pending.id
- RETURNING o.id,o.subject,o.envelope,o.traceparent,o.tracestate`, p.Tenant, p.Namespace, d.Owner, AgentSubject(p)).Scan(&d.ID, &d.Subject, &envelope, &d.Traceparent, &d.Tracestate)
+ RETURNING o.id,o.subject,o.envelope,o.traceparent,o.tracestate,o.due_at,coalesce(o.envelope->>'pool','')`, p.Tenant, p.Namespace, d.Owner, AgentSubject(p)).Scan(&d.ID, &d.Subject, &envelope, &d.Traceparent, &d.Tracestate, &d.Ready, &d.Pool)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -126,5 +129,13 @@ func (db Store) Expire(ctx context.Context, p Principal) error {
 			}
 		}
 		return db.persist(ctx, tx, p, run, r.state, s)
+	})
+}
+
+func (db Store) DeferDelivery(ctx context.Context, p Principal, d Delivery) error {
+	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE wf.outbox SET owner_id=NULL,lease_until=clock_timestamp()+interval '100 milliseconds'
+ WHERE tenant=$1 AND ns=$2 AND id=$3 AND owner_id=$4 AND published_at IS NULL`, p.Tenant, p.Namespace, d.ID, d.Owner)
+		return err
 	})
 }

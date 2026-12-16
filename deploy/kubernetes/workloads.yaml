@@ -1,0 +1,291 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: migration}
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: migrate-r03}
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: 300
+  template:
+    metadata: {labels: {app: migration, database: allowed}}
+    spec:
+      serviceAccountName: migration
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      volumes: [{name: identity, secret: {secretName: migration-identity, defaultMode: 288}}]
+      containers:
+        - name: main
+          image: registry.invalid/tessora/control:unbound
+          args: [migration]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 192Mi}
+          volumeMounts: [{name: identity, mountPath: /identity, readOnly: true}]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: api}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: api}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata:
+      labels: {app: api, runtime: tessora, database: allowed}
+    spec:
+      serviceAccountName: api
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: api}}
+      volumes: [{name: identity, secret: {secretName: api-identity, defaultMode: 288}}]
+      containers:
+        - name: main
+          image: registry.invalid/tessora/control:unbound
+          args: [api]
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {cpu: 1, memory: 384Mi}
+          readinessProbe:
+            exec: {command: [/control, ready]}
+            timeoutSeconds: 4
+            periodSeconds: 5
+          livenessProbe:
+            exec: {command: [/control, live]}
+            timeoutSeconds: 4
+            periodSeconds: 15
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: api}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: api}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: scheduler}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: scheduler}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: scheduler}}
+  template:
+    metadata:
+      labels: {app: scheduler, runtime: tessora, database: allowed}
+    spec:
+      serviceAccountName: scheduler
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: scheduler}}
+      volumes: [{name: identity, secret: {secretName: scheduler-identity, defaultMode: 288}}]
+      containers:
+        - name: main
+          image: registry.invalid/tessora/control:unbound
+          args: [scheduler]
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {cpu: 1, memory: 384Mi}
+          readinessProbe:
+            exec: {command: [/control, ready]}
+            timeoutSeconds: 4
+            periodSeconds: 5
+          livenessProbe:
+            exec: {command: [/control, live]}
+            timeoutSeconds: 4
+            periodSeconds: 15
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: scheduler}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: scheduler}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: dispatcher}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: dispatcher}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: dispatcher}}
+  template:
+    metadata:
+      labels: {app: dispatcher, runtime: tessora, database: allowed}
+    spec:
+      serviceAccountName: dispatcher
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: dispatcher}}
+      volumes: [{name: identity, secret: {secretName: dispatcher-identity, defaultMode: 288}}]
+      containers:
+        - name: main
+          image: registry.invalid/tessora/control:unbound
+          args: [dispatcher]
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {cpu: 1, memory: 384Mi}
+          readinessProbe:
+            exec: {command: [/control, ready]}
+            timeoutSeconds: 4
+            periodSeconds: 5
+          livenessProbe:
+            exec: {command: [/control, live]}
+            timeoutSeconds: 4
+            periodSeconds: 15
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: dispatcher}
+spec:
+  minAvailable: 1
+  selector: {matchLabels: {app: dispatcher}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: worker-echo}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker-echo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: worker-echo}}
+  template:
+    metadata:
+      labels: {app: worker-echo, runtime: tessora, api-client: allowed}
+    spec:
+      serviceAccountName: worker-echo
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: worker-echo}}
+      volumes: [{name: identity, secret: {secretName: worker-echo-identity, defaultMode: 288}}]
+      containers:
+        - name: main
+          image: registry.invalid/tessora/worker:unbound
+          args: [staging, echo]
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {cpu: 1, memory: 384Mi}
+          readinessProbe:
+            exec: {command: [/worker-bin, ready]}
+            timeoutSeconds: 4
+            periodSeconds: 5
+          livenessProbe:
+            exec: {command: [/worker-bin, live]}
+            timeoutSeconds: 4
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: worker-length}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker-length}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: worker-length}}
+  template:
+    metadata:
+      labels: {app: worker-length, runtime: tessora, api-client: allowed}
+    spec:
+      serviceAccountName: worker-length
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector: {matchLabels: {app: worker-length}}
+      volumes: [{name: identity, secret: {secretName: worker-length-identity, defaultMode: 288}}]
+      containers:
+        - name: main
+          image: registry.invalid/tessora/worker:unbound
+          args: [staging, length]
+          resources:
+            requests: {cpu: 250m, memory: 128Mi}
+            limits: {cpu: 1, memory: 384Mi}
+          readinessProbe:
+            exec: {command: [/worker-bin, ready]}
+            timeoutSeconds: 4
+            periodSeconds: 5
+          livenessProbe:
+            exec: {command: [/worker-bin, live]}
+            timeoutSeconds: 4
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: canary}
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: canary-r03}
+spec:
+  suspend: true
+  backoffLimit: 0
+  activeDeadlineSeconds: 300
+  template:
+    metadata: {labels: {app: canary, api-client: allowed}}
+    spec:
+      serviceAccountName: canary
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      volumes: [{name: identity, secret: {secretName: canary-identity, defaultMode: 288}}]
+      containers:
+        - name: main
+          image: registry.invalid/tessora/control:unbound
+          command: [/demo]
+          args: [canary]
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 192Mi}
+          volumeMounts: [{name: identity, mountPath: /identity, readOnly: true}]

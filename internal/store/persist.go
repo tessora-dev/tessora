@@ -16,6 +16,35 @@ import (
 func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string, old, s kernel.State) error {
 	b := &pgx.Batch{}
 	tenant, ns := p.Tenant, p.Namespace
+	// Reconnect branch completions and long waits from durable history.
+	// No collector or telemetry backend is queried inside a transaction.
+	for _, event := range s.Events[len(old.Events):] {
+		var kind string
+		var ids []string
+		switch event.Type {
+		case "WAIT_CLOSED":
+			kind = "workflow.resume"
+			for _, prior := range old.Events {
+				if prior.Type == "WAIT_OPENED" && prior.Data["visit"] == event.Data["visit"] {
+					ids = append(ids, prior.ID)
+				}
+			}
+		case "JOIN_RELEASED":
+			kind = "workflow.join"
+			ids = branchEvents(old, event.Data["forkVisit"])
+		default:
+			continue
+		}
+		var parents []string
+		err := tx.QueryRow(ctx, `SELECT array(SELECT DISTINCT traceparent FROM wf.history
+ WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND traceparent<>'' AND id=ANY($4::text[]) LIMIT 64)`, tenant, ns, run, ids).Scan(&parents)
+		if err != nil {
+			return err
+		}
+		linked, span := telemetry.Linked(ctx, kind, parents)
+		defer span.End()
+		ctx = linked
+	}
 	if old.Digest != "" {
 		b.Queue("UPDATE wf.runs SET snapshot=$4,state=$5,revision=revision+1 WHERE tenant=$1 AND ns=$2 AND id=$3", tenant, ns, run, s, s.Status)
 	}
@@ -55,8 +84,9 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 			b.Queue("UPDATE wf.tasks SET state=$4 WHERE tenant=$1 AND ns=$2 AND id=$3", tenant, ns, id, t.State)
 		}
 	}
+	traceparent := telemetry.Headers(ctx).Get("traceparent")
 	for _, e := range s.Events[len(old.Events):] {
-		b.Queue("INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", tenant, ns, run, e.Sequence, e.ID, e.Type, p.Actor, e.Data)
+		b.Queue("INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload,traceparent) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)", tenant, ns, run, e.Sequence, e.ID, e.Type, p.Actor, e.Data, traceparent)
 	}
 	return tx.SendBatch(ctx, b).Close()
 }
@@ -89,4 +119,30 @@ func lockRun(ctx context.Context, tx pgx.Tx, p Principal, id string) (locked, er
 }
 func (db Store) event(s *kernel.State, kind string, data Object) {
 	s.Events = append(s.Events, kernel.Event{ID: db.ID(), Sequence: len(s.Events) + 1, Type: kind, Data: data})
+}
+
+// Select only the last completed task per contributing branch. The current
+// completion is linked by its active span. A branch can contain nested forks.
+func branchEvents(s kernel.State, fork any) []string {
+	seen := map[string]bool{}
+	var ids []string
+	for i := len(s.Events) - 1; i >= 0; i-- {
+		event := s.Events[i]
+		if event.Type != "TASK_SUCCEEDED" {
+			continue
+		}
+		id, _ := event.Data["taskId"].(string)
+		scope := s.Visits[s.Tasks[id].Visit].Scope
+		for depth := 0; scope.ForkVisit != "" && depth < len(s.Visits); depth++ {
+			if scope.ForkVisit == fork {
+				if !seen[scope.Label] {
+					ids = append(ids, event.ID)
+					seen[scope.Label] = true
+				}
+				break
+			}
+			scope = s.Visits[scope.ForkVisit].Scope
+		}
+	}
+	return ids
 }

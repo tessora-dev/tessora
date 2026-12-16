@@ -1,0 +1,44 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: worker-echo}
+spec:
+  scaleTargetRef: {name: worker-echo}
+  minReplicaCount: 1
+  maxReplicaCount: 2
+  pollingInterval: 15
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: https://prometheus.observability.svc:9090
+        query: 'max(tessora_pending{namespace="tessora",pool="echo",class="interactive"})'
+        threshold: "4"
+        ignoreNullValues: "false"
+        authModes: tls
+      authenticationRef: {name: scale-mtls}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: worker-length}
+spec:
+  scaleTargetRef: {name: worker-length}
+  minReplicaCount: 1
+  maxReplicaCount: 2
+  pollingInterval: 15
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: https://prometheus.observability.svc:9090
+        query: 'max(tessora_pending{namespace="tessora",pool="length",class="interactive"})'
+        threshold: "4"
+        ignoreNullValues: "false"
+        authModes: tls
+      authenticationRef: {name: scale-mtls}
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata: {name: scale-mtls}
+spec:
+  secretTargetRef:
+    - {parameter: ca, name: scale-identity, key: ca.crt}
+    - {parameter: cert, name: scale-identity, key: tls.crt}
+    - {parameter: key, name: scale-identity, key: tls.key}

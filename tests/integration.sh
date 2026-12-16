@@ -4,7 +4,7 @@ set -eu
 command -v nats-server >/dev/null
 admin=$(openssl rand -hex 24)
 runtime=$(openssl rand -hex 24)
-cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$admin" postgres:16-alpine)
+cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$admin" postgres:16-alpine -c max_wal_size=192MB -c wal_compression=on)
 s3dir=$(mktemp -d)
 s3cid=
 cleanup_tessora_integration() {
@@ -29,6 +29,7 @@ docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres --set=secret="$runtime
 CREATE ROLE scheduler LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'secret' IN ROLE tessora_runtime;
 SQL
 addr=$(docker port "$cid" 5432)
+export TESSORA_TEST_PG_CONTAINER="$cid"
 export TESSORA_TEST_ADMIN="postgres://postgres:$admin@$addr/postgres?sslmode=disable"
 export TESSORA_TEST_DATABASE="postgres://scheduler:$runtime@$addr/postgres?sslmode=disable"
 if [ -n "${TESSORA_LOAD:-}" ]; then

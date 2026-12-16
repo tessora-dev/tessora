@@ -1,0 +1,3 @@
+BEGIN;
+ALTER TABLE wf.history ADD COLUMN traceparent text NOT NULL DEFAULT '';
+COMMIT;

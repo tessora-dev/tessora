@@ -138,6 +138,11 @@ func (db Store) Purchase(ctx context.Context, scope Principal, c Credentials, op
 		return nil, ErrHidden
 	}
 	return db.access(ctx, scope, c, op, id, func(tx pgx.Tx, i identity) (any, error) {
+		if op != "getPurchase" && cmd.Action != "resolve" {
+			if err := admit(ctx, tx, scope); err != nil {
+				return nil, err
+			}
+		}
 		w, err := db.lockPurchase(ctx, tx, i.Principal, id)
 		if err != nil {
 			return nil, err
