@@ -165,3 +165,30 @@ tests/m1.sh
 The full integration race suite passed on PostgreSQL 16, SeaweedFS and JetStream. It also exercised concurrent adapters, withdrawal and mandate revocation before submission, and process exit 75 after provider commit but before SQL confirmation. The recovered PO needed lookup and retained one provider record. Vet, Go race tests and the offline verifier passed with 27 API shapes. The M1 Compose regression retained execution D2AEYEISLPEI5M7TXXHVIFZNVD and completion OSZFODTX7B4XLJM6TWN4NMAMPC across two restarts. Compose ran with the ERP disabled before the final fixture invoice and process-exit tests.
 
 **Boundaries and next issue.** Synthetic sessions, temporary provider directories and the fixed three-server offers were used. No live financial endpoint was contacted. This slice covers a direct manager review, one full shipment, one simulated invoice and one installment with a case-local hold. It does not verify partial performance, shared spending limits or the complete procurement graph. **B05** is next for the Python SDK, signed manifest, agent checkpoints, shared budgets, simulated provider and M2 case.
+
+## Ticket log • 2026-12-17 • B05
+
+Implementation `916a6de` adds migration 008, signed review and comparison manifests, namespace agent claim and complete APIs, a Python SDK and simulator, JetStream dispatch, durable turn checkpoints and shared namespace and case budgets. Case reads expose review status. Procurement reads and the inspect action bind the buyer's assessment to the sealed bid digest. See [fixture setup and recovery](b05-agents.md).
+
+|Test|Observed with synthetic case data|
+|---|---|
+|T26|Reserved 4,000 and 5,000 of 10,000 tokens. Denied 3,000. Settling the second twice at 3,200 left 2,800 available and one charge. Changed settlement rejected.|
+|T27|Killed the Python process after child intent commit. A second worker reused the turn, child and provider call IDs. One usage record, report and human task remained.|
+|T28|Forbidden payment and foreign export instructions returned ACCESS_DENIED before child creation. No effect or human task appeared. The private marker was absent from the worker projection.|
+|T29|Missing warranty led to correction and a three-year warranty in v2. John reviewed intake. May assessed the sealed bids and recommended A after comparison. A stale digest and premature recommendation were rejected. Alex awarded one TWD 2,850,000 PO to A. After shipment, Bob and IT acceptance, invoice matching and Carol's approval, a lost payment reply required lookup. Reconciliation found one payment and one receipt. Approval history linked to the comparison turn.|
+
+Reproduce from the root with Docker available.
+
+```sh
+python3 -B -m unittest discover -s sdk/python
+tests/integration.sh -v -run '^TestT2[6789]$'
+tests/integration.sh -v
+go vet ./...
+go test -race ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/verify.py
+tests/m1.sh
+```
+
+Both Python tests, vet, Go race tests and the full integration suite passed with PostgreSQL 16, SeaweedFS and JetStream. Concurrent roots admitted only one of two 6,000-token reservations with 10,000 left. An expired model lease retained both holds and rejected late completion. The offline verifier passed with 29 API shapes. M1 retained execution HYROAJ2NTOF4T5TWPVNIIGGXWJ and one completion QLHYBLUY7FPNKLGUFQP6RF4J7I across two restarts.
+
+**Boundaries and next issue.** M2 ran through the native fixture case services and compiled intake review. General procurement YAML execution, live suppliers, production signing and model providers remain outside this demonstration. Report objects are outside the general artifact sweep. **R01** is next for registry installation, namespace exports, editor layout, patches and safe import with compatibility checks (T30–31).
