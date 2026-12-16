@@ -18,6 +18,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/internal/blob"
+	"example.com/tessora/internal/erp"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
@@ -139,7 +140,26 @@ func main() {
 				}
 			}()
 		}
-		access := transport.AccessHandler(db, scope, login)
+		accessDB := db
+		if dir := os.Getenv("TESSORA_FIXTURE_ERP_DIR"); dir != "" {
+			info, err := os.Stat(dir)
+			if err != nil || !info.IsDir() || db.Objects == nil || scope.Tenant != service.Tenant || scope.Namespace != service.Namespace {
+				log.Fatal("fixture ERP requires shared storage and the lab scheduler scope")
+			}
+			adapter := db
+			adapter.ERP = &erp.Fixture{Dir: dir}
+			go func() {
+				ticker := time.NewTicker(time.Second)
+				defer ticker.Stop()
+				for range ticker.C {
+					if err := adapter.ProcessEffect(ctx, service); err != nil {
+						log.Print("fixture effect processing failed")
+					}
+				}
+			}()
+			accessDB = adapter
+		}
+		access := transport.AccessHandler(accessDB, scope, login)
 		routes := http.NewServeMux()
 		routes.Handle("/auth/", access)
 		for _, prefix := range []string{"human-tasks", "human-tasks/", "rfqs/", "artifacts/", "read-handles/", "upload-grants", "uploads/", "downloads/", "cases", "cases/"} {

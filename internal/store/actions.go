@@ -66,7 +66,7 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 		if err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)", p.Tenant, p.Namespace, id).Scan(&child); err != nil {
 			return Run{}, err
 		}
-		if child {
+		if child || r.state.Service != "" {
 			return Run{}, ErrDenied
 		}
 		if r.revision != revision {

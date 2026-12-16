@@ -82,6 +82,16 @@ func (db Store) attach(ctx context.Context, tx pgx.Tx, i identity, id string, cm
 		if cmd.Revision != head {
 			return nil, kernel.ErrConflict
 		}
+		// A queued or externally visible write owns its evidence until
+		// settlement or confirmed compensation. A correction cannot replace it.
+		var frozen bool
+		err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM wf.effects WHERE tenant=$1 AND ns=$2 AND case_id=$3)", t, n, id).Scan(&frozen)
+		if err != nil {
+			return nil, err
+		}
+		if frozen {
+			return nil, kernel.ErrConflict
+		}
 		previous, err = document(ctx, tx, i.Principal, id, head)
 		if err != nil {
 			return nil, err

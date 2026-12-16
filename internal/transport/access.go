@@ -43,8 +43,11 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 			key := r.Header.Get("Idempotency-Key")
 			var cmd store.HumanCommand
 			var evidence store.EvidenceCommand
+			var purchase store.PurchaseCommand
 			var dst any = &cmd
 			switch op {
+			case "changePurchase":
+				dst = &purchase
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument":
 				dst = &evidence
 			}
@@ -59,6 +62,8 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 			var err error
 			id := r.PathValue("id")
 			switch op {
+			case "getPurchase", "changePurchase":
+				out, err = db.Purchase(r.Context(), scope, c, op, id, key, purchase)
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument", "resolveCase":
 				out, err = db.Evidence(r.Context(), scope, c, op, id, key, evidence)
 			case "uploadBytes":
@@ -120,5 +125,7 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 	route("POST", "cases", "createCase")
 	route("POST", "cases/{id}/documents", "replaceDocument")
 	route("GET", "cases/{id}", "resolveCase")
+	route("GET", "cases/{id}/procurement", "getPurchase")
+	route("POST", "cases/{id}/procurement", "changePurchase")
 	return mux
 }

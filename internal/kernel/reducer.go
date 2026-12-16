@@ -41,6 +41,7 @@ type Event struct {
 	Data     Object `json:"data"`
 }
 type State struct {
+	Service        string `json:",omitempty"`
 	Pending        string
 	Digest, Status string
 	Input, Summary Object
