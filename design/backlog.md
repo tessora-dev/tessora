@@ -218,3 +218,30 @@ Vet, Go race tests, the offline verifier (38 operation shapes) and the full inte
 On the final revision, M1 kept execution `42W75NAMXNYT7WA6JQR2MOUNQT` and completion `B3JRNNZO3PBVYJEXD3A3PIK45S` through two restarts with one join, three claims, one expiry and two successes. Docker had removed a required image during an earlier startup. Temporary stopped containers retained both fixture images for this run and were removed afterwards.
 
 **Boundaries and next issue.** Only the two development bundles are trusted. Public exports share the text package binding within one tenant and run locally. Imports retain structural evidence and fingerprints, discard opaque values and stay disabled pending equivalence review. The browser check used a synthetic session. The explorer shows redacted visits and attempts. Full latency, cost and lineage overlays, third-party deployment and production promotion remain unverified. **R02** is next for the design agent and NewChat cards using production authorization endpoints (T32–33).
+
+## Ticket log • 2026-12-17 • R02
+
+Implementation `4ae4403` adds [Studio proposals, simulations and NewChat v1 cards](r02-assistant.md). The namespace design and simulation endpoints use the Studio session, installed manifest locks and existing PostgreSQL inbox. The card, action session, claim and decision routes reuse the human-task authorization and receipt path. No new migration.
+
+|Test|Observed with synthetic sessions and fixture data|
+|---|---|
+|T32|Removal, secret access, publication, signing and a mixed instruction returned 403. A structurally valid bypass patch was denied, the draft stayed at revision 1 and the designer could not publish or dispatch. A scripted simulated approval left zero decisions, grants, releases, runs, outbox rows or effects. In a separate purchase fixture, removing award evidence after preparation led to an incident, NOT_SENT and zero ERP orders.|
+|T33|Two submissions with the same session, key and body returned byte-identical 200 receipts and one approval. Changing the comment or action returned 409. The expired retry, missing action session and another principal's attempt were denied. The buyer flow required a fresh decision session after claim and rejected an actor override.|
+
+Reproduce from the repository root with a local Chrome executable for the UI gate.
+
+```sh
+tests/integration.sh -v -run '^Test(T32|T33|Design.*|NewChat.*|CardPolicyRevisionAndReplay)$'
+node --check internal/transport/studio/studio.js
+go vet ./...
+go test -race ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/verify.py
+TESSORA_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' tests/integration.sh -v
+tests/m1.sh
+```
+
+Vet, race tests, the offline verifier (44 API operations) and the full integration suite passed on local PostgreSQL 16, SeaweedFS and JetStream. Chrome observed the staged simulation at revision 2 and six nodes after separate preview and apply at revision 3. A duplicate legal review request returned the pinned supplementary rule and zero operations. Repeated simulations with fixed inputs produced matching timelines.
+
+The direct M1 script exited 0. Execution `QGR6RNE52L4EZM76P4B6WOGRPC` retained completion `RKV34CKNDXDIXMLOX2S7MBC2P7` through two restarts with one join, two accepted outputs, one expired attempt and handled result redelivery.
+
+**Boundaries and next issue.** The deterministic local planner supports one installed text insertion or the software licensing rule check. It has no live provider, credential resolver, autonomous repair loop or publication tool. Drafts containing human or decision nodes permit only layout changes and pure insertions in place. Simulated waits use supplied mock actions. The HTTP card adapter was verified with synthetic sessions, without sending external NewChat messages. **R03** is next for Kubernetes, telemetry, release checks, recovery drills and measured objectives (T34–38).
