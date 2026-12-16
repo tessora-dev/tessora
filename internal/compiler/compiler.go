@@ -14,6 +14,8 @@ import (
 )
 
 type Node struct {
+	Assign, Correlate, Deadline   string
+	MaxVisits                     int
 	ID, Kind, Uses, Pair, Outcome string
 	Edges                         map[string]string
 	Bind                          map[string]any
@@ -24,12 +26,14 @@ type Node struct {
 func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 
 type Plan struct {
+	extended                             bool
 	start, namespace, digest, lockDigest string
 	nodes                                map[string]Node
 	lock                                 map[string]string
 	graph                                []byte
 }
 
+func (p *Plan) Extended() bool          { return p.extended }
 func (p *Plan) Len() int                { return len(p.nodes) }
 func (p *Plan) Digest() string          { return p.digest }
 func (p *Plan) LockDigest() string      { return p.lockDigest }
@@ -81,8 +85,16 @@ func Compile(src []byte) (*Plan, error) {
 		}
 		allowed := []string{"kind", "id", "edges"}
 		switch n.Kind {
+		case "decision", "human", "wait", "map", "call":
+			p.extended = true
+			extra, err := p.extension(n)
+			if err != nil {
+				return nil, err
+			}
+			allowed = append(allowed, extra...)
+			allowed = append(allowed, "bind", "maxVisits")
 		case "task":
-			allowed = append(allowed, "uses", "bind")
+			allowed = append(allowed, "uses", "bind", "maxVisits")
 			cap, ok := cat.Providers[n.Uses]
 			if !ok {
 				return nil, issue("UNRESOLVED_CAPABILITY", n.ID, n.Path+"/uses", "expected pinned provider", slices.Sorted(maps.Keys(cat.Providers))...)
@@ -169,6 +181,14 @@ func (p *Plan) check(cat *registry.Catalog) error {
 			if _, ok := p.nodes[n.Edges[key]]; !ok {
 				return n.invalid(child("/edges", key), "missing target", ids...)
 			}
+		}
+	}
+	if p.extended {
+		return p.checkExtended(cat, ids)
+	}
+	for _, id := range ids {
+		if p.nodes[id].MaxVisits > 0 {
+			return p.nodes[id].invalid("/maxVisits", "requires extended graph")
 		}
 	}
 	seen := map[string]bool{}
@@ -263,6 +283,9 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 				return issue("PATH_UNAVAILABLE", n.ID, path, "output unavailable in this branch", slices.Sorted(maps.Keys(available))...)
 			}
 			out := cat.Providers[p.nodes[parts[1]].Uses].Outputs
+			if out == nil {
+				return n.invalid("/bind/"+key, "expected typed task output")
+			}
 			if len(parts) == 3 {
 				source = out
 			} else if len(parts) == 4 && slices.Contains(out.Required, parts[3]) {

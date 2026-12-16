@@ -35,6 +35,9 @@ func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string
 		if r.state.Status != "RUNNING" {
 			return Lease{}, ErrStale
 		}
+		if err = db.checkWindow(ctx, tx, p, run); err != nil {
+			return Lease{}, err
+		}
 		l := Lease{Attempt: db.ID(), Grant: db.ID(), Expires: r.now.UTC().Add(time.Minute)}
 		err = tx.QueryRow(ctx, `UPDATE wf.tasks SET state='RUNNING',epoch=epoch+1,due_at=$5
  WHERE tenant=$1 AND ns=$2 AND id=$3 AND dispatch_id=$4 AND state='QUEUED' RETURNING epoch`, p.Tenant, p.Namespace, id, dispatch, l.Expires).Scan(&l.Epoch)
@@ -81,6 +84,9 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 		if r.state.Status != "RUNNING" {
 			return false, ErrStale
 		}
+		if err = db.checkWindow(ctx, tx, p, f.Run); err != nil {
+			return false, err
+		}
 		plan, err := loadPlan(ctx, tx, p, r.release)
 		if err != nil {
 			return false, err
@@ -120,6 +126,12 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 				return false, err
 			}
 			_, err = tx.Exec(ctx, "INSERT INTO wf.outputs VALUES($1,$2,$3,$4,$5,$6)", p.Tenant, p.Namespace, f.Task, f.Epoch, digest, f.Payload)
+			if err != nil {
+				return false, err
+			}
+		}
+		if next.Status == "WAITING" {
+			next, err = db.transition(ctx, tx, p, f.Run, plan).enter(next)
 			if err != nil {
 				return false, err
 			}

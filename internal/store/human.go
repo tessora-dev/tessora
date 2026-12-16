@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"time"
 
@@ -17,6 +18,9 @@ import (
 type Assignment struct {
 	Run, Visit, Kind, Requester, Unit, Amount, Currency, Document string
 	CaseID                                                        string       `json:",omitempty"`
+	Context                                                       Object       `json:",omitempty"`
+	Actions                                                       []string     `json:",omitempty"`
+	Release                                                       string       `json:",omitempty"`
 	Source                                                        *DocumentRef `json:",omitempty"`
 }
 
@@ -34,6 +38,22 @@ func (db Store) OpenHuman(ctx context.Context, p Principal, a Assignment) (strin
 	id := db.ID()
 	var incident bool
 	err = db.scoped(ctx, p, func(tx pgx.Tx) error {
+		var e error
+		incident, e = db.openHuman(ctx, tx, p, id, a)
+		return e
+	})
+	if err != nil {
+		return "", err
+	}
+	if incident {
+		return id, ErrManager
+	}
+	return id, nil
+}
+
+func (db Store) openHuman(ctx context.Context, tx pgx.Tx, p Principal, id string, a Assignment) (bool, error) {
+	var incident bool
+	err := func() error {
 		if a.CaseID != "" {
 			if err := bindCase(ctx, tx, p, &a); err != nil {
 				return err
@@ -65,14 +85,8 @@ func (db Store) OpenHuman(ctx context.Context, p Principal, a Assignment) (strin
 		_, err = tx.Exec(ctx, `INSERT INTO wf.human_task VALUES($1,$2,$3,$4,$5,NULLIF($6,''),NULLIF($7,''),$8,1,$9,$10,$11,$12,$13)`,
 			p.Tenant, p.Namespace, id, a.Run, a.Visit, owner, group, a.Kind, digest, db.now().Add(48*time.Hour), status, a, revision)
 		return err
-	})
-	if err != nil {
-		return "", err
-	}
-	if incident {
-		return id, ErrManager
-	}
-	return id, nil
+	}()
+	return incident, err
 }
 
 type TaskView struct {
@@ -86,6 +100,7 @@ type TaskView struct {
 type human struct {
 	TaskView
 	owner, group string
+	escalated    bool
 	source       int64
 	evidence     Assignment
 }
@@ -101,8 +116,8 @@ func loadHuman(ctx context.Context, tx pgx.Tx, i identity, id string, write bool
 	if write {
 		lock = " FOR UPDATE"
 	}
-	err := tx.QueryRow(ctx, `SELECT id,status,revision,digest,coalesce(assignee,''),coalesce(candidate_group,''),source_revision,evidence
- FROM wf.human_task WHERE tenant=$1 AND ns=$2 AND id=$3`+lock, i.Tenant, i.Namespace, id).Scan(&h.ID, &h.Status, &h.Revision, &h.Digest, &h.owner, &h.group, &h.source, &h.evidence)
+	err := tx.QueryRow(ctx, `SELECT id,status,revision,digest,coalesce(assignee,''),coalesce(candidate_group,''),source_revision,evidence,escalated
+ FROM wf.human_task WHERE tenant=$1 AND ns=$2 AND id=$3`+lock, i.Tenant, i.Namespace, id).Scan(&h.ID, &h.Status, &h.Revision, &h.Digest, &h.owner, &h.group, &h.source, &h.evidence, &h.escalated)
 	if err != nil {
 		return h, err
 	}
@@ -127,6 +142,11 @@ func loadHuman(ctx context.Context, tx pgx.Tx, i identity, id string, write bool
 	}
 	if h.Status == "CLAIMED" {
 		h.Actions = []string{"approve"}
+		if len(a.Actions) > 0 {
+			h.Actions = a.Actions
+			h.Projection["release"] = a.Release
+			h.Projection["context"] = a.Context
+		}
 	}
 	return h, nil
 }
@@ -136,7 +156,7 @@ func loadHuman(ctx context.Context, tx pgx.Tx, i identity, id string, write bool
 func (db Store) qualify(ctx context.Context, tx pgx.Tx, i identity, h human) (qualification, error) {
 	q := qualification{represented: i.Actor, until: i.expiry}
 	a := h.evidence
-	if i.Actor == a.Requester || h.Status == "INCIDENT" || !i.allows(a.Kind, "read") {
+	if i.Actor == a.Requester || h.Status == "INCIDENT" || h.Status == "CANCELLED" || !i.allows(a.Kind, "read") {
 		return q, ErrDenied
 	}
 	var manager string
@@ -156,6 +176,16 @@ func (db Store) qualify(ctx context.Context, tx pgx.Tx, i identity, h human) (qu
 			return q, ErrDenied
 		}
 		return q, nil
+	}
+	if h.escalated {
+		former := manager
+		err = tx.QueryRow(ctx, "SELECT coalesce(manager,'') FROM wf.member WHERE tenant=$1 AND ns=$2 AND actor=$3 AND active FOR SHARE", i.Tenant, i.Namespace, former).Scan(&manager)
+		if err != nil {
+			return q, err
+		}
+		if i.Actor == former || manager == former {
+			return q, ErrDenied
+		}
 	}
 	if manager == "" || manager != h.owner || manager == a.Requester || a.Currency != "TWD" {
 		return q, ErrDenied
@@ -245,6 +275,17 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 			}
 			return views, nil
 		}
+		// Match the timer and cancellation lock order before taking the task lock.
+		if op == "decide" {
+			if cmd.Fields == nil {
+				cmd.Fields = Object{}
+			}
+			_, err := tx.Exec(ctx, `SELECT r.id FROM wf.runs r JOIN wf.human_task h ON
+ (r.tenant,r.ns,r.id)=(h.tenant,h.ns,h.run_id) WHERE h.tenant=$1 AND h.ns=$2 AND h.id=$3 FOR UPDATE OF r`, i.Tenant, i.Namespace, id)
+			if err != nil {
+				return nil, err
+			}
+		}
 		h, err := loadHuman(ctx, tx, i, id, op != "getHumanTask")
 		if err != nil {
 			return nil, err
@@ -310,7 +351,7 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 		if cmd.Revision != h.Revision || h.Status == "DECIDED" || (op != "claimHumanTask" && cmd.EvidenceDigest != h.Digest) {
 			return nil, kernel.ErrConflict
 		}
-		if len(h.Actions) != 1 || cmd.Action != h.Actions[0] {
+		if !slices.Contains(h.Actions, cmd.Action) {
 			return nil, ErrDenied
 		}
 		now := db.now()
@@ -331,7 +372,7 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 		case "claimHumanTask", "decide":
 			status, owner := "CLAIMED", i.Actor
 			if op == "decide" {
-				if h.Status != "CLAIMED" || cmd.Action != "approve" || len(cmd.Fields) != 0 {
+				if h.Status != "CLAIMED" || len(cmd.Fields) != 0 || (cmd.Action != "approve" && cmd.Comment == "") {
 					return nil, ErrDenied
 				}
 				status, owner = "DECIDED", h.owner
@@ -347,6 +388,11 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 			}
 			if tag.RowsAffected() != 1 {
 				return nil, kernel.ErrConflict
+			}
+			if op == "decide" && h.evidence.Release != "" {
+				if err = db.finishHuman(ctx, tx, i.Principal, h, cmd.Action); err != nil {
+					return nil, err
+				}
 			}
 			result = Object{"id": id, "status": status, "revision": h.Revision + 1}
 		default:

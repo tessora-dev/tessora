@@ -3,7 +3,9 @@ package main
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/rand"
+	"encoding/base64"
 	"log"
 	"net"
 	"net/http"
@@ -98,6 +100,9 @@ func main() {
 		tick := time.NewTicker(250 * time.Millisecond)
 		defer tick.Stop()
 		for range tick.C {
+			if err := db.Tick(ctx, service); err != nil {
+				log.Print("workflow timer failed")
+			}
 			if err := db.Expire(ctx, service); err != nil {
 				log.Print("lease sweep failed")
 			}
@@ -142,6 +147,16 @@ func main() {
 		}
 		routes.Handle("/", handler)
 		handler = routes
+	}
+	if key := os.Getenv("TESSORA_SHIPMENT_PUBLIC_KEY"); key != "" {
+		pub, err := base64.StdEncoding.DecodeString(key)
+		if err != nil || len(pub) != ed25519.PublicKeySize {
+			log.Fatal("invalid shipment verification key")
+		}
+		mux := http.NewServeMux()
+		mux.Handle("POST /v1/namespaces/{namespace}/signals", transport.ShipmentHandler(db, service, secret("shipment"), pub))
+		mux.Handle("/", handler)
+		handler = mux
 	}
 	server := http.Server{Addr: "127.0.0.1:" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 	log.Printf("lab scheduler listening on %s", server.Addr)

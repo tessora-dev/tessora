@@ -35,6 +35,7 @@ m = r.dom == r.membership && r.role == p.role && r.resource == p.resource && r.a
 		{"manager", "manager", "read"}, {"manager", "manager", "approve"},
 		{"delegate", "manager", "read"}, {"delegate", "manager", "approve"},
 		{"buyer", "buyer", "read"}, {"buyer", "buyer", "claim"}, {"buyer", "buyer", "approve"},
+		{"manager", "manager", "return"}, {"manager", "manager", "reject"}, {"delegate", "manager", "return"}, {"delegate", "manager", "reject"}, {"buyer", "buyer", "return"}, {"buyer", "buyer", "reject"},
 		{"vendor", "bid", "read"}, {"vendor", "artifact", "download"},
 	})
 	return e, err

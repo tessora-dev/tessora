@@ -21,6 +21,7 @@ type Broker struct {
 
 func (b Broker) Setup(ctx context.Context) (jetstream.Consumer, error) {
 	for _, cfg := range []jetstream.StreamConfig{
+		{Name: "NOTIFICATIONS", Subjects: []string{"notify.v1.*.human"}, MaxAge: 7 * 24 * time.Hour},
 		{Name: "WORK", Subjects: []string{"cmd.v1.*.*.pure"}, Retention: jetstream.WorkQueuePolicy, MaxMsgSize: 65536},
 		{Name: "RESULTS", Subjects: []string{"evt.v1.*.*.result"}, Retention: jetstream.LimitsPolicy, MaxAge: 24 * time.Hour, MaxMsgSize: 65536},
 	} {

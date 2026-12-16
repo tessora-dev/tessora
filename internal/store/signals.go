@@ -1,0 +1,118 @@
+package store
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/registry"
+)
+
+type Signal struct {
+	EventID, CaseID, Correlation, Reference string
+	Revision                                int64
+	Payload                                 struct{ Receipt string }
+}
+
+func correlate(ctx context.Context, tx pgx.Tx, p Principal, id string, rev int64, ref string) (string, error) {
+	key, err := registry.Digest([]any{p.Tenant, p.Namespace, "shipment", id, rev, "poId", ref})
+	if err != nil {
+		return "", err
+	}
+	_, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1,0))", key)
+	return key, err
+}
+
+// Signal accepts only a transport-verified shipment principal. The event ID
+// is also the command key, so different content is quarantined on replay.
+func (db Store) Signal(ctx context.Context, p Principal, f Signal) (Object, error) {
+	if p.Pool != "" || p.Actor != "shipment" || p.Role != "signal" {
+		return nil, ErrDenied
+	}
+	if f.Correlation != "poId" || f.Reference == "" || f.Payload.Receipt == "" || f.Revision < 1 || f.CaseID == "" {
+		return nil, kernel.ErrInput
+	}
+	return command(ctx, db, p, "signal", "", f.EventID, f, func(tx pgx.Tx) (Object, error) {
+		key, err := correlate(ctx, tx, p, f.CaseID, f.Revision, f.Reference)
+		if err != nil {
+			return nil, err
+		}
+		digest, err := registry.Digest(f)
+		if err != nil {
+			return nil, err
+		}
+		now := db.now()
+		_, err = tx.Exec(ctx, `INSERT INTO wf.signals VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NULL)`, p.Tenant, p.Namespace, p.Actor, f.EventID, f.CaseID, f.Revision, key, f.Reference, f.Payload.Receipt, digest, now, now.Add(45*24*time.Hour))
+		if err != nil {
+			return nil, err
+		}
+		receipt := Object{"id": f.EventID}
+		var run, visit string
+		err = tx.QueryRow(ctx, `SELECT run_id,visit_id FROM wf.timers WHERE tenant=$1 AND ns=$2 AND correlation=$3 AND NOT cancelled AND fired_at IS NULL AND due_at>$4`, p.Tenant, p.Namespace, key, now).Scan(&run, &visit)
+		if err == pgx.ErrNoRows {
+			return receipt, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		r, err := lockRun(ctx, tx, p, run)
+		if err != nil {
+			return nil, err
+		}
+		if r.state.Pending != visit || r.state.Status != "WAITING" {
+			return receipt, nil
+		}
+		plan, err := loadPlan(ctx, tx, p, r.release)
+		if err != nil {
+			return nil, err
+		}
+		w := db.transition(ctx, tx, p, run, plan)
+		next, err := w.consume(r.state, key)
+		if err != nil {
+			return nil, err
+		}
+		return receipt, db.persist(ctx, tx, p, run, r.state, next)
+	})
+}
+
+func (w transition) subscribe(s kernel.State, n compiler.Node, v kernel.Visit, id string, rev int64) (kernel.State, error) {
+	ref, _ := v.Input["poId"].(string)
+	if ref == "" {
+		return w.reducer.Block(s, "INVALID_SCHEMA"), nil
+	}
+	key, err := correlate(w.ctx, w.tx, w.p, id, rev, ref)
+	if err != nil {
+		return s, err
+	}
+	var exists bool
+	err = w.tx.QueryRow(w.ctx, "SELECT EXISTS(SELECT 1 FROM wf.timers WHERE tenant=$1 AND ns=$2 AND correlation=$3 AND NOT cancelled AND fired_at IS NULL)", w.p.Tenant, w.p.Namespace, key).Scan(&exists)
+	if err != nil {
+		return s, err
+	}
+	if exists {
+		return w.reducer.Block(s, "AMBIGUOUS_WAIT"), nil
+	}
+	if err = w.timer(v, "timeout", n.Timeout(), key); err != nil {
+		return s, err
+	}
+	return w.consume(s, key)
+}
+
+func (w transition) consume(s kernel.State, key string) (kernel.State, error) {
+	var ref, id string
+	err := w.tx.QueryRow(w.ctx, `UPDATE wf.signals SET consumed_by=$4 WHERE tenant=$1 AND ns=$2 AND source='shipment' AND message_id=(
+ SELECT f.message_id FROM wf.signals f JOIN wf.case_record c ON (f.tenant,f.ns,f.case_id,f.revision)=(c.tenant,c.ns,c.id,c.revision)
+ WHERE f.tenant=$1 AND f.ns=$2 AND f.correlation=$3 AND f.consumed_by IS NULL AND f.expires_at>$5 AND c.status='ACTIVE'
+ ORDER BY f.received_at,f.message_id LIMIT 1 FOR SHARE OF c) RETURNING message_id,payload_ref`, w.p.Tenant, w.p.Namespace, key, s.Pending, w.reducer.Now).Scan(&id, &ref)
+	if err == pgx.ErrNoRows {
+		return s, nil
+	}
+	if err != nil {
+		return s, err
+	}
+	w.event(&s, "SIGNAL_CONSUMED", Object{"eventId": id, "visit": s.Pending})
+	return w.resume(s, "received", Object{"receipt": ref})
+}

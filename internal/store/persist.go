@@ -21,7 +21,7 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 	for id, v := range s.Visits {
 		prev, exists := old.Visits[id]
 		if !exists {
-			b.Queue("INSERT INTO wf.visits VALUES($1,$2,$3,$4,'root',$5,1,$6,$7)", tenant, ns, run, id, v.Node, v.State, v)
+			b.Queue("INSERT INTO wf.visits VALUES($1,$2,$3,$4,'root',$5,$8,$6,$7)", tenant, ns, run, id, v.Node, v.State, v, max(v.Ordinal, 1))
 		} else if prev.State != v.State {
 			b.Queue("UPDATE wf.visits SET state=$5 WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND id=$4", tenant, ns, run, id, v.State)
 		}

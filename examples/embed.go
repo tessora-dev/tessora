@@ -3,5 +3,5 @@ package examples
 
 import "embed"
 
-//go:embed echo.json length.json
+//go:embed echo.json length.json award.json
 var Manifests embed.FS

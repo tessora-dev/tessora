@@ -49,7 +49,8 @@ services:
       - ./migrations/003_identity.sql:/docker-entrypoint-initdb.d/003.sql:ro
       - ./migrations/004_access.sql:/docker-entrypoint-initdb.d/004.sql:ro
       - ./migrations/005_evidence.sql:/docker-entrypoint-initdb.d/005.sql:ro
-      - ./deploy/local/role.sh:/docker-entrypoint-initdb.d/006.sh:ro
+      - ./migrations/006_workflow.sql:/docker-entrypoint-initdb.d/006.sql:ro
+      - ./deploy/local/role.sh:/docker-entrypoint-initdb.d/007.sh:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "scheduler", "-d", "postgres"]
       interval: 2s

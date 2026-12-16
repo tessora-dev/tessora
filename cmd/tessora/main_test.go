@@ -25,3 +25,10 @@ func TestValidate(t *testing.T) {
 		}
 	}
 }
+
+func TestShipmentProfile(t *testing.T) {
+	var out, stderr bytes.Buffer
+	if run([]string{"validate", "../../examples/shipment.yaml"}, &out, &stderr) != 0 || !bytes.HasPrefix(out.Bytes(), []byte("valid B03 workflow (5 reachable nodes")) {
+		t.Fatal(out.String(), stderr.String())
+	}
+}

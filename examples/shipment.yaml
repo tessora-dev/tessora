@@ -1,0 +1,32 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: shipment_review
+version: 1.0.0
+start: delivery
+nodes:
+- id: delivery
+  kind: wait
+  maxVisits: 2
+  correlate: poId
+  deadline: P45D
+  bind: {poId: $input.poId}
+  edges: {received: review, timeout: expired}
+- id: review
+  kind: human
+  assign: managerOfRequester
+  maxVisits: 2
+  bind: {amount: $input.amount, currency: $input.currency}
+  edges: {approve: done, return: delivery, reject: declined}
+- id: done
+  kind: end
+  outcome: COMPLETED
+  edges: {}
+- id: expired
+  kind: end
+  outcome: FAILED
+  edges: {}
+- id: declined
+  kind: end
+  outcome: REJECTED
+  edges: {}

@@ -20,10 +20,10 @@ func (db Store) Take(ctx context.Context, p Principal) (Delivery, error) {
 	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
 		var envelope Object
 		err := tx.QueryRow(ctx, `WITH pending AS (
- SELECT o.id FROM wf.outbox o JOIN wf.tasks t ON (t.tenant,t.ns,t.dispatch_id)=(o.tenant,o.ns,o.id)
- JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
+ SELECT o.id FROM wf.outbox o LEFT JOIN wf.tasks t ON (t.tenant,t.ns,t.dispatch_id)=(o.tenant,o.ns,o.id)
+ LEFT JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
  WHERE o.tenant=$1 AND o.ns=$2 AND o.published_at IS NULL AND o.due_at<=now()
- AND (o.lease_until IS NULL OR o.lease_until<now()) AND t.state='QUEUED' AND r.state='RUNNING'
+ AND (o.lease_until IS NULL OR o.lease_until<now()) AND ((t.state='QUEUED' AND r.state='RUNNING') OR o.subject='notify.v1.'||o.tenant||'.human')
  ORDER BY o.due_at LIMIT 1 FOR UPDATE OF o SKIP LOCKED)
  UPDATE wf.outbox o SET owner_id=$3,lease_until=now()+interval '5 seconds'
  FROM pending WHERE o.tenant=$1 AND o.ns=$2 AND o.id=pending.id

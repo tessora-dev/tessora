@@ -59,7 +59,11 @@ func run(args []string, out, stderr io.Writer) int {
 	}
 	r.Nodes, r.Digest, r.LockDigest, r.Lock = p.Len(), p.Digest(), p.LockDigest(), p.Lock()
 	if !machine {
-		fmt.Fprintf(out, "valid M1 workflow (%d reachable nodes, %d capabilities)\ndigest %s\nlockDigest %s\n", r.Nodes, len(r.Lock), r.Digest, r.LockDigest)
+		profile, entries := "M1", "capabilities"
+		if p.Extended() {
+			profile, entries = "B03", "locked definitions"
+		}
+		fmt.Fprintf(out, "valid %s workflow (%d reachable nodes, %d %s)\ndigest %s\nlockDigest %s\n", profile, r.Nodes, len(r.Lock), entries, r.Digest, r.LockDigest)
 	}
 	return 0
 }

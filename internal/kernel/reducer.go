@@ -1,4 +1,4 @@
-// Package kernel implements deterministic M1 transitions. The store supplies
+// Package kernel implements deterministic workflow transitions. The store supplies
 // the locked snapshot, verified attempt facts, transaction time and ID source.
 package kernel
 
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/decision"
 	"example.com/tessora/internal/registry"
 )
 
@@ -22,6 +23,7 @@ type Reducer struct {
 
 type Branch struct{ ForkVisit, Label string }
 type Visit struct {
+	Ordinal         int
 	ID, Node, State string
 	Scope           Branch
 	Expected        []string
@@ -39,6 +41,7 @@ type Event struct {
 	Data     Object `json:"data"`
 }
 type State struct {
+	Pending        string
 	Digest, Status string
 	Input, Summary Object
 	Visits         map[string]Visit
@@ -72,7 +75,7 @@ func (r Reducer) Start(input Object) (State, error) {
 	if err != nil {
 		return State{}, err
 	}
-	if cat.Providers["text.echo@1.0.0"].Inputs.Validate(input) != nil {
+	if input == nil || !r.Plan.Extended() && cat.Providers["text.echo@1.0.0"].Inputs.Validate(input) != nil {
 		return State{}, ErrInput
 	}
 	s := State{Digest: r.Plan.Digest(), Status: "RUNNING", Input: maps.Clone(input), Visits: map[string]Visit{}, Tasks: map[string]Task{}, Outputs: map[string]Object{}}
@@ -173,8 +176,43 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		scope = fork.Scope
 		r.emit(s, "JOIN_RELEASED", Object{"forkVisit": fork.ID, "node": target})
 	}
-	v := Visit{ID: r.ID(), Node: target, State: "SUCCEEDED", Scope: scope, Input: s.project(n)}
+	ordinal := 1
+	for _, prior := range s.Visits {
+		if prior.Node == target {
+			ordinal++
+		}
+	}
+	if ordinal > max(1, n.MaxVisits) {
+		r.incident(s, "", "LOOP_LIMIT")
+		return
+	}
+	v := Visit{Ordinal: ordinal, ID: r.ID(), Node: target, State: "SUCCEEDED", Scope: scope, Input: s.project(n)}
+	for _, ref := range n.Reads {
+		if key, ok := strings.CutPrefix(ref, "$input."); ok && s.Input[key] == nil {
+			r.incident(s, "", "MISSING_EVIDENCE")
+			return
+		}
+	}
 	switch n.Kind {
+	case "decision":
+		edge, out, err := decision.Evaluate(n.Uses, v.Input)
+		if err != nil {
+			v.State = "FAILED"
+			s.Visits[v.ID] = v
+			r.incident(s, "", err.Error())
+			return
+		}
+		s.Visits[v.ID] = v
+		s.Outputs[target] = out
+		r.emit(s, "DECISION_EVALUATED", Object{"visit": v.ID, "table": n.Uses, "outcome": edge, "output": out})
+		r.advance(s, v.ID, edge, n.Edges[edge], scope)
+	case "wait", "human", "call", "map":
+		v.State = "WAITING"
+		s.Pending = v.ID
+		s.Status = v.State
+		s.Visits[v.ID] = v
+		r.emit(s, "WAIT_OPENED", Object{"visit": v.ID, "node": target, "kind": n.Kind})
+
 	case "fork":
 		v.Expected = slices.Sorted(maps.Keys(n.Edges))
 		v.State = "OPEN"
@@ -217,8 +255,8 @@ func (s State) project(n compiler.Node) Object {
 			v = str[1:]
 		case str == "$input":
 			v = s.Input
-		case str == "$input.text":
-			v = s.Input["text"]
+		case strings.HasPrefix(str, "$input."):
+			v = s.Input[str[7:]]
 		case strings.HasPrefix(str, "$nodes."):
 			path := strings.Split(str, ".")
 			output := s.Outputs[path[1]]
@@ -236,6 +274,7 @@ func (s State) project(n compiler.Node) Object {
 func Cancel(prev State) State {
 	s := prev.clone()
 	s.Status = "CANCELLED"
+	s.Pending = ""
 	for id, t := range s.Tasks {
 		if t.State == "QUEUED" {
 			t.State = s.Status
@@ -243,10 +282,37 @@ func Cancel(prev State) State {
 		}
 	}
 	for id, v := range s.Visits {
-		if v.State == "OPEN" || v.State == "QUEUED" {
+		if v.State == "OPEN" || v.State == "QUEUED" || v.State == "WAITING" {
 			v.State = s.Status
 			s.Visits[id] = v
 		}
 	}
+	return s
+}
+
+// Resume consumes only the generation that registered this durable wait.
+func (r Reducer) Resume(prev State, visit, edge string, out Object) (State, error) {
+	v := prev.Visits[visit]
+	n := r.Plan.Node(v.Node)
+	if prev.Digest != r.Plan.Digest() || prev.Status != "WAITING" || prev.Pending != visit || v.State != "WAITING" || n.Edges[edge] == "" {
+		return prev, ErrConflict
+	}
+	s := prev.clone()
+	s.Pending = ""
+	s.Status = "RUNNING"
+	v.State = "SUCCEEDED"
+	s.Visits[visit] = v
+	s.Outputs[v.Node] = out
+	r.emit(&s, "WAIT_CLOSED", Object{"visit": visit, "outcome": edge})
+	r.advance(&s, visit, edge, n.Edges[edge], v.Scope)
+	return s, nil
+}
+func (r Reducer) Block(prev State, code string) State {
+	s := prev.clone()
+	v := s.Visits[s.Pending]
+	v.State = "FAILED"
+	s.Visits[v.ID] = v
+	s.Pending = ""
+	r.incident(&s, "", code)
 	return s
 }
