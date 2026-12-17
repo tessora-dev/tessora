@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -47,7 +48,10 @@ func TestT35(t *testing.T) {
 	binary := buildDigest(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
-	b := testBroker(t, strings.ToLower(rand.Text()), localNATS(t))
+	url := localNATS(t)
+	b := testBroker(t, strings.ToLower(rand.Text()), url)
+	replica := testBroker(t, b.Service.Tenant, url)
+	replica.Service.Actor = "dispatcher-2"
 	c, err := b.Setup(ctx)
 	check(t, err)
 	admin, err := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
@@ -104,33 +108,41 @@ func TestT35(t *testing.T) {
 	check(t, err)
 	defer sub.Stop()
 	seen := map[string]bool{}
-	dispatcher, err := NewDispatcher([]Partition{{Broker: b, Class: "interactive", Weight: 1, Cost: 1}}, 32)
-	check(t, err)
-	// Offer up to 83 dispatches/s independently of replacement starts. One
-	// publisher, no catch-up burst and no exclusion of time spent queued.
-	finished := make(chan struct{})
-	defer func() { cancel(); <-finished }()
-	go func() {
-		defer close(finished)
-		tick := time.NewTicker(12 * time.Millisecond)
-		defer tick.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-tick.C:
-				if _, e := dispatcher.Dispatch(ctx); e != nil {
-					select {
-					case fail <- e:
-					case <-ctx.Done():
-					}
+	// Match the two staging publishers with separate database pools,
+	// NATS connections and ring state. Stagger the offered work evenly.
+	// Each replica can catch up at most six turns after a scheduling stall.
+	var publishers sync.WaitGroup
+	defer func() { cancel(); publishers.Wait() }()
+	const interval = 25 * time.Millisecond
+	began := time.Now()
+	for i, broker := range []Broker{b, replica} {
+		dispatcher, err := NewDispatcher([]Partition{{Broker: broker, Class: "interactive", Weight: 1, Cost: 1}}, 32)
+		check(t, err)
+		publishers.Add(1)
+		go func() {
+			defer publishers.Done()
+			next := began.Add(time.Duration(i) * interval / 2)
+			for ctx.Err() == nil {
+				select {
+				case <-ctx.Done():
 					return
+				case <-time.After(time.Until(next)):
+					if _, e := dispatcher.Dispatch(ctx); e != nil {
+						select {
+						case fail <- e:
+						case <-ctx.Done():
+						}
+						return
+					}
+					next = next.Add(interval)
+					if time.Since(next) > 6*interval {
+						next = time.Now().Add(-6 * interval)
+					}
 				}
 			}
-		}
-	}()
+		}()
+	}
 	var cold time.Duration
-	began := time.Now()
 	next := began.Add(time.Minute)
 	previous, duplicates := 0, 0
 	var windows []int
@@ -189,6 +201,7 @@ func TestT35(t *testing.T) {
 	check(t, admin.QueryRow(ctx, "SELECT id FROM wf.history WHERE tenant=$1 AND ns='lab' AND event_type='TASK_SUCCEEDED' LIMIT 1", tenant).Scan(&event))
 	rate := float64(completed) / elapsed.Seconds()
 	report, _ := json.Marshal(obj{
+		"dispatchers":                2,
 		"binarySHA256":               binary,
 		"firstCompletionMs":          cold.Milliseconds(),
 		"sampleEvent":                event,

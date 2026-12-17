@@ -14,10 +14,13 @@ cleanup_tessora_integration() {
   rmdir "$s3dir"
 }
 trap cleanup_tessora_integration EXIT
-export TESSORA_TEST_S3_SECRET=$(openssl rand -hex 24)
-printf '{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}' "$TESSORA_TEST_S3_SECRET" > "$s3dir/s3.json"
-s3cid=$(docker run --rm -d --entrypoint weed -p 127.0.0.1::8333 -v "$s3dir:/config:ro" chrislusf/seaweedfs:3.96 server -s3 -s3.config=/config/s3.json -dir=/data -volume.max=3 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0)
-export TESSORA_TEST_S3=$(docker port "$s3cid" 8333)
+# The standalone pure-task load harness has no object dependencies.
+if [ -z "${TESSORA_LOAD:-}" ]; then
+  export TESSORA_TEST_S3_SECRET=$(openssl rand -hex 24)
+  printf '{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}' "$TESSORA_TEST_S3_SECRET" > "$s3dir/s3.json"
+  s3cid=$(docker run --rm -d --entrypoint weed -p 127.0.0.1::8333 -v "$s3dir:/config:ro" chrislusf/seaweedfs:3.96 server -s3 -s3.config=/config/s3.json -dir=/data -volume.max=3 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0)
+  export TESSORA_TEST_S3=$(docker port "$s3cid" 8333)
+fi
 for i in $(seq 1 60); do
   if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1
