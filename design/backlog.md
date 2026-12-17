@@ -303,3 +303,29 @@ Migration and all deployments became ready. With both workers paused, deleting W
 | After cutover | GUMDHZ7OIRHRKKMTHGSA7LJBBW | 7DGCJFCM2IH3Y3ZCY7OKPCVXY6 |
 
 All four returned the expected output. Each history contained two distinct successful tasks, one join and one completion. The promoted database held eight outputs and zero unpublished rows. The runner exited zero. A separate cluster check confirmed both namespaces and all PVs were gone and DiskPressure remained false. Next R03 gate is a multi-zone staging exercise with independent failure domains. This single-node controlled switchover does not establish partition fencing or production readiness.
+
+## 2026-12-17 • R03 • Three-node zone simulation passed
+
+[Reproduction and fault model](r03-operations.md#three-node-zone-simulation) at 57966da. The new tests/staging/zones.py runner uses three privileged Docker nodes on one OrbStack host with K3s v1.33.6+k3s1. It preserves the control plane's zone-spread rules and verifies placement before injecting failure. The original single-node runner retains its defaults. No runtime API changed.
+
+Two fresh clusters completed the four synthetic fork cases each. The first observed a 5.070 s WORK election and 0.719 s controlled primary cutover. The second added endpoint and surviving quorum assertions. On that run, deleting js-0 with both tasks published elected js-1 in 1.103 s with both messages present. After R3 recovery, one scheduler was replaced and both workers resumed. With two unpublished commands and replay through 0/307A140, killing node A stopped the old PostgreSQL primary, one broker, API and scheduler replica. The runner verified process exit, explicitly removed the failed node, promoted B and patched the Service in 0.589 s including the fault. This excludes endpoint convergence and subsequent work. The full four-case sequence including verification took 85.842 s.
+
+| Case | Execution | Completion event |
+|---|---|---|
+| Baseline | 6UAD67GXSPN6N6YOQXMOZHQHJP | JA3W52IGTTLZMIBJHS6EL5HMZE |
+| Leader replacement | DEIK7GCE62OC45GDXQ5TUQP4NL | CYR4B3A3J6ZFU4OO4C7KD4IS7C |
+| Node A loss | 6HI6IEGOBOTJJ7KVJAZBUY3564 | U2KAVXJ4UPGKLN5Q4W7FFU4JNZ |
+| Surviving pair | MJRCMAAILKC33LVI6CNXI6I33T | 2444DPZXYTOOKOSV2ODUA5LBJK |
+
+All four histories had one completion, one join and two distinct successful tasks each, with eight total outputs and zero unpublished rows. Ready endpoints converged to B for API and PostgreSQL and B/C for NATS. WORK and RESULTS each retained a leader and a current follower on js-0/js-1. WORK was empty. Both cluster teardowns completed. Go vet, race suite, offline contract and manifest verifiers, Ruff and Chrome-enabled tests/integration.sh -v passed including T13–16, T36–38, staging identity and upgrade.
+
+Image IDs (SHA-256) from the second run follow.
+
+```
+nats:2.11-alpine sha256:5b7f87c86557a749c3b414af53a0a5ac4f3a8a3bd94a4c5395f28071fad8289a
+tessora-staging-control:drill sha256:8651a466ebdff31ec49285f1905edc206f506ec87fdab514aa6c46d76b467503
+tessora-staging-worker:drill sha256:636d6c897eb4311e208a30088bc965a0e5de3a2276710ebb37f4a9da9f53a6e5
+postgres:16-alpine sha256:24fe5bafb6d4221d3e1f3cbce9e5f8059c401219a5b02eb2ac84307a1b2be967
+```
+
+**Open R03 gate.** Both available persistent Kubernetes clusters had one node apiece. The remote node also reported DiskPressure and a NoSchedule taint. No remote mutation was needed. Independent infrastructure failure, partition fencing, redundancy restoration and release review remain unverified. Next run requires an authorized cluster with separately hosted broker replicas and verified fencing.
