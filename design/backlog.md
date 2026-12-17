@@ -245,3 +245,36 @@ Vet, race tests, the offline verifier (44 API operations) and the full integrati
 The direct M1 script exited 0. Execution `QGR6RNE52L4EZM76P4B6WOGRPC` retained completion `RKV34CKNDXDIXMLOX2S7MBC2P7` through two restarts with one join, two accepted outputs, one expired attempt and handled result redelivery.
 
 **Boundaries and next issue.** The deterministic local planner supports one installed text insertion or the software licensing rule check. It has no live provider, credential resolver, autonomous repair loop or publication tool. Drafts containing human or decision nodes permit only layout changes and pure insertions in place. Simulated waits use supplied mock actions. The HTTP card adapter was verified with synthetic sessions, without sending external NewChat messages. **R03** is next for Kubernetes, telemetry, release checks, recovery drills and measured objectives (T34–38).
+
+## 2026-12-17 • R03 • Local acceptance passed, cluster qualification pending
+
+Implementation `bd0217a`, paired load harness `f98b7ba`. The [operations guide](r03-operations.md) covers deployment, promotion, rollback and recovery. The [measurement pack](r03-evidence.json) records builds, setup, fixtures, faults, linked events and uncensored minute samples, including two unsuccessful measurements. All workloads were synthetic. Timings are wall-clock observations on local hardware except the explicitly simulated wait.
+
+Migrations 010–011 add scoped release retirement, recovery fences and durable trace context. Store.Retire gates new starts. Store.Fence, Quarantine, VerifyArtifacts and VerifyLedger support isolated reconciliation without replay. The dispatcher schedules eligible namespaces by weighted deficit round robin. HTTP, outbox and JetStream carry W3C context through bounded OTel export. The staging control image separates API, scheduler, dispatcher and migration roles. Workers drain on termination and have no database identity.
+
+|Check|Observed result|
+|---|---|
+|T34 • PASS|Stopped the collector during M1. Scheduler delivered 8 spans and counted 60 dropped with depth 0 of 256. Execution `2IGK4D3IZ3A5HRSVF6EZ5JMCMZ` retained all 13 events through two restarts, one expired attempt, result redelivery, two successful outputs, one join and completion `3QPDZ7R7XJ76J6Q3IN2EVLXPXI`.|
+|T35 • PASS with paired dispatchers|100 concurrent runs over 1,800.013 seconds completed 136,909 tasks in-window, 76.06/s. The slowest minute completed 4,095. Ready-to-dispatch p50/p95/p99 were 1.242/1.423/3.082 s. Unpublished backlog ranged from 91 to 100 at minute boundaries. All 137,009 tasks including drain succeeded once with zero duplicate deliveries, duplicate acceptances, failures or pending publications. No intentional quota waits.|
+|T36 • PASS|Fenced both writers around a logical restore predating the payment. Measured backup age 132 ms and authenticated read RTO 965 ms. The old session, lease renewal and dispatch failed. The retained object matched. Independent lookup resolved incident `YXVJAMT75B7ETOAU56COYWC4UY` with one original provider payment. A provider-only order failed inventory verification. The fence remained in force.|
+|T37 • PASS|Rejected a fresh start on retired v1. A fresh engine process resumed run `TOSWZ3Y76ZVXEUCAOTG6YTLIWV` at simulated day 30 of a 45-day wait. It completed under its original digest despite v2 having a different outcome.|
+|T38 • PASS|Bulk, interactive and small queues received 80/40/20 of 140 turns, with maximum gaps of 4/6/7. Mean queue ages were 1.480/0.926/0.808 s and maxima were 1.960/1.490/1.409 s. Bulk borrowed the next seven unused turns. The single outstanding message cap held.|
+
+The baseline at `5dbfed7` reached 55.32/s with 2.613 s p95. The single independent dispatcher at `bd0217a` reached 71.30/s with 2.022 s p95. **Both missed** the two-second objective. The passing run used two independent Go dispatch loops with separate pools and connections in one test process, matching the staging replica count. It used PostgreSQL 16.16 with fsync and synchronous commit enabled, JetStream 2.14.1, two SDK workers and loopback HTTP on an Apple M4 Pro. This measures the pure task path. It excludes a live collector, distributed network latency and Kubernetes startup. The earlier runs experienced concurrent build or storage pressure. These runs do not isolate a single cause of the latency difference.
+
+### Reproduction
+
+```sh
+go vet ./...
+go test -race ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/verify.py
+uv run --offline --no-project --with-requirements tests/requirements.txt python tests/kubernetes.py
+TESSORA_TEST_CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' tests/integration.sh -v
+TESSORA_T34=1 tests/m1.sh
+tests/load.sh smoke
+tests/load.sh full
+```
+
+These checks passed locally. The integration run included T13–16, a real R02 database upgraded twice with the old publication preserved, mTLS identity checks, SeaweedFS, JetStream, process restarts and Chrome. Process helpers execute under their parent tests. T35 uses the separate timed command. The local control image built successfully. Offline rendering verified 27 resources and seven service accounts.
+
+**Remaining work.** R03 is the last listed issue. No subsequent backlog issue is unblocked. Before promotion, validate the manifests and canary in an authorized multi-zone cluster with provisioned credentials, replicated PostgreSQL and three persistent JetStream replicas. Exercise failover, rotation, end-to-end telemetry and paging, scaling, object-store recovery and a separately reviewed write cutover. The local drill retained the original object store and fixture ledger. It did not authorize production bindings or provide independent release sign-off.
