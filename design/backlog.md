@@ -288,3 +288,18 @@ These checks passed locally. The integration run included T13–16, a real R02 d
 **Measured separately with synthetic markers.** On three local nats-server 2.14.1 processes, killing js-2 yielded WORK leader js-1 in 5.024 s. The durable consumer received 9ebe4e3a2d5894f25ff9. After acknowledgement and restart, both followers were current with zero pending stream messages. PostgreSQL 16 Alpine replayed through 0/3005568 in a separate standby container. Primary stop, promotion and checking and updating unpublished row dde8b29554720de147c5 took 0.372 s. These single observations exclude application and Kubernetes recovery.
 
 **Checks and next work.** Go vet and race suite, tests/verify.py, tests/kubernetes.py (27 resources, seven identities), Ruff checks and full Chrome-enabled tests/integration.sh -v passed, including T13–16, T36–38, TestStagingIdentity, TestUpgrade and TestStudioBrowser. Rebuild and rerun the Kubernetes drill after disk pressure clears. R03 remains open for cluster qualification including the multi-zone and release checks above. No production cutover or new backlog issue is authorized by this evidence.
+
+## 2026-12-17 • R03 • Single-node Kubernetes failover passed
+
+Reran the [disposable drill](r03-operations.md#disposable-single-node-kubernetes-drill) at 8553a39 on OrbStack v1.36.5+orb1 after clearing 1.332 GB of unused Docker build cache. DiskPressure cleared at 15:12:37 UTC. Image SHA-256 prefixes were control 8651a466ebdf, worker 636d6c897eb4, PostgreSQL 24fe5bafb6d4 and NATS 5b7f87c86557. No interface changes.
+
+Migration and all deployments became ready. With both workers paused, deleting WORK leader js-0 yielded js-2 with both published messages in 5.065 s. Both followers became current. One scheduler pod was replaced and the workers resumed. With dispatchers stopped and two unpublished rows, the standby replayed through 0/30E1CB8. Stopping the primary, verifying pod removal, promoting the standby and patching the Service took 1.969 s. These intervals exclude subsequent workflow completion.
+
+| Synthetic fork | Execution | RUN_COMPLETED event |
+|---|---|---|
+| Baseline | QNBSMPXHX2ZWS2JNIE5AO4FGIW | UQX5LJCY5BCJWE33RSQJL23Y24 |
+| Broker and scheduler | CGK24OMKVYZZNVS5MISYOPP27F | 5FGL726LY6MFSWWDAHC3RFFSJS |
+| PostgreSQL | FVN5KBLSR6TJ3RD5J6R6PKBZ7C | DIGXF36LSL5A5YWTMUSFODV3KX |
+| After cutover | GUMDHZ7OIRHRKKMTHGSA7LJBBW | 7DGCJFCM2IH3Y3ZCY7OKPCVXY6 |
+
+All four returned the expected output. Each history contained two distinct successful tasks, one join and one completion. The promoted database held eight outputs and zero unpublished rows. The runner exited zero. A separate cluster check confirmed both namespaces and all PVs were gone and DiskPressure remained false. Next R03 gate is a multi-zone staging exercise with independent failure domains. This single-node controlled switchover does not establish partition fencing or production readiness.
