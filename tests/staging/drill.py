@@ -97,7 +97,7 @@ def isolated():
                 print(run(*K, "delete", "ns", name, "--timeout=90s"), flush=True)
 
 
-def credentials(tmp, roles, *, mount=True):
+def credentials(tmp, roles, *, mount=True, virtual_router=False):
     def ssl(*args):
         sp.run(
             ["openssl", *args],
@@ -128,6 +128,8 @@ def credentials(tmp, roles, *, mount=True):
         "postgres": "DNS:postgres.data.svc",
         "broker": "DNS:nats.data.svc,DNS:*.peers.data.svc,IP:127.0.0.1,DNS:bridge.data.svc",
     }
+    if virtual_router:
+        sans["broker"] += ",IP:10.0.2.2"
     for role in [*roles, "postgres", "broker", "replica", "bootstrap"]:
         san = "URI:spiffe://tessora.internal/acme/staging/" + role
         if role in sans:

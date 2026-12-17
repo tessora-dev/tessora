@@ -125,13 +125,16 @@ class Friday:
             raise RuntimeError("expected a private friday pod address")
         return self.tunnel(remote, port)
 
-    def tunnel(self, remote, port):
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            local = sock.getsockname()[1]
+    def tunnel(self, remote, port, local=0):
+        if not local:
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                local = sock.getsockname()[1]
         tunnel = sp.Popen(
             [
                 *SSH[:-1],
+                "-S",
+                "none",
                 "-oExitOnForwardFailure=yes",
                 "-N",
                 "-L",
@@ -232,6 +235,9 @@ class Friday:
         d.service("bridge", {"relay": "true"}, 6222)
         d.service("peers", {"app": "nats"}, 6222, True)
         d.service("nats", {"app": "nats"}, 4222)
+        self.local_brokers(conf, args)
+
+    def local_brokers(self, conf, args):
         localconf = conf.replace("js-2.peers.data.svc", "bridge.data.svc")
         d.create(
             d.D,
@@ -261,11 +267,14 @@ class Friday:
             self.close(proc)
         print("remote primary and broker stopped, tunnels closed")
 
-    def check_streams(self, tmp, before, messages=2):
+    def check_streams(self, tmp, before, messages=2, *, markers=None):
         with d.admin(tmp) as cli:
-            for name in ["WORK", "RESULTS"]:
+            streams = {"WORK": messages, "RESULTS": None}
+            if markers is not None:
+                streams["CHECK"] = markers
+            for name, count in streams.items():
 
-                def healthy(name=name):
+                def healthy(name=name, count=count):
                     try:
                         info = json.loads(d.run(*cli, "stream", "info", name, "-j"))
                     except sp.CalledProcessError:
@@ -283,7 +292,7 @@ class Friday:
                     if (
                         leader in expected
                         and expected.issubset(current | {leader})
-                        and (name != "WORK" or info["state"]["messages"] == messages)
+                        and (count is None or info["state"]["messages"] == count)
                     ):
                         print(name, "leader", leader, "followers", sorted(current))
                         return True

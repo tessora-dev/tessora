@@ -1,0 +1,22 @@
+set -eu
+cd /tmp
+mkdir identity
+cp /identity/tls.* /identity/ca.crt /config/*.conf identity/
+cp /guest.gz init.gz
+find identity | cpio -o -H newc | gzip >>init.gz
+if ! test -e /store/voters; then mkfs.ext4 -q -F /store/voters 393216; fi
+socat TCP4-LISTEN:4222,reuseaddr,fork TCP4:127.0.0.1:14222,connect-timeout=3 &
+socat TCP4-LISTEN:6224,bind=127.0.0.1,reuseaddr,fork TCP4:bridge.data.svc:6222,connect-timeout=3 &
+for phase in original recovered; do
+    qemu-system-aarch64 -machine virt -cpu cortex-a72 -accel tcg -m 512 -smp 2 -nodefaults -no-reboot -display none -serial stdio \
+        -kernel /kernel -initrd init.gz -append "console=ttyAMA0 quiet panic=1" \
+        -drive file=/store/voters,format=raw,if=none,id=store -device virtio-blk-device,drive=store \
+        -netdev user,id=net,hostfwd=tcp:127.0.0.1:14222-:4222 -device virtio-net-device,netdev=net &
+    pid=$!
+    echo "$pid" > /tmp/guest.pid
+    status=0
+    wait "$pid" || status=$?
+    test "$phase" = original && test "$status" = 137 || exit 1
+    echo "$status" > /tmp/fenced
+    while ! test -f /tmp/restore; do sleep 1; done
+done

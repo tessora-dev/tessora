@@ -152,3 +152,27 @@ kubectl --context orbstack get namespaces,pv
 5. Capture image IDs, event IDs, LSNs and times. Each database interval ends at the Service patch. It excludes workload restart, client recovery and any later quorum checks. The test removes the two containers, disk images, credentials, tunnels and test namespaces. If interrupted, inspect container mounts and the recorded guest IDs before removing only that run's resources. The built Podman image remains available for repeat tests.
 
 This drill exercises abrupt guest loss after confirmed replay and a controlled return. The broker majority, API and worker pools stay on OrbStack. A loss of that physical machine, an unfenced network partition and arbitrary replication lag require separate tests. No live provider, human approval or financial write is involved.
+
+## Data-plane partition and majority guest loss
+
+Use the abrupt guest prerequisites above, including the base guest image on friday. Run from the repository root with Go and a populated module cache on an ARM64 OrbStack node. Keep the two physical hosts online and reserve the local data and tessora namespaces for this drill. On friday the existing rootless KVM image gets one additional loopback port for an independent broker probe. The local Kubernetes cluster runs a disposable ARM Linux VM under QEMU software emulation. Both local voters use separate directories on a single guest disk backed by a temporary PVC. This deliberate concentration tests what happens when two of three voters fail together.
+
+```sh
+docker --context orbstack build -t tessora-majority:drill -f tests/staging/majority/Containerfile tests/staging/majority
+ssh -oBatchMode=yes friday 'podman build --pull=never -t localhost/tessora-minority:local -' < tests/staging/majority/remote.Containerfile
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/partition.py
+ssh friday 'podman ps -a --filter name=tessora-drill'
+kubectl --context orbstack get namespaces,pv
+```
+
+The remote PostgreSQL primary and west-0 run together. OrbStack hosts the read-only standby and application pods outside the local broker guest. Inside that guest js-0 and js-1 communicate over loopback. Only the test SSH forwards for database and broker routing are interrupted. Both machines retain management access. The test never alters host routes, host firewalls or physical power.
+
+Use CHECK, a dedicated file-backed stream with three replicas, for synthetic acknowledgement probes. Verify client connectivity before and after each probe. A timeout is an unknown outcome. Do not infer that a record was never stored or retry a business mutation on this basis.
+
+1. Complete a fork and confirm a CHECK acknowledgement through west-0. Wait for the standby to replay the primary flush position. Cut both SSH forwards and verify the standby has no WAL receiver.
+2. From the independent management path disable connections to the staging database on friday and terminate its sessions. Check the catalog, a refused connection, primary status and read-only recovery on OrbStack. Never promote on a lost connection. If the writer cannot be fenced, halt recovery until independent fencing is confirmed.
+3. Require no acknowledgement on west-0 and a successful publish on the two-voter side. Restore the routes and wait for streaming, WAL replay of the fence and current stream replicas before reopening the original database. Verify another publish via friday and a new workflow.
+4. Stop both worker pools and require two published commands on WORK. Verify the QEMU process inside the local test pod, kill only that process and require exit 137 and a NotReady pod. While the two voters are down, check that west-0 remains reachable without acknowledging a write and that both tasks remain queued.
+5. Restart the guest from the same disk. Require all three voters current and both WORK messages present before restarting workers. Finish the interrupted workflow and a fresh workflow, then verify four distinct histories, eight outputs, empty WORK and no pending publications. Check that the recovered CHECK stream contains exactly the four acknowledged markers by count, with all replicas current.
+
+This is operator-directed database fencing with a surviving management path. The PostgreSQL standby, Kubernetes control plane and application tier remain online during broker loss. Recovery depends on the original majority disk. A partition with no management access, disk destruction or loss of an entire physical site needs separate qualification.

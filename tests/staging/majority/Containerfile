@@ -1,0 +1,14 @@
+FROM nats:2.11-alpine AS broker
+FROM alpine:3.22 AS guest
+RUN apk add --no-cache linux-virt su-exec
+COPY --from=broker /usr/local/bin/nats-server /usr/local/bin/
+COPY init /init
+RUN chmod +x /init && mkdir -p /identity /store && find init bin sbin lib usr etc var tmp root home identity store | cpio -o -H newc | gzip -1 >/guest.gz
+
+FROM alpine:3.22
+RUN apk add --no-cache qemu-system-aarch64 e2fsprogs socat
+COPY --from=guest /guest.gz /
+COPY --from=guest /boot/vmlinuz-virt /kernel
+COPY boot /boot-vm
+USER 1000
+ENTRYPOINT ["sh","/boot-vm"]

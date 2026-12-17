@@ -21,6 +21,9 @@ def ssh(*args, data=None):
 
 
 class Guest(Friday):
+    image = IMAGE
+    expose_client = False
+
     def open(self, tmp):
         self.ready()
         self.work = ssh("mktemp", "-d", ".tessora-vm.XXXXXXXXXX")
@@ -63,9 +66,9 @@ class Guest(Friday):
         ports = ssh(
             "python3",
             "-c",
-            "import socket; a=[socket.socket() for _ in range(3)]; [s.bind(('127.0.0.1',0)) for s in a]; print(*(s.getsockname()[1] for s in a))",
+            "import socket; a=[socket.socket() for _ in range(4)]; [s.bind(('127.0.0.1',0)) for s in a]; print(*(s.getsockname()[1] for s in a))",
         )
-        self.pg, self.route, self.reverse = map(int, ports.split())
+        self.pg, self.route, self.reverse, self.client = map(int, ports.split())
         self.boot("initial")
 
     def boot(self, mode):
@@ -80,11 +83,12 @@ class Guest(Friday):
             self.ns + "-" + mode,
             "-v",
             self.work + ":/work",
-            IMAGE,
+            self.image,
             mode,
             str(self.pg),
             str(self.route),
             str(self.reverse),
+            *([str(self.client)] if self.expose_client else []),
         )
         if not re.fullmatch("[0-9a-f]{64}", self.cid):
             raise RuntimeError("unknown guest ID")
