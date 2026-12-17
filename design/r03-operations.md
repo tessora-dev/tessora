@@ -91,3 +91,18 @@ uv run --offline --no-project --with-requirements tests/requirements.txt python 
 ```
 
 The first test kills the elected WORK leader among three loopback TLS servers. It checks a synthetic marker through a durable pull consumer, acknowledges it, restarts the killed process and waits for two current followers and an empty stream. Election time includes polling. The second test uses two separate database directories in containers sharing an isolated loopback network. It waits for a synthetic outbox row to replay, stops the primary, promotes the standby and verifies the same unpublished row can be claimed. The elapsed time includes stopping the primary and checking the write. Neither duration measures application recovery or a service-level objective.
+
+## Three-node zone simulation
+
+Use the same staging image builds and CLI prerequisites as the single-node drill. Use a dedicated local OrbStack Docker environment with room for three privileged K3s containers, their temporary containerd stores and the application pods. The K3s image is pinned by digest in tests/staging/zones.py. Registry access is needed for K3s and its system images. The runner generates a random network and node names, a fresh cluster token and a temporary kubeconfig pointing at a loopback port. It does not join an existing cluster. On exit it removes its three Docker containers, their anonymous volumes and their network. After abrupt interruption, inspect the printed cluster prefix and container IDs before cleaning up only that run.
+
+```sh
+docker context show
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/zones.py
+```
+
+The runner preserves the deployment topology spread constraints. Additional affinity fixes the failure scenario. Zone A holds the database primary, an API replica, a scheduler and a broker. Zone B holds the standby, the other API and scheduler, a dispatcher and a broker. Zone C hosts the control plane, DNS, provisioning, jobs, the second dispatcher and the third broker. Worker pools use B and C. PVCs are local to their nodes. KEDA is omitted.
+
+First test leader replacement with published work and replace a scheduler. Then pause dispatchers, verify standby replay of two unpublished commands and kill the entire zone A agent container. Require Docker to report an exited process with PID zero before removing the Node object and promoting the standby. The runner models an operator removing the failed node and changing database routing. It measures that interval separately from application and endpoint recovery. After both subsequent workflows finish, require ready API and database endpoints on B, broker endpoints on B and C, a surviving leader and current follower for both streams and zero pending WORK messages.
+
+This exercises a real node process failure with Kubernetes routing on one physical host. Do not use node deletion as proof of fencing on a partitioned cluster. Independent availability-zone qualification still requires three separately placed brokers, independent storage and networking, a verified infrastructure fence, a replicated cluster control plane and a drill restoring redundancy after loss. Keep external writes disabled throughout.

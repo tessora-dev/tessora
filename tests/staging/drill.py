@@ -189,7 +189,7 @@ def service(name, selector, port, headless=False):
     )
 
 
-def stateful(name, app, args, identity, config, init=None):
+def stateful(name, app, args, identity, config, init=None, *, zones=False):
     broker = app == "nats"
     uid = 1000 if broker else 70
     labels = {"app": app, "instance": name}
@@ -252,6 +252,20 @@ def stateful(name, app, args, identity, config, init=None):
             "seccompProfile": {"type": "RuntimeDefault"},
         },
     }
+    if zones:
+        zone = "topology.kubernetes.io/zone"
+        if broker:
+            pod["topologySpreadConstraints"] = [
+                {
+                    "maxSkew": 1,
+                    "minDomains": 3,
+                    "topologyKey": zone,
+                    "whenUnsatisfiable": "DoNotSchedule",
+                    "labelSelector": {"matchLabels": labels},
+                }
+            ]
+        else:
+            pod["nodeSelector"] = {zone: {"primary": "a", "standby": "b"}[name]}
     if init:
         pod["initContainers"] = [dict(common, name="initialize", command=init)]
     claim = {
@@ -303,7 +317,7 @@ def sql(stmt, pod="primary"):
     )
 
 
-def database():
+def database(zones=False):
     service("postgres", {"app": "postgres", "instance": "primary"}, 5432)
     k(
         D,
@@ -341,6 +355,7 @@ def database():
         "postgres",
         "pg",
         ["initdb", "--auth-local=trust", "--auth-host=reject", "-D", "/store/db"],
+        zones=zones,
     )
     k(D, "rollout", "status", "sts/primary", "--timeout=70s")
 
@@ -396,6 +411,7 @@ def database():
         "postgres",
         "pg",
         ["pg_basebackup", "--checkpoint=fast", "-D", "/store/db", "-R", "-d", conn],
+        zones=zones,
     )
     k(D, "rollout", "status", "sts/standby", "--timeout=70s")
     wait(
@@ -407,11 +423,18 @@ def database():
     )
 
 
-def brokers():
+def brokers(zones=False):
     service("peers", {"app": "nats"}, 6222, True)
     service("nats", {"app": "nats"}, 4222)
     k(D, "create", "configmap", "nats", "--from-file=" + str(HERE / "nats.conf"))
-    stateful("js", "nats", ["nats-server", "-c", "/config/nats.conf"], "broker", "nats")
+    stateful(
+        "js",
+        "nats",
+        ["nats-server", "-c", "/config/nats.conf"],
+        "broker",
+        "nats",
+        zones=zones,
+    )
 
 
 @contextlib.contextmanager
@@ -478,13 +501,14 @@ def streams(cli, tmp):
             )
 
 
-def render():
+def render(zones=False):
     docs = list(yaml.safe_load_all(run("kubectl", "kustomize", "deploy/kubernetes")))
     for doc in docs:
         if doc["kind"] not in ["Deployment", "Job"]:
             continue
         pod = doc["spec"]["template"]["spec"]
-        pod.pop("topologySpreadConstraints", None)
+        if not zones:
+            pod.pop("topologySpreadConstraints", None)
         container = pod["containers"][0]
         image = container["image"].split("/")[-1].split(":")[0]
         container.update(
@@ -531,7 +555,7 @@ def main():
         exercise(tmp, canary)
 
 
-def exercise(tmp, job):
+def exercise(tmp, job, lose_node=None):
     def launch(name):
         job["metadata"]["name"] = name
         create(T, job)
@@ -643,9 +667,12 @@ def exercise(tmp, job):
         ),
     )
     started = time.monotonic()
-    k(D, "scale", "statefulset/primary", "--replicas=0")
-    k(D, "wait", "--for=delete", "pod/primary-0", "--timeout=50s")
-    assert not k(D, "get", "pods", "-l", "instance=primary", "-oname")
+    if lose_node:
+        lose_node()
+    else:
+        k(D, "scale", "statefulset/primary", "--replicas=0")
+        k(D, "wait", "--for=delete", "pod/primary-0", "--timeout=50s")
+        assert not k(D, "get", "pods", "-l", "instance=primary", "-oname")
     assert sql("SELECT pg_promote(true,20)", "standby") == "t"
     assert sql("SELECT pg_is_in_recovery()", "standby") == "f"
     k(
