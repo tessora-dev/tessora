@@ -346,3 +346,22 @@ Implementation e2dc0d6 adds [a two-host test and runbook](r03-operations.md#two-
 Each history showed exactly one completion, one join and two distinct successful tasks. The control, worker, local PostgreSQL and NATS images match the preceding three-node run. The remote image digests were postgres@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585 and nats@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00. Both clusters removed the test namespaces and volumes.
 
 **Regression and limits.** Go vet, race tests, both offline verifiers, Ruff and the Chrome-enabled integration suite passed, including upgrade, staging identity and T36–38. The original single-node drill also passed all four forks after the shared harness changes. This cross-host drill verifies controlled loss of friday's staging services after known WAL replay. The host stayed powered on. OrbStack held the application tier and two of three voters. Next R03 gate remains independent three-domain placement, infrastructure fencing and redundancy restoration under failure. No production release sign-off.
+
+## 2026-12-18 • R03 • Abrupt VM loss and reverse database failover passed
+
+[Reproduce the guest drill](r03-operations.md#abrupt-guest-loss-and-reverse-failover) at ca97f5f. New tests/staging/power.py and guest image reuse the staging relay and workflow assertions. Runtime APIs are unchanged. The first round trip required a manual loopback listener restart after base backup. The following measurements come from a fresh unattended rerun. It exercised bounded listener recovery once and required no operator intervention.
+
+**Measured fault and recovery.** Guest 4e414e83f673 on friday hosted the PostgreSQL primary and WORK leader west-0. With two published messages, two further commands unpublished and OrbStack replay through 0/30749C8, SIGKILL stopped QEMU with exit 137 and PID 0. Fencing, promotion and the Service patch took 3.950 s. WORK elected js-0 with both messages intact. RESULTS continued on js-1. The first four forks completed on the original and promoted databases.
+
+**Measured return.** Guest 28b601ffce50 recovered west-0 from its original disk and seeded a new PostgreSQL disk from OrbStack. After streaming resumed, all three brokers were current. A fifth workflow left two unpublished rows. The runner quiesced writers and required replay through 0/500FAE8 before stopping the OrbStack writer. Stopping it, promoting the guest and patching routing took 4.073 s. Both timings exclude client recovery and application restart. The fifth fork finished and a fresh sixth fork succeeded. The returned database held twelve outputs and zero pending publications. Every execution had two distinct successful tasks, one join and one completion. Both streams had two current followers and WORK was empty.
+
+| Synthetic case | Execution | Completion event |
+|---|---|---|
+| Baseline | J4SSFSYQIKFXKY2B2MYEY6IF3N | GRIGL4UUQ2XCDIGBKZLLUIDUFN |
+| Published before failure | VIUU34CNBU4DVCXD66SAQJBPGH | ZJZB7O7P5IIIC6JTRS23YD625N |
+| Unpublished before failure | AANXSKNPSGM5OGRKXEAXGV4UDO | IJQ7XDZ4VXQHES6RF6JAVVF23G |
+| OrbStack primary | 2AEFQGDN6OKDYOE3OIWTHQIZKE | K7R4BQ6P6VWPFYZXZ7KGXRYWVJ |
+| Unpublished before return | EDXWC3ISRDOPK3UNFXP5STSPVZ | 77UC2NC2XVNBVAGXAODDC5ZANX |
+| Replacement guest primary | WUDRR2LXUBY7POG5R76Y3GPGSI | PT67CHU66GAZYEIW7LZVGNBZO2 |
+
+**Checks and limits.** Guest image sha256:2727e3cc62f660ed852bebb2692ac896a4da2bdee88f5d7afa3e8a094f4c431c. OrbStack images match the preceding two-host drill. Go vet, race tests, offline contract and manifest verifiers, Chrome-enabled integration, shell syntax and Ruff passed. Both physical machines remained online. The failure was abrupt, the return was controlled and broker leadership stayed on OrbStack after rejoining. Independent failure domains, loss of the majority host, partition fencing and release review remain open.
