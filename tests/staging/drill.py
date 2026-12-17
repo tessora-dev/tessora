@@ -126,7 +126,7 @@ def credentials(tmp, roles, *, mount=True):
     sans = {
         "api": "DNS:api.tessora.svc",
         "postgres": "DNS:postgres.data.svc",
-        "broker": "DNS:nats.data.svc,DNS:*.peers.data.svc,IP:127.0.0.1",
+        "broker": "DNS:nats.data.svc,DNS:*.peers.data.svc,IP:127.0.0.1,DNS:bridge.data.svc",
     }
     for role in [*roles, "postgres", "broker", "replica", "bootstrap"]:
         san = "URI:spiffe://tessora.internal/acme/staging/" + role
@@ -189,7 +189,7 @@ def service(name, selector, port, headless=False):
     )
 
 
-def stateful(name, app, args, identity, config, init=None, *, zones=False):
+def stateful(name, app, args, identity, config, init=None, *, zones=False, submit=None):
     broker = app == "nats"
     uid = 1000 if broker else 70
     labels = {"app": app, "instance": name}
@@ -283,7 +283,7 @@ def stateful(name, app, args, identity, config, init=None, *, zones=False):
         "template": {"metadata": {"labels": labels}, "spec": pod},
         "volumeClaimTemplates": [claim],
     }
-    create(
+    (submit or create)(
         D,
         {
             "apiVersion": "apps/v1",
@@ -294,8 +294,8 @@ def stateful(name, app, args, identity, config, init=None, *, zones=False):
     )
 
 
-def sql(stmt, pod="primary"):
-    return k(
+def sql(stmt, pod="primary", execute=k):
+    return execute(
         D,
         "exec",
         "-i",
@@ -317,7 +317,8 @@ def sql(stmt, pod="primary"):
     )
 
 
-def database(zones=False):
+def database(zones=False, remote=None):
+    primary_sql = remote.sql if remote else sql
     service("postgres", {"app": "postgres", "instance": "primary"}, 5432)
     k(
         D,
@@ -348,49 +349,52 @@ def database(zones=False):
         "-c",
         "wal_keep_size=64MB",
     ]
-    stateful(
-        "primary",
-        "postgres",
-        args,
-        "postgres",
-        "pg",
-        ["initdb", "--auth-local=trust", "--auth-host=reject", "-D", "/store/db"],
-        zones=zones,
-    )
-    k(D, "rollout", "status", "sts/primary", "--timeout=70s")
-
-    # Require the service to resolve and accept connections from the pod.
-    def accepting():
-        return (
-            sp.run(
-                [
-                    *K,
-                    "-n",
-                    D,
-                    "exec",
-                    "primary-0",
-                    "-c",
-                    "postgres",
-                    "--",
-                    "pg_isready",
-                    "-h",
-                    "postgres.data.svc",
-                    "-U",
-                    "postgres",
-                ],
-                stdout=sp.DEVNULL,
-                timeout=10,
-                check=False,
-            ).returncode
-            == 0
+    if remote:
+        remote.start_primary(args)
+    else:
+        stateful(
+            "primary",
+            "postgres",
+            args,
+            "postgres",
+            "pg",
+            ["initdb", "--auth-local=trust", "--auth-host=reject", "-D", "/store/db"],
+            zones=zones,
         )
+        k(D, "rollout", "status", "sts/primary", "--timeout=70s")
 
-    wait("primary service", accepting)
-    sql(
+        # Require the service to resolve and accept connections from the pod.
+        def accepting():
+            return (
+                sp.run(
+                    [
+                        *K,
+                        "-n",
+                        D,
+                        "exec",
+                        "primary-0",
+                        "-c",
+                        "postgres",
+                        "--",
+                        "pg_isready",
+                        "-h",
+                        "postgres.data.svc",
+                        "-U",
+                        "postgres",
+                    ],
+                    stdout=sp.DEVNULL,
+                    timeout=10,
+                    check=False,
+                ).returncode
+                == 0
+            )
+
+        wait("primary service", accepting)
+    primary_sql(
         "CREATE ROLE replica LOGIN REPLICATION; CREATE ROLE migration LOGIN; CREATE DATABASE tessora OWNER migration;"
     )
     files = [Path("design/kernel.sql"), *sorted(Path("migrations").glob("00*.sql"))]
-    sql(
+    primary_sql(
         "\\connect tessora\n"
         + "\n".join(f.read_text() for f in files)
         + """
@@ -410,14 +414,25 @@ def database(zones=False):
         args,
         "postgres",
         "pg",
-        ["pg_basebackup", "--checkpoint=fast", "-D", "/store/db", "-R", "-d", conn],
+        [
+            "pg_basebackup",
+            "--checkpoint=fast",
+            *(["--wal-method=fetch", "--verbose", "--progress"] if remote else []),
+            "-D",
+            "/store/db",
+            "-R",
+            "-d",
+            conn,
+        ],
         zones=zones,
     )
     k(D, "rollout", "status", "sts/standby", "--timeout=70s")
     wait(
         "streaming",
         lambda: (
-            sql("SELECT count(*) FROM pg_stat_replication WHERE state='streaming'")
+            primary_sql(
+                "SELECT count(*) FROM pg_stat_replication WHERE state='streaming'"
+            )
             == "1"
         ),
     )
@@ -555,7 +570,9 @@ def main():
         exercise(tmp, canary)
 
 
-def exercise(tmp, job, lose_node=None):
+def exercise(tmp, job, lose_node=None, remote=None):
+    primary_sql = remote.sql if remote else sql
+
     def launch(name):
         job["metadata"]["name"] = name
         create(T, job)
@@ -575,7 +592,7 @@ def exercise(tmp, job, lose_node=None):
     def queued(published):
         state = "NOT NULL" if published else "NULL"
         return (
-            sql(
+            primary_sql(
                 "\\connect tessora\nSELECT count(*) FROM wf.tasks t JOIN wf.outbox o "
                 "ON (t.tenant,t.ns,t.dispatch_id)=(o.tenant,o.ns,o.id) "
                 "WHERE t.tenant='acme' AND t.ns='staging' AND t.state='QUEUED' AND o.published_at IS "
@@ -610,49 +627,21 @@ def exercise(tmp, job, lose_node=None):
         assert (
             before["state"]["messages"] == 2 and len(before["cluster"]["replicas"]) == 2
         )
-    with admin(tmp, "js-1" if leader == "js-0" else "js-0") as cli:
-        print("terminating WORK leader", leader, flush=True)
-        started = time.monotonic()
-        k(D, "delete", "pod", leader, "--wait=false")
-
-        def changed():
-            try:
-                current = info(cli)
-            except sp.CalledProcessError:
-                return False
-            group = current["cluster"]
-            if (
-                group.get("leader")
-                and group["leader"] != leader
-                and current["state"]["messages"] == 2
-            ):
-                return group["leader"]
-
-        replacement = wait("new leader with both messages", changed)
-        print(
-            "leader",
-            replacement,
-            "elapsed",
-            round(time.monotonic() - started, 3),
-            flush=True,
-        )
-
-        def healed():
-            replicas = info(cli)["cluster"]["replicas"]
-            return len(replicas) == 2 and all(r.get("current") for r in replicas)
-
-        wait("R3 current", healed)
-    scheduler = k(T, "get", "pods", "-l", "app=scheduler", "-oname").splitlines()[0]
-    k(T, "delete", scheduler, "--wait=false")
-    for name in ["worker-echo", "worker-length"]:
-        scale(name, 1)
-    ids.append(finish("canary-js"))
-    rollout("scheduler")
+    if remote:
+        remote.check_streams(tmp, before=True)
+    else:
+        replace_leader(tmp, leader, info)
+        scheduler = k(T, "get", "pods", "-l", "app=scheduler", "-oname").splitlines()[0]
+        k(T, "delete", scheduler, "--wait=false")
+        for name in ["worker-echo", "worker-length"]:
+            scale(name, 1)
+        ids.append(finish("canary-js"))
+        rollout("scheduler")
 
     scale("dispatcher", 0)
     launch("canary-pg")
     wait("both dispatches unpublished", lambda: queued(False))
-    lsn = sql("SELECT pg_current_wal_flush_lsn()")
+    lsn = primary_sql("SELECT pg_current_wal_flush_lsn()")
     assert re.fullmatch("[0-9A-F]+/[0-9A-F]+", lsn)
     wait(
         "standby replayed " + lsn,
@@ -667,7 +656,9 @@ def exercise(tmp, job, lose_node=None):
         ),
     )
     started = time.monotonic()
-    if lose_node:
+    if remote:
+        remote.fence()
+    elif lose_node:
         lose_node()
     else:
         k(D, "scale", "statefulset/primary", "--replicas=0")
@@ -684,6 +675,11 @@ def exercise(tmp, job, lose_node=None):
         '{"spec":{"selector":{"instance":"standby"}}}',
     )
     print("promoted after fencing", round(time.monotonic() - started, 3), flush=True)
+    if remote:
+        remote.check_streams(tmp, before=False)
+        for name in ["worker-echo", "worker-length"]:
+            scale(name, 1)
+        ids.append(finish("canary-js"))
     scale("dispatcher", 2)
     ids.append(finish("canary-pg"))
     launch("canary-end")
@@ -720,6 +716,41 @@ SELECT count(*) FILTER(WHERE event_type='RUN_COMPLETED'),
         == "0"
     )
     print("PASS: four durable canaries, no pending publications", flush=True)
+
+
+def replace_leader(tmp, leader, info):
+    with admin(tmp, "js-1" if leader == "js-0" else "js-0") as cli:
+        print("terminating WORK leader", leader, flush=True)
+        started = time.monotonic()
+        k(D, "delete", "pod", leader, "--wait=false")
+
+        def changed():
+            try:
+                current = info(cli)
+            except sp.CalledProcessError:
+                return False
+            group = current["cluster"]
+            if (
+                group.get("leader")
+                and group["leader"] != leader
+                and current["state"]["messages"] == 2
+            ):
+                return group["leader"]
+
+        replacement = wait("new leader with both messages", changed)
+        print(
+            "leader",
+            replacement,
+            "elapsed",
+            round(time.monotonic() - started, 3),
+            flush=True,
+        )
+
+        def healed():
+            replicas = info(cli)["cluster"]["replicas"]
+            return len(replicas) == 2 and all(r.get("current") for r in replicas)
+
+        wait("R3 current", healed)
 
 
 if __name__ == "__main__":

@@ -106,3 +106,30 @@ The runner preserves the deployment topology spread constraints. Additional affi
 First test leader replacement with published work and replace a scheduler. Then pause dispatchers, verify standby replay of two unpublished commands and kill the entire zone A agent container. Require Docker to report an exited process with PID zero before removing the Node object and promoting the standby. The runner models an operator removing the failed node and changing database routing. It measures that interval separately from application and endpoint recovery. After both subsequent workflows finish, require ready API and database endpoints on B, broker endpoints on B and C, a surviving leader and current follower for both streams and zero pending WORK messages.
 
 This exercises a real node process failure with Kubernetes routing on one physical host. Do not use node deletion as proof of fencing on a partitioned cluster. Independent availability-zone qualification still requires three separately placed brokers, independent storage and networking, a verified infrastructure fence, a replicated cluster control plane and a drill restoring redundancy after loss. Keep external writes disabled throughout.
+
+## Two physical hosts with separate Kubernetes clusters
+
+Run tests/staging/hosts.py from the Mac with the same four local images, tools and exclusive local namespaces as the single-node drill. The SSH alias friday must resolve to the authorized second host. It needs noninteractive SSH with loopback forwarding to its own pod addresses, kubectl context default with node friday, dynamic PVC provisioning and permission to create and remove one disposable namespace. Require Ready and DiskPressure=False on both hosts. The remote node pulls PostgreSQL and NATS for its architecture. OrbStack pods must resolve host.docker.internal to the Mac's loopback gateway.
+
+```sh
+ssh -o BatchMode=yes friday kubectl get nodes
+kubectl --context orbstack get nodes
+docker --context orbstack pull alpine/socat@sha256:2443f596b9f49110a2c7de7d55cf64f5398caa1943b9552ff11469afab3137ed
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/hosts.py
+```
+
+The runner creates a unique tessora-drill namespace on friday, denies ingress and egress there and forwards two TCP ports over SSH from Mac loopback to the remote test pods. The local relay passes through mutual TLS. Only the remote PostgreSQL server and broker certificates and their public CA are provisioned remotely. Temporary application and replication credentials stay on OrbStack. The same synthetic fork is used throughout. No worker gets database credentials.
+
+1. Complete a baseline workflow against the remote primary. Stop both worker pools and publish two commands. Require both streams to have a leader and two current followers across js-0, js-1 and west-0.
+2. Stop dispatchers and issue a second concurrent workflow, leaving two more commands unpublished. Check that OrbStack is in recovery and has replayed through the captured remote flush LSN.
+3. Scale only the two remote test StatefulSets to zero on a healthy node. Require their pods to disappear, verify the node remains healthy and close both tunnels. Stop on ambiguous state. Promote the local standby and switch the database Service. The measured interval ends at the Service patch.
+4. Verify quorum on both surviving local brokers and two messages in WORK. Resume workers to finish the published workflow, then dispatchers to drain the unpublished workflow. Run a final fork. Require four distinct completion histories, eight outputs and zero unpublished rows.
+5. Verify cleanup with the following commands. After interruption inspect the printed namespace UID and the remaining volumes before removing any owned resources. Never restart a former primary against a promoted database.
+
+```sh
+kubectl --context orbstack get namespaces,pv
+ssh friday kubectl get namespaces,pv
+ssh friday kubectl get node friday -o wide
+```
+
+This controlled switchover tests loss of the minority broker host and the database primary after known replay. The remote machine stays online. There is no automatic failover, arbitrary partition test, reverse cutover or independent third voter. Loss of OrbStack would remove two voters and the application tier. Rehearse a separate recovery plan before enabling any external effect.
