@@ -570,24 +570,37 @@ def main():
         exercise(tmp, canary)
 
 
+def launch(job, name):
+    job["metadata"]["name"] = name
+    create(T, job)
+
+
+def finish(name):
+    def complete():
+        status = json.loads(k(T, "get", "job/" + name, "-ojson")).get("status", {})
+        if status.get("failed"):
+            raise RuntimeError(name + " failed")
+        return status.get("succeeded") == 1
+
+    wait(name + " completed", complete, 100)
+    log = k(T, "logs", "job/" + name)
+    print(name, log, flush=True)
+    return re.search(r"execution (\w+)", log)[1]
+
+
+def scale(name, count):
+    k(T, "scale", "deployment/" + name, "--replicas=" + str(count))
+    if count:
+        rollout(name)
+    else:
+        wait(
+            "stopped " + name,
+            lambda: not k(T, "get", "pods", "-l", "app=" + name, "-oname"),
+        )
+
+
 def exercise(tmp, job, lose_node=None, remote=None):
     primary_sql = remote.sql if remote else sql
-
-    def launch(name):
-        job["metadata"]["name"] = name
-        create(T, job)
-
-    def finish(name):
-        def complete():
-            status = json.loads(k(T, "get", "job/" + name, "-ojson")).get("status", {})
-            if status.get("failed"):
-                raise RuntimeError(name + " failed")
-            return status.get("succeeded") == 1
-
-        wait(name + " completed", complete, 100)
-        log = k(T, "logs", "job/" + name)
-        print(name, log, flush=True)
-        return re.search(r"execution (\w+)", log)[1]
 
     def queued(published):
         state = "NOT NULL" if published else "NULL"
@@ -601,21 +614,11 @@ def exercise(tmp, job, lose_node=None, remote=None):
             == "2"
         )
 
-    def scale(name, count):
-        k(T, "scale", "deployment/" + name, "--replicas=" + str(count))
-        if count:
-            rollout(name)
-        else:
-            wait(
-                "stopped " + name,
-                lambda: not k(T, "get", "pods", "-l", "app=" + name, "-oname"),
-            )
-
-    launch("canary-start")
+    launch(job, "canary-start")
     ids = [finish("canary-start")]
     for name in ["worker-echo", "worker-length"]:
         scale(name, 0)
-    launch("canary-js")
+    launch(job, "canary-js")
     wait("both dispatches published", lambda: queued(True))
 
     def info(cli):
@@ -639,7 +642,7 @@ def exercise(tmp, job, lose_node=None, remote=None):
         rollout("scheduler")
 
     scale("dispatcher", 0)
-    launch("canary-pg")
+    launch(job, "canary-pg")
     wait("both dispatches unpublished", lambda: queued(False))
     lsn = primary_sql("SELECT pg_current_wal_flush_lsn()")
     assert re.fullmatch("[0-9A-F]+/[0-9A-F]+", lsn)
@@ -682,19 +685,24 @@ def exercise(tmp, job, lose_node=None, remote=None):
         ids.append(finish("canary-js"))
     scale("dispatcher", 2)
     ids.append(finish("canary-pg"))
-    launch("canary-end")
+    launch(job, "canary-end")
     ids.append(finish("canary-end"))
-    assert len(set(ids)) == 4
-    assert (
-        sql(
-            "\\connect tessora\nSELECT count(*) FROM wf.runs WHERE state='COMPLETED'",
-            "standby",
-        )
-        == "4"
+    assert len(ids) == 4
+    verify_runs(ids, lambda stmt: sql(stmt, "standby"))
+    print("PASS: four durable canaries, no pending publications", flush=True)
+    return ids
+
+
+def verify_runs(ids, query):
+    assert len(set(ids)) == len(ids)
+    assert query(
+        "\\connect tessora\nSELECT count(*) FROM wf.runs WHERE state='COMPLETED'"
+    ) == str(len(ids))
+    assert query("\\connect tessora\nSELECT count(*) FROM wf.outputs") == str(
+        2 * len(ids)
     )
-    assert sql("\\connect tessora\nSELECT count(*) FROM wf.outputs", "standby") == "8"
     for rid in ids:
-        result = sql(
+        result = query(
             """\\connect tessora
 SELECT count(*) FILTER(WHERE event_type='RUN_COMPLETED'),
  count(*) FILTER(WHERE event_type='JOIN_RELEASED'),
@@ -703,19 +711,16 @@ SELECT count(*) FILTER(WHERE event_type='RUN_COMPLETED'),
  max(id) FILTER(WHERE event_type='RUN_COMPLETED')
  FROM wf.history WHERE tenant='acme' AND ns='staging' AND run_id='"""
             + rid
-            + "'",
-            "standby",
+            + "'"
         )
         assert result.startswith("1|1|2|2|")
         print("verified", rid, result, flush=True)
     assert (
-        sql(
-            "\\connect tessora\nSELECT count(*) FROM wf.outbox WHERE published_at IS NULL",
-            "standby",
+        query(
+            "\\connect tessora\nSELECT count(*) FROM wf.outbox WHERE published_at IS NULL"
         )
         == "0"
     )
-    print("PASS: four durable canaries, no pending publications", flush=True)
 
 
 def replace_leader(tmp, leader, info):

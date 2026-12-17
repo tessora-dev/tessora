@@ -133,3 +133,22 @@ ssh friday kubectl get node friday -o wide
 ```
 
 This controlled switchover tests loss of the minority broker host and the database primary after known replay. The remote machine stays online. There is no automatic failover, arbitrary partition test, reverse cutover or independent third voter. Loss of OrbStack would remove two voters and the application tier. Rehearse a separate recovery plan before enabling any external effect.
+
+## Abrupt guest loss and reverse failover
+
+Use the two-host prerequisites above. This variant runs a disposable Linux VM on friday through rootless Podman and KVM. It requires /dev/kvm access, Python 3, tar, SSH port forwarding in both directions, about 1 GiB guest RAM and space for disposable ext4 images. Use an isolated staging account. The guest image build downloads the kernel, PostgreSQL, JetStream and QEMU. The running VM uses host loopback forwards, a fresh private directory, one-day test certificates and no physical disk devices. Only the VM is hard-stopped. Keep both physical machines online.
+
+```sh
+tar -C tests/staging/guest -cf - Containerfile init boot | ssh -oBatchMode=yes friday 'podman build -t localhost/tessora-drill-vm:local -'
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/power.py
+ssh friday 'podman ps -a --filter name=tessora-drill'
+kubectl --context orbstack get namespaces,pv
+```
+
+1. Boot the guest with PostgreSQL on a new disk and west-0 on a separate disk. Seed OrbStack's physical standby and require three current replicas for each stream. Complete the baseline fork, hold two published tasks and two more unpublished tasks, then verify WAL replay.
+2. Verify PID 1 in the newly created container is QEMU. Send SIGKILL by the captured container ID. Require exit 137, no live PID and no running container before promotion. Refuse ambiguous state. Switch the PostgreSQL Service to OrbStack, verify surviving stream quorum and both pending commands, finish both interrupted runs and execute a new fork.
+3. Start a replacement VM with the broker disk and a **fresh PostgreSQL disk**. Never boot the old primary data directory. Seed from OrbStack using pg_basebackup with WAL fetch and a reverse loopback SSH tunnel. A base-backup disconnect can terminate kubectl port-forward. The drill can restore the listener up to three times during startup. PostgreSQL reconnects its WAL receiver. Require streaming replication, current replicas on all three brokers and an empty WORK stream.
+4. Pause dispatchers for another fork, verify two outstanding publications and quiesce schedulers and APIs. Confirm the new standby has replayed the final flush LSN and sees both rows. Stop the OrbStack writer, check pod removal and node health, then promote the guest and switch the Service. Resume applications, finish the interrupted fork and submit a fresh one. On the guest require all six histories with one completion, one join and two distinct successful tasks each, twelve outputs, zero unpublished rows and restored stream replication.
+5. Capture image IDs, event IDs, LSNs and times. Each database interval ends at the Service patch. It excludes workload restart, client recovery and any later quorum checks. The test removes the two containers, disk images, credentials, tunnels and test namespaces. If interrupted, inspect container mounts and the recorded guest IDs before removing only that run's resources. The built Podman image remains available for repeat tests.
+
+This drill exercises abrupt guest loss after confirmed replay and a controlled return. The broker majority, API and worker pools stay on OrbStack. A loss of that physical machine, an unfenced network partition and arbitrary replication lag require separate tests. No live provider, human approval or financial write is involved.

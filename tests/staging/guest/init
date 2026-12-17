@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+export PATH=/usr/local/bin:/usr/bin:/bin:/sbin:/usr/sbin
+mkdir -p /proc /sys /dev /run
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /dev/shm
+mount -t tmpfs tmpfs /dev/shm
+for driver in virtio_pci virtio_net virtio_blk ext4; do modprobe "$driver" || true; done
+ip link set lo up
+ip link set eth0 up
+ip addr add 10.0.2.15/24 dev eth0
+mount /dev/vda /store
+mount /dev/vdb /db
+chown postgres /store /db /identity/*.key
+chmod 600 /identity/*.key
+export POD_NAME=west-0
+su-exec postgres nats-server -c /identity/nats.conf &
+if grep -qw reseed /proc/cmdline; then
+    su-exec postgres pg_basebackup -X fetch --checkpoint=fast -R -D /db/pg -d 'host=postgres.data.svc hostaddr=10.0.2.2 port='"$(cat /identity/port)"' user=replica sslmode=verify-full sslrootcert=/identity/ca.crt sslcert=/identity/replica.crt sslkey=/identity/replica.key'
+else
+    su-exec postgres initdb --auth-local=trust --auth-host=reject -D /db/pg
+fi
+exec su-exec postgres postgres -D /db/pg -h '*' -k /tmp -c ssl=on -c ssl_cert_file=/identity/postgres.crt -c ssl_key_file=/identity/postgres.key -c ssl_ca_file=/identity/ca.crt -c hba_file=/identity/hba -c wal_keep_size=64MB

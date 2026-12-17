@@ -123,6 +123,9 @@ class Friday:
         )
         if not remote.is_private or remote.is_loopback:
             raise RuntimeError("expected a private friday pod address")
+        return self.tunnel(remote, port)
+
+    def tunnel(self, remote, port):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             local = sock.getsockname()[1]
@@ -175,6 +178,10 @@ class Friday:
         )
         args = ["nats-server", "-c", "/config/nats.conf"]
         d.stateful("west", "nats", args, "broker", "nats", submit=self.submit)
+        self.connect_cell(conf)
+
+    def connect_cell(self, conf):
+        args = ["nats-server", "-c", "/config/nats.conf"]
         containers = []
         for name, pod, port in [
             ("postgres", "primary-0", 5432),
@@ -254,7 +261,7 @@ class Friday:
             self.close(proc)
         print("remote primary and broker stopped, tunnels closed")
 
-    def check_streams(self, tmp, before):
+    def check_streams(self, tmp, before, messages=2):
         with d.admin(tmp) as cli:
             for name in ["WORK", "RESULTS"]:
 
@@ -276,7 +283,7 @@ class Friday:
                     if (
                         leader in expected
                         and expected.issubset(current | {leader})
-                        and (name != "WORK" or info["state"]["messages"] == 2)
+                        and (name != "WORK" or info["state"]["messages"] == messages)
                     ):
                         print(name, "leader", leader, "followers", sorted(current))
                         return True
