@@ -365,3 +365,20 @@ Each history showed exactly one completion, one join and two distinct successful
 | Replacement guest primary | WUDRR2LXUBY7POG5R76Y3GPGSI | PT67CHU66GAZYEIW7LZVGNBZO2 |
 
 **Checks and limits.** Guest image sha256:2727e3cc62f660ed852bebb2692ac896a4da2bdee88f5d7afa3e8a094f4c431c. OrbStack images match the preceding two-host drill. Go vet, race tests, offline contract and manifest verifiers, Chrome-enabled integration, shell syntax and Ruff passed. Both physical machines remained online. The failure was abrupt, the return was controlled and broker leadership stayed on OrbStack after rejoining. Independent failure domains, loss of the majority host, partition fencing and release review remain open.
+
+## 2026-12-18 • R03 • Partition fencing and majority VM loss passed
+
+**Reproduction.** Commit 5728bcf adds a two-guest drill, a Go mTLS acknowledgement probe and staging-only tunnel and replica checks. No production interface changed. Follow [Data-plane partition and majority guest loss](r03-operations.md#data-plane-partition-and-majority-guest-loss), then run `uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/partition.py`. The final run used friday guest container 949a9862b299, minority image 745d86052c7b and OrbStack majority image ae3fbbb6beea.
+
+**Measured partition.** After replay through 0/3065AA8 the drill cut the PostgreSQL and NATS route forwards. The WAL receiver disappeared. Through the management connection the drill disabled tessora database admission, verified zero sessions and observed a refused connection. The standby remained read-only. No promotion occurred. The reachable west-0 reported no responders while js-0 acknowledged CHECK sequence 2. After reconnection the streaming check took 5.435 s. The standby replayed through 0/306F938 and all three streams had current replicas before admission reopened. The next probe via west-0 acknowledged sequence 3.
+
+**Measured majority loss.** Two commands were published with workers stopped. SIGKILL of the OrbStack guest hosting js-0 and js-1 produced exit 137 and a NotReady pod. The connected west-0 returned no responders. Both tasks stayed queued. Restarting from the same disk restored readiness, all replicas and both WORK messages. Sequence 4 was acknowledged. CHECK finished with four records, WORK with zero. Four synthetic forks produced eight outputs, zero unpublished rows and one completion, one join and two distinct successful tasks per execution.
+
+| Synthetic case | Execution | Completion event |
+|---|---|---|
+| Baseline | QYHTAYMAWBQJUA6EXO7FTKVEHT | QNTHBVFOC7HN26BSGOGTY33X43 |
+| Partition healed | HZIFNOUYZTJMIJQHD2OFLYQRCI | PWKBBUNLDXIZFL6OSU36IYUBQP |
+| Queued across crash | 6GEI63S2A7HSGQJICGKAQ2JBD7 | YE3UBMJ5QM6LZEDM6MZPNHRUR6 |
+| Fresh after recovery | Y4ATACQB3PTYS3KDX7MNI2LVBE | 6YXAL6ZZZAXUR3X6QEPCIEZ4XC |
+
+**Checks and next gate.** Go vet, race tests, both offline verifiers, Chrome-enabled integration including T36–38, staging identity and upgrade, Ruff and shell syntax passed. The drill exited zero. Both physical hosts stayed up with DiskPressure false. No drill containers or guest directories remained on friday and both local namespaces and PVs were gone. Images remain cached. R03 stays open for three independent failure domains, automatic fencing when management access is lost and release review. This run kept application pods and the standby online and required an intact majority disk.
