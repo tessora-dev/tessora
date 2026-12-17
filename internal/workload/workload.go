@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -48,7 +49,8 @@ func Identity(role string) (*tls.Config, error) {
 }
 
 func Connect(config *tls.Config) (*nats.Conn, error) {
-	return nats.Connect(Broker, nats.Secure(config.Clone()), nats.MaxReconnects(-1), nats.RetryOnFailedConnect(true), nats.ReconnectBufSize(0))
+	role := strings.TrimPrefix(config.Certificates[0].Leaf.URIs[0].String(), Prefix)
+	return nats.Connect(Broker, nats.CustomInboxPrefix("_INBOX."+role), nats.Secure(config.Clone()), nats.MaxReconnects(-1), nats.RetryOnFailedConnect(true), nats.ReconnectBufSize(0))
 }
 
 // Probes are private to the pod. An expired identity disables readiness

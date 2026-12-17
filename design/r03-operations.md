@@ -57,3 +57,37 @@ A release-admin service can call Store.Retire with a scoped principal, release I
 2. Restore into a new isolated database. Restore matching artifact versions, keys, manifests, policy dependencies and old decoders. Call Store.Fence again in the restored scope before starting any service. Apply Store.Quarantine. It treats even PREPARED sends as uncertain and opens an incident. Check Store.VerifyArtifacts, verify package locks and rotate all external worker credentials. Fail closed on a mismatch.
 3. Enable only authenticated reads and independent resolution. Fresh authorized reviewers can resolve an unknown operation through the purchase command. The fixture looks up the exact provider key and intent. A missing receipt keeps the incident open. Restored grants, claims, automatic submission and reissue stay blocked. Store.VerifyLedger requires a dedicated offline fixture directory for this scope. It compares both directions, including records created after backup without a local intent. Investigate extra records separately. Never insert synthetic evidence or infer non-execution.
 4. Keep financial writes paused. The fence is one-way in this release. Reopening requires a separately reviewed recovery cutover, a verified safe dispatch inventory, deduplicated supplier events and synthetic fork, approval and receipt checks. Schedule quarterly exercises and retain the measured backup age and authenticated read time. T36 uses a logical backup, retained object store and independent fixture ledger. Multi-region failover, reconstruction of lost object storage and production cutover require additional evidence.
+
+## Disposable single-node Kubernetes drill
+
+Use an idle local OrbStack cluster with its default dynamic storage class and enough free disk for two builds, the database and broker images and five 512 MiB claims. Require a Ready node with DiskPressure=False. Use Docker and kubectl contexts named orbstack. Reserve the entire data and tessora namespaces for the drill. The runner creates them exclusively, checks their UIDs before cleanup and deletes them with their contents on exit. After an interrupted run inspect namespace UIDs, remaining pods and PVs before any manual cleanup. Never point this at shared or production infrastructure.
+
+Install the NATS CLI (tested with 0.3.1), OpenSSL with x509 -copy_extensions, kubectl, Docker and the Python test requirements. Run from the root with cached dependencies. Image pulls and builds require registry access on a cold machine.
+
+```sh
+kubectl --context orbstack get nodes
+kubectl --context orbstack wait --for=condition=DiskPressure=False node/orbstack --timeout=60s
+docker --context orbstack pull postgres:16-alpine
+docker --context orbstack pull nats:2.11-alpine
+docker --context orbstack build --target control -t tessora-staging-control:drill .
+docker --context orbstack build --target worker -t tessora-staging-worker:drill .
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/drill.py
+kubectl --context orbstack get ns,pv
+```
+
+Save the printed image IDs, execution and history IDs, and timings. The runner uses temporary one-day client certificates and loopback-only admin port forwarding. It seeds the R02 schema, starts physical WAL streaming, configures file-backed R3 streams and durable consumers, then runs the R03 migration and workloads. It renders the existing Kustomize base with local images, omitting zone spread and KEDA for this one node. This does not test zone failure, network policy enforcement, scaling, external telemetry or production identities.
+
+1. Complete a synthetic fork and check the exact output and history.
+2. Pause both worker pools. Wait for two published dispatches and delete the WORK leader pod. Require a different leader with both messages and two current followers. Replace one scheduler and resume the workers.
+3. Pause both dispatchers. Wait for two unpublished rows and standby replay through the captured flush LSN. Scale the primary to zero and verify its pod is gone before promoting the standby and switching the Service. Resume dispatchers. This is a controlled switchover on a healthy node. Pod deletion cannot establish fencing on a partitioned host.
+4. Run a final fork. Require four distinct completions with two distinct successful tasks and one join each, eight output rows and zero unpublished outbox rows. Any failed canary stops the drill. Investigate history before starting a new run. Only transient staging reads retry. No failed mutation is replayed by the harness.
+
+### Isolated replica tests
+
+Use the same Python environment and CLI, a local nats-server and Docker with PostgreSQL 16 Alpine. No Kubernetes API or application deployment is involved.
+
+```sh
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/replicas.py
+```
+
+The first test kills the elected WORK leader among three loopback TLS servers. It checks a synthetic marker through a durable pull consumer, acknowledges it, restarts the killed process and waits for two current followers and an empty stream. Election time includes polling. The second test uses two separate database directories in containers sharing an isolated loopback network. It waits for a synthetic outbox row to replay, stops the primary, promotes the standby and verifies the same unpublished row can be claimed. The elapsed time includes stopping the primary and checking the write. Neither duration measures application recovery or a service-level objective.

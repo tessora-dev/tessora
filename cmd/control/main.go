@@ -142,7 +142,7 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		api := http.NewServeMux()
 		api.Handle("/", telemetry.HTTP(transport.StagingHandler(db)))
 		api.HandleFunc("GET /worker-ready", func(w http.ResponseWriter, r *http.Request) {
-			if !workload.Authorize(r, "worker-echo") && !workload.Authorize(r, "worker-length") {
+			if !workload.Authorize(r, "worker-echo") && !workload.Authorize(r, "worker-length") && !workload.Authorize(r, "canary") {
 				w.WriteHeader(403)
 				return
 			}

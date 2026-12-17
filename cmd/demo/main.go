@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
@@ -22,16 +23,46 @@ type endpoint struct {
 	client     http.Client
 }
 
+// A failover can interrupt a history read. Never retry a mutation or
+// an authorization failure. Bound recovery by both attempts and elapsed time.
+func (e endpoint) do(req *http.Request) (*http.Response, error) {
+	if e.token != "" || req.Method != http.MethodGet {
+		return e.client.Do(req)
+	}
+	ctx := req.Context()
+	for attempt := 0; ; attempt++ {
+		res, err := e.client.Do(req)
+		if err == nil && res.StatusCode != 502 && res.StatusCode != 503 && res.StatusCode != 504 {
+			return res, nil
+		}
+		if attempt >= 44 {
+			return res, err
+		}
+		if res != nil {
+			res.Body.Close()
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
+}
+
 func (e endpoint) api(path, key string, body any, dst any) {
+	var data []byte
 	method := "GET"
 	if body != nil {
 		method = "POST"
+		var err error
+		data, err = json.Marshal(body)
+		if err != nil {
+			log.Fatal(err)
+		}
 	}
-	data, err := json.Marshal(body)
-	if err != nil {
-		log.Fatal(err)
-	}
-	req, err := http.NewRequest(method, e.url+path, bytes.NewReader(data))
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, method, e.url+path, bytes.NewReader(data))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -40,7 +71,7 @@ func (e endpoint) api(path, key string, body any, dst any) {
 	}
 	req.Header.Set("Idempotency-Key", key)
 	req.Header.Set("Content-Type", "application/json")
-	res, err := e.client.Do(req)
+	res, err := e.do(req)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -67,6 +98,24 @@ func main() {
 		}
 		target.url = workload.API + "/v1/namespaces/" + workload.Namespace + "/"
 		target.client.Transport = &http.Transport{TLSClientConfig: cfg}
+		// A new pod may start before its service routing has converged.
+		// Prove connectivity with a read before issuing the first mutation.
+		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+		probe, err := http.NewRequestWithContext(ctx, http.MethodGet, workload.API+"/worker-ready", nil)
+		if err != nil {
+			cancel()
+			log.Fatal("canary readiness request failed")
+		}
+		res, err := target.do(probe)
+		if err != nil {
+			cancel()
+			log.Fatal("canary readiness unavailable")
+		}
+		res.Body.Close()
+		cancel()
+		if res.StatusCode != 200 {
+			log.Fatal("canary readiness: ", res.Status)
+		}
 		src = bytes.Replace(src, []byte("namespace: lab"), []byte("namespace: "+workload.Namespace), 1)
 		key = rand.Text()
 	} else {
