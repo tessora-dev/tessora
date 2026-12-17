@@ -329,3 +329,20 @@ postgres:16-alpine sha256:24fe5bafb6d4221d3e1f3cbce9e5f8059c401219a5b02eb2ac8430
 ```
 
 **Open R03 gate.** Both available persistent Kubernetes clusters had one node apiece. The remote node also reported DiskPressure and a NoSchedule taint. No remote mutation was needed. Independent infrastructure failure, partition fencing, redundancy restoration and release review remain unverified. Next run requires an authorized cluster with separately hosted broker replicas and verified fencing.
+
+## 2026-12-18 • R03 • Controlled two-host failover passed
+
+Implementation e2dc0d6 adds [a two-host test and runbook](r03-operations.md#two-physical-hosts-with-separate-kubernetes-clusters). Runtime APIs are unchanged. OrbStack arm64 and friday amd64 ran separate Kubernetes clusters. The remote node cleared DiskPressure at 2026-12-17 16:23:11 UTC after cache cleanup. No eviction thresholds or scheduling rules changed. The initial empty broker route list failed JetStream bootstrap. A second setup stalled at standby initialization. The passing run used a broker bootstrap route, direct SSH forwarding to the pods and pg_basebackup with WAL fetch.
+
+**Measured result.** The remote primary streamed WAL to OrbStack. WORK leader js-1 and RESULTS leader js-0 both had current local and remote followers. With two messages published and two additional commands unpublished, the standby replayed through 0/30DC500. The runner stopped primary-0 and west-0 on friday, verified their absence on a healthy node and closed the tunnels. From the start of fencing through promotion and the local Service patch took 5.226 s. That interval excludes workload resumption. Both streams retained their original leaders and current local followers. The expected two messages survived in WORK. A separate query on the promoted database returned false for pg_is_in_recovery(), eight outputs and zero unpublished rows.
+
+| Synthetic workflow | Execution | Completion event |
+|---|---|---|
+| Remote primary baseline | CFFRTW47ZCLVVBFPK6M4ZOQBQL | SVHHCDSNRNRDFWN77WCBKTXDSI |
+| Published before cutover | RJKQERGIJ7HYR72WXJ57KDJWLX | BH2AKAUQT4EC566USSJ6E2TX2A |
+| Unpublished before cutover | 2WG5BFEZSKLDDZNQLKOWHAMEPE | XJLGZC2R5R3TC5SELHMMIEKU72 |
+| Local primary after cutover | JPAKFSFFM4JFBNSFXBUO7DEFDM | U6VRZW6Z4LP7FTOEGCE4OQX3U4 |
+
+Each history showed exactly one completion, one join and two distinct successful tasks. The control, worker, local PostgreSQL and NATS images match the preceding three-node run. The remote image digests were postgres@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585 and nats@sha256:e4bf19f15fd3218814a4e3c9e0064e1334bd8aa20d5984b9f1a0afd084f8cc00. Both clusters removed the test namespaces and volumes.
+
+**Regression and limits.** Go vet, race tests, both offline verifiers, Ruff and the Chrome-enabled integration suite passed, including upgrade, staging identity and T36–38. The original single-node drill also passed all four forks after the shared harness changes. This cross-host drill verifies controlled loss of friday's staging services after known WAL replay. The host stayed powered on. OrbStack held the application tier and two of three voters. Next R03 gate remains independent three-domain placement, infrastructure fencing and redundancy restoration under failure. No production release sign-off.
