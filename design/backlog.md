@@ -433,3 +433,22 @@ Each history showed exactly one completion, one join and two distinct successful
 | After promotion | SRUWVPKY6LO627O4WFBYTVLS7J | 4G7CY4IVAX6CMVH3V7HQOASNLK |
 
 **Checks and next gate.** Both live attempts exited zero. The final run added host PID and timing bounds. Three synthetic receipt tests, Go vet, race tests, Ruff, both offline verifiers and Chrome-enabled integration including staging identity, upgrade and T36–38 passed. Both hosts stayed online with DiskPressure false. No test namespaces, PVs, guest containers or temporary guest directories remained. Images stayed cached. R03 remains open for fencing when the host cannot execute a watchdog or return evidence, three independent failure domains and release review. This drill disconnected only the dedicated test transport. Promotion required restored host access.
+
+## 2026-12-18 • R03 • Storage fencing without a host watchdog or host evidence passed
+
+**Reproduction.** Commit a361162 adds a staging-only disk export, disposable guest client and stale-writer challenge. Follow [Storage fencing without host evidence](r03-operations.md#storage-fencing-without-host-evidence) and run `uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/disk.py`. No production interfaces changed. Guest 3258a930c427 used image a699dd75f252 and OrbStack disk server b74cfa7cba13 used image 40ef06a3b18a.
+
+**Measured exclusion.** The runner held two published and two unpublished commands and verified a sleeping guest-local client and standby replay through 0/30FF9C8. It froze the guest and cut the test management channel. No watchdog was installed on the host or in the guest for this run. Both host inspections failed. The standby remained read-only and routing unchanged. OrbStack verified the active disk owner, terminated the export, confirmed exit 137 with PID zero and removed the server. The detached disk and surviving broker quorum were verified 10.371 s after fault injection began. From entering the fence routine through promotion and the Service switch took 17.253 s including probe preparation. The management channel remained closed through four verified completions.
+
+**Measured stale-writer challenge.** The runner restored management only after workflow recovery. On thaw the old primary failed to fdatasync WAL with an I/O error. Its local client reported STALE WRITE FAILED. The detached volume 8146a9f46a1b retained SHA-256 `7156a0c90cfc609b273563dcacb2242c6335830fac950174124de72646d3d371` across the challenge. Only the original marker was present on the promoted database. Replacement guest 81580f941cf4 streamed from OrbStack on a fresh disk after one port-forward restart. Both databases contained eight outputs, zero pending publications and matching completion IDs. Every synthetic fork had one completion, one join and two distinct successful tasks. WORK was empty and both streams had three current voters.
+
+| Synthetic case | Execution | Completion event |
+|---|---|---|
+| Baseline | G3MZQP57HQ3MC2IG54HJDDUMAQ | BDBRNTLCKHCUQ4XAR6VDNNJPMP |
+| Already published | QBISWF2JGDNMCDMXZPXIBFEROZ | SJ34P72SPM4IAKACX7TOOTFZA3 |
+| Awaiting publication | JCBMOY45IQF6J56JCTSYK2DNAG | V7SPP7OJ2GMJMAAPEXFE5WVY45 |
+| After promotion | RIR6MX7JP6L6KXO77VPAASGD3C | T5TWKHUQHZ5RJLKRAI3PUYYW43 |
+
+**Checks.** The first attempt lost the client result when PostgreSQL exited as guest PID 1. The final guest kept the probe alive to report its own outcome. Go vet, race tests, Ruff, shell syntax, both offline verifiers, three receipt tests and Chrome-enabled integration including T36–38, staging identity and upgrade passed.
+
+**Cleanup and next gate.** The final drill exited zero. Both physical hosts stayed online with DiskPressure false. No drill containers, guest directories, test namespaces, PVs or test disk volumes remained. Built images stayed cached. R03 remains open for independent three-domain storage and broker placement, arbitrary replication lag and release review. This staging topology requires trusted OrbStack control of the entire old PostgreSQL disk. It does not establish exclusion of external effects or tolerance of simultaneous storage authority loss.
