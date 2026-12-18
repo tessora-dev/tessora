@@ -15,8 +15,8 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 5 || (os.Args[4] != "ack" && os.Args[4] != "blocked") {
-		log.Fatal("usage: probe URL CERTDIR MARKER ack|blocked")
+	if len(os.Args) != 5 || (os.Args[4] != "ack" && os.Args[4] != "blocked" && os.Args[4] != "unrouted") {
+		log.Fatal("usage: probe URL CERTDIR MARKER ack|blocked|unrouted")
 	}
 	dir := os.Args[2]
 	nc, err := nats.Connect(os.Args[1], nats.NoReconnect(), nats.NoEcho(), nats.RootCAs(filepath.Join(dir, "ca.crt")), nats.ClientCert(filepath.Join(dir, "bootstrap.crt"), filepath.Join(dir, "bootstrap.key")))
@@ -40,6 +40,9 @@ func main() {
 	switch {
 	case errors.Is(err, nats.ErrTimeout), errors.Is(err, nats.ErrNoResponders):
 		fmt.Println(os.Args[3], err)
+		if os.Args[4] == "unrouted" && errors.Is(err, nats.ErrNoResponders) {
+			outcome = "unrouted"
+		}
 	case err != nil:
 		log.Fatal(err)
 	default:

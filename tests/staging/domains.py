@@ -69,6 +69,31 @@ def placement():
     return volumes
 
 
+def vm(target, *args):
+    assert target in PODS
+    return d.k(d.D, "exec", target, "--", *args)
+
+
+def stop_guest(target):
+    pid = vm(target, "cat", "/tmp/guest.pid")
+    assert (
+        pid.isdigit()
+        and int(pid) > 1
+        and vm(target, "cat", "/proc/" + pid + "/comm").startswith("qemu-system")
+    )
+    vm(target, "kill", "-9", pid)
+    d.k(d.D, "wait", "--for=condition=Ready=false", "pod/" + target, "--timeout=20s")
+    assert vm(target, "cat", "/tmp/fenced") == "137"
+    print(target, "guest stopped, exit 137")
+    return pid
+
+
+def restart_guest(target, pid):
+    vm(target, "touch", "/tmp/restore")
+    d.k(d.D, "wait", "--for=condition=Ready", "pod/" + target, "--timeout=90s")
+    assert vm(target, "cat", "/tmp/guest.pid") != pid
+
+
 class Domains(p.Cell):
     def local_brokers(self, conf, args):
         # Defer launching both guests until the replication role exists.
@@ -209,23 +234,9 @@ class Domains(p.Cell):
         replay(self.sql, ("js-0", query), ("js-1", lambda stmt: query(stmt, "js-1")))
 
     def interrupt(self, tmp, job, target, survivor):
-        def vm(*args):
-            return d.k(d.D, "exec", target, "--", *args)
-
         self.current()
         self.check_streams(tmp, True, 0)
-        pid = vm("cat", "/tmp/guest.pid")
-        assert (
-            pid.isdigit()
-            and int(pid) > 1
-            and vm("cat", "/proc/" + pid + "/comm").startswith("qemu-system")
-        )
-        vm("kill", "-9", pid)
-        d.k(
-            d.D, "wait", "--for=condition=Ready=false", "pod/" + target, "--timeout=20s"
-        )
-        assert vm("cat", "/tmp/fenced") == "137"
-        print(target, "guest stopped, exit 137")
+        pid = stop_guest(target)
         d.wait(
             "sole standby " + survivor,
             lambda: (
@@ -249,9 +260,7 @@ class Domains(p.Cell):
             )
             == "COMPLETED"
         )
-        vm("touch", "/tmp/restore")
-        d.k(d.D, "wait", "--for=condition=Ready", "pod/" + target, "--timeout=90s")
-        assert vm("cat", "/tmp/guest.pid") != pid
+        restart_guest(target, pid)
         self.current()
         self.check_streams(tmp, True, 0)
         return rid

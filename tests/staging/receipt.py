@@ -44,8 +44,17 @@ def refusal(required, candidate, replayed):
     return None
 
 
-def promote(sql, required):
-    # Only called after verified VM exit and surviving JetStream quorum.
+def receipt_position(received, prior):
+    # After a cold restart the receiver statistic can be NULL. Require
+    # local replay through the pre-crash receipt on the same disk and
+    # through any newer receipt. Never substitute the required LSN.
+    if prior is not None and (not received or position(received) < position(prior)):
+        return prior
+    return received
+
+
+def promote(sql, required, *, quorum, prior_receipt=None):
+    # Called after verified primary exit. Require quorum before any positive decision.
     if sql(READ_ONLY) != "t" or sql(DISCONNECTED) != "t":
         return "unsafe candidate state"
     if sql("SELECT pg_get_wal_replay_pause_state()") != "not paused":
@@ -53,8 +62,18 @@ def promote(sql, required):
     received, replayed = sql(
         "SELECT pg_last_wal_receive_lsn(),pg_last_wal_replay_lsn()"
     ).split("|")
+    if prior_receipt is not None:
+        print(
+            "cold restart, saved receipt",
+            prior_receipt,
+            "live receipt",
+            received or "none",
+        )
+    received = receipt_position(received, prior_receipt)
     candidate = Barrier(sql(LINEAGE), received, sql(HISTORY))
     reason = refusal(required, candidate, replayed)
+    if not quorum and reason is None:
+        reason = "no broker quorum"
     print(
         "received",
         received,
@@ -84,7 +103,7 @@ def fork(job, name):
     return d.finish(name)
 
 
-def exercise(cell, tmp, job):
+def exercise(cell, tmp, job, *, outage=None):
     cell.current()
     cell.sql("""ALTER SYSTEM SET synchronous_standby_names = 'FIRST 1 ("js-0")'""")
     cell.sql("SELECT pg_reload_conf()")
@@ -125,8 +144,13 @@ def exercise(cell, tmp, job):
     frozen = other("SELECT pg_last_wal_receive_lsn()")
     ids = [baseline, fork(job, "missing-one"), fork(job, "missing-two")]
     d.verify_runs(ids, cell.sql)
-    # No further application writes until the route has switched.
-    for role in ("api", "scheduler", "dispatcher"):
+    # Quiesce writers before sampling. In the double loss drill only the
+    # harness submits API starts, and only after the primary is fenced.
+    if outage:
+        outage.prepare(tmp, baseline)
+    else:
+        d.scale("api", 0)
+    for role in ("scheduler", "dispatcher"):
         d.scale(role, 0)
     barrier = Barrier(
         cell.sql(LINEAGE),
@@ -143,14 +167,15 @@ def exercise(cell, tmp, job):
     d.wait("js-0 disconnected", lambda: query(DISCONNECTED) == "t")
     assert other("SELECT pg_last_wal_receive_lsn()") == frozen
     d.verify_runs([baseline], other)
-    assert promote(other, barrier) == "missing WAL"
+    assert promote(other, barrier, quorum=True) == "missing WAL"
     assert other(READ_ONLY) == query(READ_ONLY) == "t" and route() == "primary"
     print(
         "js-1 refused, minimum missing bytes",
         position(barrier.flush) - position(frozen),
         "route unchanged",
     )
-    assert promote(query, barrier) is None
+    prior = outage.interrupt(cell, tmp, barrier) if outage else None
+    assert promote(query, barrier, quorum=True, prior_receipt=prior) is None
     d.k(
         d.D,
         "patch",
@@ -170,8 +195,13 @@ def exercise(cell, tmp, job):
         )
         == "js-1"
     )
-    for role in ("dispatcher", "scheduler", "api"):
+    for role in ("dispatcher", "scheduler"):
         d.scale(role, 2)
+    if outage:
+        d.rollout("api")
+        outage.verify(tmp)
+    else:
+        d.scale("api", 2)
     ids.append(fork(job, "recovered"))
     cell.rebuild(tmp, pod="js-0", query=query, replicas=2)
     replay(query, ("js-1", other), ("west-0", cell.sql))

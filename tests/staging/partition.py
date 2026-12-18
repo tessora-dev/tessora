@@ -119,7 +119,7 @@ def standby(stmt):
     return d.sql(stmt, "standby")
 
 
-def probe(cli, marker, expect_ack):
+def probe(cli, marker, expect_ack, *, unrouted=False):
     directory = Path(cli[2].removeprefix("--tlsca=")).parent
     print(
         d.run(
@@ -127,7 +127,7 @@ def probe(cli, marker, expect_ack):
             cli[1].removeprefix("--server="),
             str(directory),
             marker,
-            "ack" if expect_ack else "blocked",
+            "ack" if expect_ack else "unrouted" if unrouted else "blocked",
         )
     )
 
