@@ -382,3 +382,20 @@ Each history showed exactly one completion, one join and two distinct successful
 | Fresh after recovery | Y4ATACQB3PTYS3KDX7MNI2LVBE | 6YXAL6ZZZAXUR3X6QEPCIEZ4XC |
 
 **Checks and next gate.** Go vet, race tests, both offline verifiers, Chrome-enabled integration including T36–38, staging identity and upgrade, Ruff and shell syntax passed. The drill exited zero. Both physical hosts stayed up with DiskPressure false. No drill containers or guest directories remained on friday and both local namespaces and PVs were gone. Images remain cached. R03 stays open for three independent failure domains, automatic fencing when management access is lost and release review. This run kept application pods and the standby online and required an intact majority disk.
+
+## 2026-12-18 • R03 • Automatic fencing during guest management loss passed
+
+**Reproduction.** Commit 07662a4 adds a staging-only guest supervisor, isolated network fault injector and two-host test. Follow [Automatic database fencing](r03-operations.md#automatic-database-fencing-without-guest-management-access), then run `uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/automatic.py`. The final test used friday guest 0f10160be016 with image 5323f8aed627 and OrbStack majority image ae3fbbb6beea. No production interfaces changed.
+
+**Measured guest events.** With WAL replay through 0/3065A98, the injector took the guest NIC down at uptime 67.78 s. Management probes failed, the WAL receiver disconnected, the standby stayed read-only and js-0 acknowledged CHECK sequence 2. The local watchdog detected loss of streaming at 80.41 s. The sleeping local client was evicted at 81.58 s. At 81.69 s the watchdog confirmed disabled database admission, zero tessora sessions and a refused local connection. Fencing took 13.91 s from link loss. The NIC returned at 103.79 s. No remote fence command or standby promotion occurred.
+
+**Recovery.** A new management connection to tessora still failed after link restoration. Streaming resumed, the standby replayed through 0/315F660 and WORK, RESULTS and CHECK each had three current voters before the harness reopened the original database. The standby replayed through 0/315F730, west-0 acknowledged sequence 3 and the watchdog rearmed. Both synthetic forks returned the expected output with two distinct task successes, one join and one completion apiece. Four outputs persisted, WORK was empty and no publication was outstanding.
+
+| Synthetic case | Execution | Completion event |
+|---|---|---|
+| Baseline | KWHZV27NUIXEE7OCTMZWKRUVIZ | FMPMWEDUWDPIAY444ZLCS5ZKKZ |
+| After recovery | ILSTPXWR6Z7MMSDTNECZIFG4KC | 2JZVAMC5MVCWB7NCBZ2FGNGPF3 |
+
+**Checks.** Go vet, race tests, offline contract and Kubernetes verifiers, Ruff, shell syntax and Chrome-enabled integration including T36–38, staging identity and upgrade passed. An earlier run fenced in 12.89 s. A subsequent attempt timed out creating WORK before fault injection. The final run allowed 20 s for initial stream setup and checked both eviction timing and rearming.
+
+**Cleanup and next gate.** Exit zero. Both physical machines remained online with DiskPressure false. No remote drill containers or guest directories, local test namespaces or PVs remained. Images stayed cached. R03 remains open for independent fencing of a paused or unresponsive primary, three independent failure domains and release review. This test depends on a functioning guest and permits a detection interval. It provides no authority to promote during isolation.
