@@ -399,3 +399,20 @@ Each history showed exactly one completion, one join and two distinct successful
 **Checks.** Go vet, race tests, offline contract and Kubernetes verifiers, Ruff, shell syntax and Chrome-enabled integration including T36–38, staging identity and upgrade passed. An earlier run fenced in 12.89 s. A subsequent attempt timed out creating WORK before fault injection. The final run allowed 20 s for initial stream setup and checked both eviction timing and rearming.
 
 **Cleanup and next gate.** Exit zero. Both physical machines remained online with DiskPressure false. No remote drill containers or guest directories, local test namespaces or PVs remained. Images stayed cached. R03 remains open for independent fencing of a paused or unresponsive primary, three independent failure domains and release review. This test depends on a functioning guest and permits a detection interval. It provides no authority to promote during isolation.
+
+## 2026-12-18 • R03 • Independent fencing of a frozen primary passed
+
+**Reproduction.** Commit d6d546e adds a staging-only host controller and VM drill. Follow [Independent fencing of a frozen primary](r03-operations.md#independent-fencing-of-a-frozen-primary) and run `uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/frozen.py`. The test used friday guest image 5323f8aed627 and OrbStack majority image ae3fbbb6beea. Production interfaces are unchanged.
+
+**Measured exclusion.** Two commands were published and two unpublished when OrbStack confirmed replay through 0/30749A8. SIGSTOP froze guest 2ffed8987ba9 including its armed watchdog. The management probe failed and the WAL receiver disconnected. The frozen process failed the exit check and OrbStack remained read-only. After 11 failed probes the separate friday controller sent SIGKILL through a pinned Linux process descriptor. It observed exit 16.664 s after detecting the freeze. Podman reported exit 137 and PID zero. The guest watchdog had not intervened. The harness verified exclusion and surviving quorum 21.403 s after starting fault injection. From entering the fence routine through promotion and the Service patch took 26.777 s including controller setup, excluding client recovery.
+
+**Measured recovery.** Both interrupted forks finished and a fresh one succeeded. Guest 386fcb4d47a2 rejoined with its broker disk and a newly seeded PostgreSQL disk. One port-forward reset during base backup required a listener restart. Reverse streaming resumed and both streams had three current voters. WORK was empty. The promoted database and the replacement standby each contained eight outputs and no outstanding publications. All four synthetic histories matched on execution and completion IDs, with one join, one completion and two distinct task successes each.
+
+| Synthetic case | Execution | Completion event |
+|---|---|---|
+| Baseline | ZBKAM56XJPD7EBJYQPABZHL6RH | 6XMK4O4R5V7ZQVNTGVI2PL7CRS |
+| Already published | GZLQ5VUZEOGXNSDJ3M4L7SV7XL | CHWN4PETZD5YQL6QYDEEOA4SBP |
+| Awaiting publication | NJQYX77MKBRHR6UYZ4QU52VQP5 | MELLATR2Q7NBHKI2SA276FWKEE |
+| After promotion | QLTLL5MPNJLYR2X5PSVNKFG7PW | EMB36U344C475NZC54UH2CQFYD |
+
+**Checks and next gate.** Exit zero. Go vet, race tests, both offline verifiers, Ruff and Chrome-enabled integration including T36–38, staging identity and upgrade passed. The test namespaces, PVs, guest containers and temporary guest directories were gone. Both hosts stayed online with DiskPressure false. R03 remains open for loss of the host control path, independent three-domain placement and release review. This controller requires a verifiably stopped guest process on a responsive host. An unresponsive database alone cannot authorize promotion.
