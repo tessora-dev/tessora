@@ -176,3 +176,22 @@ Use CHECK, a dedicated file-backed stream with three replicas, for synthetic ack
 5. Restart the guest from the same disk. Require all three voters current and both WORK messages present before restarting workers. Finish the interrupted workflow and a fresh workflow, then verify four distinct histories, eight outputs, empty WORK and no pending publications. Check that the recovered CHECK stream contains exactly the four acknowledged markers by count, with all replicas current.
 
 This is operator-directed database fencing with a surviving management path. The PostgreSQL standby, Kubernetes control plane and application tier remain online during broker loss. Recovery depends on the original majority disk. A partition with no management access, disk destruction or loss of an entire physical site needs separate qualification.
+
+## Automatic database fencing without guest management access
+
+Follow the preceding two-guest build steps, including both the base and minority images on friday. Run from the repository root on the OrbStack machine. The injector and watchdog belong only in the disposable guest initramfs. Never run them directly on a host.
+
+```sh
+tar --no-xattrs -C tests/staging -cf - guest/init autofence | ssh -oBatchMode=yes friday 'podman build --pull=never -f autofence/Containerfile -t localhost/tessora-autofence:local -'
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/automatic.py
+ssh friday 'podman ps -a --filter name=tessora-drill'
+kubectl --context orbstack get namespaces,pv
+```
+
+1. The test primary starts with a 12-second WAL sender timeout. The standby sends status every second and uses a 10-second receiver timeout. The guest supervisor arms after seeing one authenticated streaming replica. Require an armed watchdog, a completed synthetic fork, replay through the captured LSN and a working PostgreSQL management probe before injecting loss.
+2. A separate injector opens a local sleeping session and disables the guest's only external interface for 36 seconds. This cuts replication, application access, broker routes and database administration together. The physical hosts keep their network and power. No SSH administration or hypervisor intervention is needed to fence or restore the guest link. A PostgreSQL SSLRequest distinguishes guest responses from an open forwarding socket.
+3. The watchdog polls the local replication view once per second. After arming, loss of the expected streaming sender or a failed health query triggers a local admission block on tessora and termination of existing sessions. Check zero sessions and a refused new connection. If local enforcement fails, PID 1 exits and the test guest is configured with no reboot. Never promote a standby on timeout or assume an unreachable primary has stopped writing.
+4. Require the OrbStack standby to remain read-only with its WAL receiver disconnected. Confirm a majority CHECK acknowledgement while management remains unavailable. After reconnection, use the guest's monotonic event times to verify eviction and fencing before link restoration. The network timer cannot reopen the database.
+5. Verify the primary still rejects connections. Require streaming, replay of the admission block on the standby, and three current replicas each for WORK, RESULTS and CHECK. Only then may the harness reopen the original primary. Verify replay, a probe through west-0, a fresh workflow, watchdog rearming, both histories and no unpublished rows.
+
+This staging policy trades availability for safety on any loss of the single standby. The guest can still process local work during failure detection. It supplies no externally verifiable lease or independent power fence. It cannot protect against a paused or faulty guest kernel. Keep production promotion disabled without independent proof of exclusion and a reviewed recovery point.

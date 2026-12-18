@@ -1,0 +1,31 @@
+# Guest PID 1. A failed local fence must stop the disposable guest.
+set -eu
+"$@" -c wal_sender_timeout=12s &
+primary=$!
+sql() {
+    timeout 4 su-exec postgres psql -XqAt -h /tmp -d postgres -v ON_ERROR_STOP=1 -c "$1"
+}
+note() {
+    echo "WATCH $1 $(cut -d' ' -f1 /proc/uptime)"
+}
+healthy() {
+    test "$(sql "SELECT count(*) FROM pg_stat_replication WHERE usename='replica' AND state='streaming'")" = 1
+}
+# Bootstrap is isolated. Require an authenticated standby before the drill.
+until su-exec postgres pg_isready -q -h /tmp; do kill -0 "$primary"; sleep 1; done
+until healthy; do kill -0 "$primary"; sleep 1; done
+note armed
+sh /inject &
+while :; do
+    while healthy; do sleep 1; done
+    note expired
+    sql 'ALTER DATABASE tessora ALLOW_CONNECTIONS false'
+    sql "SELECT pg_terminate_backend(pid, 2000) FROM pg_stat_activity WHERE datname='tessora'" >/dev/null
+    test "$(sql "SELECT NOT datallowconn AND NOT EXISTS (SELECT FROM pg_stat_activity WHERE datname='tessora') FROM pg_database WHERE datname='tessora'")" = t
+    if timeout 4 su-exec postgres psql -XqAt -h /tmp -d tessora -c 'SELECT 1'; then exit 1; fi
+    note fenced
+    # Only the recovery controller may release the fence after replay.
+    while test "$(sql "SELECT datallowconn FROM pg_database WHERE datname='tessora'")" = f; do sleep 1; done
+    healthy || exit 1
+    note rearmed
+done

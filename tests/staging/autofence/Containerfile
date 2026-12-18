@@ -1,0 +1,5 @@
+FROM localhost/tessora-minority:local
+COPY guest/init autofence/watchdog autofence/inject /overlay/
+RUN cd /overlay && sed -i 's|^exec su-exec postgres postgres |exec sh /watchdog su-exec postgres postgres |' init && \
+    grep -q '^exec sh /watchdog ' init && chmod +x init && \
+    find init watchdog inject | cpio -o -H newc | gzip >> /guest.gz

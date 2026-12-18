@@ -1,0 +1,23 @@
+# Only in the disposable guest. No host network namespace or device access.
+set -eu
+test "$$" -ne 1
+test "$(cat /proc/1/comm)" = sh
+test -b /dev/vdb
+grep -qw initial /proc/cmdline
+sql() {
+    su-exec postgres psql -XqAt -h /tmp -d postgres -v ON_ERROR_STOP=1 -c "$1"
+}
+until test "$(sql "SELECT to_regclass('public.inject_loss') IS NOT NULL")" = t; do sleep 1; done
+# Leave a local session alive across the link cut to test eviction.
+su-exec postgres psql -XqAt -h /tmp -d tessora -c 'SELECT pg_sleep(90)' &
+victim=$!
+sleep 2
+kill -0 "$victim"
+ip link set eth0 down
+echo "FAULT down $(cut -d' ' -f1 /proc/uptime)"
+(
+    sleep 36
+    ip link set eth0 up
+    echo "FAULT up $(cut -d' ' -f1 /proc/uptime)"
+) &
+if ! wait "$victim"; then echo "FAULT evicted $(cut -d' ' -f1 /proc/uptime)"; fi

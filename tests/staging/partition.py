@@ -88,7 +88,7 @@ class Cell(Guest):
             self.tunnel("127.0.0.1", remote, local)
 
 
-def main():
+def run_drill(cell_type, scenario):
     if not __debug__:
         raise RuntimeError("assertions required")
     docs = d.render()
@@ -98,7 +98,7 @@ def main():
         contextlib.ExitStack() as stack,
     ):
         d.run("go", "build", "-o", str(Path(tmp) / "probe"), "./tests/staging/probe")
-        cell = Cell(stack)
+        cell = cell_type(stack)
         d.credentials(
             tmp,
             [o["metadata"]["name"] for o in docs if o["kind"] == "ServiceAccount"],
@@ -107,11 +107,12 @@ def main():
         cell.open(tmp)
         d.database(remote=cell)
         with d.admin(tmp) as cli:
-            d.streams(cli, tmp)
+            # Allow initial metadata election under software emulation.
+            d.streams([*cli, "--timeout=20s"], tmp)
         cell.check_streams(tmp, True, 0)
         print("READY")
         job = d.deploy(docs)
-        exercise(cell, tmp, job)
+        scenario(cell, tmp, job)
 
 
 def standby(stmt):
@@ -151,6 +152,10 @@ def fence(cell):
     cell.sql(
         "ALTER DATABASE tessora ALLOW_CONNECTIONS false; SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='tessora'"
     )
+    verify_fence(cell)
+
+
+def verify_fence(cell):
     assert (
         cell.sql(
             "SELECT NOT datallowconn AND NOT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname='tessora') FROM pg_database WHERE datname='tessora'"
@@ -188,7 +193,7 @@ def vm(*args):
     return d.k(d.D, "exec", "js-0", "--", *args)
 
 
-def exercise(cell, tmp, job):
+def baseline(cell, tmp, job):
     ids = []
     d.launch(job, "baseline")
     ids.append(d.finish("baseline"))
@@ -212,6 +217,11 @@ def exercise(cell, tmp, job):
     cell.check_streams(tmp, True, 0, markers=1)
     cell.tunnels.pop()  # separate monitor survives the data-plane cut
     barrier(cell)
+    return ids, remote
+
+
+def exercise(cell, tmp, job):
+    ids, remote = baseline(cell, tmp, job)
     cell.cut()
     print("database and route tunnels disconnected")
     d.wait(
@@ -288,4 +298,4 @@ def exercise(cell, tmp, job):
 
 
 if __name__ == "__main__":
-    main()
+    run_drill(Cell, exercise)
