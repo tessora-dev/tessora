@@ -195,3 +195,21 @@ kubectl --context orbstack get namespaces,pv
 5. Verify the primary still rejects connections. Require streaming, replay of the admission block on the standby, and three current replicas each for WORK, RESULTS and CHECK. Only then may the harness reopen the original primary. Verify replay, a probe through west-0, a fresh workflow, watchdog rearming, both histories and no unpublished rows.
 
 This staging policy trades availability for safety on any loss of the single standby. The guest can still process local work during failure detection. It supplies no externally verifiable lease or independent power fence. It cannot protect against a paused or faulty guest kernel. Keep production promotion disabled without independent proof of exclusion and a reviewed recovery point.
+
+## Independent fencing of a frozen primary
+
+Build the images for the automatic fencing drill above. Keep both physical machines online. The friday account needs rootless Podman, access to its own QEMU process under /proc, and Python 3 with os.pidfd_open and signal.pidfd_send_signal. The OrbStack runner needs SSH to friday's host throughout the drill. The controller receives no database credentials.
+
+```sh
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/frozen.py
+ssh friday 'podman ps -a --filter name=tessora-drill'
+kubectl --context orbstack get namespaces,pv
+```
+
+1. Require an armed guest watchdog, three current voters, a baseline fork and standby replay through the captured primary flush LSN. With workers stopped, hold two published commands. Stop dispatchers and hold two additional unpublished commands.
+2. Start a separate Python process over SSH on friday before injecting the fault. It checks the exact disposable container ID and name, QEMU identity, restart count and disabled restart policy. It opens a Linux process descriptor and rechecks the binding. Require a PostgreSQL protocol response before arming.
+3. Send STOP only to that guest container. Both the database and its in-guest watchdog freeze. Require the management probe to fail and the WAL receiver to disconnect. Verify that the still-live guest fails the exclusion check and the standby remains read-only.
+4. The host controller requires a stopped process and repeated failed PostgreSQL probes over at least 16 seconds. It rechecks the binding and sends KILL through the pinned descriptor. Require kernel exit notification, Podman exit 137 with PID zero, no guest watchdog intervention, current surviving stream replicas and both queued messages. Check exclusion again before promoting and switching the Service. Missing or ambiguous evidence aborts the drill.
+5. Resume workers and dispatchers, verify both interrupted workflows and run a fresh fork. Restore west-0 from its original broker disk and seed a new read-only guest from OrbStack onto a fresh PostgreSQL disk. Verify all three voters, empty WORK, four histories, eight outputs and zero unpublished rows on both databases.
+
+This exercises a stopped QEMU process with a functioning independent host control path. A slow database or a failed probe alone cannot trigger the kill. The measured promotion interval includes setup of the host controller and ends at the Service patch. It excludes client recovery and reseeding. Do not use this result to infer safety under arbitrary replication lag, physical host loss or a simultaneous loss of the host control path.
