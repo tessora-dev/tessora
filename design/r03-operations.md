@@ -213,3 +213,22 @@ kubectl --context orbstack get namespaces,pv
 5. Resume workers and dispatchers, verify both interrupted workflows and run a fresh fork. Restore west-0 from its original broker disk and seed a new read-only guest from OrbStack onto a fresh PostgreSQL disk. Verify all three voters, empty WORK, four histories, eight outputs and zero unpublished rows on both databases.
 
 This exercises a stopped QEMU process with a functioning independent host control path. A slow database or a failed probe alone cannot trigger the kill. The measured promotion interval includes setup of the host controller and ends at the Service patch. It excludes client recovery and reseeding. Do not use this result to infer safety under arbitrary replication lag, physical host loss or a simultaneous loss of the host control path.
+
+## Simultaneous guest freeze and loss of host management
+
+Use the frozen primary prerequisites above. The staging runner requires OpenSSH multiplexing. Invoke from the repository root.
+
+```sh
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B -m unittest discover -s tests/staging -p test_blackout.py -v
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/blackout.py
+ssh friday 'podman ps -a --filter name=tessora-drill'
+kubectl --context orbstack get namespaces,pv
+```
+
+1. Use one private SSH master for database and broker forwarding, guest management probes and host fence commands. Multiplexed clients cannot reconnect directly. Provisioning and teardown use normal SSH outside the outage. Keep physical hosts, firewalls and unrelated sessions untouched.
+2. Arm the independent host controller with a fresh nonce. It detaches from SSH, pins the disposable QEMU process and monitors it locally. Require known WAL replay and the same four-command inventory as the frozen primary drill. Freeze the guest and immediately close the master.
+3. Require the management socket to disappear, the guest probe to fail and the WAL receiver to disconnect. Both before and after the expected fence, require a transport error querying the host, a read-only standby and unchanged Service selector. Require both surviving JetStream voters and two WORK messages. Keep the connection closed at least 23 seconds. Elapsed time never authorizes promotion.
+4. The detached controller writes a per-run receipt by atomic rename after kernel exit notification. Reconnect explicitly and check the nonce, full container ID, original host PID, probe count and timing. The cut must finish before the minimum 16-second observation period. The total duration from arming through exit must be shorter than the outage. This bounds exit inside the outage using durations on each machine, without assuming synchronized clocks.
+5. Independently check stopped container state, PID zero, exit 137, no intervention by the guest watchdog, intact quorum and recovery mode before promotion. Any missing proof stops the drill. Restore workloads, seed a fresh standby and compare both databases as in the frozen primary drill.
+
+The receipt is local evidence retrieved through authenticated SSH from a trusted host. This test removes the drill's communication path while the physical host can still execute its controller. A dead host, untrusted host or permanent loss of that path requires independent exclusion evidence before promotion.

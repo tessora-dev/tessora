@@ -13,7 +13,7 @@ from power import ssh
 class Frozen(Automatic):
     def excluded(self):
         state = json.loads(
-            ssh("podman", "inspect", "--format", "{{json .State}}", self.cid)
+            self.manage("podman", "inspect", "--format", "{{json .State}}", self.cid)
         )
         return (
             state["Status"] == "exited"

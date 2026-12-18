@@ -6,7 +6,6 @@ import time
 
 import drill as d
 import partition as p
-from power import ssh
 
 
 class Automatic(p.Cell):
@@ -19,7 +18,7 @@ class Automatic(p.Cell):
         super().start_primary(args)
 
     def events(self):
-        log = ssh("podman", "logs", self.cid)
+        log = self.manage("podman", "logs", self.cid)
         return re.findall(r"(?:WATCH|FAULT) (\w+) (\d+\.\d+)", log)
 
 

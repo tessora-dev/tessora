@@ -23,6 +23,7 @@ def ssh(*args, data=None):
 class Guest(Friday):
     image = IMAGE
     expose_client = False
+    manage = staticmethod(ssh)
 
     def open(self, tmp):
         self.ready()
@@ -113,7 +114,7 @@ class Guest(Friday):
             raise
 
     def sql(self, stmt):
-        return ssh(
+        return self.manage(
             "podman",
             "exec",
             "-i",

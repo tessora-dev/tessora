@@ -60,6 +60,7 @@ def supervise(cid, name, port, work):
 
     if stopped() or not responding(port):
         raise RuntimeError("unhealthy before injection")
+    armed = time.monotonic()
     (work / "armed").touch(exist_ok=False)
     deadline = time.monotonic() + 45
     while not stopped():
@@ -78,6 +79,8 @@ def supervise(cid, name, port, work):
     signal.pidfd_send_signal(fd, signal.SIGKILL)
     if not select.select([fd], [], [], 5)[0]:
         raise RuntimeError("missing exit notification")
+    exited = time.monotonic()
+    elapsed = exited - start
     os.close(fd)
     print(
         "pidfd confirmed exit",
@@ -85,9 +88,37 @@ def supervise(cid, name, port, work):
         "failed probes",
         failures,
         "seconds",
-        round(time.monotonic() - start, 3),
+        round(elapsed, 3),
     )
+    return {
+        "cid": cid,
+        "pid": pid,
+        "failures": failures,
+        "seconds": elapsed,
+        "since_armed": exited - armed,
+    }
 
 
 if __name__ == "__main__":
-    supervise(sys.argv[1], sys.argv[2], int(sys.argv[3]), Path(sys.argv[4]))
+    args = (sys.argv[1], sys.argv[2], int(sys.argv[3]), Path(sys.argv[4]))
+    if len(sys.argv) == 5:
+        supervise(*args)
+    else:
+        nonce = sys.argv[5]
+        if not re.fullmatch("[0-9a-f]{32}", nonce):
+            raise ValueError("invalid drill nonce")
+        if os.fork():
+            sys.exit(0)
+        os.setsid()
+        with open(os.devnull, "r+b") as null:
+            for stream in range(3):
+                os.dup2(null.fileno(), stream)
+        receipt = supervise(*args)
+        receipt["nonce"] = nonce
+        work = args[3]
+        pending = work / "exit.pending"
+        with pending.open("x") as out:
+            json.dump(receipt, out)
+            out.flush()
+            os.fsync(out.fileno())
+        pending.rename(work / "exit.json")
