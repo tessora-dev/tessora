@@ -416,3 +416,20 @@ Each history showed exactly one completion, one join and two distinct successful
 | After promotion | QLTLL5MPNJLYR2X5PSVNKFG7PW | EMB36U344C475NZC54UH2CQFYD |
 
 **Checks and next gate.** Exit zero. Go vet, race tests, both offline verifiers, Ruff and Chrome-enabled integration including T36–38, staging identity and upgrade passed. The test namespaces, PVs, guest containers and temporary guest directories were gone. Both hosts stayed online with DiskPressure false. R03 remains open for loss of the host control path, independent three-domain placement and release review. This controller requires a verifiably stopped guest process on a responsive host. An unresponsive database alone cannot authorize promotion.
+
+## 2026-12-18 • R03 • Frozen primary with simultaneous host management loss
+
+**Reproduction.** Commit 87a4f3c adds a staging-only SSH outage scenario, detached host watchdog mode and receipt validation. Follow [Simultaneous guest freeze and loss of host management](r03-operations.md#simultaneous-guest-freeze-and-loss-of-host-management) and run `uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/blackout.py`. No production interface changed.
+
+**Measured outage.** After replay through 0/30749B0, the runner froze guest 7efc6cfe9431 and closed its dedicated SSH master in 0.846 s. WAL streaming stopped. Two host queries failed across a 23.297 s outage. The standby stayed read-only and the Service selector stayed on the original primary. A stream query timed out during leader election. The surviving voters recovered quorum with two WORK messages intact.
+
+**Measured proof and recovery.** After 11 failed probes the detached controller observed kernel exit 16.653 s after detecting the freeze and 18.158 s after arming. The runner reconnected, matched the per-run nonce, container ID and original host PID, checked exit 137 and PID zero, and verified surviving quorum 29.324 s after starting injection. Promotion through the Service patch took 33.904 s including controller setup, excluding client recovery. Both interrupted forks and a fresh fork succeeded. After one port-forward reset and listener restart, replacement guest 963cefc49122 streamed from OrbStack on a fresh database disk. Both databases held eight outputs, zero pending publications and matching completion IDs. Each workflow had one completion, one join and two distinct successful tasks. All stream replicas were current and WORK was empty.
+
+| Synthetic case | Execution | Completion event |
+|---|---|---|
+| Baseline | V52MIDGC4ZFZAJD4O2OBI7RGRL | E6ZPC5WBXEAY6F36OFJVHY472I |
+| Already published | LDP65HRPCYDUQGO4PRV3JIPMHU | NUHIY67FTWMOZJZCIZZVJM35CQ |
+| Awaiting publication | 5M5VQOGKZ2J4OTCR23U5QNIFLA | J7XCNDW3QXLCL45OPLYIZXDYEZ |
+| After promotion | SRUWVPKY6LO627O4WFBYTVLS7J | 4G7CY4IVAX6CMVH3V7HQOASNLK |
+
+**Checks and next gate.** Both live attempts exited zero. The final run added host PID and timing bounds. Three synthetic receipt tests, Go vet, race tests, Ruff, both offline verifiers and Chrome-enabled integration including staging identity, upgrade and T36–38 passed. Both hosts stayed online with DiskPressure false. No test namespaces, PVs, guest containers or temporary guest directories remained. Images stayed cached. R03 remains open for fencing when the host cannot execute a watchdog or return evidence, three independent failure domains and release review. This drill disconnected only the dedicated test transport. Promotion required restored host access.
