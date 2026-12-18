@@ -319,7 +319,7 @@ def sql(stmt, pod="primary", execute=k):
     )
 
 
-def database(zones=False, remote=None):
+def database(zones=False, remote=None, *, standbys=None):
     primary_sql = remote.sql if remote else sql
     service("postgres", {"app": "postgres", "instance": "primary"}, 5432)
     k(
@@ -409,6 +409,9 @@ def database(zones=False, remote=None):
     GRANT REFERENCES,SELECT ON wf.releases TO migration;
     """
     )
+    if standbys is not None:
+        standbys(remote)
+        return
     conn = "host=postgres.data.svc user=replica sslmode=verify-full sslrootcert=/replica/ca.crt sslcert=/replica/tls.crt sslkey=/replica/tls.key"
     stateful(
         "standby",
@@ -601,7 +604,8 @@ def scale(name, count):
         )
 
 
-def exercise(tmp, job, lose_node=None, remote=None):
+def exercise(tmp, job, lose_node=None, remote=None, *, standby_sql=None, prior=()):
+    standby_sql = standby_sql or (lambda stmt: sql(stmt, "standby"))
     primary_sql = remote.sql if remote else sql
 
     def queued(published):
@@ -651,11 +655,10 @@ def exercise(tmp, job, lose_node=None, remote=None):
     wait(
         "standby replayed " + lsn,
         lambda: (
-            sql(
+            standby_sql(
                 "SELECT pg_is_in_recovery() AND pg_last_wal_replay_lsn()>='"
                 + lsn
                 + "'::pg_lsn",
-                "standby",
             )
             == "t"
         ),
@@ -669,8 +672,8 @@ def exercise(tmp, job, lose_node=None, remote=None):
         k(D, "scale", "statefulset/primary", "--replicas=0")
         k(D, "wait", "--for=delete", "pod/primary-0", "--timeout=50s")
         assert not k(D, "get", "pods", "-l", "instance=primary", "-oname")
-    assert sql("SELECT pg_promote(true,20)", "standby") == "t"
-    assert sql("SELECT pg_is_in_recovery()", "standby") == "f"
+    assert standby_sql("SELECT pg_promote(true,20)") == "t"
+    assert standby_sql("SELECT pg_is_in_recovery()") == "f"
     k(
         D,
         "patch",
@@ -690,7 +693,8 @@ def exercise(tmp, job, lose_node=None, remote=None):
     launch(job, "canary-end")
     ids.append(finish("canary-end"))
     assert len(ids) == 4
-    verify_runs(ids, lambda stmt: sql(stmt, "standby"))
+    ids = [*prior, *ids]
+    verify_runs(ids, standby_sql)
     print("PASS: four durable canaries, no pending publications", flush=True)
     return ids
 

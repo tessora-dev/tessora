@@ -1,0 +1,40 @@
+set -eu
+cd /tmp
+case "$POD_NAME" in
+    js-0) peer=js-1 ;;
+    js-1) peer=js-0 ;;
+    *) exit 1 ;;
+esac
+mkdir identity
+cp /identity/tls.* /identity/ca.crt /config/hba identity/
+cp "/config/$POD_NAME.conf" identity/nats.conf
+echo "$POD_NAME" >identity/name
+for role in postgres replica; do
+    cp "/$role/tls.key" "identity/$role.key"
+    cp "/$role/tls.crt" "identity/$role.crt"
+done
+chmod 600 identity/*.key
+cp /guest.gz init.gz
+find identity | cpio -o -H newc | gzip >>init.gz
+if ! test -e /store/broker; then mkfs.ext4 -q -F /store/broker 393216; fi
+if ! test -e /database/pg; then mkfs.ext4 -q -F /database/pg 524288; fi
+socat TCP4-LISTEN:4222,reuseaddr,fork TCP4:127.0.0.1:14222 &
+socat TCP4-LISTEN:5432,reuseaddr,fork TCP4:127.0.0.1:15432 &
+socat TCP4-LISTEN:6222,reuseaddr,fork TCP4:127.0.0.1:16222 &
+socat TCP4-LISTEN:6224,bind=127.0.0.1,reuseaddr,fork TCP4:bridge.data.svc:6222 &
+socat TCP4-LISTEN:6225,bind=127.0.0.1,reuseaddr,fork "TCP4:$peer.peers.data.svc:6222" &
+socat TCP4-LISTEN:15433,bind=127.0.0.1,reuseaddr,fork TCP4:postgres.data.svc:5432 &
+for phase in original recovered; do
+    qemu-system-aarch64 -machine virt -cpu cortex-a72 -accel tcg -m 1024 -smp 2 -nodefaults -no-reboot -display none -serial stdio \
+        -kernel /kernel -initrd init.gz -append "console=ttyAMA0 quiet panic=1" \
+        -drive file=/store/broker,format=raw,if=none,id=store -device virtio-blk-device,drive=store \
+        -drive file=/database/pg,format=raw,if=none,id=db -device virtio-blk-device,drive=db \
+        -netdev user,id=net,hostfwd=tcp:127.0.0.1:14222-:4222,hostfwd=tcp:127.0.0.1:16222-:6222,hostfwd=tcp:127.0.0.1:15432-:5432 -device virtio-net-device,netdev=net &
+    pid=$!
+    echo "$pid" > /tmp/guest.pid
+    status=0
+    wait "$pid" || status=$?
+    test "$phase" = original && test "$status" = 137 || exit 1
+    echo "$status" > /tmp/fenced
+    while ! test -f /tmp/restore; do sleep 1; done
+done

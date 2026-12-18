@@ -253,3 +253,27 @@ kubectl --context orbstack get namespaces,pv
 5. Promote and run all recovery workflows while management remains down. Only after checking the four histories, reconnect for the stale-writer challenge. Resume the old VM with its disk detached and all application paths still closed. Require the local client to fail, guest I/O errors, an unchanged disk checksum and only the original marker on OrbStack. Retire the old guest before restoring the routes. Seed a new read-only guest on a fresh disk and check both databases and the three-voter streams.
 
 Keep the detached disk isolated until cleanup. Never attach it to the stale guest. If interrupted, match the logged volume and container IDs to this run before cleanup. The authority in this drill is the surviving OrbStack Docker daemon. It must control every write path to the old database and remain trusted. This tests durable PostgreSQL write exclusion for a known replay point. It cannot fence cached reads, external side effects, a malicious hypervisor or loss of OrbStack itself. Production needs equivalent independently enforced storage ownership, write controls and recovery review.
+
+## Three disposable VM domains on two physical hosts
+
+Use the cross-host staging prerequisites, ARM64 OrbStack, friday KVM, base guest and minority image above. This drill uses three separate Linux guests, each with a PostgreSQL disk and a file-backed JetStream disk. The local guests need 1 GiB of RAM each plus QEMU overhead. They run with PostgreSQL JIT disabled to keep the boot filesystem small. Each uses a separate pair of local-path volumes. Reserve the data and tessora namespaces and use only the synthetic staging identities and pure workers.
+
+| Guest | Physical placement | Initial PostgreSQL role | Storage |
+|---|---|---|---|
+| west-0 | friday | Primary | Separate temporary ext4 images for PostgreSQL and JetStream |
+| js-0 | OrbStack | Streaming standby and promotion target | database-js-0 and store-js-0 |
+| js-1 | OrbStack | Streaming standby | database-js-1 and store-js-1 |
+
+```sh
+docker --context orbstack build -t tessora-domain:drill -f tests/staging/domains/Containerfile tests/staging/domains
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/domains.py
+ssh friday 'podman ps -a --filter name=tessora-drill'
+kubectl --context orbstack get namespaces,pv
+```
+
+1. Check four distinct bound PVs, named streaming sessions for both standbys, replay through the primary flush position and all three voters current for WORK and RESULTS. PostgreSQL and NATS traffic use the staging certificates. The local brokers have a direct route to each other and separate routes to west-0.
+2. Verify the QEMU process in js-0 before sending SIGKILL. Require exit 137, NotReady, a single remaining standby and quorum on the two surviving voters. Submit a fork while the guest is down and verify its completion on the surviving standby. Restart from the same disks and require both standbys and all voters current. Repeat for js-1.
+3. Run the baseline fork and hold two published commands and two unpublished commands. Verify both standbys have replayed the same flush position. Hard-stop the disposable friday VM, verify exit 137 and PID zero, and require both local brokers current with the published commands intact. Promote js-0 and point the PostgreSQL Service to a dedicated TCP relay targeting only js-0. The relay keeps the original database egress policy and forwards TLS unchanged. Let js-1 follow the new timeline.
+4. Finish the interrupted forks and run a new one. Reseed friday from js-0 using a fresh database disk and the original broker disk. Require two streaming standbys, replay through a common WAL position, current stream replicas, an empty WORK stream and the original four PV bindings. Check all six histories, twelve outputs and zero outstanding publications on each database.
+
+The failure boundary is one VM at a time. The two local VMs share the OrbStack machine, storage hardware, networking and Kubernetes control plane. Losing OrbStack would remove two voters. Physical three-domain qualification requires a third independent host and independent storage and network paths.

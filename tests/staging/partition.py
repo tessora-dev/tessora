@@ -88,7 +88,7 @@ class Cell(Guest):
             self.tunnel("127.0.0.1", remote, local)
 
 
-def run_drill(cell_type, scenario):
+def run_drill(cell_type, scenario, *, standbys=None):
     if not __debug__:
         raise RuntimeError("assertions required")
     docs = d.render()
@@ -105,7 +105,7 @@ def run_drill(cell_type, scenario):
             virtual_router=True,
         )
         cell.open(tmp)
-        d.database(remote=cell)
+        d.database(remote=cell, standbys=standbys)
         with d.admin(tmp) as cli:
             # Allow initial metadata election under software emulation.
             d.streams([*cli, "--timeout=20s"], tmp)

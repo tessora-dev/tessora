@@ -267,8 +267,10 @@ class Friday:
             self.close(proc)
         print("remote primary and broker stopped, tunnels closed")
 
-    def check_streams(self, tmp, before, messages=2, *, markers=None):
-        with d.admin(tmp) as cli:
+    def check_streams(
+        self, tmp, before, messages=2, *, markers=None, survivors=None, pod="js-0"
+    ):
+        with d.admin(tmp, pod) as cli:
             streams = {"WORK": messages, "RESULTS": None}
             if markers is not None:
                 streams["CHECK"] = markers
@@ -286,7 +288,7 @@ class Friday:
                         for r in group.get("replicas", [])
                         if r.get("current") and not r.get("offline")
                     }
-                    expected = (
+                    expected = survivors or (
                         {"js-0", "js-1", "west-0"} if before else {"js-0", "js-1"}
                     )
                     if (

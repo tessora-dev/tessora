@@ -150,7 +150,7 @@ class Guest(Friday):
             raise RuntimeError("guest power loss not proven")
         print("QEMU SIGKILL confirmed, exit 137, PID 0")
 
-    def rebuild(self, tmp):
+    def rebuild(self, tmp, *, pod="standby-0", query=None, replicas=1):
         # TCP is loopback-only at both ends. PostgreSQL verifies the server
         # name independently of the address provided by the virtual network.
         def forward(port=""):
@@ -161,7 +161,7 @@ class Guest(Friday):
                     d.D,
                     "port-forward",
                     "--address=127.0.0.1",
-                    "pod/standby-0",
+                    "pod/" + pod,
                     f"{port}:5432",
                 ],
                 stdout=sp.PIPE,
@@ -201,13 +201,9 @@ class Guest(Friday):
                 retries += 1
                 print("restoring replication listener", retries)
                 pf, _ = forward(port)
-            return (
-                d.sql(
-                    "SELECT count(*) FROM pg_stat_replication WHERE state='streaming'",
-                    "standby",
-                )
-                == "1"
-            )
+            return (query or (lambda stmt: d.sql(stmt, "standby")))(
+                "SELECT count(*) FROM pg_stat_replication WHERE state='streaming'"
+            ) == str(replicas)
 
         d.wait("reverse replication streaming", streaming, 45)
         self.check_streams(tmp, before=True, messages=0)
