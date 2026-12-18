@@ -1,0 +1,19 @@
+# Only a local synthetic client. Keep PID 1 alive to record the outcome
+# even when the PostgreSQL process exits on loss of WAL storage.
+set -eu
+"$@" &
+sql() {
+    su-exec postgres psql -XqAt -h /tmp -d postgres -v ON_ERROR_STOP=1 -c "$1"
+}
+until su-exec postgres pg_isready -q -h /tmp; do sleep 1; done
+until test "$(sql "SELECT to_regclass('public.fence_probe') IS NOT NULL")" = t; do sleep 1; done
+export PGAPPNAME=stale-writer
+if sql "SELECT pg_sleep(10); INSERT INTO public.fence_probe VALUES (2)" >/tmp/result 2>&1; then
+    outcome=ACKNOWLEDGED
+else
+    outcome=FAILED
+fi
+sleep 2
+cat /tmp/result
+echo "STALE WRITE $outcome"
+exec sleep 120

@@ -1,0 +1,4 @@
+set -eu
+test ! -e /disk/primary
+mkfs.ext4 -q -F /disk/primary 524288
+exec qemu-nbd --persistent --export-name="$1" --format=raw --port=10809 --shared=1 /disk/primary

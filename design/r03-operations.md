@@ -232,3 +232,24 @@ kubectl --context orbstack get namespaces,pv
 5. Independently check stopped container state, PID zero, exit 137, no intervention by the guest watchdog, intact quorum and recovery mode before promotion. Any missing proof stops the drill. Restore workloads, seed a fresh standby and compare both databases as in the frozen primary drill.
 
 The receipt is local evidence retrieved through authenticated SSH from a trusted host. This test removes the drill's communication path while the physical host can still execute its controller. A dead host, untrusted host or permanent loss of that path requires independent exclusion evidence before promotion.
+
+## Storage fencing without host evidence
+
+Use the two-guest staging prerequisites and OrbStack majority image above. Build the base and minority images on friday. This variant runs **no host or guest watchdog**. PostgreSQL on friday uses an exclusive, synthetic Network Block Device (NBD) export on OrbStack for its entire data directory including WAL. The broker retains its own local disk. The standby uses a separate PVC. Allow space for a 512 MiB disposable disk plus the other drill resources. Run from the repository root.
+
+```sh
+docker --context orbstack build -t tessora-disk:drill -f tests/staging/storage/Containerfile tests/staging/storage
+tar --no-xattrs -C tests/staging -cf - guest/init storage | ssh -oBatchMode=yes friday 'podman build --pull=never -f storage/remote.Containerfile -t localhost/tessora-disk:local -'
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/disk.py
+docker --context orbstack ps -a --filter name=tessora-drill
+ssh friday 'podman ps -a --filter name=tessora-drill'
+kubectl --context orbstack get namespaces,pv
+```
+
+1. Create a new Docker volume and single-client NBD server with disabled restart, a fresh export name and a loopback port. A separate SSH reverse forward transports disk traffic only. Check the live QEMU disk argument, uncached guest block device, PostgreSQL fsync and synchronous commit. Keep all external effects disabled.
+2. Complete one fork. Hold two published commands and two unpublished commands. Commit a marker in the administrative database. A local guest client begins a delayed second insert. Confirm the sleeping client and standby replay through the latest flush LSN including the first marker.
+3. Freeze only the disposable QEMU process and disconnect the management, application, broker and replication paths together. Confirm host inspection fails, routing is unchanged and the standby is read-only. The disk server must still be running. A lost connection is insufficient evidence.
+4. At the OrbStack storage authority verify the exact container ID, export, volume and restart policy. Terminate the export, require exit 137 with PID zero, remove its container and check that no container retains the volume or serves that export. Hash the detached disk through a read-only, network-isolated mount. Close the disk transport. Require surviving broker quorum and two queued messages, repeat the failed host check and verify the disk hash again before promotion.
+5. Promote and run all recovery workflows while management remains down. Only after checking the four histories, reconnect for the stale-writer challenge. Resume the old VM with its disk detached and all application paths still closed. Require the local client to fail, guest I/O errors, an unchanged disk checksum and only the original marker on OrbStack. Retire the old guest before restoring the routes. Seed a new read-only guest on a fresh disk and check both databases and the three-voter streams.
+
+Keep the detached disk isolated until cleanup. Never attach it to the stale guest. If interrupted, match the logged volume and container IDs to this run before cleanup. The authority in this drill is the surviving OrbStack Docker daemon. It must control every write path to the old database and remain trusted. This tests durable PostgreSQL write exclusion for a known replay point. It cannot fence cached reads, external side effects, a malicious hypervisor or loss of OrbStack itself. Production needs equivalent independently enforced storage ownership, write controls and recovery review.

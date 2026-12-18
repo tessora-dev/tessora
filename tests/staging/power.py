@@ -72,6 +72,9 @@ class Guest(Friday):
         self.pg, self.route, self.reverse, self.client = map(int, ports.split())
         self.boot("initial")
 
+    def extra_args(self):
+        return [str(self.client)] if self.expose_client else []
+
     def boot(self, mode):
         self.cid = ssh(
             "podman",
@@ -89,7 +92,7 @@ class Guest(Friday):
             str(self.pg),
             str(self.route),
             str(self.reverse),
-            *([str(self.client)] if self.expose_client else []),
+            *self.extra_args(),
         )
         if not re.fullmatch("[0-9a-f]{64}", self.cid):
             raise RuntimeError("unknown guest ID")
