@@ -304,3 +304,20 @@ uv run --offline --no-project --with-requirements tests/requirements.txt python 
 This staging guard covers delayed apply with synchronous receipt on both followers before the fault. It does not establish safety for missing WAL, asynchronous replication or a second failure during recovery. The promoted database uses its original local commit settings. Keep the same physical failure limits as the three-guest drill.
 
 If the SQL connection drops after a JetStream PubAck, the live dispatcher retries the scoped publication mark for up to 15 seconds using the original owner. Stale ownership and access denial stop the retry. A claimed task cannot be picked up by the relay again. Losing the dispatcher itself or exhausting that window can still leave a missing mark. Inspect the outbox ID against the task dispatch ID and TASK_CLAIMED history before recovery. Never infer a PubAck from task completion. Keep the drain check failed if any mark is missing. Reproduce the brief connection outage separately with `tests/integration.sh -v -run '^TestClaimDuringPubAckMarkOutage$'`.
+
+## Interrupted WAL receipt and promotion refusal
+
+Use the three disposable VM prerequisites above. This drill needs the domain, control and worker images. It uses the normal canary Job and requires exclusive use of the two temporary namespaces.
+
+```sh
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/receipt.py
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B -m unittest discover -s tests/staging -v
+```
+
+1. Require synchronous commit to js-0, complete a baseline fork on west-0 and verify it on js-1. Clear only js-1's PostgreSQL upstream setting and reload. Require the receiver to disappear while replay catches up to the last received position. Leave both brokers and the standby server running.
+2. Complete two additional canaries through the API. Verify the primary histories and outbox drain. Stop the API, schedulers and dispatchers in the test namespace. Outside the guests retain the primary system identifier, checkpoint timeline, flushed WAL position and ordered per-run history digests. Verify js-0 has replayed through this point.
+3. Verify three current voters, hard-stop only the friday test guest and require exit 137 with PID zero. Require both surviving voters and an empty WORK stream. Confirm js-1 still holds only the baseline and its receive position has not advanced.
+4. Try js-1 first. The harness must refuse it for missing WAL before issuing a promotion command. Check that both standbys remain in recovery and read-only and the Service selector remains on the fenced primary. Use the same guard on js-0. Require a disconnected, unpaused standby with matching lineage, WAL receipt through the required position, replay through all received WAL and matching history. Stop on any disagreement. Only switch the Service after js-0 leaves recovery.
+5. Restore js-1's original replication setting and verify that it catches up to the new primary before reopening the application. Complete another fork, reseed west-0 and compare all four histories on three databases. Check outputs, publications, broker replicas and original PV bindings.
+
+The operator harness enforces the refusal. Direct administrative PostgreSQL promotion can bypass it. The comparison relies on a trusted pre-failure sample after quiescing application writes, a single original timeline and a surviving synchronous copy. If that evidence or an eligible copy is unavailable, keep writes closed. This drill does not establish a safe recovery point for an unobserved tail of concurrent writes.
