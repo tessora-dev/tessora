@@ -452,3 +452,22 @@ Each history showed exactly one completion, one join and two distinct successful
 **Checks.** The first attempt lost the client result when PostgreSQL exited as guest PID 1. The final guest kept the probe alive to report its own outcome. Go vet, race tests, Ruff, shell syntax, both offline verifiers, three receipt tests and Chrome-enabled integration including T36–38, staging identity and upgrade passed.
 
 **Cleanup and next gate.** The final drill exited zero. Both physical hosts stayed online with DiskPressure false. No drill containers, guest directories, test namespaces, PVs or test disk volumes remained. Built images stayed cached. R03 remains open for independent three-domain storage and broker placement, arbitrary replication lag and release review. This staging topology requires trusted OrbStack control of the entire old PostgreSQL disk. It does not establish exclusion of external effects or tolerance of simultaneous storage authority loss.
+
+## 2026-12-18 • R03 • Three VM domains passed on two physical hosts
+
+**Reproduction.** Commit d38a943 adds two independent local guest processes, per-guest disks and configurable standby and broker checks to the staging harness. No production interface changed. Follow [Three disposable VM domains](r03-operations.md#three-disposable-vm-domains-on-two-physical-hosts), then run `uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/domains.py`. The local image was 990db8f668f0. Each of three guests hosted one PostgreSQL copy and one JetStream voter. Friday used separate temporary database and broker images. OrbStack PV prefixes for database and broker respectively were f31c151f and ccf4caa2 for js-0, 43d550b2 and 7def7eef for js-1. All four bindings were unchanged at the final check.
+
+**Measured single-VM losses.** Both local guests exited 137 in turn. Each time the remaining standby replayed a new workflow completion and the remaining two brokers maintained quorum or elected a replacement. Both standbys and all voters were current before the next failure. With two published and two unpublished commands outstanding, both standbys replayed through 0/51280E8. Friday guest 5a75ca2606f5 exited 137 with PID zero. WORK moved to js-1 and RESULTS to js-0. From entering the fencing routine through js-0 promotion and the Service switch took 11.693 s, excluding application recovery. Both interrupted workflows and a fresh workflow completed.
+
+**Measured restoration.** Replacement guest bbee953f2f34 reused the broker disk and seeded a fresh database from js-0. Both js-1 and west-0 replayed through 0/7000000. All three voters were current and WORK was empty. Each database held twelve outputs and zero unpublished rows. The following synthetic executions and completion IDs matched on all three copies, with two distinct successful tasks, one join and one completion per workflow.
+
+| Synthetic case | Execution | Completion event |
+|---|---|---|
+| js-0 down | MMYU3U7T2TPXTF2NPODDIOXJ5G | EU6Q26N2IGFPMNPQAJ7SIVURJH |
+| js-1 down | GCVJQQF4EXXZVS54UHCTHUDE5C | NZMO2AHMFL2LRKBTZGSBJJPN5C |
+| Restored baseline | ODG2KVZLNSV35F7IWN4CNE2W5S | 5YNBZ5AFI3HQUESYBRBF34BVBD |
+| Published before friday VM loss | IGZ5XUQTGBSUXTTVDIR3ZWV6O6 | HQF5U5GLQP7F37LCBAKSML3BUP |
+| Awaiting publication | 63IHEOK6VYIXFH4SERNK6F5KUB | BVD5AQVPNBHF3ZJURAXZABH2TB |
+| After promotion | NDYC2WVJ2LAJP6ATXQV4D7BZZ2 | XZK4AU6FWRIWPWG5BXGDIDDTZQ |
+
+**Checks and limits.** Earlier attempts exposed boot filesystem sizing, certificate permissions and failed application recovery when the promoted pod had only the broker label. A dedicated TCP relay now preserves database egress policy and end-to-end TLS. The final drill exited zero. Go vet, race tests, both offline verifiers, Chrome-enabled integration including upgrade, staging identity and T36–38, Ruff, shell syntax and receipt tests passed. Both hosts remained online with DiskPressure false. Test namespaces, PVs, containers and guest directories were gone. Images remain cached. R03 stays open for three physically independent hosts, storage and network paths, replication lag and release review. Two voters still share OrbStack and would fail together on physical loss.
