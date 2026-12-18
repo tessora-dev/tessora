@@ -65,7 +65,22 @@ func (b Broker) publish(ctx context.Context, d store.Delivery, afterAck func()) 
 	if afterAck != nil {
 		afterAck()
 	}
-	return b.DB.Published(ctx, b.Service, d)
+	// A worker can claim the dispatch while PostgreSQL is failing over.
+	// Once claimed, Take cannot select it again. Retain the real PubAck
+	// across a short outage and retry only the owner-guarded SQL mark.
+	markCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	for delay := 100 * time.Millisecond; ; delay = min(2*delay, time.Second) {
+		err := b.DB.Published(markCtx, b.Service, d)
+		if err == nil || errors.Is(err, store.ErrStale) || errors.Is(err, store.ErrDenied) || errors.Is(err, store.ErrHidden) {
+			return err
+		}
+		select {
+		case <-markCtx.Done():
+			return errors.Join(err, markCtx.Err())
+		case <-time.After(delay):
+		}
+	}
 }
 
 type result struct {

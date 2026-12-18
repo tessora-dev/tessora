@@ -277,3 +277,30 @@ kubectl --context orbstack get namespaces,pv
 4. Finish the interrupted forks and run a new one. Reseed friday from js-0 using a fresh database disk and the original broker disk. Require two streaming standbys, replay through a common WAL position, current stream replicas, an empty WORK stream and the original four PV bindings. Check all six histories, twelve outputs and zero outstanding publications on each database.
 
 The failure boundary is one VM at a time. The two local VMs share the OrbStack machine, storage hardware, networking and Kubernetes control plane. Losing OrbStack would remove two voters. Physical three-domain qualification requires a third independent host and independent storage and network paths.
+
+## Sustained starts with PostgreSQL replay lag
+
+Use the three-guest prerequisites above. Build the load client in an empty temporary context on the ARM64 OrbStack machine. Run from the repository root, with the two staging namespaces free.
+
+```sh
+(
+  set -eu
+  docker --context orbstack build --target control -t tessora-staging-control:drill .
+  out=$(mktemp -d)
+  CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o "$out/load" ./tests/staging/load
+  printf 'FROM scratch\nCOPY load /load\nUSER 65532\n' | docker --context orbstack build -t tessora-load:drill -f - "$out"
+  unlink "$out/load"
+  rmdir "$out"
+)
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/lag.py
+```
+
+1. Require both streaming standbys to participate in synchronous commit on west-0. Use the staging canary to release and complete the pure fork. The load Job reuses its mTLS identity and release. Submit one unique start per second for 90 seconds with a three-second client deadline. Keep workers and publishers running. Never retry uncertain requests.
+2. Pause replay on js-0 while continuing WAL receipt and flush. Require at least twenty additional starts visible on js-1 while the js-0 run count stays fixed. Record a primary flush position and prove receipt and failed promotion eligibility.
+3. Kill only the verified friday QEMU guest. Require exit 137, PID zero, WAL receiver disconnection, positive replay lag and a second failed eligibility check. Check both surviving JetStream voters. Resume replay and require the candidate to be in recovery, unpaused and caught up through both the sampled primary position and the final received WAL position before promotion. Switch the PostgreSQL Service to js-0.
+4. Measure elapsed time from entering the fence routine through the Service patch and through observing a further acknowledgment in Job logs. These timings include polling. Require successful sustained starts after recovery. Match acknowledged IDs to business keys and separately count unconfirmed starts present and absent. Require one correct completion, one join, two distinct successful tasks and zero incidents per execution, two outputs per run in aggregate, no pending publications and an empty WORK stream.
+5. Reseed west-0. Verify both standbys have replayed through a common position, compare complete history digests across all three databases and verify the original OrbStack PV bindings and three broker replicas.
+
+This staging guard covers delayed apply with synchronous receipt on both followers before the fault. It does not establish safety for missing WAL, asynchronous replication or a second failure during recovery. The promoted database uses its original local commit settings. Keep the same physical failure limits as the three-guest drill.
+
+If the SQL connection drops after a JetStream PubAck, the live dispatcher retries the scoped publication mark for up to 15 seconds using the original owner. Stale ownership and access denial stop the retry. A claimed task cannot be picked up by the relay again. Losing the dispatcher itself or exhausting that window can still leave a missing mark. Inspect the outbox ID against the task dispatch ID and TASK_CLAIMED history before recovery. Never infer a PubAck from task completion. Keep the drain check failed if any mark is missing. Reproduce the brief connection outage separately with `tests/integration.sh -v -run '^TestClaimDuringPubAckMarkOutage$'`.

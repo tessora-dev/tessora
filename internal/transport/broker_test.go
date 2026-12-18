@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -192,5 +193,65 @@ func TestT07ThroughT10(t *testing.T) {
 	check(t, b.DB.Apply(ctx, worker, rand.Text(), late))
 	if testSQL(t, b, "SELECT count(*) FROM wf.outputs WHERE payload->>'length'='5' AND epoch=2") != 1 {
 		t.Fatal("winning epoch not recorded")
+	}
+}
+
+func TestClaimDuringPubAckMarkOutage(t *testing.T) {
+	if os.Getenv("TESSORA_TEST_DATABASE") == "" {
+		t.Skip("requires ephemeral PostgreSQL and nats-server")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	b := testBroker(t, strings.ToLower(rand.Text()), localNATS(t))
+	_, err := b.Setup(ctx)
+	check(t, err)
+	plan, err := compiler.Child("lab", "lab.echo@1.0.0")
+	check(t, err)
+	rel, err := b.DB.Publish(ctx, b.Service, rand.Text(), plan.Graph(), plan.LockDigest())
+	check(t, err)
+	_, err = b.DB.Start(ctx, b.Service, rand.Text(), rel.ID, rand.Text(), store.Object{"text": "hello"})
+	check(t, err)
+	item, err := b.DB.Take(ctx, b.Service)
+	check(t, err)
+	sub, err := b.JS.Conn().SubscribeSync(item.Subject)
+	check(t, err)
+	check(t, b.JS.Conn().Flush())
+
+	// Give the relay a separate pool. Fail its first connection after
+	// the worker consumes the actual JetStream message.
+	relay := b
+	cfg := b.DB.Pool.Config()
+	var connects atomic.Int32
+	cfg.BeforeConnect = func(context.Context, *pgx.ConnConfig) error {
+		if connects.Add(1) == 1 {
+			return errors.New("injected database outage")
+		}
+		return nil
+	}
+	relay.DB.Pool, err = pgxpool.NewWithConfig(ctx, cfg)
+	check(t, err)
+	defer relay.DB.Pool.Close()
+	check(t, relay.publish(ctx, item, func() {
+		consumer, err := b.JS.Consumer(ctx, "WORK", "work-"+b.Service.Tenant+"-echo")
+		check(t, err)
+		m, err := consumer.Next(jetstream.FetchMaxWait(2 * time.Second))
+		check(t, err)
+		var f result
+		check(t, json.Unmarshal(m.Data(), &f))
+		_, err = b.DB.Claim(ctx, b.Workers["echo"], rand.Text(), f.TaskID, f.DispatchID)
+		check(t, err)
+		check(t, m.DoubleAck(ctx))
+	}))
+	if connects.Load() < 2 || testSQL(t, b, "SELECT count(*) FROM wf.outbox WHERE id=$1 AND published_at IS NOT NULL AND owner_id IS NULL AND lease_until IS NULL", item.ID) != 1 {
+		t.Fatal("missing mark after reconnect")
+	}
+	check(t, b.JS.Conn().Flush())
+	n, _, err := sub.Pending()
+	check(t, err)
+	if n != 1 {
+		t.Fatalf("expected one publish, got %d", n)
+	}
+	if !errors.Is(b.DB.Published(ctx, b.Service, item), store.ErrStale) {
+		t.Fatal("old owner retained authority")
 	}
 }
