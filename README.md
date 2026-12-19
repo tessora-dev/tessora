@@ -1,0 +1,59 @@
+# Tessora • Engineering baseline 0.1
+
+**Orchestrate People, AI and Software.**
+
+Tessora is a native distributed workflow platform. The CLI is `tessora`, the visual editor is Tessora Studio, and the workflow language is Tessora Flow. Use `tessora validate examples/fork.yaml` after building the CLI. The v1 wire identifier is `wf/v1`.
+
+English design and implementation kit for a native Go, PostgreSQL and NATS platform. For an AI coding session, unpack into a clean repository, open AGENTS.md and start design/backlog.md at K01. For product review, read chapters 1, 20 and 21. For implementation, start at 3–12 and design/protocol.md. For security review, read 11–15 and 18. For release, read 22–26.
+
+## Verify this kit
+
+Use Python 3.11 or newer with PyYAML 6 and jsonschema 4. From the extracted root run:
+
+```sh
+python -m pip install -r tests/requirements.txt
+python tests/verify.py
+```
+
+Use sha256sum -c SHA256SUMS to check the original archive contents before editing. See tests/acceptance.tsv for the implementation gates. The offline verifier checks fixtures and selected OpenAPI shapes. It does not start an engine, run SQL or certify standards compliance.
+
+## Design chapters
+
+1. [Product scope and release gates](docs/01-product-scope-and-release-gates.md)
+2. [Architecture decisions](docs/02-architecture-decisions.md)
+3. [System boundaries and data paths](docs/03-system-boundaries-and-data-paths.md)
+4. [Domain ownership and identifiers](docs/04-domain-ownership-and-identifiers.md)
+5. [Workflow language and compiler](docs/05-workflow-language-and-compiler.md)
+6. [Data contracts and expressions](docs/06-data-contracts-and-expressions.md)
+7. [Token execution and joins](docs/07-token-execution-and-joins.md)
+8. [State machines and ownership](docs/08-state-machines-and-ownership.md)
+9. [Persistence and consistency](docs/09-persistence-and-consistency.md)
+10. [NATS and worker protocol](docs/10-nats-and-worker-protocol.md)
+11. [External effects and recovery](docs/11-external-effects-and-recovery.md)
+12. [Context, artifacts and lineage](docs/12-context-artifacts-and-lineage.md)
+13. [Identity and policy enforcement](docs/13-identity-and-policy-enforcement.md)
+14. [Human work and approvals](docs/14-human-work-and-approvals.md)
+15. [Decisions and transaction evidence](docs/15-decisions-and-transaction-evidence.md)
+16. [Capability development and distribution](docs/16-capability-development-and-distribution.md)
+17. [Scheduling and admission control](docs/17-scheduling-and-admission-control.md)
+18. [Agent runtime and cost controls](docs/18-agent-runtime-and-cost-controls.md)
+19. [Authoring, editor and import](docs/19-authoring-editor-and-import.md)
+20. [Procurement reference scenario](docs/20-procurement-reference-scenario.md)
+21. [Procurement service boundaries](docs/21-procurement-service-boundaries.md)
+22. [APIs and integration boundaries](docs/22-apis-and-integration-boundaries.md)
+23. [Observability and operations](docs/23-observability-and-operations.md)
+24. [Deployment and upgrades](docs/24-deployment-and-upgrades.md)
+25. [Incident and disaster recovery runbook](docs/25-incident-and-disaster-recovery-runbook.md)
+26. [Verification and release evidence](docs/26-verification-and-release-evidence.md)
+27. [Implementation handoff](docs/27-implementation-handoff.md)
+28. [References and interpretation](docs/28-references-and-interpretation.md)
+
+## Implementation supplements
+
+- [Coding agent entry point](AGENTS.md)
+- [Ordered tickets](design/backlog.md)
+- [Protocol and case contracts](design/protocol.md)
+- [M2/M3 storage, API and SDK extensions](design/extensions.md)
+- [PostgreSQL baseline](design/kernel.sql)
+- [OpenAPI](contracts/openapi.json)
+- [Acceptance matrix](tests/acceptance.tsv)
