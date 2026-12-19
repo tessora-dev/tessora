@@ -1,0 +1,242 @@
+// Package verify checks offline edition inputs without starting a service.
+package verify
+
+import (
+	"bytes"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"unicode/utf8"
+
+	"github.com/gowebpki/jcs"
+)
+
+type object = map[string]any
+type files map[string][]byte
+
+var suites = []string{"contracts", "schemas", "signatures", "histories", "database", "authority", "integration"}
+var profiles = []string{"", "registry/", "dynamic/", "integrity/", "engineering/"}
+
+const frozen = "frozen/tessora-0.4.7-errata-2/"
+const manifestPin = "7fde7e5a66f6f6febaba3355342ae0c26bee808ad4d9cbbaa9c05e56dc62cd7e"
+const frozenPin = "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a930"
+
+//go:embed verification.schema.json
+var summary []byte
+
+type options struct{ root, report, baseline, trust, pin, parent, archive string }
+type result struct {
+	code   int
+	reason string
+}
+
+func require(ok bool, why string) {
+	if !ok {
+		panic(result{1, why})
+	}
+}
+func blocked(reason string)  { panic(result{2, reason}) }
+func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
+func canon(v any) []byte {
+	b, e := json.Marshal(v)
+	require(e == nil, "invalid_json")
+	c, e := jcs.Transform(b)
+	require(e == nil, "canonical_encoding")
+	return c
+}
+func hash(v any) string { return "sha256:" + digest(canon(v)) }
+func parse(b []byte) any {
+	require(utf8.Valid(b) && json.Valid(b), "invalid_json")
+	// encoding/json alone silently accepts repeated names, including escaped aliases.
+	d := json.NewDecoder(bytes.NewReader(b))
+	var value func() any
+	value = func() any {
+		t, err := d.Token()
+		require(err == nil, "invalid_json")
+		switch t {
+		case json.Delim('{'):
+			m := object{}
+			for d.More() {
+				k, _ := d.Token()
+				name := k.(string)
+				_, seen := m[name]
+				require(!seen, "duplicate_key")
+				m[name] = value()
+			}
+			_, err = d.Token()
+			require(err == nil, "invalid_json")
+			return m
+		case json.Delim('['):
+			a := []any{}
+			for d.More() {
+				a = append(a, value())
+			}
+			_, err = d.Token()
+			require(err == nil, "invalid_json")
+			return a
+		}
+		return t
+	}
+	return value()
+}
+func (f files) get(name string) any    { require(f[name] != nil, "missing_member"); return parse(f[name]) }
+func (f files) obj(name string) object { return f.get(name).(object) }
+func (f files) list(name string) []any { return f.get(name).([]any) }
+func execute(s string, o options, ev object) (r result) {
+	defer func() {
+		if p := recover(); p != nil {
+			switch v := p.(type) {
+			case result:
+				r = v
+			case *runtime.TypeAssertionError:
+				r = result{1, "invalid_shape"}
+			default:
+				r = result{3, "tool_failure"}
+			}
+		}
+	}()
+	if o.root == "" {
+		blocked("root_required")
+	}
+	f := readTree(o.root)
+	ev["manifest"] = digest(f["SHA256SUMS"])
+	switch s {
+	case "contracts":
+		contracts(f, o, ev)
+	case "schemas":
+		schemas(f, ev)
+	case "signatures":
+		signatures(f, o, ev)
+	case "histories":
+		histories(f, ev)
+		blocked("replay_unavailable")
+	case "database":
+		blocked("database_driver_unavailable")
+	case "authority":
+		blocked("authority_driver_unavailable")
+	case "integration":
+		blocked("sandbox_driver_unavailable")
+	}
+	return result{0, "verified"}
+}
+
+func external(report string, o options) bool {
+	dir, err := filepath.EvalSymlinks(filepath.Dir(report))
+	if err != nil {
+		return false
+	}
+	dir, err = filepath.Abs(dir)
+	if err != nil {
+		return false
+	}
+	for _, input := range []string{o.root, o.baseline} {
+		if input == "" {
+			continue
+		}
+		root, err := filepath.EvalSymlinks(input)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return false
+		}
+		root, err = filepath.Abs(root)
+		if err != nil {
+			return false
+		}
+		if _, e := os.Stat(filepath.Join(filepath.Dir(root), "START-HERE.md")); e == nil {
+			root = filepath.Dir(root)
+		}
+		rel, e := filepath.Rel(root, dir)
+		if e != nil || filepath.IsLocal(rel) {
+			return false
+		}
+	}
+	return true
+}
+func writeNew(path string, data []byte) error {
+	f, e := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if e != nil {
+		return e
+	}
+	_, e = f.Write(data)
+	closeErr := f.Close()
+	if e != nil {
+		return e
+	}
+	return closeErr
+}
+func Run(args []string, out, stderr io.Writer) int {
+	if len(args) == 0 || !slices.Contains(suites, args[0]) {
+		fmt.Fprintln(stderr, "usage: tessora verify SUITE --root DIR --report FILE")
+		return 3
+	}
+	s := args[0]
+	var o options
+	flags := flag.NewFlagSet("verify", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	flags.StringVar(&o.root, "root", "", "expanded spec")
+	flags.StringVar(&o.report, "report", "", "new report outside inputs")
+	switch s {
+	case "contracts":
+		flags.StringVar(&o.baseline, "baseline", "", "independent frozen directory")
+		flags.StringVar(&o.parent, "parent", "", "authenticated parent ZIP")
+		flags.StringVar(&o.archive, "archive", "", "consolidated ZIP")
+	case "signatures":
+		flags.StringVar(&o.trust, "trust", "", "test keys")
+		flags.StringVar(&o.pin, "trust-sha256", "", "trusted document digest")
+	case "database":
+		flags.String("database", "", "unused offline")
+	case "integration":
+		flags.String("sandbox", "", "unused offline")
+	}
+	if flags.Parse(args[1:]) != nil || flags.NArg() != 0 || o.report == "" || !external(o.report, o) {
+		fmt.Fprintln(stderr, "invalid options or unsafe report destination")
+		return 3
+	}
+	ev := object{"command": "tessora verify " + s, "version": "phase1.1", "environment": runtime.GOOS + "/" + runtime.GOARCH + " " + runtime.Version(), "seed": 0, "clock": "fixture", "phase": "offline", "case": s, "expected": "verified", "pointer": "", "sqlstate": nil, "logs": []string{}}
+	r := execute(s, o, ev)
+	status := []string{"PASS", "FAIL", "BLOCKED", "BLOCKED"}[r.code]
+	// Never echo a label supplied by a damaged input into a shared report.
+	if r.code == 1 || r.code == 3 {
+		delete(ev, "diagnostics")
+		for _, k := range []string{"case", "pointer"} {
+			if value, ok := ev[k].(string); ok && value != "" {
+				ev[k] = hash(value)
+			}
+		}
+	}
+	ev["actual"] = status
+	ev["reason"] = r.reason
+	data, _ := json.Marshal(ev)
+	id := digest(data)
+	report, _ := json.Marshal(object{"suite": s, "edition": "0.6.0", "status": status, "exit": r.code, "reason": r.reason, "evidence": []string{"sha256:" + id}})
+	schema, e := compile(parse(summary))
+	if e != nil || schema.Validate(parse(report)) != nil {
+		return 3
+	}
+	evidence := filepath.Join(filepath.Dir(o.report), id+".json")
+	if err := writeNew(evidence, data); err != nil {
+		st, x := os.Lstat(evidence)
+		if x != nil || !st.Mode().IsRegular() {
+			return 3
+		}
+		prev, x := os.ReadFile(evidence)
+		if x != nil || !bytes.Equal(prev, data) {
+			return 3
+		}
+	}
+	if err := writeNew(o.report, append(report, '\n')); err != nil {
+		fmt.Fprintln(stderr, "cannot create fresh report")
+		return 3
+	}
+	fmt.Fprintln(out, string(report))
+	return r.code
+}

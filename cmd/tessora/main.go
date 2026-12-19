@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/verify"
 )
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -24,6 +25,9 @@ type report struct {
 }
 
 func run(args []string, out, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "verify" {
+		return verify.Run(args[1:], out, stderr)
+	}
 	machine := slices.Contains(args, "--json")
 	args = slices.DeleteFunc(args, func(s string) bool { return s == "--json" })
 	r := report{ID: rand.Text(), Diagnostics: []*compiler.Diagnostic{}}

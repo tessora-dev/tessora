@@ -1,0 +1,153 @@
+package verify
+
+import (
+	"archive/zip"
+	"bytes"
+	"encoding/json"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+func fails(t *testing.T, reason string, fn func()) {
+	t.Helper()
+	defer func() {
+		if v := recover(); v != (result{1, reason}) {
+			t.Fatalf("wanted %s, got %v", reason, v)
+		}
+	}()
+	fn()
+}
+func TestStrictInputs(t *testing.T) {
+	fails(t, "duplicate_key", func() { parse([]byte(`{"a":{"x":1,"\u0078":2}}`)) })
+	for _, p := range []string{"../other", "a/../b", "/abs", "a//b", "C:/outside", "a\\b", "."} {
+		if safe(p) {
+			t.Fatal(p)
+		}
+	}
+	fails(t, "external_reference", func() { local(object{"$ref": "https://test.invalid/x"}, nil) })
+	fails(t, "unresolved_reference", func() { local(object{"$ref": "#/unknown"}, object{}) })
+	for _, names := range [][]string{{"a", "a"}, {"../a"}, {"link"}} {
+		path := filepath.Join(t.TempDir(), "test.zip")
+		out, e := os.Create(path)
+		must(t, e)
+		z := zip.NewWriter(out)
+		for _, n := range names {
+			h := &zip.FileHeader{Name: n}
+			if n == "link" {
+				h.SetMode(os.ModeSymlink | 0777)
+			}
+			_, e = z.CreateHeader(h)
+			must(t, e)
+		}
+		must(t, z.Close())
+		must(t, out.Close())
+		fails(t, "archive_path", func() { archive(path, "") })
+	}
+}
+func TestUsage(t *testing.T) {
+	d := t.TempDir()
+	for _, args := range [][]string{nil, {"bad"}, {"schemas", "--unknown"}, {"schemas", "--root", d, "--report", filepath.Join(d, "bad")}} {
+		if Run(args, io.Discard, io.Discard) != 3 {
+			t.Fatal(args)
+		}
+	}
+	if files, _ := os.ReadDir(d); len(files) != 0 {
+		t.Fatal("wrote into input")
+	}
+}
+func runSuite(t *testing.T, s, root string, code int, reason string, extra ...string) {
+	t.Helper()
+	dir := t.TempDir()
+	report := filepath.Join(dir, "report.json")
+	got := Run(append([]string{s, "--root", root, "--report", report}, extra...), io.Discard, io.Discard)
+	raw, e := os.ReadFile(report)
+	must(t, e)
+	obj := parse(raw).(object)
+	if got != code || obj["exit"] != float64(code) || obj["reason"] != reason {
+		t.Fatalf("%s exit %d %s", s, got, raw)
+	}
+	id := strings.TrimPrefix(obj["evidence"].([]any)[0].(string), "sha256:")
+	data, e := os.ReadFile(filepath.Join(dir, id+".json"))
+	must(t, e)
+	if digest(data) != id || !json.Valid(data) {
+		t.Fatal("bad evidence")
+	}
+}
+func TestNoPrerequisites(t *testing.T) {
+	root := t.TempDir()
+	runSuite(t, "database", root, 2, "database_driver_unavailable")
+	runSuite(t, "contracts", filepath.Join(root, "absent"), 2, "input_missing")
+	must(t, os.Symlink("missing", filepath.Join(root, "link")))
+	runSuite(t, "contracts", root, 1, "unsafe_member")
+}
+
+func TestEdition(t *testing.T) {
+	root := os.Getenv("TESSORA_VERIFY_ROOT")
+	if root == "" {
+		t.Skip("set TESSORA_VERIFY_ROOT to extracted spec")
+	}
+	runSuite(t, "schemas", root, 0, "verified")
+	runSuite(t, "histories", root, 2, "replay_unavailable")
+	runSuite(t, "signatures", root, 2, "independent_trust_required")
+	runSuite(t, "contracts", root, 2, "baseline_required")
+	runSuite(t, "contracts", root, 2, "independent_baseline_required", "--baseline", filepath.Join(root, frozen))
+	runSuite(t, "authority", root, 2, "authority_driver_unavailable")
+	runSuite(t, "integration", root, 2, "sandbox_driver_unavailable")
+	// Use a separate physical copy. Even refreshing both manifests cannot
+	// change the pinned frozen commitment.
+	temp := t.TempDir()
+	tree := readTree(root)
+	save := func(name string, content []byte) {
+		path := filepath.Join(temp, name)
+		must(t, os.MkdirAll(filepath.Dir(path), 0700))
+		must(t, os.WriteFile(path, content, 0600))
+	}
+	for name, b := range tree {
+		save(name, b)
+	}
+	update := func(manifest, member string, next []byte) []byte {
+		return bytes.ReplaceAll(tree[manifest], []byte(digest(tree[member])), []byte(digest(next)))
+	}
+	name := frozen + "README.md"
+	changed := append(bytes.Clone(tree[name]), '!')
+	inner := update(frozen+"SHA256SUMS", name, changed)
+	outer := update("SHA256SUMS", name, changed)
+	outer = bytes.ReplaceAll(outer, []byte(digest(tree[frozen+"SHA256SUMS"])), []byte(digest(inner)))
+	save(name, changed)
+	save(frozen+"SHA256SUMS", inner)
+	save("SHA256SUMS", outer)
+	runSuite(t, "contracts", temp, 1, "frozen_manifest")
+	for _, p := range []string{name, frozen + "SHA256SUMS", "SHA256SUMS"} {
+		save(p, tree[p])
+	}
+	for _, c := range []struct {
+		suite, name, reason string
+		change              func(object)
+	}{
+		{"signatures", eng + "signed-release.json", "signature", func(v object) { v["payload"].(object)["author"] = "other" }},
+		{"schemas", eng + "verification.json", "invalid_example", func(v object) { v["exit"] = 8 }},
+		{"histories", "integrity/acceptance/vendors.json", "broken_link", func(v object) { v["history"].([]any)[1].(object)["previous"] = nil }},
+		{"histories", eng + "blockedmail-inputs.json", "mapping_commitment", nil},
+	} {
+		t.Run(c.reason, func(t *testing.T) {
+			defer save(c.name, tree[c.name])
+			v := tree.get(c.name)
+			if c.change == nil {
+				v.([]any)[0].(object)["action"] = "send"
+			} else {
+				c.change(v.(object))
+			}
+			save(c.name, canon(v))
+			runSuite(t, c.suite, temp, 1, c.reason)
+		})
+	}
+}

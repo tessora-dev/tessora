@@ -1,0 +1,1 @@
+{"actual":"BLOCKED","case":"database","clock":"fixture","command":"tessora verify database","environment":"darwin/arm64 go1.25.3","expected":"verified","logs":[],"manifest":"7fde7e5a66f6f6febaba3355342ae0c26bee808ad4d9cbbaa9c05e56dc62cd7e","phase":"offline","pointer":"","reason":"database_driver_unavailable","seed":0,"sqlstate":null,"version":"phase1.1"}
