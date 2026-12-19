@@ -116,3 +116,23 @@ func (b Broker) Receive(ctx context.Context, msg jetstream.Msg) error {
 	}
 	return msg.DoubleAck(ctx)
 }
+
+// ReconcileDispatch is for offline recovery under a committed namespace fence.
+// Leave the message untouched for independent review, including on conflicts.
+func (b Broker) ReconcileDispatch(ctx context.Context, p store.Principal, epoch string, msg jetstream.Msg) error {
+	if !p.Valid() || p.Tenant != b.Service.Tenant || p.Namespace != b.Service.Namespace || p.Role != "recovery" || p.Pool != "" {
+		return store.ErrDenied
+	}
+	meta, err := msg.Metadata()
+	if err != nil || meta.Stream != "WORK" {
+		return store.ErrEvidence
+	}
+	var f struct{ ID, Kind, Tenant, Namespace, Pool, DispatchID string }
+	ids := msg.Headers().Values(jetstream.MsgIDHeader)
+	if !registry.Decode("message", msg.Data(), &f) || f.Kind != "dispatch" ||
+		f.Tenant != p.Tenant || f.Namespace != p.Namespace ||
+		f.DispatchID != f.ID || len(ids) != 1 || ids[0] != f.ID {
+		return store.ErrEvidence
+	}
+	return b.DB.ReconcileDispatch(ctx, p, epoch, meta.Sequence.Stream, store.Delivery{ID: f.ID, Pool: f.Pool, Subject: msg.Subject(), Data: msg.Data()})
+}

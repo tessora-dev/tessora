@@ -255,3 +255,79 @@ func TestClaimDuringPubAckMarkOutage(t *testing.T) {
 		t.Fatal("old owner retained authority")
 	}
 }
+
+// A pre-fence dispatch can still reach JetStream after its namespace closes.
+// The stream is evidence of delivery, never authority for a worker lease.
+func TestLateDispatchAfterRecoveryFence(t *testing.T) {
+	if os.Getenv("TESSORA_TEST_DATABASE") == "" {
+		t.Skip("requires ephemeral PostgreSQL and nats-server")
+	}
+	ctx := t.Context()
+	b := testBroker(t, strings.ToLower(rand.Text()), localNATS(t))
+	_, err := b.Setup(ctx)
+	check(t, err)
+	plan, err := compiler.Child("lab", "lab.echo@1.0.0")
+	check(t, err)
+	rel, err := b.DB.Publish(ctx, b.Service, rand.Text(), plan.Graph(), plan.LockDigest())
+	check(t, err)
+	_, err = b.DB.Start(ctx, b.Service, rand.Text(), rel.ID, rand.Text(), store.Object{"text": "hello"})
+	check(t, err)
+	item, err := b.DB.Take(ctx, b.Service)
+	check(t, err)
+	op := b.Service
+	op.Actor, op.Role = "restore", "recovery"
+	epoch := rand.Text()
+	check(t, b.DB.Fence(ctx, op, epoch))
+	// Inject an already in-flight frame on the far side of the fence.
+	_, err = b.JS.Publish(ctx, item.Subject, item.Data, jetstream.WithMsgID(item.ID))
+	check(t, err)
+	consumer, err := b.JS.Consumer(ctx, "WORK", "work-"+b.Service.Tenant+"-echo")
+	check(t, err)
+	m, err := consumer.Next(jetstream.FetchMaxWait(2 * time.Second))
+	check(t, err)
+	var f result
+	check(t, json.Unmarshal(m.Data(), &f))
+	if f.DispatchID != item.ID || f.TaskID == "" {
+		t.Fatal("unexpected late dispatch")
+	}
+	for _, principal := range []store.Principal{b.Service, b.Workers["echo"]} {
+		if err := b.ReconcileDispatch(ctx, principal, epoch, m); !errors.Is(err, store.ErrDenied) {
+			t.Fatalf("non-recovery role: %v", err)
+		}
+	}
+	foreign := op
+	foreign.Namespace = "other"
+	if err := b.ReconcileDispatch(ctx, foreign, epoch, m); !errors.Is(err, store.ErrDenied) {
+		t.Fatalf("foreign scope: %v", err)
+	}
+	if err := b.ReconcileDispatch(ctx, op, rand.Text(), m); !errors.Is(err, store.ErrDenied) {
+		t.Fatalf("wrong epoch: %v", err)
+	}
+	meta, err := m.Metadata()
+	check(t, err)
+	changed := item
+	changed.Data = []byte("{}")
+	if err := b.DB.ReconcileDispatch(ctx, op, epoch, meta.Sequence.Stream, changed); !errors.Is(err, store.ErrEvidence) {
+		t.Fatalf("changed payload: %v", err)
+	}
+	for range 2 {
+		check(t, b.ReconcileDispatch(ctx, op, epoch, m))
+
+		if _, err = b.DB.Claim(ctx, b.Workers["echo"], rand.Text(), f.TaskID, f.DispatchID); !errors.Is(err, store.ErrDenied) {
+			t.Fatalf("late claim: %v", err)
+		}
+		if err = b.DB.Published(ctx, b.Service, item); !errors.Is(err, store.ErrDenied) {
+			t.Fatalf("late mark: %v", err)
+		}
+		check(t, b.DB.Quarantine(ctx, op, epoch))
+	}
+	if err := b.DB.ReconcileDispatch(ctx, op, epoch, meta.Sequence.Stream+1, item); !errors.Is(err, store.ErrEvidence) {
+		t.Fatalf("dispatch on another sequence: %v", err)
+	}
+	if testSQL(t, b, "SELECT count(*) FROM wf.quarantine WHERE id=$1", item.ID) != 1 {
+		t.Fatal("expected one quarantine record")
+	}
+	if testSQL(t, b, "SELECT count(*) FROM wf.attempts") != 0 || testSQL(t, b, "SELECT count(*) FROM wf.outbox WHERE id=$1 AND published_at IS NULL", item.ID) != 1 {
+		t.Fatal("late commit changed fenced work")
+	}
+}

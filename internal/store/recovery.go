@@ -1,14 +1,17 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/registry"
 )
 
 type Delivery struct {
@@ -136,6 +139,60 @@ func (db Store) DeferDelivery(ctx context.Context, p Principal, d Delivery) erro
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE wf.outbox SET owner_id=NULL,lease_until=clock_timestamp()+interval '100 milliseconds'
  WHERE tenant=$1 AND ns=$2 AND id=$3 AND owner_id=$4 AND published_at IS NULL`, p.Tenant, p.Namespace, d.ID, d.Owner)
+		return err
+	})
+}
+
+// ReconcileDispatch records a quarantined WORK delivery against the immutable
+// outbox envelope. A committed frame is not a PubAck or a new worker grant.
+func (db Store) ReconcileDispatch(ctx context.Context, p Principal, epoch string, seq uint64, d Delivery) error {
+	if p.Role != "recovery" || p.Pool != "" || epoch == "" {
+		return ErrDenied
+	}
+	if seq == 0 || d.ID == "" || d.Pool == "" || d.Subject != "cmd.v1."+p.Tenant+"."+d.Pool+".pure" {
+		return ErrEvidence
+	}
+	return db.transaction(ctx, p, func(tx pgx.Tx) error {
+		if err := lockOps(ctx, tx, p, "restore", true); err != nil {
+			return err
+		}
+		if err := verifyFence(ctx, tx, p, epoch); err != nil {
+			return err
+		}
+		var envelope Object
+		err := tx.QueryRow(ctx, `SELECT envelope FROM wf.outbox
+ WHERE tenant=$1 AND ns=$2 AND id=$3 AND subject=$4 AND envelope->>'kind'='dispatch'`, p.Tenant, p.Namespace, d.ID, d.Subject).Scan(&envelope)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrEvidence
+		}
+		if err != nil {
+			return err
+		}
+		// Use the exact encoding used by Take, including the original input.
+		wire, err := json.Marshal(envelope)
+		if err != nil || !bytes.Equal(wire, d.Data) {
+			return ErrEvidence
+		}
+		scope, err := registry.Digest([]string{"late-work", epoch})
+		if err != nil {
+			return err
+		}
+		source := scope + "/" + strconv.FormatUint(seq, 10)
+		digest, err := registry.Digest(envelope)
+		if err != nil {
+			return err
+		}
+		var conflict bool
+		err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM wf.quarantine
+ WHERE tenant=$1 AND ns=$2 AND starts_with(source,$6)
+ AND (source=$3 OR id=$4) AND (source<>$3 OR id<>$4 OR digest<>$5))`, p.Tenant, p.Namespace, source, d.ID, digest, scope+"/").Scan(&conflict)
+		if err != nil {
+			return err
+		}
+		if conflict {
+			return ErrEvidence
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO wf.quarantine(tenant,ns,source,id,digest) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, p.Tenant, p.Namespace, source, d.ID, digest)
 		return err
 	})
 }

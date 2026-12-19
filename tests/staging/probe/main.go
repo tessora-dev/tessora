@@ -15,8 +15,12 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 5 || (os.Args[4] != "ack" && os.Args[4] != "blocked" && os.Args[4] != "unrouted") {
-		log.Fatal("usage: probe URL CERTDIR MARKER ack|blocked|unrouted")
+	if len(os.Args) < 5 {
+		log.Fatal("usage: probe URL CERTDIR (MARKER ack|blocked|unrouted | election MODE IDs...)")
+	}
+	mode := os.Args[3] == "election"
+	if !mode && (len(os.Args) != 5 || (os.Args[4] != "ack" && os.Args[4] != "blocked" && os.Args[4] != "unrouted")) {
+		log.Fatal("invalid probe arguments")
 	}
 	dir := os.Args[2]
 	nc, err := nats.Connect(os.Args[1], nats.NoReconnect(), nats.NoEcho(), nats.RootCAs(filepath.Join(dir, "ca.crt")), nats.ClientCert(filepath.Join(dir, "bootstrap.crt"), filepath.Join(dir, "bootstrap.key")))
@@ -33,6 +37,12 @@ func main() {
 		}
 	}
 	ping()
+	if mode {
+		if err := election(nc, os.Args[4], os.Args[5:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	msg, err := nc.Request("probe.write", []byte(os.Args[3]), 3*time.Second)
 	ping()
 	outcome := "blocked"

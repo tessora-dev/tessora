@@ -66,7 +66,8 @@ def assert_closed(response):
 
 
 class Outage:
-    def __init__(self, immediate):
+    def __init__(self, immediate, election=None):
+        self.election = election
         self.immediate = immediate
 
     def prepare(self, tmp, baseline):
@@ -91,14 +92,21 @@ class Outage:
             d.run(*cli, "stream", "add", "CHECK", "--config", cfg, "--defaults")
             p.probe(cli, "before-loss", True)
 
+        if self.election:
+            self.election.prepare(tmp)
+
     def interrupt(self, cell, tmp, barrier):
         cell.check_streams(tmp, False, 0, markers=1)
         prior = query("SELECT pg_last_wal_receive_lsn()")
         assert receipt.position(prior) >= receipt.position(barrier.flush)
         assert query(HISTORY) == barrier.history
+        if self.election:
+            self.election.arm(tmp)
         pid = stop_guest("js-0")
         began = time.monotonic()
         for attempt in range(3):
+            if self.election:
+                self.election.attempt(tmp, attempt)
             assert receipt.route() == "primary" and other(receipt.READ_ONLY) == "t"
             assert receipt.promote(other, barrier, quorum=False) == "missing WAL"
             # A zero-row UPDATE tests actual write admission without changing
@@ -121,7 +129,7 @@ ROLLBACK;
                     p.probe(cli, f"no-quorum-{attempt}", False)
             if attempt < 2:
                 time.sleep(5)
-        if not self.immediate:
+        if not self.immediate and not self.election:
             # A lone former leader may append an unacknowledged publish and
             # later commit it. Keep raw publishers idle during that window.
             time.sleep(max(0, began + 20 - time.monotonic()))
@@ -145,6 +153,8 @@ ROLLBACK;
                 )
         cell.check_streams(tmp, False, 0, markers=1)
         assert receipt.route() == "primary" and query(receipt.READ_ONLY) == "t"
+        if self.election:
+            self.election.check(tmp)
         # Quorum alone must not reopen database writes.
         for i, pod in enumerate(self.pods):
             assert_closed(start(tmp, pod, self.release, f"closed-quorum-{i}"))
@@ -163,8 +173,8 @@ ROLLBACK;
         print("all eight declined keys absent")
 
 
-def exercise(cell, tmp, job, *, immediate=False):
-    receipt.exercise(cell, tmp, job, outage=Outage(immediate))
+def exercise(cell, tmp, job, *, immediate=False, election=None):
+    receipt.exercise(cell, tmp, job, outage=Outage(immediate, election))
     cell.check_streams(tmp, True, 0, markers=2)
     print("PASS no eligible survivor, writes closed through verified recovery")
 

@@ -340,3 +340,28 @@ uv run --offline --no-project --with-requirements tests/requirements.txt python 
 **Separate election-window challenge.** Run the same command with `--immediate` to send a raw CHECK publish alongside each pair of API probes, including during the leadership transition. Require no immediate acknowledgment and check the marker count again after quorum returns. A timeout leaves the outcome unknown. The former leader may have accepted a proposal that later commits. Unexpected markers block promotion and fail the drill. Preserve this result separately from the run with publishers held idle. The synthetic bootstrap identity bypasses Tessora's API and outbox. Never infer permission to replay a business write from a missing acknowledgment.
 
 The harness tests loss of access to the two current guests with one recoverable disk. If that disk cannot be verified, keep writes closed. The guard is scoped to this controlled drill. It cannot prevent direct administrative promotion or reconstruct acknowledged work from a stale survivor.
+
+## Fencing late JetStream commits during election
+
+Use the three disposable guests and the double-loss prerequisites. Run from the repository root. This is an isolated synthetic recovery test. Never seal WORK or RESULTS. Sealing a stream is irreversible.
+
+```sh
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/election.py
+go test -race ./tests/staging/probe
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B -m unittest discover -s tests/staging -v
+tests/integration.sh -v -run '^TestLateDispatchAfterRecoveryFence$'
+```
+
+1. Keep the double-loss checks for standby eligibility, API refusal, SQL read-only state and CHECK marker counts. Create a separate three-replica file stream ELECTION on probe.election with no consumers. Require the opening marker at sequence one. Capture the stream creation time. After fencing west-0, require js-1 leadership and save the creation time, first and last sequence and count for WORK, RESULTS and CHECK.
+2. Stop the current js-0 guest. Journal each unique ID to the controller disk before its single publish. Record each result separately. Treat a timeout with working NATS connectivity as unresolved. An immediate acknowledgment, incomplete journal or transport failure stops the drill. Do not resend.
+3. Restore the same js-0 disks. Keep application writers closed. Require broker quorum, the original stream identity and unchanged application stream positions. Append a closing marker to order the preceding proposals, require its acknowledgment, then seal ELECTION. Verify the sealed prefix is contiguous and bounded by both acknowledged markers. Compare subject, sequence, message ID, order and synthetic payload against the journal. Only a timed-out ID may appear between the markers, at most once. Require at least one observed late commit for coverage.
+4. Challenge the retired subject with a new marker and recheck the sealed inventory. Leave late records isolated without dispatching them. Stop on unexplained commits, mutation or missing evidence. Only after reconciliation may the independent WAL and history guard authorize promotion. Verify the same inventory again after all three replicas return.
+5. Retain the separate `no_candidate.py --immediate` negative control. The recovery drill uses a different subject and never relaxes the CHECK count. It does not convert a missing business acknowledgment into a rejection. In the separate PostgreSQL integration test, a dispatch leased before a namespace fence reaches JetStream afterward. Repeated claim and mark operations must remain denied, with no worker attempt and no publication mark.
+
+The journal and sealed stream exist for the duration of the disposable drill. A controller crash requires new evidence and review before recovery. Keep production recovery fences in place. This procedure assumes exclusive synthetic publishers and a drained workflow cell.
+
+### Reviewing a retained WORK delivery
+
+Use the internal Go method `Broker.ReconcileDispatch(ctx, operator, epoch, msg)` only during offline recovery. The operator must have the recovery role in the broker's tenant and namespace and the matching one-way recovery fence must already be committed. Use a trusted WORK consumer in the isolated cell. Validate the original stream identity before review, since sequence numbers can be reused after stream recreation.
+
+The method checks stream metadata, the message ID, schema, dispatch identity, scope, subject and exact outbox bytes. It stores the recovery scope digest and stream sequence in the quarantine source, the dispatch ID as the key and a digest of the envelope. Repeating the same observation is idempotent. A conflicting dispatch or sequence returns `ErrEvidence`. Keep the namespace fenced and investigate any missing or conflicting evidence. The method never acknowledges or replays a message, sets a publication timestamp, issues a grant or removes the fence. No runtime worker receives a recovery credential. This per-message review does not establish completeness of a production stream or cover ambiguous external effects.
