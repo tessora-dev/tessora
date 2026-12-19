@@ -122,7 +122,7 @@ class Election:
             self.record([key, outcome])
             print("isolated publish", i, outcome)
 
-    def crash_controller(self, cli, ids):
+    def capture_cut(self, cli, ids):
         # Keep the acknowledgment outside the killed seal process. No mutation
         # is retried if this receipt or the independently synced journal is lost.
         path = self.path.with_name("cut.json")
@@ -155,6 +155,10 @@ class Election:
             ack["Sequence"],
             "unsealed, routing closed",
         )
+        return ack
+
+    def crash_controller(self, cli, ids):
+        self.capture_cut(cli, ids)
         entries = [json.loads(line) for line in self.path.read_text().splitlines()]
         restored = [self.run + "-open", *journal(self.run, entries), self.run + "-cut"]
         assert restored == ids
@@ -163,7 +167,7 @@ class Election:
         print("independent controller restart and repeat review matched")
         return late
 
-    def check(self, tmp, *, final=False):
+    def check(self, tmp, *, final=False, outage=None, barrier=None, prior=None):
         entries = [json.loads(line) for line in self.path.read_text().splitlines()]
         unknown = journal(self.run, entries)
         with d.admin(tmp, "js-1") as cli:

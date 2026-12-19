@@ -154,7 +154,7 @@ ROLLBACK;
         cell.check_streams(tmp, False, 0, markers=1)
         assert receipt.route() == "primary" and query(receipt.READ_ONLY) == "t"
         if self.election:
-            self.election.check(tmp)
+            self.election.check(tmp, outage=self, barrier=barrier, prior=prior)
         # Quorum alone must not reopen database writes.
         for i, pod in enumerate(self.pods):
             assert_closed(start(tmp, pod, self.release, f"closed-quorum-{i}"))
@@ -170,7 +170,7 @@ ROLLBACK;
         )
         with d.admin(tmp, "js-1") as cli:
             p.probe(cli, "after-recovery", True)
-        print("all eight declined keys absent")
+        print("all declined keys absent")
 
 
 def exercise(cell, tmp, job, *, immediate=False, election=None):

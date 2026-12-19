@@ -397,3 +397,20 @@ uv run --offline --no-project --with-requirements tests/requirements.txt python 
 3. Restore the route after 20 seconds. Require two additional RESULTS records. Read them without consuming them and compare sequence, subject, message ID and SHA-256 of the wire bytes against both workers' observations. Either order is valid.
 4. Resume scheduling with live leases in the first round. In the second round wait for both leases to expire before resuming. Require two accepted original receipts in the first run and two stale receipts in the second. Only replacement attempts may produce outputs in the expired case. Use pure echo and length tasks only.
 5. Wait for WORK and the RESULTS consumer to drain. Restart js-1 on its original volumes. Recheck retained records and compare histories, inbox decisions, output epochs and completion counts across all three databases. A timeout alone never proves a late commit.
+
+## Supervisor and local receipt loss before sealing
+
+Use the three disposable guest setup from the election drill. The normal command also needs permission to create a temporary namespace on friday and manage one immutable ConfigMap there. Keep both hosts running. The second command is a separate single-host control. Run only one at a time.
+
+```sh
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/supervisor.py
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/supervisor.py --local
+```
+
+The local control uses the same two OrbStack QEMU standbys and a disposable PostgreSQL primary and third broker in Kubernetes pods. Scaling the latter two to zero replaces the friday guest fault. The local witness lives in the disposable data namespace. This tests process loss and separate storage within one physical host.
+
+1. A separate supervisor owns the attempt journal and captures the Go controller's closing PubAck. After the controller dies and before sealing, the supervisor writes an immutable witness containing the journal, acknowledgment, stream identities and positions, required PostgreSQL barrier and pre-crash WAL receipt. The test coordinator pins the run and Kubernetes UID. It also retains the independently sampled database barrier and receipt for comparison.
+2. Unlink the journal and receipt while the supervisor holds their only open descriptors. Verify zero links, kill the supervisor with SIGKILL and check that neither file remains. The witness must already have been persisted. If it was never created, stop.
+3. Withhold the witness from recovery using a release label. Check that the recovery lookup refuses to proceed even with broker quorum and a current standby. Require an unsealed stream, unchanged routing, SQLSTATE 25006 from the current database and explicit 503 refusals from both API pods.
+4. Release the original witness and repeat the lookup. Require exactly one record with the pinned identity, immutable data, correct run, ordered journal, matching acknowledgment and database evidence. Compare with live stream creation, positions and retained contents. Reconstruct the local files exclusively from the independent copy. Review twice using fresh Go processes, without reissuing the closing publish. Any mismatch or unavailable evidence stops the drill before promotion.
+5. Keep the original promotion checks and validate the sealed inventory after three-voter rejoin. The label models delayed availability. It carries no operator authorization. This assumes a trusted test coordinator and Kubernetes control plane, and does not cover loss of the independent copy or authorize a production cutover.

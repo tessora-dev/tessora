@@ -7,7 +7,6 @@ import drill as d
 import partition as p
 from domains import Domains, placement, query, replay
 from lag import HISTORY, other
-from power import Guest
 
 LINEAGE = """SELECT system_identifier, timeline_id
  FROM pg_control_system() CROSS JOIN pg_control_checkpoint()"""
@@ -162,7 +161,7 @@ def exercise(cell, tmp, job, *, outage=None):
     assert query(HISTORY) == barrier.history
     cell.check_streams(tmp, True, 0)
     assert route() == "primary"
-    Guest.fence(cell)
+    cell.stop_primary()
     cell.check_streams(tmp, False, 0)
     d.wait("js-0 disconnected", lambda: query(DISCONNECTED) == "t")
     assert other("SELECT pg_last_wal_receive_lsn()") == frozen

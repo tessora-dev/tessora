@@ -95,6 +95,9 @@ def restart_guest(target, pid):
 
 
 class Domains(p.Cell):
+    def stop_primary(self):
+        super().fence()
+
     def local_brokers(self, conf, args):
         # Defer launching both guests until the replication role exists.
         self.conf_template = conf
