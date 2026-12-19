@@ -1,15 +1,18 @@
 """Reconcile a sealed synthetic stream before PostgreSQL promotion."""
 
+import argparse
 import json
 import os
 import secrets
+import signal
 import subprocess as sp
 from pathlib import Path
 
 import drill as d
 import no_candidate
 import partition as p
-from domains import Domains
+import receipt
+from domains import Domains, query
 
 
 def info(cli, name):
@@ -52,7 +55,8 @@ def snapshot(cli):
 
 
 class Election:
-    def __init__(self):
+    def __init__(self, crash=False):
+        self.crash = crash
         self.run = secrets.token_hex(12)
 
     def record(self, event):
@@ -118,6 +122,47 @@ class Election:
             self.record([key, outcome])
             print("isolated publish", i, outcome)
 
+    def crash_controller(self, cli, ids):
+        # Keep the acknowledgment outside the killed seal process. No mutation
+        # is retried if this receipt or the independently synced journal is lost.
+        path = self.path.with_name("cut.json")
+        with path.open("xb") as f:
+            proc = sp.run(
+                [
+                    str(self.path.parent / "probe"),
+                    cli[1].removeprefix("--server="),
+                    str(self.path.parent),
+                    "election",
+                    "crash",
+                    *ids,
+                ],
+                stdout=f,
+                timeout=25,
+                check=False,
+            )
+            f.flush()
+            os.fsync(f.fileno())
+        if proc.returncode != -signal.SIGKILL:
+            raise RuntimeError("controller SIGKILL not proven")
+        ack = json.loads(path.read_bytes())
+        stream = info(cli, "ELECTION")
+        assert not stream["config"].get("sealed", False)
+        assert ack["IDs"] == ids and ack["Sequence"] == stream["state"]["last_seq"]
+        assert stream["created"] == self.created and snapshot(cli) == self.before
+        assert receipt.route() == "primary" and query(receipt.READ_ONLY) == "t"
+        print(
+            "controller SIGKILL after PubAck",
+            ack["Sequence"],
+            "unsealed, routing closed",
+        )
+        entries = [json.loads(line) for line in self.path.read_text().splitlines()]
+        restored = [self.run + "-open", *journal(self.run, entries), self.run + "-cut"]
+        assert restored == ids
+        late = self.probe(cli, "resume", *restored)
+        assert self.probe(cli, "resume", *restored) == late
+        print("independent controller restart and repeat review matched")
+        return late
+
     def check(self, tmp, *, final=False):
         entries = [json.loads(line) for line in self.path.read_text().splitlines()]
         unknown = journal(self.run, entries)
@@ -126,13 +171,11 @@ class Election:
             assert info(cli, "ELECTION")["created"] == self.created
             if not final:
                 assert snapshot(cli) == self.before
-            late = self.probe(
-                cli,
-                "audit" if final else "seal",
-                self.run + "-open",
-                *unknown,
-                self.run + "-cut",
-            )
+            ids = [self.run + "-open", *unknown, self.run + "-cut"]
+            if self.crash and not final:
+                late = self.crash_controller(cli, ids)
+            else:
+                late = self.probe(cli, "audit" if final else "seal", *ids)
             print(
                 "timed out",
                 len(unknown),
@@ -168,12 +211,23 @@ def journal(run, entries):
     return unknown
 
 
-def exercise(cell, tmp, job):
-    election = Election()
+def exercise(cell, tmp, job, *, crash=False):
+    election = Election(crash)
     no_candidate.exercise(cell, tmp, job, election=election)
     election.check(tmp, final=True)
     print("PASS sealed election inventory unchanged after three-voter recovery")
 
 
 if __name__ == "__main__":
-    p.run_drill(Domains, exercise, standbys=Domains.start_guests)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--crash",
+        action="store_true",
+        help="Kill the seal controller immediately after closing PubAck",
+    )
+    args = parser.parse_args()
+    p.run_drill(
+        Domains,
+        lambda cell, tmp, job: exercise(cell, tmp, job, crash=args.crash),
+        standbys=Domains.start_guests,
+    )

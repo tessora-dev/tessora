@@ -365,3 +365,35 @@ The journal and sealed stream exist for the duration of the disposable drill. A 
 Use the internal Go method `Broker.ReconcileDispatch(ctx, operator, epoch, msg)` only during offline recovery. The operator must have the recovery role in the broker's tenant and namespace and the matching one-way recovery fence must already be committed. Use a trusted WORK consumer in the isolated cell. Validate the original stream identity before review, since sequence numbers can be reused after stream recreation.
 
 The method checks stream metadata, the message ID, schema, dispatch identity, scope, subject and exact outbox bytes. It stores the recovery scope digest and stream sequence in the quarantine source, the dispatch ID as the key and a digest of the envelope. Repeating the same observation is idempotent. A conflicting dispatch or sequence returns `ErrEvidence`. Keep the namespace fenced and investigate any missing or conflicting evidence. The method never acknowledges or replays a message, sets a publication timestamp, issues a grant or removes the fence. No runtime worker receives a recovery credential. This per-message review does not establish completeness of a production stream or cover ambiguous external effects.
+
+## Controller crash after the closing acknowledgment
+
+Use the same three-guest prerequisites and exclusive namespaces as the election drill. Run each drill separately from the repository root with Python assertions enabled.
+
+```sh
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/election.py --crash
+```
+
+The supervisor opens a fresh receipt file. The Go controller writes the original stream creation time, ordered IDs and closing PubAck sequence to that file and sends itself SIGKILL before sealing. Require signal termination, an unsealed stream at the recorded tail, unchanged application streams, the original route to the stopped primary and read-only PostgreSQL on js-0. The supervisor syncs the file and reconstructs the expected IDs from the attempt journal.
+
+A fresh process checks the receipt and retained interval before sealing. It must never republish the closing marker. Start another process against the sealed stream and require identical observations. Both passes must see an explicit rejection of a stale publish. Any missing evidence or disagreement blocks promotion. The supervisor and its filesystem survive this fault. Losing either requires separate recovery evidence.
+
+## Late RESULTS from active SDK workers
+
+Build the staging-only worker on arm64 OrbStack alongside the standard staging images. Only the disposable worker deployments use this image. Keep the PostgreSQL primary on friday and all PostgreSQL tunnels intact.
+
+```sh
+set -eu
+out=$(mktemp -d)
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o "$out/worker-bin" ./tests/staging/resultworker
+printf 'FROM scratch\nCOPY worker-bin /worker-bin\nUSER 65532\nENTRYPOINT ["/worker-bin"]\n' | docker --context orbstack build -q -t tessora-resultworker:drill -f - "$out"
+unlink "$out/worker-bin"
+rmdir "$out"
+uv run --offline --no-project --with-requirements tests/requirements.txt python -Bu tests/staging/late_results.py
+```
+
+1. Complete a normal fork. Stop the js-1 guest, leaving one broker per host. Pause scheduler consumption for each round, place RESULTS leadership on js-0 and record the stream tail.
+2. Start a fork through the API. Hold the two SDK results just before publication and match the attempt IDs to live leases. Disconnect only the drill's broker route to friday. Release both pods through their loopback controls. Each single publish must time out. Never replay the ambiguous publish.
+3. Restore the route after 20 seconds. Require two additional RESULTS records. Read them without consuming them and compare sequence, subject, message ID and SHA-256 of the wire bytes against both workers' observations. Either order is valid.
+4. Resume scheduling with live leases in the first round. In the second round wait for both leases to expire before resuming. Require two accepted original receipts in the first run and two stale receipts in the second. Only replacement attempts may produce outputs in the expired case. Use pure echo and length tasks only.
+5. Wait for WORK and the RESULTS consumer to drain. Restart js-1 on its original volumes. Recheck retained records and compare histories, inbox decisions, output epochs and completion counts across all three databases. A timeout alone never proves a late commit.

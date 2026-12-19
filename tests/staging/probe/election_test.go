@@ -4,6 +4,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 	"slices"
 	"testing"
+	"time"
 )
 
 func records(ids ...string) []*jetstream.RawStreamMsg {
@@ -41,6 +42,21 @@ func TestReconcile(t *testing.T) {
 		alter(msgs[1])
 		if _, err := reconcile(msgs, ids); err == nil {
 			t.Fatal("accepted corrupt evidence")
+		}
+	}
+}
+
+func TestCutReceipt(t *testing.T) {
+	created := time.Unix(10, 0)
+	ids := []string{"open", "one", "cut"}
+	info := &jetstream.StreamInfo{Created: created, State: jetstream.StreamState{LastSeq: 3}}
+	good := cutReceipt{created, ids, 3}
+	if !good.matches(info, ids) {
+		t.Fatal("lost valid acknowledgment")
+	}
+	for _, bad := range []cutReceipt{{}, {created.Add(time.Second), ids, 3}, {created, ids, 2}, {created, []string{"open", "other", "cut"}, 3}} {
+		if bad.matches(info, ids) {
+			t.Fatal("accepted unrelated acknowledgment")
 		}
 	}
 }

@@ -19,7 +19,7 @@ func main() {
 		log.Fatal("usage: probe URL CERTDIR (MARKER ack|blocked|unrouted | election MODE IDs...)")
 	}
 	mode := os.Args[3] == "election"
-	if !mode && (len(os.Args) != 5 || (os.Args[4] != "ack" && os.Args[4] != "blocked" && os.Args[4] != "unrouted")) {
+	if !mode && os.Args[3] != "results" && (len(os.Args) != 5 || (os.Args[4] != "ack" && os.Args[4] != "blocked" && os.Args[4] != "unrouted")) {
 		log.Fatal("invalid probe arguments")
 	}
 	dir := os.Args[2]
@@ -37,8 +37,14 @@ func main() {
 		}
 	}
 	ping()
+	if os.Args[3] == "results" {
+		if err := results(nc, os.Args[4:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if mode {
-		if err := election(nc, os.Args[4], os.Args[5:]); err != nil {
+		if err := election(nc, dir, os.Args[4], os.Args[5:]); err != nil {
 			log.Fatal(err)
 		}
 		return

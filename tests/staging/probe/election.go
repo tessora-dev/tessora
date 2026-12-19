@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
+	"syscall"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -67,13 +70,13 @@ func reconcile(records []*jetstream.RawStreamMsg, ids []string) ([]string, error
 	return late, nil
 }
 
-func inventory(ctx context.Context, s jetstream.Stream, ids []string, cut uint64) ([]string, error) {
+func inventory(ctx context.Context, s jetstream.Stream, ids []string, cut uint64, sealed bool) ([]string, error) {
 	info, err := s.Info(ctx)
 	if err != nil {
 		return nil, err
 	}
 	c, state := info.Config, info.State
-	if !c.Sealed || state.FirstSeq != 1 || state.LastSeq != cut || state.Msgs != cut || state.NumDeleted != 0 || cut > uint64(len(ids)) || state.Consumers != 0 {
+	if c.Sealed != sealed || state.FirstSeq != 1 || state.LastSeq != cut || state.Msgs != cut || state.NumDeleted != 0 || cut > uint64(len(ids)) || state.Consumers != 0 {
 		return nil, errors.New("unsealed, incomplete or changed election stream")
 	}
 	var records []*jetstream.RawStreamMsg
@@ -87,7 +90,18 @@ func inventory(ctx context.Context, s jetstream.Stream, ids []string, cut uint64
 	return reconcile(records, ids)
 }
 
-func election(nc *nats.Conn, mode string, ids []string) error {
+type cutReceipt struct {
+	Created  time.Time
+	IDs      []string
+	Sequence uint64
+}
+
+func (r cutReceipt) matches(info *jetstream.StreamInfo, ids []string) bool {
+	return !r.Created.IsZero() && r.Created.Equal(info.Created) && slices.Equal(r.IDs, ids) &&
+		r.Sequence >= 2 && r.Sequence <= uint64(len(ids)) && r.Sequence == info.State.LastSeq
+}
+
+func election(nc *nats.Conn, dir, mode string, ids []string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	if mode == "attempt" {
@@ -138,12 +152,12 @@ func election(nc *nats.Conn, mode string, ids []string) error {
 			return errors.New("invalid opening barrier")
 		}
 		return nil
-	case "seal", "audit":
+	case "seal", "audit", "crash", "resume":
 		if len(ids) < 2 || len(ids) > 5 {
 			return errors.New("invalid journal length")
 		}
 		cut := info.State.LastSeq
-		if mode == "seal" {
+		if mode == "seal" || mode == "crash" {
 			if cfg.Sealed {
 				return errors.New("already sealed")
 			}
@@ -156,17 +170,39 @@ func election(nc *nats.Conn, mode string, ids []string) error {
 				return errors.New("invalid closing barrier")
 			}
 			cut = ack.Sequence
+			if mode == "crash" {
+				// The supervisor owns the evidence file and survives this process.
+				if err := json.NewEncoder(os.Stdout).Encode(cutReceipt{info.Created, ids, cut}); err != nil {
+					return err
+				}
+				return syscall.Kill(os.Getpid(), syscall.SIGKILL)
+			}
+		}
+		if mode == "resume" {
+			raw, err := os.ReadFile(filepath.Join(dir, "cut.json"))
+			if err != nil {
+				return err
+			}
+			var r cutReceipt
+			if json.Unmarshal(raw, &r) != nil || !r.matches(info, ids) {
+				return errors.New("closing acknowledgment does not match retained stream")
+			}
+			if _, err := inventory(ctx, s, ids, cut, cfg.Sealed); err != nil {
+				return err
+			}
+		}
+		if mode == "seal" || (mode == "resume" && !cfg.Sealed) {
 			cfg.Sealed = true
 			s, err = js.UpdateStream(ctx, cfg)
 			if err != nil {
 				return err
 			}
 		}
-		late, err := inventory(ctx, s, ids, cut)
+		late, err := inventory(ctx, s, ids, cut, true)
 		if err != nil {
 			return err
 		}
-		if mode == "seal" {
+		if mode == "seal" || mode == "resume" {
 			// Challenge the retired subject. Require a broker rejection, never a timeout.
 			_, err = js.PublishMsg(ctx, marker(ids[0]+"-stale"), jetstream.WithRetryAttempts(0))
 			var api *jetstream.APIError
@@ -174,7 +210,7 @@ func election(nc *nats.Conn, mode string, ids []string) error {
 				return fmt.Errorf("expected sealed-stream rejection, got %v", err)
 			}
 			fmt.Fprintln(os.Stderr, "sealed stream rejected stale publish", api.ErrorCode)
-			if _, err = inventory(ctx, s, ids, cut); err != nil {
+			if _, err = inventory(ctx, s, ids, cut, true); err != nil {
 				return err
 			}
 		}
