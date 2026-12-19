@@ -1,0 +1,163 @@
+"""Snapshot the reviewed Git source and compare explicit fixture registrations."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+BASE = "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+OUT = Path("design/phase1")
+PREFIX = "/v1/namespaces/{namespace}/"
+MISSING = ("POST", PREFIX + "incidents/{id}/resolve", "resolveIncident")
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def fingerprint(obj):
+    return sha(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode())
+
+
+def compare(declared, actual):
+    if (
+        len(set(declared)) != len(declared)
+        or len(set(actual)) != len(actual)
+        or set(declared) - set(actual) != {MISSING}
+        or set(actual) - set(declared)
+    ):
+        raise ValueError("route drift or stale incident exception")
+
+
+def inventory():
+    api = json.loads(Path("contracts/openapi.json").read_bytes())
+    server = Path("cmd/server/main.go").read_text()
+    prefixes = json.loads(
+        "[" + re.search(r"for _, prefix := range \[\]string\{(.*?)\}", server)[1] + "]"
+    )
+    routes = []
+    for src, group in [
+        ("http", "execution"),
+        ("access", "identity"),
+        ("agents", "agent"),
+        ("signals", "shipment"),
+    ]:
+        text = Path(f"internal/transport/{src}.go").read_text()
+        for verb, path, op, status in re.findall(
+            r'route\("(\w+)", "([^"]+)", "(\w+)"(?:, (\d+))?\)', text
+        ):
+            if not status:
+                created = re.search(r"case ([^\n]+):\s+w.WriteHeader\(201\)", text)[1]
+                status = "201" if '"' + op + '"' in created else "200"
+            routes.append((verb, PREFIX + path, op, group, status))
+        if group == "agent":
+            for path, op in re.findall(
+                r'"(\w+)": "(\w+)"',
+                re.search(r"for path, op := range map\[string\]string\{(.*?)\}", text)[
+                    1
+                ],
+            ):
+                routes.append(("POST", PREFIX + "agent/" + path, op, group, "200"))
+        if group == "shipment":
+            path = re.search(
+                r'mux.Handle\("POST (.*?)", transport.ShipmentHandler', server
+            )[1]
+            routes.append(
+                (
+                    "POST",
+                    path,
+                    re.search(r'registry.Decode\("(\w+)"', text)[1],
+                    group,
+                    re.search(r"WriteHeader\((\d+)\)", text)[1],
+                )
+            )
+    rows = []
+    for path, item in sorted(api["paths"].items()):
+        for method, op in sorted(item.items()):
+            if method == "parameters":
+                continue
+            key = (method.upper(), path, op["operationId"])
+            group, status = next(
+                (r[3:] for r in routes if r[:3] == key), ("absent", "")
+            )
+            headers = [
+                x["name"]
+                for x in op.get("parameters", [])
+                if x.get("in") == "header" and x.get("required")
+            ]
+            if status and (
+                status not in op["responses"]
+                or (method == "post") != ("Idempotency-Key" in headers)
+            ):
+                raise ValueError(key)
+            rows.append(
+                dict(
+                    method=key[0],
+                    path=path,
+                    operation=key[2],
+                    group=group,
+                    security=op.get("security", api["security"]),
+                    headers=headers,
+                    request=fingerprint(op["requestBody"])
+                    if "requestBody" in op
+                    else None,
+                    responses={k: fingerprint(v) for k, v in op["responses"].items()},
+                    error="default" if "default" in op["responses"] else "undocumented",
+                    success=status,
+                )
+            )
+    compare(
+        [(r["method"], r["path"], r["operation"]) for r in rows],
+        [r[:3] for r in routes],
+    )
+    sources = [
+        "cmd/server/main.go",
+        "cmd/control/main.go",
+        "internal/registry/wire.go",
+        "internal/store/purchase.go",
+        "contracts/openapi.json",
+    ] + [
+        "internal/transport/" + x + ".go"
+        for x in ("http", "access", "agents", "signals", "oidc")
+    ]
+    return dict(
+        status="FAIL",
+        prefixes=prefixes,
+        operations=rows,
+        reviewed={p: sha(Path(p).read_bytes()) for p in sources},
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--known", action="store_true")
+    args = parser.parse_args()
+    files = subprocess.check_output(
+        ["git", "ls-tree", "-r", "--name-only", BASE], text=True
+    ).splitlines()
+    reports = {"routes.json": json.dumps(inventory(), indent=2, sort_keys=True) + "\n"}
+    for kind in ("source", "contracts"):
+        reports[kind + ".sha256"] = "".join(
+            sha(subprocess.check_output(["git", "show", BASE + ":" + p]))
+            + "  "
+            + p
+            + "\n"
+            for p in files
+            if kind == "source" or p.startswith("contracts/")
+        )
+    for name, content in reports.items():
+        if args.write:
+            (OUT / name).write_text(content)
+        elif (OUT / name).read_text() != content:
+            raise ValueError("review required: " + name)
+    print(
+        "FAIL resolveIncident absent. See routes.json for security and error exceptions."
+    )
+    return 0 if args.known else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

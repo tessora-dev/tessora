@@ -537,3 +537,20 @@ Each history showed exactly one completion, one join and two distinct successful
 **Recovery.** Immutable witness 819ecfd0-b9ac-4775-a7ad-1914b3f6deaa matched the pinned UID, journal, application streams and WAL evidence. Two reviews agreed on late sequences 2–4 for 86be2b7a4158167cf7cade83 and each stale challenge returned 10109. js-0 replayed through 0/50DEC18 against required 0/50DEBA0 before promotion. Fork LIJTL447TCB3XAFXHGDHNR7YTS completed. Both replicas reached 0/7000060. Four histories matched across three databases. WORK drained and the sealed inventory matched after rejoin. Exit zero, both namespaces removed.
 
 **Checks and limits.** Go vet, race tests, offline verifiers, Ruff, 20 staging tests and Chrome-enabled PostgreSQL and JetStream integration passed. T35 load testing was separate and skipped. The test coordinator survived and the independent store shared the OrbStack host. The release label controls visibility in the drill. It grants no production authority. R03 remains open. Friday was offline. Next run the three-guest version with the witness in friday's own disposable namespace when that host is available.
+
+## Issue 1 · Phase 1A · legacy parity FAIL
+
+See [Gap Analysis and plan](phase1/Gap-Analysis.md). At d06cdbb TestValidate passed and the initial TestDeclaredIncident failed (no pattern). The measured regression now requires this exact omission. Run from root with Python 3.11+ and Go 1.25.3.
+
+```sh
+python3 tests/parity.py
+python3 tests/parity.py --known
+python3 -B -m unittest discover -s tests -p test_parity.py
+tests/integration.sh -v -run 'TestRouteParity|TestStagingIdentity'
+```
+
+First command exits 1. Remaining commands passed with Docker, local nats-server, isolated PostgreSQL, object fixture and generated identities. The [inventory](phase1/routes.json) pins registration files and fingerprints JSON bodies and responses by status. It compares the 44 method/path/ID triples in both directions with explicit registrations. The 43 mounted routes use the declared success statuses. All POSTs require idempotency keys and use operation-specific OpenAPI request decoding. The Go test exercises mux patterns, rejection bodies, missing keys, an authenticated list and a scoped missing execution. Successful business payloads are not exhaustively verified. Responses are typed Go projections, except raw text downloads. Eleven operations omit default errors despite the common code/message/correlationId rejection envelope.
+
+Execution (7) uses certificate identities on staging versus fixture bearer sessions. Identity routes require OIDC configuration and support scoped bearer or cookie with CSRF on writes. Agent routes additionally require fixture ERP and separate worker tokens. Shipment requires configured verification key, source token, signature and event ID as key. The declaration's bearer default alone does not describe these boundaries. Exclude /auth/login and /auth/callback, Studio shell and static assets, /metrics, /live, /ready and /worker-ready as browser or operational endpoints. InspectRun remains API inventory. POST /v1/namespaces/{namespace}/incidents/{id}/resolve remains absent throughout. Owner must choose formal deprecation or separately authorize a scoped adapter. The purchase action resolves within its own case transaction and cannot substitute.
+
+The source manifest includes all tracked blobs at the reviewed revision. Contracts includes only contracts/ there. Both exclude later commits, untracked files and external distributions. Use --write only after manual review. Original SHA256SUMS untouched. Next W07 offline slice.

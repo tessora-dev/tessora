@@ -1,0 +1,920 @@
+{
+  "operations": [
+    {
+      "error": "default",
+      "group": "agent",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "claimAgent",
+      "path": "/v1/namespaces/{namespace}/agent/claim",
+      "request": "a26ef25deb0fc331f018c69f88394a01818a861f23ef92ef98119ab55c58ebc7",
+      "responses": {
+        "200": "cd8e36ecdeb5fbf9c4bd4855650d426b0b7fba72a499649eb1e0d528ee5479aa",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "agent",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "completeAgent",
+      "path": "/v1/namespaces/{namespace}/agent/complete",
+      "request": "28abc0a0cae150d6e5062a7fa3c82883401ec389215e071c4195ffd51b97d2fd",
+      "responses": {
+        "200": "36f7eed51ed85557dcfe6a443674a0668cef82934b6f3e5a8cf975ea04ad2b93",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "stageArtifact",
+      "path": "/v1/namespaces/{namespace}/artifacts/staging",
+      "request": "d6a95e906d13f0e8f3aeec5b12eb465338c1dc4dd00ac073f38bf33cbfea336a",
+      "responses": {
+        "201": "55d07e35d1e6cc0736a6db4d1aad8ea99726f389caf12bd475ebac4b6e353e38",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "201"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "getArtifactHandle",
+      "path": "/v1/namespaces/{namespace}/artifacts/{id}",
+      "request": null,
+      "responses": {
+        "200": "687ab87059009ec38358453778729b4aff01ed94e2f4468ce99b771160f10d24",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "verifyArtifact",
+      "path": "/v1/namespaces/{namespace}/artifacts/{id}/commit",
+      "request": "217c13dacac1eeba79286158cf806369d98c62e3ca7679e1a59ec37c5a0887de",
+      "responses": {
+        "200": "add3a738730d51406fa1be4a1ee7de91dfdeecae0476cec3a5b48487e25307c0",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "capabilities",
+      "path": "/v1/namespaces/{namespace}/capabilities",
+      "request": null,
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "createCase",
+      "path": "/v1/namespaces/{namespace}/cases",
+      "request": "78fe3edb48d93b976529b80e293480e637d1a4a57b9adaf552d84d9f563201e7",
+      "responses": {
+        "201": "ee23ec966d8d4abfb57fbe0f784f78f932cbda5b026832be5be5c83fe34e178f",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "201"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "resolveCase",
+      "path": "/v1/namespaces/{namespace}/cases/{id}",
+      "request": null,
+      "responses": {
+        "200": "46fd244a5152d492c0517db177a63daf09d8e22e2c0cbf30df777f6e183126a0",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "replaceDocument",
+      "path": "/v1/namespaces/{namespace}/cases/{id}/documents",
+      "request": "818e805af020673378bebcafd6918e8d280ef3e3c01cbd5afa5ee7e026406779",
+      "responses": {
+        "201": "d94b37acefc51bb007a0d573a74c372ee5765e8dc6dacf068e911cffed600e86",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "201"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "getPurchase",
+      "path": "/v1/namespaces/{namespace}/cases/{id}/procurement",
+      "request": null,
+      "responses": {
+        "200": "ac7ff224e697e6ed8545740ccc54b036ff3ed2c3a21d634a89cfe984341a61c5",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "changePurchase",
+      "path": "/v1/namespaces/{namespace}/cases/{id}/procurement",
+      "request": "4700ea2ac436f6a14680980a2efb2f567c6ba3c55005086ef3c78c0a80cdea64",
+      "responses": {
+        "200": "ac7ff224e697e6ed8545740ccc54b036ff3ed2c3a21d634a89cfe984341a61c5",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "downloadBytes",
+      "path": "/v1/namespaces/{namespace}/downloads/{id}",
+      "request": null,
+      "responses": {
+        "200": "0a330f9d97ffd6e160cc31cf56393ef08422d8cbeec16f21370de0544fb36289",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "createDraft",
+      "path": "/v1/namespaces/{namespace}/drafts",
+      "request": "492dc1d5ece2e036c7c50c3ac1b7a06a6006dbf1cdff102fcdeeabc602ad0570",
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "importDraft",
+      "path": "/v1/namespaces/{namespace}/drafts/import",
+      "request": "e2a6eac2106d101e7a93af06380a30cddf0dc132b6183f67599266d842ca49c7",
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "getDraft",
+      "path": "/v1/namespaces/{namespace}/drafts/{id}",
+      "request": null,
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "designDraft",
+      "path": "/v1/namespaces/{namespace}/drafts/{id}/design",
+      "request": "10c0fcadadd16420e7117356b378decd3bc80be7de2e85965d1e7536d30bbccd",
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "patchDraft",
+      "path": "/v1/namespaces/{namespace}/drafts/{id}/patch",
+      "request": "30dca2d66ce2a358f73cb9a7c5a6a43943592cb5b7d37e93de85c4524daff1b9",
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "simulateDraft",
+      "path": "/v1/namespaces/{namespace}/drafts/{id}/simulate",
+      "request": "8ce19c84438903bc14689e03f82173330d8c0b0803ad179cebd65692350b1027",
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "execution",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "startExecution",
+      "path": "/v1/namespaces/{namespace}/executions",
+      "request": "eedd55b15721d02a87b42b447f1f5b73543ff7eaaef6b60d3dc581dd5cd5fa31",
+      "responses": {
+        "202": "de255eeb8953ba024e3f512c10c57def03174224f54e11e84d25b961f0ed06d7",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "202"
+    },
+    {
+      "error": "default",
+      "group": "execution",
+      "headers": [],
+      "method": "GET",
+      "operation": "getExecution",
+      "path": "/v1/namespaces/{namespace}/executions/{id}",
+      "request": null,
+      "responses": {
+        "200": "de255eeb8953ba024e3f512c10c57def03174224f54e11e84d25b961f0ed06d7",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "execution",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "changeExecution",
+      "path": "/v1/namespaces/{namespace}/executions/{id}/actions",
+      "request": "5324d50d38de7b57cd337bdb755d3fc8e0c7526fd1c799cac6e063820caaa80d",
+      "responses": {
+        "202": "de255eeb8953ba024e3f512c10c57def03174224f54e11e84d25b961f0ed06d7",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "202"
+    },
+    {
+      "error": "default",
+      "group": "execution",
+      "headers": [],
+      "method": "GET",
+      "operation": "getHistory",
+      "path": "/v1/namespaces/{namespace}/executions/{id}/events",
+      "request": null,
+      "responses": {
+        "200": "3323a914cbd988465d2edc741b4f1c099696e5629882fd9a3ac695257f4be126",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "listHumanTasks",
+      "path": "/v1/namespaces/{namespace}/human-tasks",
+      "request": null,
+      "responses": {
+        "200": "7491baf7c215cc1447506911b740f2063021eabd806ef343ed3c76171929f812",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "getHumanTask",
+      "path": "/v1/namespaces/{namespace}/human-tasks/{id}",
+      "request": null,
+      "responses": {
+        "200": "12c1f9ecf8efd7f981219a72809be72b7b371f0762062dd9da219702257198bd",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "openActionSession",
+      "path": "/v1/namespaces/{namespace}/human-tasks/{id}/action-sessions",
+      "request": "f025374f294ae613402e8ba97aab62b16df6ea45970834874c394663f4c19670",
+      "responses": {
+        "201": "d60e856e5b965b9639b052ea84ebb2c5577a54ac151a663b400b811ada6b6e29",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "201"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "claimHumanTask",
+      "path": "/v1/namespaces/{namespace}/human-tasks/{id}/claim",
+      "request": "3732ee842eb9de861e2bbcb4c6be9b3555981478d8031b2a441451ecab312531",
+      "responses": {
+        "200": "de255eeb8953ba024e3f512c10c57def03174224f54e11e84d25b961f0ed06d7",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "decide",
+      "path": "/v1/namespaces/{namespace}/human-tasks/{id}/decisions",
+      "request": "a576a368268a61678a04434d6d5a5513e35b24db1239d290c58e618942c3b32a",
+      "responses": {
+        "200": "de255eeb8953ba024e3f512c10c57def03174224f54e11e84d25b961f0ed06d7",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "absent",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "resolveIncident",
+      "path": "/v1/namespaces/{namespace}/incidents/{id}/resolve",
+      "request": "5e0ded901d625ef5185b8bc3d873cb9ad47067e8fc56ea7e7d06cf8562c01321",
+      "responses": {
+        "202": "de255eeb8953ba024e3f512c10c57def03174224f54e11e84d25b961f0ed06d7",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": ""
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "getChatCard",
+      "path": "/v1/namespaces/{namespace}/newchat/cards/{id}",
+      "request": null,
+      "responses": {
+        "200": "36aa6628af8864fc012585cc74fde67c4d91d8ecf66c3f6e4edb32356da78e73",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "openChatSession",
+      "path": "/v1/namespaces/{namespace}/newchat/cards/{id}/action-sessions",
+      "request": "f025374f294ae613402e8ba97aab62b16df6ea45970834874c394663f4c19670",
+      "responses": {
+        "201": "d60e856e5b965b9639b052ea84ebb2c5577a54ac151a663b400b811ada6b6e29",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "201"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key",
+        "NewChat-Session"
+      ],
+      "method": "POST",
+      "operation": "claimChatTask",
+      "path": "/v1/namespaces/{namespace}/newchat/cards/{id}/claim",
+      "request": "3732ee842eb9de861e2bbcb4c6be9b3555981478d8031b2a441451ecab312531",
+      "responses": {
+        "200": "de255eeb8953ba024e3f512c10c57def03174224f54e11e84d25b961f0ed06d7",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key",
+        "NewChat-Session"
+      ],
+      "method": "POST",
+      "operation": "decideChatTask",
+      "path": "/v1/namespaces/{namespace}/newchat/cards/{id}/decisions",
+      "request": "a576a368268a61678a04434d6d5a5513e35b24db1239d290c58e618942c3b32a",
+      "responses": {
+        "200": "de255eeb8953ba024e3f512c10c57def03174224f54e11e84d25b961f0ed06d7",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "resolveHandle",
+      "path": "/v1/namespaces/{namespace}/read-handles/{id}",
+      "request": null,
+      "responses": {
+        "200": "3226dade9c1591013a7762d9494812fd403ec07670542716d2435322c7d97b99",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "registry",
+      "path": "/v1/namespaces/{namespace}/registry",
+      "request": null,
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "changePackage",
+      "path": "/v1/namespaces/{namespace}/registry",
+      "request": "19aa8b519a37682d25ee38015d5e8a623410a03bb08cecc35c0eeae47a5ab24d",
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "comparePackage",
+      "path": "/v1/namespaces/{namespace}/registry/compare",
+      "request": "51a8cbd7179da59db48975ae20bddefa763f409302288feda190f4432b08ee51",
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "execution",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "publishRelease",
+      "path": "/v1/namespaces/{namespace}/releases",
+      "request": "d5262e00bde1a854c9ca1cb8d44095a36cf81f8d8107292d4d5e2c849683152a",
+      "responses": {
+        "201": "2754a460d4a70db4ed60ddb910d45c0391715613d853828a04755a379e2ac571",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "201"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "getBid",
+      "path": "/v1/namespaces/{namespace}/rfqs/{rfq}/bids/{id}",
+      "request": null,
+      "responses": {
+        "200": "3226dade9c1591013a7762d9494812fd403ec07670542716d2435322c7d97b99",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "shipment",
+      "headers": [
+        "Idempotency-Key",
+        "Signal-Signature"
+      ],
+      "method": "POST",
+      "operation": "receiveSignal",
+      "path": "/v1/namespaces/{namespace}/signals",
+      "request": "f9ab7357d6c0cb3c2e4570e806418c7ff2a2ea55e300459a70bb0c3aee599a09",
+      "responses": {
+        "202": "843a152be29c3de005b2914f3c5616bb34e6228a5d3c586b8ad9289fdf04c763",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "202"
+    },
+    {
+      "error": "undocumented",
+      "group": "identity",
+      "headers": [],
+      "method": "GET",
+      "operation": "inspectRun",
+      "path": "/v1/namespaces/{namespace}/studio/runs/{id}",
+      "request": null,
+      "responses": {
+        "200": "104364a523f1880f489bc1fb6940acfc5df23f03be8cc9407d5fb9da3171c14f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "execution",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "claimWorkerTask",
+      "path": "/v1/namespaces/{namespace}/tasks/{id}/claim",
+      "request": "f7c054d9ba5d4d006d50dfd84e7716228fc3608faaae91f9fa7c30ac23fd8cd0",
+      "responses": {
+        "200": "fa0551584b044058d615fd48d37ebed2d35191f5bdcfe15aecff80956b5bb31c",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "execution",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "renewWorkerTask",
+      "path": "/v1/namespaces/{namespace}/tasks/{id}/renew",
+      "request": "ab6cb7b21117f169a15b43040272bcb2ddcec1e194aee7fa89147d98c259fd8f",
+      "responses": {
+        "200": "48826e99166614bc37a6af2a7797806dbc6416b3f008ec71d0daa247bfd5afa9",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [
+        "Idempotency-Key"
+      ],
+      "method": "POST",
+      "operation": "uploadGrant",
+      "path": "/v1/namespaces/{namespace}/upload-grants",
+      "request": "5ce35c3c68b8290320736956f509a4d7645a84e265c11ad4d7d64f87204a7597",
+      "responses": {
+        "201": "4565253d703875d3e36eeb40a9271fa11f67b86798dd4188074743776e2f6965",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "201"
+    },
+    {
+      "error": "default",
+      "group": "identity",
+      "headers": [],
+      "method": "PUT",
+      "operation": "uploadBytes",
+      "path": "/v1/namespaces/{namespace}/uploads/{id}",
+      "request": "08813f1a94fac7a9c745deebef11a7b6ccfe4446591ae0d1a3709aa0a30ad84e",
+      "responses": {
+        "200": "3fe63112b79c08964c30de5209e1e09e756f2b83e7f1106f3f9c0ede6597ed25",
+        "default": "c8f77e3703728c680c3da93d24e51c1bca96b8903cc89435cbdb3f59d7a83a4f"
+      },
+      "security": [
+        {
+          "bearer": []
+        }
+      ],
+      "success": "200"
+    }
+  ],
+  "prefixes": [
+    "newchat/",
+    "human-tasks",
+    "human-tasks/",
+    "rfqs/",
+    "artifacts/",
+    "read-handles/",
+    "upload-grants",
+    "uploads/",
+    "downloads/",
+    "cases",
+    "cases/",
+    "registry",
+    "registry/",
+    "capabilities",
+    "drafts",
+    "drafts/",
+    "studio/"
+  ],
+  "reviewed": {
+    "cmd/control/main.go": "795dc857d166a1c554d94834bfb32b07fcce2054bae5b86694e88ea34f71b6e4",
+    "cmd/server/main.go": "9eca620509f72257dcda09ba2a8b13456208ededbf57ba1e249afc3e2130f1d2",
+    "contracts/openapi.json": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",
+    "internal/registry/wire.go": "205b998fc3ed91a6942f52e094916cd724a8b5effadf372175ef1b67abb18222",
+    "internal/store/purchase.go": "f63ce320c3ffe723ebcf49f855c82a85c96c4f8be390ac11ca17e2593e094542",
+    "internal/transport/access.go": "e2bc504039ed43b2952a91e620fce022f91635d22fab343c9c12c3afc0db8c8e",
+    "internal/transport/agents.go": "04c01c8ba288771d1c8b8d5d48b803cd229af1700e6eb73db15fabd8b5bff156",
+    "internal/transport/http.go": "162a931faf688c91021d93c8b99bc8d5bf7c15c67e423189e869179b43b78222",
+    "internal/transport/oidc.go": "a8ae39bc8b2609be078a21c14cba3a1d9aed1e0cff8c4661e2de70740c0c370a",
+    "internal/transport/signals.go": "8f6b03a6aa4731bdd5f73af46fc1e2eb889b6f85f13d85fdfa7192d10633e555"
+  },
+  "status": "FAIL"
+}
