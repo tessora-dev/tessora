@@ -3,11 +3,25 @@ import json
 from pathlib import Path
 import re
 import unittest
+from tempfile import TemporaryDirectory
 
-from parity import MISSING, PROFILE, compare, inventory, sha, supported_api
+from parity import MISSING, PROFILE, compare, inventory, mount_sources, sha, supported_api
 
 
 class Drift(unittest.TestCase):
+    def test_new_registration_files_require_review(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for package in ("cmd/server", "cmd/control", "internal/transport"):
+                folder = root / package
+                folder.mkdir(parents=True)
+                (folder / "extra_test.go").touch()
+                extra = folder / "extra.go"
+                extra.write_text('package fixture\nimport "net/http"\n'
+                                 'func add(m *http.ServeMux) { m.Handle("GET /new", nil) }\n')
+                self.assertIn(f"{package}/extra.go", mount_sources(root))
+                self.assertNotIn(f"{package}/extra_test.go", mount_sources(root))
+
     def test_drift(self):
         existing = ("GET", "/one", "one")
         declared = [existing, MISSING]

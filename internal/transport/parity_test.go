@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -137,5 +138,49 @@ func TestRouteParity(t *testing.T) {
 	t.Logf("legacy-supported-v2 mounts staging=%d minimal=%d full=%d, four authenticated deprecated commands unmounted", mounted[stage], mounted[core], mounted[full])
 	probe(full, "GET", base+"executions/{id}", "test", 404, "GET "+base+"executions/{id}")
 	probe(full, "GET", base+"human-tasks", l.sessions["john"].Token, 200, "GET "+base+"human-tasks")
+	probePatchDraft(t)
 	t.Logf("tested %d declarations against staging, minimal and full mounts", len(inv.Operations))
+}
+
+// The legacy contract omits both patchDraft errors. Keep the same authorized
+// request for both probes so only the keyed request can reach compilation.
+func probePatchDraft(t *testing.T) {
+	t.Helper()
+	var evidence struct {
+		ObservedErrors map[string]map[string]map[string]obj
+	}
+	raw, err := os.ReadFile("../../design/phase2/routes.json")
+	check(t, err)
+	check(t, json.Unmarshal(raw, &evidence))
+	want := evidence.ObservedErrors["patchDraft"]["422"]
+	l := studioLab(t)
+	digest, err := registry.TextDigest()
+	check(t, err)
+	l.call("john", "registry", obj{"action": "install", "digest": digest}, 200)
+	_, g := l.forkGraph()
+	draft := l.call("bob", "drafts", obj{"graph": g}, 200)
+	path := "drafts/" + draft["id"].(string)
+	patch := obj{"baseRevision": 1, "operations": []obj{{"op": "removeNode", "id": "echo"}}}
+	body, err := json.Marshal(patch)
+	check(t, err)
+	req := httptest.NewRequest("POST", "/v1/namespaces/"+l.scope.Namespace+"/"+path+"/patch", strings.NewReader(string(body)))
+	req.Header.Set("Authorization", "Bearer "+l.sessions["bob"].Token)
+	w := httptest.NewRecorder()
+	l.api.ServeHTTP(w, req)
+	var rejected obj
+	check(t, json.Unmarshal(w.Body.Bytes(), &rejected))
+	id, _ := rejected["correlationId"].(string)
+	if w.Code != 422 || id == "" {
+		t.Fatal("expected 422 with a correlation ID")
+	}
+	rejected["correlationId"] = "<generated>"
+	if !reflect.DeepEqual(rejected, want["missingKey"]) {
+		t.Fatal("patchDraft missing-key error changed", rejected)
+	}
+	if got := l.call("bob", path+"/patch", patch, 422); !reflect.DeepEqual(got, want["missingTarget"]) {
+		t.Fatal("patchDraft compiler diagnostic changed", got)
+	}
+	if l.call("bob", path, nil, 200)["revision"] != 1.0 {
+		t.Fatal("rejected patch advanced revision")
+	}
 }

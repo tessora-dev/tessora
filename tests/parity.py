@@ -33,6 +33,15 @@ def compare(declared, actual):
         raise ValueError("route drift or stale incident exception")
 
 
+def mount_sources(root=Path(".")):
+    # Include new registration files, even when they use a different helper
+    # or syntax than the operation metadata extractor below.
+    for package in ("cmd/server", "cmd/control", "internal/transport"):
+        for path in (root / package).glob("*.go"):
+            if not path.name.endswith("_test.go"):
+                yield path.relative_to(root).as_posix()
+
+
 def inventory():
     api = json.loads(Path("contracts/openapi.json").read_bytes())
     server = Path("cmd/server/main.go").read_text()
@@ -118,20 +127,16 @@ def inventory():
         [r[:3] for r in routes],
     )
     sources = [
-        "cmd/server/main.go",
+        "design/phase2/routes.json",
         "examples/shipment/handler.go",
         "examples/newchat/card.go",
         "examples/erp/fixture.go",
         "examples/procurement/purchase.go",
         "examples/procurement/recommend.go",
-        "cmd/control/main.go",
         "internal/registry/wire.go",
         "internal/store/purchase.go",
         "contracts/openapi.json",
-    ] + [
-        "internal/transport/" + x + ".go"
-        for x in ("http", "access", "agents", "signals", "oidc")
-    ]
+    ] + list(mount_sources())
     return dict(
         status="FAIL",
         prefixes=prefixes,

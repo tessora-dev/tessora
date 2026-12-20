@@ -1,0 +1,34 @@
+{
+  "excluded": [
+    "/live",
+    "/ready",
+    "/metrics",
+    "GET /worker-ready",
+    "GET /auth/login",
+    "GET /auth/callback",
+    "GET /v1/namespaces/{namespace}/studio/{$}",
+    "GET /v1/namespaces/{namespace}/studio/{file}"
+  ],
+  "observedErrors": {
+    "patchDraft": {
+      "422": {
+        "missingKey": {
+          "code": "INVALID_SCHEMA",
+          "message": "Unprocessable Entity",
+          "correlationId": "<generated>"
+        },
+        "missingTarget": {
+          "diagnostics": [
+            {
+              "code": "INVALID_SCHEMA",
+              "node": "split",
+              "pointer": "/nodes/3/edges/right",
+              "message": "missing target",
+              "legal": ["both", "count", "done", "split"]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

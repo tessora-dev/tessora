@@ -1,0 +1,43 @@
+name: Repository verification
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # parity.py checks the original source tree by commit ID.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tests/requirements.txt
+      - run: python tests/verify.py
+      - run: python -B -m unittest discover -s sdk/python -v
+      - run: python -B -m unittest discover -s tests -v
+      - run: python -B -m unittest discover -s tests/matrix -v
+      - run: python -B -m unittest discover -s tests/staging -v
+      - run: python tests/parity.py --known
+      - run: python tests/parity.py --profile legacy-supported-v2
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: go run ./cmd/tessora validate examples/fork.yaml
+      - run: go install github.com/nats-io/nats-server/v2@v2.14.1
+      - name: Probe legacy routes with PostgreSQL, JetStream and SeaweedFS
+        shell: bash
+        run: |
+          tests/integration.sh -v -run '^TestRouteParity$' | tee "$RUNNER_TEMP/routes.log"
+          grep -q '^--- PASS: TestRouteParity (' "$RUNNER_TEMP/routes.log"
+      - name: Report external verification scope
+        if: always()
+        run: |
+          echo 'Pinned edition suites remain UNVERIFIED here (contracts, schemas, signatures, histories, database, authority, integration). They require authenticated inputs outside CI. See tests/verify-edition.sh.' >> "$GITHUB_STEP_SUMMARY"
