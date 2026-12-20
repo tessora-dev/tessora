@@ -7,9 +7,9 @@ The bundled verifier checks the design package offline. Engineering teams must a
 |Unit|Deterministic clock, injected IDs and seeded jitter. Cover every state transition, missing data, boundary amount and reducer.|
 |Contract|Run identical valid and invalid vectors through Go and Python. Compare normalized data and error pointers.|
 |Integration|Use real PostgreSQL and JetStream. Terminate workers before and after commit, after PubAck and during renewal. Submit simultaneous approvals.|
-|Scenario|Run the complete procurement trace. Assert branch generations, document lineage, effective actor, settled budget and provider call count.|
-|Isolation|Attempt cross-tenant reads, forged namespaces, stale grants, unauthorized exports and vendor-to-vendor access. Inspect telemetry for leakage.|
-|Recovery|Advance time through reminders and deadlines. Restore an older backup against newer ERP receipts. Verify old approvals cannot be replayed.|
+|Scenario|Run a complete application trace. Assert branch generations, document lineage, effective actor, settled budget and provider call count.|
+|Isolation|Attempt cross-tenant reads, forged namespaces, stale grants, unauthorized exports and access between unrelated external principals. Inspect telemetry for leakage.|
+|Recovery|Advance time through reminders and deadlines. Restore an older backup against newer provider receipts. Verify old approvals cannot be replayed.|
 |Load|Measure timeouts, p95 and p99, fair shares and cold starts. Saturate batch work while sending interactive tasks.|
 
 ## Evidence contract

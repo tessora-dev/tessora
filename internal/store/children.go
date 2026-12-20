@@ -93,7 +93,7 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 		return s, err
 	}
 	v := s.Visits[s.Pending]
-	n := w.reducer.Plan.Node(v.Node)
+	n := compiler.Node(w.reducer.Plan.Step(v.Node))
 	count := 1
 	if n.Kind == "map" {
 		count = len(v.Input["items"].([]any))

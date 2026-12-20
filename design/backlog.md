@@ -562,3 +562,7 @@ Added `tessora verify SUITE` alongside the unchanged validation path. See [comma
 ### Phase 2 · W09 foundation · frozen fork shadow
 
 The [Wave B record](phase2/W09.md) maps F01–F12 and K01–K02 to the implemented fork slice. Both frozen traces matched, with one join after process loss, scoped receipt recovery and C420/C421 controls on PostgreSQL. Run tests/shadow.sh with TESSORA_VERIFY_ROOT set to the verified spec. Existing integration, vet, race, Python and reader checks passed. W09 stays open for later Bridge closure. W12 service identity and W11 are next in the plan.
+
+### Phase 2 · owner application boundary clarification
+
+[Audit and recovery instructions](phase2/Applications.md) cover the ERP, procurement, shipment and NewChat moves. Both reducers exclude application packages. Existing server routes and persisted snapshots remain compatible. Shadow and legacy integration passed separately, including T13–T29, T36–T37 and the fixture provider crash. Regenerate no historical sums. W09 closure and Wave C remain outstanding.

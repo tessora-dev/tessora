@@ -6,6 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"example.com/tessora/examples/procurement"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
@@ -14,12 +15,7 @@ import (
 // Use the same durable review reducer, timers, authority checks and claim
 // rules as other human work. Only a committed complete intake can start it.
 func (db Store) reviewFlow(ctx context.Context, tx pgx.Tx, p Principal, id string, version int64) error {
-	graph := Object{"apiVersion": "wf/v1", "kind": "Workflow", "namespace": p.Namespace, "name": "intake", "version": "1.0.0", "start": "manager", "nodes": []Object{
-		{"id": "manager", "kind": "human", "assign": "managerOfRequester", "edges": Object{"approve": "buyer", "reject": "rejected"}, "bind": Object{"amount": "3000000", "currency": "TWD"}},
-		{"id": "buyer", "kind": "human", "assign": "procurementGroup", "edges": Object{"approve": "done", "reject": "rejected"}, "bind": Object{"amount": "3000000", "currency": "TWD"}},
-		{"id": "done", "kind": "end", "edges": Object{}, "outcome": "COMPLETED"},
-		{"id": "rejected", "kind": "end", "edges": Object{}, "outcome": "REJECTED"},
-	}}
+	graph := procurement.Intake(p.Namespace)
 	raw, err := json.Marshal(graph)
 	if err != nil {
 		return err
@@ -57,9 +53,7 @@ func (db Store) reviewFlow(ctx context.Context, tx pgx.Tx, p Principal, id strin
 	return db.persist(ctx, tx, p, run, kernel.State{}, s)
 }
 
-type agentEvidence struct {
-	Intake, Comparison, ReportDigest, SealedDigest, NotesDigest string
-}
+type agentEvidence = procurement.AgentEvidence
 
 func (w *purchaseTx) inspect(i identity, notes, sealed string) error {
 	if !w.Agents || i.Role != "buyer" || w.State != "DRAFT" {

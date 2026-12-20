@@ -12,7 +12,7 @@ The M1 HTTP surface is in contracts/openapi.json. The API derives tenant from cr
 |429 / 503|Quota or temporary dependency failure. Respect Retry-After.|
 
 ## Extended surface
-M2 adds case documents, vendor bids and incident resolution. M3 adds registry search, dry-run, diff, draft patch and signed promotion. Lists use opaque cursors over a stable time and ID pair. History returns per-execution sequences. The SSE bridge accepts Last-Event-ID, checks visibility on reconnect and returns a snapshot location after history expiry. Redact inaccessible payloads before serialization.
+M2 adds case documents, scoped resource access and incident resolution. M3 adds registry search, dry-run, diff, draft patch and signed promotion. Lists use opaque cursors over a stable time and ID pair. History returns per-execution sequences. The SSE bridge accepts Last-Event-ID, checks visibility on reconnect and returns a snapshot location after history expiry. Redact inaccessible payloads before serialization.
 
 ## CLI contract
 The executable is `tessora`. Expose validate, compile, simulate, run, inspect and replay. Validation and simulation use local locks and stubs. Live run and replay require explicit namespace and release. Exit 0 on success, 2 on invalid input, 3 on denied operation and 4 on runtime failure. Machine mode emits one JSON object with diagnostics and correlation ID. Never echo credentials.

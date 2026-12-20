@@ -15,7 +15,7 @@ A binding is a literal JSON value or a string beginning with a dollar path. Two 
 ## Type rules
 Accept identical schema digests and integer widening to number. For objects, every required target property must be guaranteed and compatible. Reject extra outputs for closed targets unless explicitly projected. Check collection cardinality, currency, media type and vector dimensions. When compatibility cannot be proven, require an explicit converter. Optional outputs need a guard or fallback.
 
-Missing, null, false, zero and empty strings are distinct. Apply declared defaults to absent inputs before validation and record the normalized input. Never coerce an explicit null. Decimal money uses currency plus a canonical unsigned decimal string. Compare in minor units with checked arithmetic. The purchase fixture uses whole TWD.
+Missing, null, false, zero and empty strings are distinct. Apply declared defaults to absent inputs before validation and record the normalized input. Never coerce an explicit null. Decimal money uses currency plus a canonical unsigned decimal string. Compare in minor units with checked arithmetic.
 
 ## Expression boundaries
 Implement simple references first. M3 guards support bounded CEL over projected JSON with no network, clock or random functions. DMN tables use a separate restricted comparison grammar. Unknown expressions fail compilation. Syntactic defaults cannot substitute for authority or approval.

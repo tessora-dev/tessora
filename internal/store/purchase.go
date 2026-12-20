@@ -3,46 +3,19 @@ package store
 import (
 	"context"
 	"encoding/json"
-	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/tessora/examples"
-	"example.com/tessora/internal/decision"
+	"example.com/tessora/examples/procurement"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 )
 
-type PurchaseCommand struct {
-	Action, Vendor, Digest, Reason, SealedDigest string
-	Revision                                     int64
-}
-
-// The local ERP supports one complete three-server shipment and installment.
-// Submitted vendor IDs select immutable offers. No command supplies a price,
-// beneficiary, destination, receipt or policy outcome.
-type transactionEvidence struct {
-	Agent                                                                *agentEvidence `json:",omitempty"`
-	Case, Owner, Unit, Buyer, ManagerDecision, BuyerDecision             string
-	Document                                                             DocumentRef
-	AwardRevision                                                        int64
-	Vendor, Amount, Currency, Destination, Item, Policy, Role, Rationale string
-	Quantity                                                             int
-	PO, Shipment, Invoice, Installment                                   string
-}
-type approval struct {
-	Actor, Digest, Mandate string
-	Revision, Policy       int64
-}
-type purchase struct {
-	PaymentRevision                             int64
-	Revision                                    int64
-	State, Budget, Operation, Incident, Receipt string
-	Evidence                                    transactionEvidence
-	Award, Payment                              approval
-	RequesterAccepted, ITAccepted               string
-}
+type PurchaseCommand = procurement.Command
+type transactionEvidence = procurement.Evidence[DocumentRef]
+type approval = procurement.Approval
+type purchase = procurement.Purchase[DocumentRef]
 
 type purchaseTx struct {
 	Store
@@ -310,50 +283,23 @@ func (w *purchaseTx) change(i identity, c PurchaseCommand) error {
 }
 
 func (w *purchaseTx) recommend(actor, vendor, reason string) error {
-	var fixture struct {
-		Currency, Estimate string
-		Bids               []struct {
-			Vendor    string `json:"vendor"`
-			Amount    string `json:"amount"`
-			Compliant bool   `json:"compliant"`
-		}
-	}
-	raw, err := examples.Manifests.ReadFile("case.json")
-	if err != nil {
-		return err
-	}
-	if err = json.Unmarshal(raw, &fixture); err != nil {
-		return err
-	}
-	e := transactionEvidence{Case: w.id, Owner: w.owner, Unit: w.unit, Buyer: actor, AwardRevision: w.Revision + 1, Vendor: vendor, Item: "server", Quantity: 3, Currency: fixture.Currency, Rationale: reason, Destination: "fixture-account-" + vendor, Installment: "1"}
-	for _, bid := range fixture.Bids {
-		if bid.Vendor == vendor && bid.Compliant {
-			e.Amount = bid.Amount
-		}
-	}
-	_, out, err := decision.Evaluate(decision.Award, Object{"amount": e.Amount, "currency": e.Currency})
-	if err != nil {
+	e := transactionEvidence{Case: w.id, Owner: w.owner, Unit: w.unit, Buyer: actor, AwardRevision: w.Revision + 1}
+	bids, err := e.Recommend(vendor, reason)
+	switch err {
+	case procurement.InvalidOffer:
 		return kernel.ErrInput
-	}
-	e.Role = out["role"].(string)
-	e.Policy, err = decision.Lock(decision.Award)
-	if err != nil {
-		return err
-	}
-	amount, err := strconv.ParseInt(e.Amount, 10, 64)
-	if err != nil {
-		return kernel.ErrInput
-	}
-	estimate, err := strconv.ParseInt(fixture.Estimate, 10, 64)
-	if err != nil || amount > estimate {
+	case procurement.OverEstimate:
 		return ErrDenied
+	case nil:
+	default:
+		return err
 	}
 	e.Document, err = document(w.ctx, w.tx, w.p, w.id, w.head)
 	if err != nil {
 		return err
 	}
 	w.purchase.Evidence = e
-	w.purchase.Evidence.Agent, err = w.agentProof(fixture.Bids)
+	w.purchase.Evidence.Agent, err = w.agentProof(bids)
 	if err != nil {
 		return err
 	}
@@ -451,5 +397,5 @@ func (w *purchaseTx) authority(actor, role, action string) (approval, error) {
 	if err == pgx.ErrNoRows || err == pgx.ErrTooManyRows {
 		return approval{}, ErrDenied
 	}
-	return approval{actor, w.digest(), m.ID, m.Revision, m.Member}, err
+	return approval{Actor: actor, Digest: w.digest(), Mandate: m.ID, Revision: m.Revision, Policy: m.Member}, err
 }

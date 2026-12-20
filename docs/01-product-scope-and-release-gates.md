@@ -1,5 +1,5 @@
 # Product scope and release gates
-A requester submits a purchase once. Reviewers can see the exact evidence they are signing. If a worker dies after sending money, operations can find the payment and reconcile it without sending it again. This is the release test for the platform.
+A caller submits a workflow once. Reviewers can see the exact evidence they are signing. If a worker disappears after an external write, recovery must reconcile the original operation without duplicating it. Payment and other protected writes require current authority and independently verifiable receipts.
 
 ## Users and outcomes
 |User|Required outcome|
@@ -13,9 +13,9 @@ A requester submits a purchase once. Reviewers can see the exact evidence they a
 ## Delivery sequence
 **M1 • Durable core.** Two Go schedulers, PostgreSQL, JetStream and a Go worker. Execute a fork and join, survive redelivery and prove stale completions have no effect. Use synthetic data and loopback development identities.
 
-**M2 • Enterprise case.** Add OIDC, organization resolution, Python SDK, human work, artifacts, decisions, agent checkpoints, budgets and a simulated ERP. Run the purchase reference from submission through reconciliation.
+**M2 • Enterprise case.** Add OIDC, organization resolution, Python SDK, human work, artifacts, decisions, agent checkpoints and budgets. Exercise an isolated example from submission through reconciliation.
 
-**M3 • Authoring and operations.** Deliver the visual editor, design agent, curated registry, n8n import report, NewChat adapter and Kubernetes release gates. Production use requires the M3 evidence package.
+**M3 • Authoring and operations.** Deliver the visual editor, design agent, curated registry, n8n import report, scoped channel integration and Kubernetes release gates. Production use requires the M3 evidence package.
 
 ## Scope boundaries
 The process kernel is native Go. Implement the documented BPMN and DMN semantics as subsets. Full XML interchange, arbitrary n8n JavaScript, a public marketplace, disconnected financial writes, continuous media processing and active-active regional databases require separate decisions.

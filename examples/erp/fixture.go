@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"example.com/tessora/examples/procurement"
 )
 
 type Fixture struct {
@@ -18,11 +20,7 @@ type Fixture struct {
 	Drop, Refuse string
 	AfterCommit  func()
 }
-type Intent struct {
-	Item                                                                  string
-	Quantity                                                              int
-	Key, Kind, Digest, Vendor, Amount, Currency, Destination, Invoice, PO string
-}
+type Intent = procurement.Intent
 type Record struct {
 	Intent  Intent
 	Receipt string
@@ -31,7 +29,7 @@ type Record struct {
 
 var (
 	Unknown    = errors.New("UNKNOWN_OUTCOME")
-	Refused    = errors.New("NOT_EXECUTED")
+	Refused    = procurement.Refused
 	keyPattern = regexp.MustCompile("^[a-f0-9]{64}$")
 )
 
@@ -73,7 +71,10 @@ func (f Fixture) Submit(in Intent) (string, error) {
 	defer os.Remove(file.Name())
 	record := Record{Intent: in, Receipt: in.Kind + "-" + rand.Text()}
 	if in.Kind == "order" {
-		record.Invoice = Invoice{"invoice-" + record.Receipt, record.Receipt, in.Vendor, in.Amount, in.Currency, in.Item, in.Destination, in.Quantity}
+		record.Invoice = Invoice{
+			ID: "invoice-" + record.Receipt, PO: record.Receipt, Vendor: in.Vendor,
+			Amount: in.Amount, Currency: in.Currency, Item: in.Item, Destination: in.Destination, Quantity: in.Quantity,
+		}
 	}
 	err = json.NewEncoder(file).Encode(record)
 	if err == nil {
@@ -124,10 +125,7 @@ func (f Fixture) Count(kind string) (int, error) {
 	return n, err
 }
 
-type Invoice struct {
-	ID, PO, Vendor, Amount, Currency, Item, Destination string
-	Quantity                                            int
-}
+type Invoice = procurement.Invoice
 
 func (f Fixture) Invoice(order Intent) (Invoice, error) {
 	if order.Kind != "order" || f.Prepare(order) != nil {

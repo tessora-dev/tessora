@@ -9,14 +9,26 @@ import (
 	"strings"
 	"time"
 
-	"example.com/tessora/internal/compiler"
-	"example.com/tessora/internal/decision"
-	"example.com/tessora/internal/registry"
+	"example.com/tessora/internal/canonical"
+	"example.com/tessora/internal/graph"
 )
 
 type Object = map[string]any
+
+// Plan keeps the legacy reducer independent of application readers and tables.
+type Plan interface {
+	AcceptsStart(Object) bool
+	AcceptsInput(string, Object) bool
+	AcceptsOutput(string, Object) bool
+	Digest() string
+	Start() string
+	Lock() map[string]string
+	Step(string) graph.Node
+	Evaluate(string, Object) (string, Object, error)
+}
+
 type Reducer struct {
-	Plan *compiler.Plan
+	Plan Plan
 	Now  time.Time
 	ID   func() string
 }
@@ -72,11 +84,7 @@ func (r Reducer) emit(s *State, kind string, data Object) {
 }
 
 func (r Reducer) Start(input Object) (State, error) {
-	cat, err := registry.Development()
-	if err != nil {
-		return State{}, err
-	}
-	if input == nil || !r.Plan.Extended() && cat.Providers["text.echo@1.0.0"].Inputs.Validate(input) != nil {
+	if input == nil || !r.Plan.AcceptsStart(input) {
 		return State{}, ErrInput
 	}
 	s := State{Digest: r.Plan.Digest(), Status: "RUNNING", Input: maps.Clone(input), Visits: map[string]Visit{}, Tasks: map[string]Task{}, Outputs: map[string]Object{}}
@@ -93,8 +101,8 @@ func (r Reducer) Success(prev State, id string, payload Object) (State, error) {
 		return prev, ErrConflict
 	}
 	if t.State == "SUCCEEDED" {
-		a, err := registry.Digest(payload)
-		b, _ := registry.Digest(prev.Outputs[t.Node])
+		a, err := canonical.Digest(payload)
+		b, _ := canonical.Digest(prev.Outputs[t.Node])
 		if err == nil && a == b {
 			return prev, nil
 		}
@@ -103,11 +111,7 @@ func (r Reducer) Success(prev State, id string, payload Object) (State, error) {
 	if prev.Status != "RUNNING" || t.State != "QUEUED" {
 		return prev, ErrConflict
 	}
-	cat, err := registry.Development()
-	if err != nil {
-		return prev, err
-	}
-	if cat.Providers[t.Uses].Outputs.Validate(payload) != nil {
+	if !r.Plan.AcceptsOutput(t.Uses, payload) {
 		return r.Fail(prev, id, "INVALID_SCHEMA")
 	}
 	s := prev.clone()
@@ -118,7 +122,7 @@ func (r Reducer) Success(prev State, id string, payload Object) (State, error) {
 	s.Visits[v.ID] = v
 	s.Outputs[t.Node] = maps.Clone(payload)
 	r.emit(&s, "TASK_SUCCEEDED", Object{"taskId": id, "node": t.Node})
-	r.advance(&s, v.ID, "ok", r.Plan.Node(t.Node).Edges["ok"], v.Scope)
+	r.advance(&s, v.ID, "ok", r.Plan.Step(t.Node).Edges["ok"], v.Scope)
 	return s, nil
 }
 
@@ -158,7 +162,7 @@ func (r Reducer) incident(s *State, id, code string) {
 // Each call consumes exactly one token. Branch identity follows the token
 // through every task and is restored from the fork on nested join release.
 func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
-	n := r.Plan.Node(target)
+	n := r.Plan.Step(target)
 	s.Tokens = append(s.Tokens, Token{r.ID(), from, edge, target, r.Now.UTC()})
 	if n.Kind == "join" {
 		fork := s.Visits[scope.ForkVisit]
@@ -196,7 +200,7 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 	}
 	switch n.Kind {
 	case "decision":
-		edge, out, err := decision.Evaluate(n.Uses, v.Input)
+		edge, out, err := r.Plan.Evaluate(n.Uses, v.Input)
 		if err != nil {
 			v.State = "FAILED"
 			s.Visits[v.ID] = v
@@ -229,8 +233,7 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		s.Visits[v.ID] = v
 		r.advance(s, v.ID, "ok", n.Edges["ok"], scope)
 	case "task":
-		cat, err := registry.Development()
-		if err != nil || cat.Providers[n.Uses].Inputs.Validate(v.Input) != nil {
+		if !r.Plan.AcceptsInput(n.Uses, v.Input) {
 			r.incident(s, "", "INVALID_SCHEMA")
 			return
 		}
@@ -247,7 +250,7 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 	}
 }
 
-func (s State) project(n compiler.Node) Object {
+func (s State) project(n graph.Node) Object {
 	result := Object{}
 	for key, v := range n.Bind {
 		str, _ := v.(string)
@@ -294,7 +297,7 @@ func Cancel(prev State) State {
 // Resume consumes only the generation that registered this durable wait.
 func (r Reducer) Resume(prev State, visit, edge string, out Object) (State, error) {
 	v := prev.Visits[visit]
-	n := r.Plan.Node(v.Node)
+	n := r.Plan.Step(v.Node)
 	if prev.Digest != r.Plan.Digest() || prev.Status != "WAITING" || prev.Pending != visit || v.State != "WAITING" || n.Edges[edge] == "" {
 		return prev, ErrConflict
 	}

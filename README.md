@@ -4,7 +4,11 @@
 
 Tessora is a native distributed workflow platform. The CLI is `tessora`, the visual editor is Tessora Studio, and the workflow language is Tessora Flow. Use `tessora validate examples/fork.yaml` after building the CLI. The v1 wire identifier is `wf/v1`.
 
-English design and implementation kit for a native Go, PostgreSQL and NATS platform. For an AI coding session, unpack into a clean repository, open AGENTS.md and start design/backlog.md at K01. For product review, read chapters 1, 20 and 21. For implementation, start at 3–12 and design/protocol.md. For security review, read 11–15 and 18. For release, read 22–26.
+English design and implementation kit for a native Go, PostgreSQL and NATS platform. For an AI coding session, unpack into a clean repository, open AGENTS.md and start design/backlog.md at K01. For product review, read chapter 1. For implementation, start at 3–12 and design/protocol.md. For security review, read 11–15 and 18. For release, read 22–26.
+
+## Platform and applications
+
+The [Wave B reader and recovery harness](design/phase2/W09.md) exercise the domain-neutral kernel foundation. [Example applications](examples/README.md) supply the ERP simulator, procurement policies, shipment integration and NewChat cards. Their actors, routes and business thresholds belong to the examples. The legacy development server retains its fixture configuration for compatibility.
 
 ## Verify this kit
 
@@ -17,7 +21,7 @@ python tests/verify.py
 
 Use sha256sum -c SHA256SUMS to check the original archive contents before editing. See tests/acceptance.tsv for the implementation gates. The offline verifier checks fixtures and selected OpenAPI shapes. It does not start an engine, run SQL or certify standards compliance.
 
-## Design chapters
+## Legacy wf/v1 design chapters
 
 1. [Product scope and release gates](docs/01-product-scope-and-release-gates.md)
 2. [Architecture decisions](docs/02-architecture-decisions.md)
@@ -38,8 +42,9 @@ Use sha256sum -c SHA256SUMS to check the original archive contents before editin
 17. [Scheduling and admission control](docs/17-scheduling-and-admission-control.md)
 18. [Agent runtime and cost controls](docs/18-agent-runtime-and-cost-controls.md)
 19. [Authoring, editor and import](docs/19-authoring-editor-and-import.md)
-20. [Procurement reference scenario](docs/20-procurement-reference-scenario.md)
-21. [Procurement service boundaries](docs/21-procurement-service-boundaries.md)
+
+### Integration and operation
+
 22. [APIs and integration boundaries](docs/22-apis-and-integration-boundaries.md)
 23. [Observability and operations](docs/23-observability-and-operations.md)
 24. [Deployment and upgrades](docs/24-deployment-and-upgrades.md)

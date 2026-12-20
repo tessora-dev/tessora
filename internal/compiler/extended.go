@@ -8,7 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"example.com/tessora/internal/decision"
+	"example.com/tessora/examples/procurement"
+	"example.com/tessora/examples/procurement/decision"
 	"example.com/tessora/internal/registry"
 )
 
@@ -60,17 +61,9 @@ func (p *Plan) extension(n Node) ([]string, error) {
 		}
 		p.lock[n.Uses] = d
 		attrs = []string{"uses"}
-		switch n.Uses {
-		case decision.Award:
-			inputs = []string{"amount", "currency"}
-		case decision.Route:
-			inputs = []string{"role"}
-			edges = []string{"none", "head", "executive"}
-		case decision.Supplement:
-			inputs = []string{"overrun", "restricted", "software"}
-		}
+		inputs, edges = decision.Ports(n.Uses)
 	case "human":
-		if n.Assign != "managerOfRequester" && n.Assign != "procurementGroup" {
+		if !procurement.Assignment(n.Assign) {
 			return nil, n.invalid("/assign", "unsupported assignment")
 		}
 		attrs = []string{"assign"}
@@ -82,11 +75,11 @@ func (p *Plan) extension(n Node) ([]string, error) {
 			}
 		}
 	case "wait":
-		if n.Correlate != "poId" {
+		if n.Correlate != procurement.Correlation {
 			return nil, n.invalid("/correlate", "expected poId")
 		}
 		attrs = []string{"correlate", "deadline"}
-		inputs = []string{"poId"}
+		inputs = []string{procurement.Correlation}
 		edges = []string{"received", "timeout"}
 	case "call", "map":
 		child, err := Child(p.namespace, n.Uses)
@@ -266,4 +259,13 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string) error {
 		return p.nodes[p.start].invalid("/maxVisits", "scope budget exceeds 1024")
 	}
 	return nil
+}
+
+// Evaluate dispatches only the decision pinned by this legacy plan.
+func (p *Plan) Evaluate(uses string, input map[string]any) (string, map[string]any, error) {
+	digest, e := decision.Lock(uses)
+	if e != nil || digest != p.lock[uses] {
+		return "", nil, decision.Blocked
+	}
+	return decision.Evaluate(uses, input)
 }

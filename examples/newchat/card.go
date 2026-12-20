@@ -1,4 +1,5 @@
-package transport
+// Package newchat presents an example task card over the existing human API.
+package newchat
 
 import (
 	"context"
@@ -8,7 +9,7 @@ import (
 
 // NewChat never accepts a signer, task projection or authority from the card.
 // The ordinary human endpoints own all task locks, receipts and signatures.
-func newChat(ctx context.Context, db store.Store, scope store.Principal, c store.Credentials, op, id, key, session string, cmd store.HumanCommand) (any, error) {
+func Handle(ctx context.Context, db store.Store, scope store.Principal, c store.Credentials, op, id, key, session string, cmd store.HumanCommand) (any, error) {
 	switch op {
 	case "getChatCard":
 		v, err := db.Human(ctx, scope, c, "getHumanTask", id, "", "", store.HumanCommand{})

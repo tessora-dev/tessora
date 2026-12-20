@@ -17,8 +17,8 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"example.com/tessora/examples/erp"
 	"example.com/tessora/internal/blob"
-	"example.com/tessora/internal/erp"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/telemetry"

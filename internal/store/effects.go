@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/tessora/internal/decision"
-	"example.com/tessora/internal/erp"
+	"example.com/tessora/examples/procurement"
+	"example.com/tessora/examples/procurement/decision"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 )
@@ -37,14 +37,14 @@ func (w *purchaseTx) receive() error {
 	return err
 }
 
-func (w *purchaseTx) intent(kind string) erp.Intent {
+func (w *purchaseTx) intent(kind string) procurement.Intent {
 	e := w.purchase.Evidence
 	revision := e.AwardRevision
 	if kind == "pay" {
 		revision = w.PaymentRevision
 	}
 	key, _ := registry.Digest([]any{w.p.Tenant, w.p.Namespace, w.id, kind, e.Installment, revision})
-	return erp.Intent{Key: key, Kind: kind, Digest: w.digest(), Vendor: e.Vendor, Amount: e.Amount, Currency: e.Currency, Destination: e.Destination, Invoice: e.Invoice, PO: e.PO, Item: e.Item, Quantity: e.Quantity}
+	return procurement.Intent{Key: key, Kind: kind, Digest: w.digest(), Vendor: e.Vendor, Amount: e.Amount, Currency: e.Currency, Destination: e.Destination, Invoice: e.Invoice, PO: e.PO, Item: e.Item, Quantity: e.Quantity}
 }
 
 // Match both the immutable order and the fixture invoice. The fixture
@@ -59,10 +59,7 @@ func (w *purchaseTx) match() error {
 	order.PO = ""
 	order.Invoice = ""
 	invoice, err := w.ERP.Invoice(order)
-	if err != nil || invoice.PO != e.PO || invoice.Vendor != e.Vendor || invoice.Amount != e.Amount || invoice.Currency != e.Currency || invoice.Item != e.Item || invoice.Quantity != e.Quantity || invoice.Destination != e.Destination || invoice.ID == "" {
-		return ErrEvidence
-	}
-	if e.Invoice != "" && e.Invoice != invoice.ID {
+	if err != nil || !e.Matches(invoice) {
 		return ErrEvidence
 	}
 	e.Invoice = invoice.ID
@@ -143,7 +140,7 @@ func (w *purchaseTx) prepare(kind string) error {
 }
 
 type effect struct {
-	Intent     erp.Intent
+	Intent     procurement.Intent
 	State      string
 	Deadline   time.Time
 	Generation int64
@@ -261,7 +258,7 @@ func (db Store) ProcessEffect(ctx context.Context, p Principal) error {
 			switch err {
 			case nil:
 				err = w.confirm(kind, receipt)
-			case erp.Refused:
+			case procurement.Refused:
 				w.State = "INCIDENT"
 				if err = w.mark("REFUSED"); err != nil {
 					return err

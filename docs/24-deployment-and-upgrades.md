@@ -1,6 +1,6 @@
 # Deployment and upgrades
 ## Local topology
-Use Docker Compose for the Go server, two worker replicas, PostgreSQL, NATS with JetStream, an S3-compatible store and OTel Collector. Bind the development issuer and fixture ERP to loopback. Start databases and broker first, apply schema, create streams, register signed fixtures, start the server and workers, then run M1. Refuse development identities on non-loopback listeners.
+Use Docker Compose for the Go server, two worker replicas, PostgreSQL, NATS with JetStream, an S3-compatible store and OTel Collector. Bind the development issuer and any fixture providers to loopback. Start databases and broker first, apply schema, create streams, register signed fixtures, start the server and workers, then run M1. Refuse development identities on non-loopback listeners.
 
 ## Kubernetes baseline
 Use separate service accounts for API, scheduler, dispatcher, worker pool and migration job. Start with two control replicas in different zones, a three-node persistent JetStream cluster and replicated PostgreSQL with tested failover. Use durable object storage. Gate readiness on required connections and schema compatibility. Liveness checks local progress. A downstream outage must not cause a restart storm.
@@ -13,4 +13,4 @@ Use separate service accounts for API, scheduler, dispatcher, worker pool and mi
 |Scale|Cap replicas by downstream capacity and database connections. Watch pending work, not CPU alone.|
 
 ## Promotion
-Build once. Bind mock ERP in development and staging. Approve a production binding separately. Apply additive columns and dual readers before writers. Canary a new release on synthetic cases. Compare receipts, lag and denied access. Roll back by routing new starts to the prior release. Keep prior decoders until all old runs drain. A migration needs a dry-run mapping for tokens, scopes, timers and grants plus an audit record and recovery point.
+Build once. Bind isolated test providers in development and staging. Approve a production binding separately. Apply additive columns and dual readers before writers. Canary a new release on synthetic cases. Compare receipts, lag and denied access. Roll back by routing new starts to the prior release. Keep prior decoders until all old runs drain. A migration needs a dry-run mapping for tokens, scopes, timers and grants plus an audit record and recovery point.

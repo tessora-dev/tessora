@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/tessora/internal/erp"
+	"example.com/tessora/examples/erp"
 	"example.com/tessora/internal/store"
 )
 
@@ -129,7 +129,7 @@ func TestT29(t *testing.T) {
 		l.call(who, path+"/decisions", decision(l.call(who, path, nil, 200)), 200)
 	}
 	path := "cases/" + id + "/procurement"
-	p := purchaseLab{l.lab, id, path, l.db.ERP.Dir, l.call("may", path, nil, 200)}
+	p := purchaseLab{l.lab, id, path, l.db.ERP.(*erp.Fixture).Dir, l.call("may", path, nil, 200)}
 	if p.state["sealed"] == nil {
 		t.Fatal("missing sealed offers")
 	}
@@ -159,7 +159,7 @@ func TestT29(t *testing.T) {
 	p.act("it", "accept", "", 200)
 	p.act("carol", "approve", "", 200)
 	p.act("carol", "pay", "", 200)
-	p.db.ERP.Drop = "pay"
+	p.db.ERP.(*erp.Fixture).Drop = "pay"
 	p.step("UNKNOWN_OUTCOME")
 	p.act("audit", "resolve", "", 200)
 	p.refresh("PAID")
@@ -167,7 +167,7 @@ func TestT29(t *testing.T) {
 		t.Fatal("missing receipt")
 	}
 	for _, kind := range []string{"order", "pay"} {
-		if n, err := p.db.ERP.Count(kind); err != nil || n != 1 {
+		if n, err := p.db.ERP.(*erp.Fixture).Count(kind); err != nil || n != 1 {
 			t.Fatal(kind, n, err)
 		}
 	}

@@ -5,7 +5,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/tessora/internal/erp"
+	"example.com/tessora/examples/procurement"
 	"example.com/tessora/internal/kernel"
 )
 
@@ -176,9 +176,9 @@ func (db Store) VerifyLedger(ctx context.Context, p Principal, epoch string) err
 			return err
 		}
 		defer rows.Close()
-		expected := map[erp.Intent]string{}
+		expected := map[procurement.Intent]string{}
 		for rows.Next() {
-			var in erp.Intent
+			var in procurement.Intent
 			var receipt, state, key, digest string
 			if err = rows.Scan(&in, &receipt, &state, &key, &digest); err != nil {
 				return err

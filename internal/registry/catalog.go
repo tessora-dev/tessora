@@ -2,30 +2,19 @@
 package registry
 
 import (
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
 
-	"github.com/gowebpki/jcs"
 	schema "github.com/santhosh-tekuri/jsonschema/v6"
 
 	"example.com/tessora/contracts"
 	"example.com/tessora/examples"
+	"example.com/tessora/internal/canonical"
 )
 
-func Digest(v any) (string, error) {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return "", err
-	}
-	canonical, err := jcs.Transform(b)
-	if err != nil {
-		return "", err
-	}
-	return fmt.Sprintf("%x", sha256.Sum256(canonical)), nil
-}
+func Digest(v any) (string, error) { return canonical.Digest(v) }
 
 type offline struct{}
 

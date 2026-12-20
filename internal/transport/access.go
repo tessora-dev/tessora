@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"example.com/tessora/examples/newchat"
 	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
@@ -72,7 +73,7 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 				}
 				out, err = db.Studio(r.Context(), scope, c, op, id, key, studio)
 			case "getChatCard", "openChatSession", "claimChatTask", "decideChatTask":
-				out, err = newChat(r.Context(), db, scope, c, op, id, key, r.Header.Get("NewChat-Session"), cmd)
+				out, err = newchat.Handle(r.Context(), db, scope, c, op, id, key, r.Header.Get("NewChat-Session"), cmd)
 			case "getPurchase", "changePurchase":
 				out, err = db.Purchase(r.Context(), scope, c, op, id, key, purchase)
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument", "resolveCase":

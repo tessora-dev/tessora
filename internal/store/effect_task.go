@@ -1,16 +1,16 @@
 package store
 
 import (
-	"example.com/tessora/internal/erp"
+	"example.com/tessora/examples/procurement"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 )
 
 // Native effect tasks have no worker dispatch. The case service alone owns
 // submission, reconciliation and compensation. History contains references.
-func (w *purchaseTx) newEffectTask(in erp.Intent) (string, error) {
+func (w *purchaseTx) newEffectTask(in procurement.Intent) (string, error) {
 	t, n := w.p.Tenant, w.p.Namespace
-	uses := map[string]string{"order": "erp.order@1.0.0", "pay": "erp.pay@1.0.0", "cancel": "procurement.compensate@1.0.0", "release": "budget.release@1.0.0"}[in.Kind]
+	uses := in.Capability()
 	graph := Object{"kind": "NativeService", "namespace": n, "uses": uses, "provider": "fixture"}
 	digest, err := registry.Digest(graph)
 	if err != nil {

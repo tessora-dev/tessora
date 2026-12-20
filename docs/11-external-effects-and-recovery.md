@@ -11,4 +11,4 @@ A write adapter implements prepare, submit and lookup. Verify the approval diges
 Record reversible effects as they succeed. On withdrawal, cancel the PO before releasing the related budget hold. Undo independent branches only after their dependent effects are settled. Give each undo its own key, deadline, audit and incident route. A settled transfer needs a separately authorized correction process.
 
 ## What a retry means
-Read jobs can retry automatically. Paid generation first checks recorded provider usage. An ERP job cannot use automatic retries until its effect policy and recovery path pass review. Killing a pod cannot guarantee reversal. For an expired running lease with an external intent, inspect the intent ledger before assigning another attempt.
+Read jobs can retry automatically. Paid generation first checks recorded provider usage. A job with an external write cannot use automatic retries until its effect policy and recovery path pass review. Killing a pod cannot guarantee reversal. For an expired running lease with an external intent, inspect the intent ledger before assigning another attempt.

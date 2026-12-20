@@ -2,6 +2,12 @@
 # Dedicated disposable cluster. No production DSN, credentials or external SQL input.
 set -eu
 : "${TESSORA_VERIFY_ROOT:?set to read-only spec directory}"
+# No concrete business application may enter either reducer's dependency graph.
+deps=$(go list -deps ./internal/kernel ./internal/shadow)
+if printf '%s\n' "$deps" | grep -E '^example.com/tessora/examples(/|$)'; then
+  echo "application package in reducer dependencies" >&2
+  exit 1
+fi
 pw=$(openssl rand -hex 24)
 cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$pw" postgres:16-alpine)
 trap 'docker stop -t 2 "$cid" >/dev/null' EXIT

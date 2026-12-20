@@ -10,22 +10,19 @@ import (
 
 	schema "github.com/santhosh-tekuri/jsonschema/v6"
 
+	"example.com/tessora/internal/graph"
 	"example.com/tessora/internal/registry"
 )
 
-type Node struct {
-	Assign, Correlate, Deadline   string
-	MaxVisits                     int
-	ID, Kind, Uses, Pair, Outcome string
-	Edges                         map[string]string
-	Bind                          map[string]any
-	Path                          string
-	Reads                         []string
-}
+type Node graph.Node
+
+// Step returns an isolated execution view without exposing compiler state.
+func (p *Plan) Step(id string) graph.Node { return graph.Node(p.Node(id)) }
 
 func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 
 type Plan struct {
+	catalog                              *registry.Catalog
 	extended                             bool
 	start, namespace, digest, lockDigest string
 	nodes                                map[string]Node
@@ -70,7 +67,7 @@ func Compile(src []byte) (*Plan, error) {
 	if err := cat.Workflow.Validate(m); err != nil {
 		return nil, structural(m, err)
 	}
-	p := &Plan{start: m["start"].(string), namespace: m["namespace"].(string), nodes: map[string]Node{}, lock: map[string]string{}}
+	p := &Plan{catalog: cat, start: m["start"].(string), namespace: m["namespace"].(string), nodes: map[string]Node{}, lock: map[string]string{}}
 	nodes := m["nodes"].([]any)
 	for i, raw := range nodes {
 		obj := raw.(map[string]any)
@@ -312,4 +309,17 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 	}
 	p.nodes[n.ID] = n
 	return nil
+}
+
+// Input and output policy belongs to the reader that selected the catalog.
+func (p *Plan) AcceptsStart(input map[string]any) bool {
+	return p.extended || p.AcceptsInput("text.echo@1.0.0", input)
+}
+func (p *Plan) AcceptsInput(uses string, value map[string]any) bool {
+	capability, ok := p.catalog.Providers[uses]
+	return ok && capability.Inputs.Validate(value) == nil
+}
+func (p *Plan) AcceptsOutput(uses string, value map[string]any) bool {
+	capability, ok := p.catalog.Providers[uses]
+	return ok && capability.Outputs.Validate(value) == nil
 }

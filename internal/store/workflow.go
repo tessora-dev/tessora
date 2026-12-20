@@ -52,7 +52,7 @@ func (w transition) enter(s kernel.State) (kernel.State, error) {
 		return s, nil
 	}
 	v := s.Visits[s.Pending]
-	n := w.reducer.Plan.Node(v.Node)
+	n := compiler.Node(w.reducer.Plan.Step(v.Node))
 	switch n.Kind {
 	case "call", "map":
 		return w.spawn(s, n, v)
@@ -77,7 +77,7 @@ func (w transition) enter(s kernel.State) (kernel.State, error) {
 		// digest as the current document. Never project worker payloads.
 		a.Context = Object{}
 		for node, out := range s.Outputs {
-			switch w.reducer.Plan.Node(node).Kind {
+			switch w.reducer.Plan.Step(node).Kind {
 			case "decision", "wait":
 				a.Context[node] = out
 			}

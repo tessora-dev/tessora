@@ -103,3 +103,15 @@ func Evaluate(id string, in map[string]any) (string, map[string]any, error) {
 	}
 	return "", nil, Blocked
 }
+
+func Ports(id string) (inputs, edges []string) {
+	switch id {
+	case Award:
+		return []string{"amount", "currency"}, []string{"ok"}
+	case Route:
+		return []string{"role"}, slices.Clone(roles)
+	case Supplement:
+		return []string{"overrun", "restricted", "software"}, []string{"ok"}
+	}
+	return nil, nil
+}

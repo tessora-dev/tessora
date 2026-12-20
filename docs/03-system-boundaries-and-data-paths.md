@@ -14,4 +14,4 @@ The server owns four entry points. HTTP handles commands and queries. The inbox 
 |Telemetry|Sampled diagnostics|Telemetry backends only|
 
 ## Trust boundaries
-Browsers and NewChat call the API. Workers cannot open database connections to the kernel. Only control services can publish work. An external identity provider authenticates people. A credential broker resolves references at use time. Each external adapter must expose a reconciliation strategy before a write capability is admitted.
+Browsers and authenticated channel adapters call the API. Workers cannot open database connections to the kernel. Only control services can publish work. An external identity provider authenticates people. A credential broker resolves references at use time. Each external adapter must expose a reconciliation strategy before a write capability is admitted.

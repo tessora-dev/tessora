@@ -44,7 +44,10 @@ def inventory():
         ("agents", "agent"),
         ("signals", "shipment"),
     ]:
-        text = Path(f"internal/transport/{src}.go").read_text()
+        text = Path(
+            "examples/shipment/handler.go" if group == "shipment"
+            else f"internal/transport/{src}.go"
+        ).read_text()
         for verb, path, op, status in re.findall(
             r'route\("(\w+)", "([^"]+)", "(\w+)"(?:, (\d+))?\)', text
         ):
@@ -114,6 +117,11 @@ def inventory():
     )
     sources = [
         "cmd/server/main.go",
+        "examples/shipment/handler.go",
+        "examples/newchat/card.go",
+        "examples/erp/fixture.go",
+        "examples/procurement/purchase.go",
+        "examples/procurement/recommend.go",
         "cmd/control/main.go",
         "internal/registry/wire.go",
         "internal/store/purchase.go",
@@ -138,7 +146,24 @@ def main():
     files = subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", BASE], text=True
     ).splitlines()
-    reports = {"routes.json": json.dumps(inventory(), indent=2, sort_keys=True) + "\n"}
+    # Preserve the original reviewed file hashes alongside its route contract.
+    # Compare current source pins independently after moving example adapters.
+    current = inventory()
+    reviewed = current.pop("reviewed")
+    raw = (OUT / "routes.json").read_bytes()
+    if sha(raw) != "ede84da58a7baa26ad732512016aa78f3bb24f0ebf56c8b9ccc618a1739149a5":
+        raise ValueError("historical route snapshot changed")
+    historical = json.loads(raw)
+    historical.pop("reviewed")
+    if current != historical:
+        raise ValueError("review required: route contract changed")
+    pins = Path("design/phase2/reviewed.json")
+    content = json.dumps(reviewed, indent=2, sort_keys=True) + "\n"
+    if args.write:
+        pins.write_text(content)
+    elif pins.read_text() != content:
+        raise ValueError("review required: " + str(pins))
+    reports = {}
     for kind in ("source", "contracts"):
         reports[kind + ".sha256"] = "".join(
             sha(subprocess.check_output(["git", "show", BASE + ":" + p]))

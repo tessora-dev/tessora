@@ -13,27 +13,7 @@
 
 ## M2 service contracts
 
-Fixture behavior is deterministic. Register the following uses identifiers with suffix @1.0.0. The procurement fixture is a scenario graph. These providers are integration requirements for the implementer. The two M1 manifests are the only shipped provider manifests.
-
-|Provider or task|Input|Output and effect|
-|---|---|---|
-|procurement.review|doc artifact|incomplete for missing warranty, otherwise ok. Persist review report and document hash.|
-|correct|new file from requester|submit stores next case request under compare-and-swap before review.|
-|buyer|current requisition and policy snapshot|approve stores buyer assignment. Retain a distinct audit record on return.|
-|procurement.rfq|doc|ok returns bids as sealed list of vendor, whole-TWD amount string and compliant boolean. reissue opens fresh round.|
-|procurement.compare|bids|ok emits report as artifact reference with comparison. No authority to award.|
-|inspect|bids|submit emits notes string signed by actual buyer.|
-|recommend|report and notes|submit emits vendor, amount, currency, evidenceDigest and rationale. Require offer membership and exact price.|
-|procurement.award|amount and case currency|ok emits role by award.json. Validate unsigned whole TWD and convert exactly.|
-|procurement.additional|award|ok only after independent required reviews. Reject terminates.|
-|procurement.route|role|emit the exact value none, head or executive. No default.|
-|erp.order|award and implicit kernel approval evidence|ok emits poId after one confirmed PO.|
-|delivery|poId and shipment correlation|received emits receipt as immutable reference. On timeout a buyer may extend or withdraw.|
-|procurement.compensate|case PO and ledger|ok only on confirmed undo. An incident freezes the case.|
-|procurement.acceptance|receipt|ok after two distinct eligible signatures or defect to await a fresh shipment.|
-|finance.match|poId and correlated invoice|ok emits payable with immutable vendor, destination reference, amount, invoice and hash. mismatch opens repair.|
-|repair|corrected invoice reference|submit writes a new invoice version. Changes to award data require a new award cycle.|
-|erp.pay|payable and implicit kernel payment decision|ok emits receipt after provider confirmation. No outcome edge on uncertainty.|
+Applications provide their own capabilities and approval rules. The [procurement profile](../examples/procurement/services.md) defines the sample services used by its tests.
 
 The service receives the explicit binding plus authorized server-side evidence handles only. A call is a durable child execution with its own state and timeout. Human assignment keys are resolved server-side. A repeat visit never reuses an earlier decision. For fixture paths, split.* represents both branch completions reaching the paired join. A release must resolve the full set of providers and policies before execution.
 

@@ -5,6 +5,8 @@ import (
 
 	"github.com/casbin/casbin/v2"
 	"github.com/casbin/casbin/v2/model"
+
+	"example.com/tessora/examples/procurement"
 )
 
 // Roles come from a locked directory row in the requested domain. Only
@@ -30,15 +32,9 @@ m = r.dom == r.membership && r.role == p.role && r.resource == p.resource && r.a
 	if err != nil {
 		return nil, err
 	}
-	_, err = e.AddPolicies([][]string{
+	_, err = e.AddPolicies(append([][]string{
 		{"designer", "draft", "edit"}, {"admin", "draft", "edit"}, {"admin", "package", "manage"},
-		{"requester", "case", "write"}, {"manager", "case", "write"},
-		{"manager", "manager", "read"}, {"manager", "manager", "approve"},
-		{"delegate", "manager", "read"}, {"delegate", "manager", "approve"},
-		{"buyer", "buyer", "read"}, {"buyer", "buyer", "claim"}, {"buyer", "buyer", "approve"},
-		{"manager", "manager", "return"}, {"manager", "manager", "reject"}, {"delegate", "manager", "return"}, {"delegate", "manager", "reject"}, {"buyer", "buyer", "return"}, {"buyer", "buyer", "reject"},
-		{"vendor", "bid", "read"}, {"vendor", "artifact", "download"},
-	})
+	}, procurement.Roles()...))
 	return e, err
 })
 

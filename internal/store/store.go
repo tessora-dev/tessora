@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/tessora/examples/procurement"
 	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/compiler"
-	"example.com/tessora/internal/erp"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/policy"
 	"example.com/tessora/internal/registry"
@@ -27,7 +27,7 @@ type Store struct {
 	ID      func() string
 	Now     func() time.Time
 	Objects *blob.Bucket
-	ERP     *erp.Fixture
+	ERP     procurement.Provider
 }
 
 var (

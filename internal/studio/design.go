@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"example.com/tessora/internal/decision"
+	"example.com/tessora/examples/procurement/decision"
 )
 
 // The offline planner receives an instruction and graph topology. No client,

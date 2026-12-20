@@ -12,8 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/tessora/examples/erp"
 	"example.com/tessora/internal/compiler"
-	"example.com/tessora/internal/erp"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 )
@@ -90,7 +90,7 @@ func TestT36(t *testing.T) {
 	}
 	p.db.Pool = newPool("TESSORA_TEST_DATABASE")
 	p.admin = newPool("TESSORA_TEST_ADMIN")
-	p.db.ERP.AfterCommit = func() { t.Error("repeated provider submission") }
+	p.db.ERP.(*erp.Fixture).AfterCommit = func() { t.Error("repeated provider submission") }
 	p.api = AccessHandler(p.db, p.scope, nil)
 	p.count("effects WHERE ns=$1 AND kind='pay' AND state='PREPARED'", 1)
 	check(t, p.db.Fence(ctx, operator, epoch))
@@ -127,7 +127,7 @@ func TestT36(t *testing.T) {
 	p.act("audit", "resolve", "", 200)
 	p.refresh("PAID")
 	blocked()
-	n, err := p.db.ERP.Count("pay")
+	n, err := p.db.ERP.(*erp.Fixture).Count("pay")
 	check(t, err)
 	if n != 1 || receipt != p.state["receipt"] {
 		t.Fatal("provider receipt mismatch")

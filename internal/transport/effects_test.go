@@ -9,8 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/tessora/examples/erp"
 	"example.com/tessora/internal/blob"
-	"example.com/tessora/internal/erp"
 	"example.com/tessora/internal/store"
 )
 
@@ -98,7 +98,7 @@ func TestT24(t *testing.T) {
 func TestT25(t *testing.T) {
 	p := newPurchase(t)
 	p.order()
-	p.db.ERP.Refuse = "cancel"
+	p.db.ERP.(*erp.Fixture).Refuse = "cancel"
 	p.act("bob", "withdraw", "", 200)
 	p.step("INCIDENT")
 	p.count("incident WHERE ns=$1 AND state='OPEN' AND owner='operator'", 1)
@@ -107,7 +107,7 @@ func TestT25(t *testing.T) {
 	}
 	p.act("may", "resolve", "", 403)
 	p.act("ops", "resolve", "", 200)
-	p.db.ERP.Refuse = ""
+	p.db.ERP.(*erp.Fixture).Refuse = ""
 	p.step("CANCELLED")
 	if p.state["budget"] != "RELEASED" {
 		t.Fatal(p.state)
@@ -126,7 +126,7 @@ func TestEffectProcess(t *testing.T) {
 	check(t, err)
 	db := store.Store{Objects: objects, Pool: pool, ID: rand.Text, ERP: &erp.Fixture{Dir: os.Getenv("ERP_DIR"), Drop: "pay"}}
 	if os.Getenv("ERP_CRASH") == "1" {
-		db.ERP.AfterCommit = func() { os.Exit(75) }
+		db.ERP.(*erp.Fixture).AfterCommit = func() { os.Exit(75) }
 	}
 	check(t, db.ProcessEffect(t.Context(), store.Principal{Tenant: "acme", Namespace: os.Getenv("ERP_NS"), Actor: "adapter"}))
 }
@@ -171,7 +171,7 @@ func TestT23(t *testing.T) {
 	p.count("purchase_event WHERE ns=$1 AND action='pay' AND actor='carol'", 1)
 	p.count("history WHERE ns=$1 AND event_type='RUN_COMPLETED'", 2)
 	p.count("tasks WHERE ns=$1 AND pool='effect' AND state='SUCCEEDED'", 2)
-	if n, err := p.db.ERP.Count("pay"); err != nil || n != 1 {
+	if n, err := p.db.ERP.(*erp.Fixture).Count("pay"); err != nil || n != 1 {
 		t.Fatal(n, err)
 	}
 }
@@ -182,7 +182,7 @@ func TestRevokeBeforeSubmit(t *testing.T) {
 	p.exec("UPDATE wf.authority SET revision=revision+1,limit_minor=0 WHERE ns=$1 AND principal='alex'")
 	p.step("INCIDENT")
 	p.act("ops", "resolve", "", 403)
-	if n, err := p.db.ERP.Count("order"); err != nil || n != 0 {
+	if n, err := p.db.ERP.(*erp.Fixture).Count("order"); err != nil || n != 0 {
 		t.Fatal(n, err)
 	}
 }
@@ -192,7 +192,7 @@ func TestWithdrawalBeforeSubmit(t *testing.T) {
 	p.act("bob", "withdraw", "", 200)
 	p.step("CANCELLED")
 	p.count("effects WHERE ns=$1 AND state='CANCELLED'", 1)
-	if n, err := p.db.ERP.Count("order"); err != nil || n != 0 {
+	if n, err := p.db.ERP.(*erp.Fixture).Count("order"); err != nil || n != 0 {
 		t.Fatal(n, err)
 	}
 }
@@ -208,7 +208,7 @@ func TestConcurrentAdapters(t *testing.T) {
 	}
 	p.refresh("ORDERED")
 	p.count("history WHERE ns=$1 AND event_type='RUN_COMPLETED'", 1)
-	if n, err := p.db.ERP.Count("order"); err != nil || n != 1 {
+	if n, err := p.db.ERP.(*erp.Fixture).Count("order"); err != nil || n != 1 {
 		t.Fatal(n, err)
 	}
 }
@@ -231,7 +231,7 @@ func TestProviderCommitCrash(t *testing.T) {
 	p.count("incident WHERE ns=$1 AND state='OPEN'", 1)
 	p.act("ops", "resolve", "", 200)
 	p.refresh("ORDERED")
-	if n, err := p.db.ERP.Count("order"); err != nil || n != 1 {
+	if n, err := p.db.ERP.(*erp.Fixture).Count("order"); err != nil || n != 1 {
 		t.Fatal(n, err)
 	}
 }

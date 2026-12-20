@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/examples/erp"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
@@ -65,7 +66,7 @@ func TestT32(t *testing.T) {
 	p.exec("UPDATE wf.purchase SET snapshot=snapshot-'Award' WHERE ns=$1 AND snapshot ? 'Award'")
 	p.step("INCIDENT")
 	p.count("effects WHERE ns=$1 AND state='NOT_SENT'", 1)
-	if n, e := p.db.ERP.Count("order"); e != nil || n != 0 {
+	if n, e := p.db.ERP.(*erp.Fixture).Count("order"); e != nil || n != 0 {
 		t.Fatal(n, e)
 	}
 }

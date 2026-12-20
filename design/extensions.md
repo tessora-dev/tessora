@@ -34,7 +34,6 @@ Use the same namespace path prefix, bearer authentication, conflict response and
 |POST /artifacts/{id}/commit|object version, grant ID, digest → staged verification receipt. Kernel publishes on result acceptance.|
 |GET /artifacts/{id}|current grant or human permission → authorized metadata and short-lived read handle|
 |POST /signals|source identity, event ID, correlation, payload → 202 receipt. Verify signature and allowed source.|
-|POST /rfqs/{id}/bids|vendor from session, artifact ID, revision → bid ID, version and submission time|
 |GET /capabilities|text, input type, cursor → projected installed capability summaries and next cursor|
 |POST /drafts/{id}/patch|baseRevision, ordered operations → revision, graph digest and diagnostics|
 |POST /drafts/{id}/simulate|seed, mock bindings, clock, action script → timeline, expected effect intents and costs|
@@ -51,7 +50,7 @@ A handler receives a cancellation context, typed input, grant-scoped artifact cl
 
 Encode each patch as a base revision and operations in order. The initial operations addNode, setBinding, redirectEdge, insertBefore and removeNode address stable IDs. Reject a missing old target, dangling reference or concurrent base change. insertBefore lists affected (source, outcome) pairs and requires a single original destination. Validate the complete candidate, return a preview, then apply it atomically with compare-and-swap. Keep coordinates outside the semantic hash. Permit natural-language editing only through the same authenticated draft API.
 
-Example request to the design agent: “Add legal review for software licenses before executive approval.” Expected behavior: inspect existing supplementary rules, report that software licensing is already covered, show the rule and avoid duplicate work. If the rule is absent, propose a reviewed decision revision. Never resolve a missing role by substituting the initiator.
+See the [procurement example](../examples/procurement/services.md) for a policy-aware authoring request.
 
 ## Import diagnostics and release blockers
 

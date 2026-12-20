@@ -3,19 +3,19 @@ package store
 import (
 	"context"
 	"encoding/json"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"example.com/tessora/examples"
+	"example.com/tessora/examples/procurement"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 )
 
-const review = "procurement.review@1.0.0"
-const compare = "procurement.compare@1.0.0"
+const review = procurement.Review
+const compare = procurement.Compare
 
 type AgentCommand struct {
 	Manifest, ID, Lease string
@@ -195,7 +195,7 @@ func (db Store) CompleteAgent(ctx context.Context, p Principal, key string, c Ag
 			stage = "tool"
 			if response["tool"] != "report.write" || response["namespace"] != p.Namespace || cap == review && input["request"] != "none" {
 				stage = "ACCESS_DENIED"
-			} else if !validResult(cap, input, response) {
+			} else if !procurement.ValidResult(cap, input, response) {
 				stage = "INVALID_SCHEMA"
 			}
 			if stage == "tool" {
@@ -278,24 +278,4 @@ func (db Store) RecoverAgent(ctx context.Context, p Principal) error {
 		_, err = tx.Exec(ctx, "UPDATE wf.agent_turn SET state=$4,lease=NULL,expiry=NULL WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id, stage)
 		return err
 	})
-}
-
-// A comparison can only refer to a compliant member of the sealed set.
-// The buyer still chooses the award independently.
-func validResult(cap string, input, response Object) bool {
-	if cap == review {
-		return input["warranty"] == true && response["result"] == "ok" || input["warranty"] == false && response["result"] == "incomplete"
-	}
-	bids, _ := input["bids"].([]any)
-	for _, v := range bids {
-		bid, _ := v.(Object)
-		amount, _ := bid["amount"].(string)
-		if _, err := strconv.ParseUint(amount, 10, 63); err != nil {
-			return false
-		}
-		if bid["vendor"] == response["result"] && bid["compliant"] == true {
-			return true
-		}
-	}
-	return false
 }
