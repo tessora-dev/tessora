@@ -271,6 +271,24 @@ func TestBridge(t *testing.T) {
 
 }
 
+func TestForkCommitments(t *testing.T) {
+	const name = "acceptance/schedules/fork-history-reversed.json"
+	p := &Plan{files: map[string][]byte{
+		name: []byte(`{"payloads":{"one":{"task":"echo","message":"msg","content":"reversed"}}}`),
+	}}
+	results, err := p.forkResults("forkreverse")
+	check(t, err)
+	if results["echo"].Content != "reversed" {
+		t.Fatal("wrong schedule")
+	}
+	doc := object(p.files[name])
+	doc["payloads"].(obj)["two"] = obj{"task": "echo", "message": "other", "content": "ambiguous"}
+	p.files[name] = jsonBytes(doc)
+	if _, err := p.forkResults("forkreverse"); !errors.Is(err, ErrInvalidResult) {
+		t.Fatal("ambiguous schedule", err)
+	}
+}
+
 func TestForkSchedules(t *testing.T) {
 	for _, c := range []struct{ db, name string }{{"forward", "fork-history"}, {"reversed", "fork-history-reversed"}} {
 		t.Run(c.db, func(t *testing.T) {
@@ -316,6 +334,26 @@ func TestForkSchedules(t *testing.T) {
 					continue
 				}
 				session := "s" + p["task"].(string)
+				if op == "submit" {
+					for _, change := range []struct{ field, value string }{{"content", hash("wrong")}, {"message", "other"}} {
+						bad := maps.Clone(p)
+						bad[change.field] = change.value
+						if got, e := s.Apply(ctx, run, session, op, bad); !errors.Is(e, ErrInvalidResult) || got != nil {
+							t.Fatalf("first submit with wrong %s: reply=%v error=%v", change.field, got, e)
+						}
+					}
+					check(t, s.transact(ctx, func(x *transaction) error {
+						var unchanged bool
+						check(t, x.row(`select state='RUNNING' and not exists(select from inbox where task=$1)
+ and not exists(select from receipts where operation='complete' and target=$2)
+ and not exists(select from history where kind='ResultAccepted' and body->>'task'=$1)
+ from tasks where id=$1`, p["task"], run+"/"+p["task"].(string)).Scan(&unchanged))
+						if !unchanged {
+							t.Fatal("rejected result changed task or evidence")
+						}
+						return nil
+					}))
+				}
 				var reply obj
 				if i == 4 {
 					child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestJoinProcess$")

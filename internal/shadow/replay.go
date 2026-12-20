@@ -15,6 +15,35 @@ type Projection struct {
 	Joins             int
 }
 
+// ErrInvalidResult identifies a proposal that cannot match its fixture commitment.
+var ErrInvalidResult = errors.New("invalid_result")
+
+type forkResult struct{ Task, Content, Message string }
+
+// The fixture's message hashes are synthetic, distinct from TaskSucceeded.output.
+// Bridge simulations reuse the forward schedule with their own run identifiers.
+func (p *Plan) forkResults(run string) (map[string]forkResult, error) {
+	name := "fork-history"
+	if run == "forkreverse" {
+		name = "fork-history-reversed"
+	}
+	var schedule struct{ Payloads map[string]forkResult }
+	if json.Unmarshal(p.files["acceptance/schedules/"+name+".json"], &schedule) != nil {
+		return nil, errors.New("missing_inputs")
+	}
+	results := make(map[string]forkResult)
+	for _, v := range schedule.Payloads {
+		if v.Message == "" {
+			continue
+		}
+		if _, duplicate := results[v.Task]; duplicate || v.Task == "" || v.Content == "" {
+			return nil, ErrInvalidResult
+		}
+		results[v.Task] = v
+	}
+	return results, nil
+}
+
 // ReplayFork is the revision 3 reader for the two successful fork schedules.
 // It takes the opaque authenticated proposal commitments from the intervention
 // schedule, never from expected history. Claim and completion order are independent.
@@ -25,10 +54,11 @@ func (p *Plan) ReplayFork(run string, rows []map[string]any) (Projection, error)
 			Text string `json:"text"`
 		}
 	}
-	var schedule struct {
-		Payloads map[string]struct{ Task, Content, Message string }
+	results, err := p.forkResults(run)
+	if err != nil {
+		return state, err
 	}
-	if json.Unmarshal(p.files["examples/inputs.json"], &inputs) != nil || json.Unmarshal(p.files["acceptance/schedules/fork-history.json"], &schedule) != nil {
+	if json.Unmarshal(p.files["examples/inputs.json"], &inputs) != nil {
 		return state, errors.New("missing_inputs")
 	}
 	text := inputs.Fork.Text
@@ -91,16 +121,13 @@ func (p *Plan) ReplayFork(run string, rows []map[string]any) (Projection, error)
 			kind = "AttemptClaimed"
 			body = obj{"task": n, "dispatch": "d" + n, "epoch": 1, "session": "s" + n, "leaseUntil": at.Add(time.Minute), "deadline": at.Add(10 * time.Minute)}
 		case 10, 13:
-			if !claimed[n] || completed[n] {
-				return state, errors.New("invalid_result")
+			v, ok := results[n]
+			if !claimed[n] || completed[n] || !ok {
+				return state, ErrInvalidResult
 			}
 			current = n
-			for _, v := range schedule.Payloads {
-				if v.Task == n && v.Message != "" {
-					kind = "ResultAccepted"
-					body = obj{"task": n, "epoch": 1, "message": v.Message, "content": v.Content}
-				}
-			}
+			kind = "ResultAccepted"
+			body = obj{"task": n, "epoch": 1, "message": v.Message, "content": v.Content}
 		case 11, 14:
 			kind = "TaskSucceeded"
 			body = obj{"task": current, "epoch": 1, "output": hash(output[current])}

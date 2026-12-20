@@ -88,6 +88,13 @@ func (j *journal) submit(node, task, session string, p obj) error {
 	if p["outcome"] != "success" {
 		return errors.New("unsupported_outcome")
 	}
+	results, err := j.Plan.forkResults(j.run)
+	if err != nil {
+		return err
+	}
+	if want, ok := results[task]; !ok || p["message"] != want.Message || p["content"] != want.Content {
+		return ErrInvalidResult
+	}
 	if e := j.one("update tasks set state='RESULT_PENDING' where id=$1 and holder=$2 and state='RUNNING' and epoch=1 and lease_until>$3", task, session, j.Now); e != nil {
 		return e
 	}
