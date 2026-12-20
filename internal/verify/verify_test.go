@@ -130,7 +130,9 @@ func TestEdition(t *testing.T) {
 	save(name, changed)
 	save(frozen+"SHA256SUMS", inner)
 	save("SHA256SUMS", outer)
-	runSuite(t, "contracts", temp, 1, "frozen_manifest")
+	if ev := runSuite(t, "contracts", temp, 1, "frozen_manifest"); ev["location"] != frozen+"SHA256SUMS" {
+		t.Fatal(ev)
+	}
 	for _, p := range []string{name, frozen + "SHA256SUMS", "SHA256SUMS"} {
 		save(p, tree[p])
 	}
@@ -213,4 +215,60 @@ func TestLiveObservationSources(t *testing.T) {
 		}
 	}()
 	bridgeObservations(row("life") + row("lost") + "observed Bridge refused rows=0\n")
+}
+
+func TestReportResolvesBeforeValidation(t *testing.T) {
+	root, outside := t.TempDir(), t.TempDir()
+	sub := filepath.Join(root, "sub")
+	must(t, os.Mkdir(sub, 0700))
+	link := filepath.Join(outside, "link")
+	must(t, os.Symlink(sub, link))
+	for _, profile := range []bool{false, true} {
+		name := "report.json"
+		if profile {
+			name = "profile.json"
+		}
+		args := []string{"--root", root, "--report", link + "/../" + name}
+		var code int
+		if profile {
+			code = CheckHistoryProfile(append(args, "--profile", root), io.Discard, io.Discard)
+		} else {
+			code = Run(append([]string{"schemas"}, args...), io.Discard, io.Discard)
+		}
+		if _, e := os.Stat(filepath.Join(root, name)); code != 3 || !os.IsNotExist(e) {
+			t.Errorf("report %s exit %d, stat %v", name, code, e)
+		}
+	}
+	if entries, e := os.ReadDir(outside); e != nil || len(entries) != 1 {
+		t.Fatal("created evidence on refusal", entries, e)
+	}
+}
+
+func TestStableSchemaFailure(t *testing.T) {
+	root := os.Getenv("TESSORA_VERIFY_ROOT")
+	if root == "" {
+		t.Skip("set TESSORA_VERIFY_ROOT to extracted spec")
+	}
+	f := readTree(root)
+	temp := t.TempDir()
+	for name, data := range f {
+		if name == "fixtures/agent.json" || name == "fixtures/budget.json" {
+			data = []byte("null")
+		}
+		path := filepath.Join(temp, name)
+		must(t, os.MkdirAll(filepath.Dir(path), 0700))
+		must(t, os.WriteFile(path, data, 0600))
+	}
+	var id string
+	for range 8 {
+		ev := runSuite(t, "schemas", temp, 1, "invalid_example")
+		if ev["location"] != "acceptance/positive-controls.json" || ev["sortedControlIndex"] != float64(1) {
+			t.Fatal(ev)
+		}
+		next := hash(ev)
+		if id != "" && id != next {
+			t.Fatal("unstable evidence IDs", id, next)
+		}
+		id = next
+	}
 }

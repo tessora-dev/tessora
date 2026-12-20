@@ -161,14 +161,23 @@ func finishHistories(matched, corrected bool, ev object, live func()) (r result)
 	return result{0, "verified"}
 }
 
-func external(report string, o options) bool {
-	dir, err := filepath.EvalSymlinks(filepath.Dir(report))
+// Split without cleaning. A symlink followed by ".." must be interpreted
+// by the filesystem before checking containment. Write only the checked path.
+func resolvedExternal(path string, o options) string {
+	parent, leaf := filepath.Split(path)
+	if leaf == "" || leaf == "." || leaf == ".." {
+		return ""
+	}
+	if parent == "" {
+		parent = "."
+	}
+	dir, err := filepath.EvalSymlinks(parent)
 	if err != nil {
-		return false
+		return ""
 	}
 	dir, err = filepath.Abs(dir)
 	if err != nil {
-		return false
+		return ""
 	}
 	for _, input := range []string{o.root, o.baseline, o.historyProfile} {
 		if input == "" {
@@ -179,22 +188,37 @@ func external(report string, o options) bool {
 			continue
 		}
 		if err != nil {
-			return false
+			return ""
 		}
 		root, err = filepath.Abs(root)
 		if err != nil {
-			return false
+			return ""
 		}
 		if _, e := os.Stat(filepath.Join(filepath.Dir(root), "START-HERE.md")); e == nil {
 			root = filepath.Dir(root)
 		}
-		rel, e := filepath.Rel(root, dir)
-		if e != nil || filepath.IsLocal(rel) {
-			return false
+		// Directory identity also catches case aliases on macOS.
+		base, e := os.Stat(root)
+		if e != nil {
+			return ""
+		}
+		for ancestor := dir; ; ancestor = filepath.Dir(ancestor) {
+			info, e := os.Stat(ancestor)
+			if e != nil || os.SameFile(base, info) {
+				return ""
+			}
+			if filepath.Dir(ancestor) == ancestor {
+				break
+			}
 		}
 	}
-	return true
+	return filepath.Join(dir, leaf)
 }
+func (o *options) resolveReport() bool {
+	o.report = resolvedExternal(o.report, *o)
+	return o.report != ""
+}
+
 func writeNew(path string, data []byte) error {
 	f, e := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if e != nil {
@@ -235,7 +259,7 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 		}
 		flags.StringVar(&o.driver, "sandbox", "", "docker-local runs the trusted checkout in isolation")
 	}
-	if flags.Parse(args[1:]) != nil || flags.NArg() != 0 || (o.correction != "" && o.correction != correctionID) || o.report == "" || !external(o.report, o) {
+	if flags.Parse(args[1:]) != nil || flags.NArg() != 0 || (o.correction != "" && o.correction != correctionID) || !o.resolveReport() {
 		fmt.Fprintln(stderr, "invalid options or unsafe report destination")
 		return 3
 	}
@@ -245,6 +269,13 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 	// Never echo a label supplied by a damaged input into a shared report.
 	if r.code == 1 || r.code == 3 {
 		delete(ev, "diagnostics")
+		// Only tool-owned locations may appear in clear on damaged input.
+		switch r.reason {
+		case "frozen_manifest":
+			ev["location"] = frozen + "SHA256SUMS"
+		case "edition_manifest":
+			ev["location"] = "SHA256SUMS"
+		}
 		for _, k := range []string{"case", "pointer"} {
 			if value, ok := ev[k].(string); ok && value != "" {
 				ev[k] = hash(value)

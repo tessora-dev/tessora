@@ -64,7 +64,7 @@ func trustedKeys(o options, keys map[string]object) map[string]object {
 	if os.IsNotExist(err) {
 		blocked("trust_missing")
 	}
-	require(err == nil && st.Mode().IsRegular() && external(o.trust, o), "unsafe_trust")
+	require(err == nil && st.Mode().IsRegular() && resolvedExternal(o.trust, o) != "", "unsafe_trust")
 	file, err := os.Open(o.trust)
 	if err != nil {
 		blocked("trust_missing")

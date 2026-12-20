@@ -83,7 +83,7 @@ func CheckHistoryProfile(args []string, out, stderr io.Writer, apps ...driver.Pr
 	flags.StringVar(&o.historyProfile, "profile", "", "separate history-v1 directory")
 	flags.StringVar(&o.report, "report", "", "new profile report outside both inputs")
 	flags.StringVar(&o.driver, "sandbox", "", "docker-local for isolated service observations")
-	if flags.Parse(args) != nil || flags.NArg() != 0 || o.historyProfile == "" || o.root == "" || o.report == "" || !external(o.report, o) {
+	if flags.Parse(args) != nil || flags.NArg() != 0 || o.historyProfile == "" || o.root == "" || !o.resolveReport() {
 		fmt.Fprintln(stderr, "invalid profile arguments or unsafe report destination")
 		return 3
 	}

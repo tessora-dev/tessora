@@ -2,6 +2,8 @@ package verify
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	js "github.com/santhosh-tekuri/jsonschema/v6"
@@ -110,7 +112,10 @@ func schemas(f files, ev object) {
 			controls = "positive-controls"
 		}
 		set := map[string]*js.Schema{}
-		for name, file := range f.obj(p + "acceptance/" + controls + ".json") {
+		location := p + "acceptance/" + controls + ".json"
+		entries := f.obj(location)
+		for i, name := range slices.Sorted(maps.Keys(entries)) {
+			file := entries[name]
 			key := "contracts/" + name + ".schema.json"
 			ev["case"] = p + key
 			raw := f.obj(p + key)
@@ -125,7 +130,13 @@ func schemas(f files, ev object) {
 			} else {
 				example = pointer(f.get(p+path), ref)
 			}
-			require(schema.Validate(example) == nil, "invalid_example")
+			if schema.Validate(example) != nil {
+				// The index identifies the sorted control without echoing
+				// attacker-controlled keys, paths or example contents.
+				ev["location"] = location
+				ev["sortedControlIndex"] = i
+				require(false, "invalid_example")
+			}
 			set[key] = schema
 			total++
 		}
@@ -184,7 +195,8 @@ func schemas(f files, ev object) {
 		checkAPI(api, ev, &ops, &examples)
 	}
 	additional := 0
-	for name, raw := range f {
+	for _, name := range slices.Sorted(maps.Keys(f)) {
+		raw := f[name]
 		if !strings.HasPrefix(name, frozen) || strings.Contains(name, "/legacy/") || !strings.HasSuffix(name, ".schema.json") || strings.HasPrefix(name, frozen+"contracts/") {
 			continue
 		}
