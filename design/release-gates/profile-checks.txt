@@ -1,0 +1,41 @@
+go version go1.25.3 darwin/arm64
+nats-server: v2.14.1
+Docker version 29.8.2, build 7fc2dff
+valid frozen fork
+source sha256:69c98a14d18efcb90c3c9d21df89f15c2cf602f3bc558a872a7f1ea36afd11a2
+valid M1 workflow (5 reachable nodes, 2 capabilities)
+PASS: 3 schemas, 2 manifests, 2 graphs, 7 routes, 6 award vectors, message pair, 2 negative checks and 44 API operation shapes
+Ran 2 tests in 0.001s
+ok  	example.com/tessora/internal/transport	1.305s
+ok  	example.com/tessora/internal/verify	14.807s
+Ran 10 tests in 0.059s
+Ran 4 tests in 0.012s
+PASS legacy-supported-v2 43/43 registered in full fixture, OpenAPI SHA-256 6001c83d12d32caaa4139bc81aa9d4bb16828f7c1412e3568fa471a6fc36f5de
+Legacy 1.0.0 remains 43/44. resolveIncident deprecated and unmounted.
+Historical parity exit 1
+    --- PASS: TestEditor/Chrome (1.09s)
+--- PASS: TestT13 (0.10s)
+--- PASS: TestT14 (0.09s)
+--- PASS: TestT15 (0.08s)
+--- PASS: TestT16 (0.09s)
+--- PASS: TestT36 (2.44s)
+--- PASS: TestT37 (1.23s)
+    parity_test.go:137: legacy-supported-v2 mounts staging=7 minimal=7 full=43, four authenticated deprecated commands unmounted
+    parity_test.go:140: tested 44 declarations against staging, minimal and full mounts
+--- PASS: TestRouteParity (0.17s)
+--- PASS: TestStudioBrowser (1.02s)
+=== RUN   TestFixtureTrust
+--- PASS: TestFixtureTrust (1.70s)
+=== RUN   TestParentCoverage
+--- PASS: TestParentCoverage (0.00s)
+=== RUN   TestSigningRequest
+--- PASS: TestSigningRequest (0.28s)
+PASS
+ok  	example.com/tessora/internal/verify	3.299s
+{"edition":"0.6.0","evidence":["sha256:1dbcd9a110251c6795e753d9e1af3998c6cd8372b55b8fa4bd601036cf53eb49"],"exit":0,"reason":"verified","status":"PASS","suite":"contracts"}
+{"edition":"0.6.0","evidence":["sha256:a19ef7565df6e24fe177bc9586ba6222b9e14b85020438c9f87c3de497ea3970"],"exit":0,"reason":"verified","status":"PASS","suite":"schemas"}
+{"edition":"0.6.0","evidence":["sha256:d6313acb174cceb9ae4a917ecfbb09b91014f67859b598ab6101581d78a28e30"],"exit":2,"reason":"independent_trust_required","status":"BLOCKED","suite":"signatures"}
+{"edition":"0.6.0","evidence":["sha256:5a982081aabf7682bf8a00e106507088ba3908c2e2a2ea95b3bfe8fdd9341490"],"exit":1,"reason":"strict_mismatch_correction_matched","status":"FAIL","suite":"histories"}
+{"edition":"0.6.0","evidence":["sha256:d0f8f7fc5358832b7e7d5883e1b70279532e0cc77bce1e520765634219ee2c30"],"exit":0,"reason":"verified","status":"PASS","suite":"database"}
+{"edition":"0.6.0","evidence":["sha256:f14b1ed75853750a8164ce0d8dd5ec17555d7467195c58ec3975387e2c356d5b"],"exit":0,"reason":"verified","status":"PASS","suite":"authority"}
+{"edition":"0.6.0","evidence":["sha256:89640952765bfeda6ea2abd12393474f2afe33b2afa3db67f79480ad9049e312"],"exit":0,"reason":"verified","status":"PASS","suite":"integration"}

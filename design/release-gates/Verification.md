@@ -19,6 +19,8 @@ The [opt-in report](evidence/histories.json) and strict run both return **FAIL w
 
 ## Signing handoff
 
+[The issuer request](Signing-request.md) lists the 23 public bindings to check against independent signing records. It contains fingerprints and no usable key set. If a supplied document is missing required IDs, the verifier rejects it before checking signatures and lists those IDs once in `missingKeyIDs`. This list comes from the verifier's fixture roles. Values supplied by the caller are never copied into it.
+
 [The signature evidence](evidence/d6313acb174cceb9ae4a917ecfbb09b91014f67859b598ab6101581d78a28e30.json) lists the 23 required key IDs, their purposes and SHA-256 of each canonical public binding. These are review fingerprints only. The verifier counts the public documents that match the pinned v0.5.5 archive byte for byte. It normalizes their keys, compares each required public binding by ID and digest, and lists the matches in `inheritedKeyIDs`. Eight documents covered 19 required IDs. Four more are `bundle60`, `host60`, `release60` and `research60`. Archive continuity supplies no independent signing authority. Local verification checked 52 positive controls, 156 mutations and two wrong-purpose controls at fixture time.
 
 Obtain the public document and its SHA-256 from an independently authenticated issuer or owner channel. Never derive the trusted pin from this checkout, the edition, a report or a test copy. Use a regular JSON file outside the edition, at most 1 MiB, containing an array of public JWKs. Bind each required `kid` exactly once to its full public fields including `kty`, `crv`, `x`, `alg` (`EdDSA`), `typ` (purpose) and `use` where present. Preserve frozen JWK fields and include their binding purpose as `typ`. Supply no private fields. The verifier checks the raw document against the supplied lower-case hex digest and checks each binding against the authenticated edition. The operator must verify provenance independently.
@@ -50,7 +52,7 @@ To withdraw the correction omit the option and unset `TESSORA_SCHEDULE_CORRECTIO
 
 ## Observed results · 20 December 2026
 
-Verifier `phase6.3` updates the [previous reports at e5d1fe7](https://github.com/tessora-dev/tessora/tree/e5d1fe792cfffc38ecb7abce5191bd76b7b71b97/design/release-gates/evidence). Contracts, schemas, database, authority and integration passed locally. Signatures were blocked. Histories and the aggregate exited 1. All 68 histories matched with the separate correction applied. All 571 frozen members matched the parent. Compare the old Phase 6 checksums at the base commit and use [these hashes](changed.sha256) at this revision.
+Verifier `phase6.3` updates the [previous reports at e5d1fe7](https://github.com/tessora-dev/tessora/tree/e5d1fe792cfffc38ecb7abce5191bd76b7b71b97/design/release-gates/evidence). Contracts, schemas, database, authority and integration passed locally. Signatures were blocked. Histories and the aggregate exited 1. All 68 histories matched with the separate correction applied. All 571 frozen members matched the parent. Verify [the original review hashes](changed.sha256) at `f72b8cd`. Use [the new profile hashes](profile.sha256) for the follow-up.
 
 The [earlier full T35 run](t35.log) used PostgreSQL 16.16 with fsync and synchronous commit enabled, JetStream, 100 concurrent workflows and two dispatchers. The log omits provisioning SQL. In 1,800.012 seconds it completed 133,947 tasks at 74.41/s. Ready-to-dispatch p50, p95 and p99 were 1.234, 1.338 and 3.340 seconds. All 134,047 accepted tasks including drain were distinct. Attempts matched acceptances, with zero failed runs, duplicate deliveries or pending outbox rows after drain. This passes the legacy targets of at least 50/s and p95 below two seconds. Other local verification ran concurrently and unused Docker build cache was cleared near the end. Treat this as a local acceptance run. The earlier W17 matrix has no pinned performance comparison and was not rerun.
 
@@ -74,8 +76,20 @@ tests/integration.sh -v
 tests/phase5.sh
 tests/restore.sh
 tests/load.sh full
-shasum -a 256 -c design/release-gates/changed.sha256
+shasum -a 256 -c design/release-gates/profile.sha256
 python3 tests/parity.py
 ```
 
-Strict parity exits 1 for the existing `resolveIncident` gap (43/44). Issue 1 requires a separate decision on deprecation or an authorized adapter. No purchase route is aliased. Independent signing trust, that route decision and separate release review remain open.
+## Legacy API disposition and trust follow-up
+
+The owner [approved deprecation in a separate profile](ADR-002-legacy-api.md). The historical parity command above must still return 1 for `resolveIncident` (43/44). Select `legacy-supported-v2` for the new 43/43 registration check. The complete fixture composition mounted 43 operations. Minimal and staging each mounted seven. The original reader accepted all four deprecated command shapes and none matched a handler. The supported document SHA-256 is `6001c83d12d32caaa4139bc81aa9d4bb16828f7c1412e3568fa471a6fc36f5de`. Repeating the export yielded identical bytes. Existing files and combinations with `--known` or `--write` were rejected.
+
+[Selected observations](profile-checks.txt) and [the seven fresh reports](profile-evidence/) cover the isolated service probes. The aggregate exited 1. Reproduce the route checks using ADR 002, then run the commands below with the authenticated archives and paths from the earlier instructions.
+
+```sh
+go test -race -count=1 -v ./internal/verify -run '^Test(SigningRequest|FixtureTrust|ParentCoverage)$'
+go test -race -count=1 ./...
+python3 -B -m unittest discover -s tests/matrix -v
+```
+
+The no-trust signatures report and content-addressed evidence reproduced byte for byte. A disposable test omitted two required roles. The verifier rejected the document and reported both IDs without granting trust. The positive control uses a test copy and cannot establish issuer provenance. The frozen schedule still differs from the golden rows. Keep release closed pending independent key verification, specification resolution and release review. The full T35, W17 matrix and restore observations remain historical. To roll back, return to `f72b8cd` and retain the evidence. No store or route rollback is needed. No cluster was changed.
