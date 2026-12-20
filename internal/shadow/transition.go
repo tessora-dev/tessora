@@ -39,7 +39,7 @@ func (s *Simulation) Apply(ctx context.Context, run, session, op string, p obj) 
 			operation = "complete"
 		}
 		result, e = t.command(session, operation, run+"/"+task, key, p, func() (obj, error) {
-			j, e := t.open(run)
+			j, e := t.openRun(run, op == "submit")
 			if e != nil {
 				return nil, e
 			}
@@ -137,6 +137,11 @@ func (j *journal) submit(node, task, session string, p obj) error {
 		return e
 	}
 	if e := j.emit("TaskSucceeded", obj{"task": task, "epoch": 1, "output": output}); e != nil {
+		return e
+	}
+	// The attempt can drain, but only resume may advance the graph.
+	var draining bool
+	if e := j.row("select state='SUSPENDING' from runs where id=$1", j.run).Scan(&draining); e != nil || draining {
 		return e
 	}
 	if e := j.edge(node, "join", output); e != nil {

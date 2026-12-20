@@ -1,0 +1,106 @@
+Phase 4 local test observations. Fixtures and service identities are synthetic.
+Raw log SHA-256
+73d9812ec6ece7edf34d3af28958d8ffb05b11d360e1872d98a7c826320f5407  m2.log
+3f0abc95a4b5d406e1571afe805ee15bd68b08797994ba7b7d67389e806ef799  wave.log
+9c91031c6ccf9e4c5a4d66fbc8ab7b541c7cf0abdb93200523b1613b2faf72e3  phase4-legacy.log
+
+tests/m2.sh
+=== RUN   TestProfile
+    store_test.go:103: server 16.16
+    store_test.go:176: rollback + install, 55 forced RLS tables, 479 column grants and 10 role switches
+    integrity_test.go:64: C401–403 matching allocation only, generation 7 refused, orphan edge refused
+    store_test.go:120: same login, changed tenant or namespace saw zero cases
+    integrity_test.go:92: scheduler pg_blocking_pids(86) includes 85 rollback=false
+    integrity_test.go:122: C404–409 stale tick, suspended pause, foreign owner, triage, unlinked commit refused, one current tick
+    integrity_test.go:92: metering pg_blocking_pids(87) includes 81 rollback=false
+    meter_test.go:159: raw metering row locks 300/100/100
+    integrity_test.go:92: metering pg_blocking_pids(88) includes 81 rollback=true
+    meter_test.go:159: raw metering row locks 300/200/0
+    integrity_test.go:92: metering pg_blocking_pids(89) includes 81 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(90) includes 81 rollback=true
+    meter_test.go:100: C398–400 sequential 3/4, commit 300/100/100, rollback 300/200/0, settled 65/85/1 once per ancestor
+    meter_test.go:222: D52 overage 70/175 against 100/145, three 70/145 legs, independent adjudication and closure, duplicate replay
+    probes_test.go:28: storage 01 m2_registry releases REVOKED to PUBLISHED 23514
+    probes_test.go:29: storage 02 m2_registry deployments 1 to 7 23514
+    probes_test.go:31: storage 03 m2_case journal seq 1 to 5 23514
+    probes_test.go:32: storage 04 m2_case journal correct seq with wrong previous 23514
+    probes_test.go:33: storage 15 m2_agent journal insert TaskApproved as john 42501
+    probes_test.go:37: storage 05 m2_case cases COMPLETED to OPEN with lowered version 23514
+    probes_test.go:40: storage 06 m2_case votes digest differs from locked task 23514
+    probes_test.go:41: storage 29 m2_case delegations self 23514
+    probes_test.go:43: storage 07 m2_case tasks APPROVED to OPEN 23514
+    probes_test.go:50: storage 08 m2_case inputs clear consumed 23514
+    probes_test.go:51: storage 09 m2_case timers clear fired 23514
+    probes_test.go:52: storage 10 m2_case bridges replace bound run 23514
+    probes_test.go:56: storage 11 m2_agent turns ordinal 41 after 1 23514
+    probes_test.go:57: storage 12 m2_agent turns OBSERVED to HELD 23514
+    probes_test.go:58: storage 13 m2_agent checkpoints previous digest mismatch 23514
+    probes_test.go:62: storage 14 m2_agent sessions epoch 5 to 1 23514
+    probes_test.go:63: storage 16 m2_case outbox clear sent_at 23514
+    probes_test.go:64: storage 17 m2_agent budgets create unlimited root 42501
+    probes_test.go:65: storage 18 m2_funding budgets create child over parent 23514
+    probes_test.go:66: storage 19 m2_metering budgets decrease spent without posting 23514
+    probes_test.go:67: storage 20 m2_agent budgets update used_tokens 42501
+    probes_test.go:68: storage 21 m2_funding budgets change parent 42501
+    probes_test.go:69: storage 22 m2_registry scope_directory active_to_disabled 23514
+    probes_test.go:70: storage 23 m2_registry scope_directory skipped_generation 23514
+    probes_test.go:71: storage 24 m2_registry scope_directory foreign_scope 42501
+    probes_test.go:72: storage 25 m2_directory cases read 42501
+    probes_test.go:73: storage 26 m2_directory scope_directory edit_shard 42501
+    probes_test.go:74: storage 27 m2_case watermarks gap 23514
+    probes_test.go:75: storage 28 m2_case inputs expires_at_received 23514
+    probes_test.go:78: storage 30 m2_agent budget_liabilities mint_liability 42501
+    probes_test.go:81: storage 31 m2_metering postings settle_before_acceptance 23514
+    probes_test.go:82: storage 32 m2_metering liability_events skip_quarantine 23514
+    probes_test.go:85: storage 33 m2_metering liability_events reporter_accepts 23514
+    probes_test.go:88: storage 34 m2_metering liability_events settled_without_posting 23514
+    probes_test.go:90: storage 35 m2_metering liability_events reopen_settled 23514
+    catalog_test.go:148: C428–429 signed bundle and Host, missing dependency, substitution, omission, hidden, foreign, revoked. No additional preparations
+    human_test.go:117: C426–427 30 authority rows, worker concealment, directory rotation, MFA expiry, substituted form, signed vote replay, effect revocation
+--- PASS: TestProfile (2.53s)
+PASS
+ok  	example.com/tessora/internal/m2	3.917s
+
+tests/shadow.sh after the active drain fix
+    admission_test.go:131: T10/C12 10000 keys, 20 ordered pages, 32 per batch, one join sha256:06ed707e4dcaf2f080c3d24223ba553124c34bdc6243721bcd24ff01ead04f17
+--- PASS: TestScheduling (7.52s)
+--- PASS: TestExecution (97.49s)
+    lifecycle_test.go:184: life sha256:922d9824cdec6db75470692d6c68d61a898b2368a1d9a93f2b603ac0a6a67eaf
+    lifecycle_test.go:184: lost sha256:5ee4fb0b4f00d5a72ab8861d43d317edd41a08e9f507a5a173e247bd2a6dda77
+    lifecycle_test.go:184: refused sha256:4d92c7841800e2f733e3c3cb38b37be05318e3b41bd2e873a25e5d505b8f96f5
+--- PASS: TestBridgeGolden (9.70s)
+    --- PASS: TestBridgeGolden/life (3.15s)
+    --- PASS: TestBridgeGolden/lost (3.57s)
+    --- PASS: TestBridgeGolden/refused (2.92s)
+--- PASS: TestBridgeDrain (3.66s)
+--- PASS: TestProviderLoss (11.17s)
+    --- PASS: TestProviderLoss/recovered (5.57s)
+    --- PASS: TestProviderLoss/uncertain (5.04s)
+--- PASS: TestBridge (4.48s)
+    store_test.go:391: events=18 history=sha256:59cb8e258f33e1ed5bddeaf4e7868590b6f8863bcf83a41352ebc02c09a096c1
+    store_test.go:391: events=18 history=sha256:a79a300a64b58173b8673624a7c55c14773d1a7b61af461df0927e673a6f2e14
+--- PASS: TestForkSchedules (9.50s)
+    --- PASS: TestForkSchedules/forward (4.49s)
+    --- PASS: TestForkSchedules/reversed (5.01s)
+ok  	example.com/tessora/internal/shadow	145.508s
+
+tests/integration.sh -v selected regressions
+--- PASS: TestT13 (0.18s)
+--- PASS: TestT14 (0.15s)
+--- PASS: TestT15 (0.14s)
+--- PASS: TestT16 (0.09s)
+--- PASS: TestLivePolicyAndCards (0.09s)
+--- PASS: TestClaimRace (0.06s)
+--- PASS: TestDirectoryChange (0.08s)
+--- PASS: TestWorkerGrantRevocation (0.09s)
+--- PASS: TestCardPolicyRevisionAndReplay (0.10s)
+--- PASS: TestT07ThroughT10 (5.61s)
+--- PASS: TestRevokeBeforeSubmit (0.35s)
+--- SKIP: TestT35 (0.00s)
+--- PASS: TestRouteParity (0.17s)
+--- PASS: TestAuthorityRotation (0.14s)
+--- PASS: TestServiceCannotReadHumanTask (0.10s)
+--- PASS: TestOptionalInteraction (0.08s)
+--- PASS: TestStagingIdentity (0.04s)
+--- PASS: TestStudioBrowser (2.47s)
+--- PASS: TestEdition (7.35s)

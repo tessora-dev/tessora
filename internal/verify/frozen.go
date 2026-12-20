@@ -59,3 +59,21 @@ func FixtureShape(raw, definition []byte) (ok bool) {
 	s, e := compile(parse(definition))
 	return e == nil && s.Validate(parse(raw)) == nil
 }
+
+// ProfileFiles returns an authenticated snapshot for the isolated M2 installer.
+// Neither the migration order nor an executable filename comes from the caller.
+func ProfileFiles(root string) (data map[string][]byte, err error) {
+	defer func() {
+		if recover() != nil {
+			data = nil
+			err = errors.New("invalid M2 edition")
+		}
+	}()
+	pin, e := os.ReadFile(filepath.Join(root, "SHA256SUMS"))
+	if e != nil || digest(pin) != manifestPin {
+		return nil, errors.New("untrusted M2 profile")
+	}
+	f := readTree(root)
+	require(digest(f["SHA256SUMS"]) == manifestPin && manifest(f, "") == 1297, "manifest")
+	return f, nil
+}

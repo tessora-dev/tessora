@@ -3,7 +3,7 @@
 set -eu
 : "${TESSORA_VERIFY_ROOT:?set to read-only spec directory}"
 # No concrete business application may enter either reducer's dependency graph.
-deps=$(go list -deps ./internal/kernel ./internal/shadow ./internal/native ./sdk/go/native)
+deps=$(go list -deps ./internal/kernel ./internal/shadow ./internal/native ./internal/m2 ./internal/interaction ./sdk/go/native)
 if printf '%s\n' "$deps" | grep -E '^example.com/tessora/examples(/|$)'; then
   echo "application package in reducer dependencies" >&2
   exit 1
@@ -47,6 +47,10 @@ CREATE ROLE shadow_retention LOGIN NOBYPASSRLS PASSWORD :'retention' IN ROLE tes
 CREATE DATABASE forward OWNER installer;
 CREATE DATABASE reversed OWNER installer;
 CREATE DATABASE bridge OWNER installer;
+CREATE DATABASE drain OWNER installer;
+CREATE DATABASE life OWNER installer;
+CREATE DATABASE lost OWNER installer;
+CREATE DATABASE refused OWNER installer;
 CREATE DATABASE execution OWNER installer;
 CREATE DATABASE recovered OWNER installer;
 CREATE DATABASE uncertain OWNER installer;

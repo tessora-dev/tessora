@@ -282,7 +282,7 @@ func (x *Execution) AcceptResult(ctx context.Context, subject string, raw []byte
 			status = "STALE"
 			return t.one("insert into inbox values('company','demo',$1,$2,$3,1,$4,$5,$6,'STALE')", x.Session, p["messageId"], task, decode(raw), digest, x.Now)
 		}
-		j, e := t.open(run)
+		j, e := t.openRun(run, true)
 		if e != nil {
 			return e
 		}
@@ -300,7 +300,7 @@ func (x *Execution) AcceptResult(ctx context.Context, subject string, raw []byte
 			return e
 		}
 		status = "APPLIED"
-		return t.one("update runs set version=version+1 where id=$1 and state='ACTIVE'", run)
+		return t.one("update runs set version=version+1 where id=$1 and state in ('ACTIVE','SUSPENDING','COMPLETED')", run)
 	})
 	if e != nil {
 		return "", e

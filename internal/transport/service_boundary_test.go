@@ -46,3 +46,16 @@ func TestServiceCannotReadHumanTask(t *testing.T) {
 
 	}
 }
+
+func TestOptionalInteraction(t *testing.T) {
+	l := accessLab(t)
+	l.api = AccessWithAdapter(l.db, l.scope, nil, nil)
+	path := l.task("manager")
+	l.call("john", path, nil, 200)
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/v1/namespaces/"+l.scope.Namespace+"/newchat/cards/unknown", nil)
+	l.api.ServeHTTP(w, r)
+	if w.Code != 404 {
+		t.Fatalf("disabled adapter route %d", w.Code)
+	}
+}

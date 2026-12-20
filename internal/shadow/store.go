@@ -127,12 +127,13 @@ type journal struct {
 	seq int
 }
 
-func (t *transaction) open(run string) (*journal, error) {
+func (t *transaction) open(run string) (*journal, error) { return t.openRun(run, false) }
+func (t *transaction) openRun(run string, result bool) (*journal, error) {
 	var state string
 	if e := t.row("select state from runs where id=$1 and release=$2 for update", run, t.Plan.Release).Scan(&state); e != nil {
 		return nil, e
 	}
-	if state != "ACTIVE" {
+	if state != "ACTIVE" && !(result && state == "SUSPENDING") {
 		return nil, errors.New("inactive")
 	}
 	j := &journal{t, run, 0}

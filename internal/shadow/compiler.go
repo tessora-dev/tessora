@@ -269,10 +269,11 @@ func Compile(src []byte, root string) (*Plan, *Diagnostic) {
 		inputs[path] = f[path]
 	}
 	for name, data := range f {
-		if strings.HasPrefix(name, "contracts/") && strings.HasSuffix(name, ".schema.json") {
+		if (strings.HasPrefix(name, "contracts/") || strings.HasPrefix(name, "bridge/")) && strings.HasSuffix(name, ".schema.json") {
 			inputs[name] = data
 		}
 	}
+	inputs["bridge/authority.json"] = f["bridge/authority.json"]
 	return &Plan{hash(raw), hash(ir), hash(lock), levels, inputs, caps}, nil
 }
 

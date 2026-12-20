@@ -9,6 +9,7 @@ import (
 	"example.com/tessora/examples/newchat"
 	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/interaction"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
@@ -17,6 +18,11 @@ import (
 // AccessHandler binds a trusted deployment scope, independent of the lab
 // control API. Neither a lab bearer nor a worker session is a human login.
 func AccessHandler(db store.Store, scope store.Principal, login http.Handler) http.Handler {
+	return AccessWithAdapter(db, scope, login, newchat.Card)
+}
+
+// AccessWithAdapter accepts nil to omit the example card routes.
+func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler, adapter interaction.Adapter) http.Handler {
 	mux := http.NewServeMux()
 	if login != nil {
 		mux.Handle("/auth/", login)
@@ -73,7 +79,18 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 				}
 				out, err = db.Studio(r.Context(), scope, c, op, id, key, studio)
 			case "getChatCard", "openChatSession", "claimChatTask", "decideChatTask":
-				out, err = newchat.Handle(r.Context(), db, scope, c, op, id, key, r.Header.Get("NewChat-Session"), cmd)
+				session := r.Header.Get("NewChat-Session")
+				action := map[string]string{"getChatCard": "getHumanTask", "openChatSession": "openActionSession", "claimChatTask": "claimHumanTask", "decideChatTask": "decide"}[op]
+				if op == "getChatCard" || op == "openChatSession" {
+					session = ""
+				} else if session == "" {
+					err = store.ErrDenied
+					break
+				}
+				out, err = db.Human(r.Context(), scope, c, action, id, key, session, cmd)
+				if err == nil && op == "getChatCard" {
+					out = adapter(interaction.View(out.(store.TaskView)))
+				}
 			case "getPurchase", "changePurchase":
 				out, err = db.Purchase(r.Context(), scope, c, op, id, key, purchase)
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument", "resolveCase":
@@ -126,10 +143,12 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 			json.NewEncoder(w).Encode(out)
 		})
 	}
-	route("GET", "newchat/cards/{id}", "getChatCard")
-	route("POST", "newchat/cards/{id}/action-sessions", "openChatSession")
-	route("POST", "newchat/cards/{id}/claim", "claimChatTask")
-	route("POST", "newchat/cards/{id}/decisions", "decideChatTask")
+	if adapter != nil {
+		route("GET", "newchat/cards/{id}", "getChatCard")
+		route("POST", "newchat/cards/{id}/action-sessions", "openChatSession")
+		route("POST", "newchat/cards/{id}/claim", "claimChatTask")
+		route("POST", "newchat/cards/{id}/decisions", "decideChatTask")
+	}
 	route("POST", "drafts/{id}/design", "designDraft")
 	route("POST", "drafts/{id}/simulate", "simulateDraft")
 	route("GET", "human-tasks", "listHumanTasks")

@@ -144,7 +144,7 @@ func TestBridge(t *testing.T) {
 		if op == "start" {
 			perm = "tessora.bridge.run.start"
 		}
-		return Assignment{"bridge1", "bridge1", perm, hash(p["origin"]), s.Plan.Release, false}
+		return Assignment{"bridge1", "bridge1", perm, hash(p["origin"]), s.Plan.Release, false, false}
 	}
 	admit := func(op string, v any, a Assignment, want string) {
 		t.Helper()
@@ -219,6 +219,17 @@ func TestBridge(t *testing.T) {
 	revoked.Revoked = true
 	admit("start", requests["start"], a, "expired")
 	admit("start", retries["fresh"], revoked, "revoked")
+	// Independent retry connections have no local reply cache.
+	other.DB = connect(t, "KERNEL", "bridge")
+	other.Now = s.Now
+	for _, client := range []*Simulation{s, &other} {
+		go func() {
+			_, e := client.Admit(ctx, "start", strings.TrimPrefix(responses["start"].(obj)["key"].(string), "sha256:"), jsonBytes(retries["fresh"]), func() Assignment { return a })
+			done <- e
+		}()
+	}
+	check(t, <-done)
+	check(t, <-done)
 	admit("start", retries["fresh"], a, "")
 	admit("start", retries["conflicting"], a, "key_reuse")
 	check(t, s.transact(ctx, func(x *transaction) error {

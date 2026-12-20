@@ -15,19 +15,30 @@ import (
 // No external credential or client-supplied identity is accepted here.
 type Assignment struct {
 	Peer, Subject, Permission, Origin, Release string
-	Revoked                                    bool
+	Revoked, Protected                         bool
 }
 
 func (s *Simulation) Admit(ctx context.Context, operation, key string, raw []byte, current func() Assignment) (obj, error) {
+	return s.admit(ctx, operation, key, "", raw, current, nil)
+}
+func (s *Simulation) admit(ctx context.Context, operation, key, pathRun string, raw []byte, current func() Assignment, outcome *string) (obj, error) {
 	shape, permission := "CreateAuthorization", "tessora.bridge.case.create"
 	switch operation {
 	case "create":
 	case "start":
 		shape, permission = "StartAuthorization", "tessora.bridge.run.start"
+	case "read", "suspend", "resume", "cancel":
+		shape = strings.ToUpper(operation[:1]) + operation[1:] + "Authorization"
+		permission = "tessora.bridge.run." + operation
 	default:
 		return nil, errors.New("profile")
 	}
 	if !verify.FixtureShape(raw, s.Plan.files["bridge/"+shape+".schema.json"]) {
+		if envelope := decode(raw); envelope != nil {
+			if payload, ok := envelope["payload"].(obj); ok && payload["audience"] != nil && payload["audience"] != "kernel-bridge" {
+				return nil, errors.New("invalid_identity")
+			}
+		}
 		return nil, errors.New("malformed")
 	}
 	// Check the signature before disclosing the time disposition.
@@ -55,6 +66,9 @@ func (s *Simulation) Admit(ctx context.Context, operation, key string, raw []byt
 	proof := hash(json.RawMessage(raw))
 	originHash := hash(origin)
 	header := "sha256:" + key
+	if operation == "read" {
+		header = digest
+	}
 	if header != p["key"] {
 		return nil, errors.New("origin_mismatch")
 	}
@@ -66,6 +80,9 @@ func (s *Simulation) Admit(ctx context.Context, operation, key string, raw []byt
 		if a.Revoked {
 			return errors.New("revoked")
 		}
+		if operation == "start" && (a.Protected || origin["approval"] != nil) {
+			return errors.New("invalid_approval")
+		}
 		if a.Peer != "bridge1" || a.Subject != a.Peer || a.Permission != permission || a.Origin != originHash || a.Release != s.Plan.Release || origin["approval"] != nil {
 			return errors.New("denied")
 		}
@@ -75,6 +92,9 @@ func (s *Simulation) Admit(ctx context.Context, operation, key string, raw []byt
 		return nil, errors.New("authority_unavailable")
 	}
 	identity := current()
+	if identity.Peer == "" {
+		return nil, errors.New("peer_required")
+	}
 	if identity.Peer != "bridge1" || identity.Subject != identity.Peer {
 		return nil, errors.New("denied")
 	}
@@ -89,12 +109,18 @@ func (s *Simulation) Admit(ctx context.Context, operation, key string, raw []byt
 				return e
 			}
 		}
-		audit := func(outcome string) error {
-			return t.one("insert into bridge_audit values('company','demo',$1,'bridge1',$2,$3,$4,$5,$6,$7)", hash(t.id("audit", "")), t.Now, operation, header, originHash, proof, outcome)
+		audit := func(result string) error {
+			if outcome != nil {
+				*outcome = result
+			}
+			return t.one("insert into bridge_audit values('company','demo',$1,'bridge1',$2,$3,$4,$5,$6,$7)", hash(t.id("audit", "")), t.Now, operation, header, originHash, proof, result)
 		}
 		deny := func(code string) error { rejection = errors.New(code); return audit(code) }
 		if e := authorize(); e != nil {
 			return deny(e.Error())
+		}
+		if pathRun != "" && pathRun != request["run"] {
+			return deny("invisible")
 		}
 		var prior string
 		err := t.row("select proof_hash from bridge_nonces where issuer='issuer1' and nonce=$1", p["nonce"]).Scan(&prior)
@@ -126,7 +152,46 @@ func (s *Simulation) Admit(ctx context.Context, operation, key string, raw []byt
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if operation == "create" {
+		if operation != "create" && operation != "start" {
+			if err != nil {
+				return deny("invisible")
+			}
+			run := request["run"].(string)
+			var version int
+			var state string
+			var terminal *string
+			err = t.row(`select r.state,r.version,r.outcome from runs r join bridge_runs b on b.run=r.id and b.core_case=r.case_id and b.release=r.release
+ where b.service='bridge1' and b.source_case=$1 and b.core_case=$2 and b.run=$3 and b.origin_hash=$4 and b.release=$5 for update of r`, source, caseID, run, originHash, t.Plan.Release).Scan(&state, &version, &terminal)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return deny("invisible")
+			}
+			if err != nil {
+				return err
+			}
+			reply = obj{"caseId": caseID, "run": run, "version": version, "state": state, "key": header}
+			if operation == "read" {
+				view := obj{"caseId": caseID, "run": run, "version": version, "state": state, "outcome": terminal, "outputs": []obj{}}
+				reply["view"] = view
+				return audit("read")
+			}
+			if request["expectedVersion"] != float64(version) {
+				return deny("stale_version")
+			}
+			next, event := transition(operation, state)
+			if next == "" {
+				return deny("invalid_transition")
+			}
+			if e := t.lifecycle(run, next, event, p["service"].(string)); e != nil {
+				return e
+			}
+			if next == "ACTIVE" {
+				if e := t.row("select state from runs where id=$1", run).Scan(&next); e != nil {
+					return e
+				}
+			}
+			reply["state"] = next
+			reply["version"] = version + 1
+		} else if operation == "create" {
 			if err == nil {
 				return deny("binding_conflict")
 			}
@@ -175,7 +240,7 @@ func (s *Simulation) Admit(ctx context.Context, operation, key string, raw []byt
 		if e := t.one("insert into bridge_commands values('company','demo','bridge1',$1,$2,$3,$4,$5,$6)", header, operation, source, originHash, digest, reply); e != nil {
 			return e
 		}
-		return audit("accepted")
+		return audit(map[string]string{"create": "created", "start": "started", "suspend": "suspending", "resume": "resumed", "cancel": "cancelled"}[operation])
 	})
 	if e != nil {
 		return nil, e
