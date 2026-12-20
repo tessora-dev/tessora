@@ -1,5 +1,7 @@
 # Tessora Studio and the curated registry
 
+For visual implementation, see the [Studio v0.3 Figma frame index and Codex handoff](studio/README.md).
+
 Apply migration 009 after 008. Enable the B01 OIDC deployment for the target namespace. Provision the directory role `designer` for editing or `admin` for editing, registry management and the redacted run explorer. Existing business and vendor roles have no Studio grants. Sign in again after changing membership. The default M1 Compose stack has OIDC disabled.
 
 Open `/v1/namespaces/{namespace}/studio/` on the HTTPS origin. Sign in and enter the callback's CSRF token in Studio. The browser sends the existing HttpOnly session cookie. Use **Registry** to review the signed text package and install it before creating the starter fork. **Connect** refreshes the installed palette. Save the returned draft ID to reopen it.
