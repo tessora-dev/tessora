@@ -103,6 +103,7 @@ func failure(e *js.ValidationError, want string) bool {
 func schemas(f files, ev object) {
 	total, negative, examples, ops := 0, 0, 0, 0
 	var diagnostics []object
+	keys := fixtureKeys(f)
 	for _, p := range append(profiles, frozen) {
 		controls := "controls"
 		if p == "" || p == frozen {
@@ -146,7 +147,15 @@ func schemas(f files, ev object) {
 			diagnostics = append(diagnostics, diag)
 			if row["phase"] != "schema" {
 				require(!ok, "premature_rejection")
-				diag["observed"] = "shape_valid_semantics_not_run"
+				kind := strings.TrimSuffix(strings.TrimPrefix(key.(string), "contracts/"), ".schema.json")
+				ctx := negativeContext{f, keys, p, kind, control.(string)}
+				phase, ptr := ctx.reject(f.obj(p + control.(string)))
+				require(phase == "" && ptr == "", "rejected_control")
+				phase, ptr = ctx.reject(f.obj(p + input.(string)))
+				require(phase != "" && phase == row["phase"], "rejection_phase")
+				require(ptr == row["pointer"], "semantic_pointer")
+				diag["observed"] = phase
+				diag["pointer"] = ptr
 				continue
 			}
 			require(ok && failure(err, row["pointer"].(string)), "negative_pointer")
@@ -245,6 +254,7 @@ func checkAuthority(f files, p, doc string, api object) {
 			}
 			continue
 		}
+		checkSecurity(op, api, a, bridge)
 		for _, k := range []string{"x-principal", "x-permission", "x-idempotency"} {
 			require(hash(op[k]) == hash(a[k]), "authority_extension")
 		}

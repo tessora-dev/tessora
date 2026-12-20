@@ -1,4 +1,4 @@
-// Package verify checks offline edition inputs without starting a service.
+// Package verify checks edition inputs offline unless an isolated local driver is explicitly selected.
 package verify
 
 import (
@@ -15,6 +15,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
+	"example.com/tessora/internal/verify/driver"
 	"github.com/gowebpki/jcs"
 )
 
@@ -31,7 +32,10 @@ const frozenPin = "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a
 //go:embed verification.schema.json
 var summary []byte
 
-type options struct{ root, report, baseline, trust, pin, parent, archive string }
+type options struct {
+	apps                                                        []driver.Profile
+	root, report, baseline, trust, pin, parent, archive, driver string
+}
 type result struct {
 	code   int
 	reason string
@@ -115,14 +119,18 @@ func execute(s string, o options, ev object) (r result) {
 	case "signatures":
 		signatures(f, o, ev)
 	case "histories":
-		histories(f, ev)
-		blocked("replay_unavailable")
-	case "database":
-		blocked("database_driver_unavailable")
-	case "authority":
-		blocked("authority_driver_unavailable")
-	case "integration":
-		blocked("sandbox_driver_unavailable")
+		matched := histories(f, ev, o.apps)
+		if o.driver != "" {
+			liveSuite(s, o, f, ev)
+			ev["observedHistories"] = 5
+		}
+		require(matched, "intervention_mismatch")
+		if o.driver == "" {
+			blocked("replay_unavailable")
+		}
+		ev["replay"] = "COMPLETE"
+	case "database", "authority", "integration":
+		liveSuite(s, o, f, ev)
 	}
 	return result{0, "verified"}
 }
@@ -173,13 +181,13 @@ func writeNew(path string, data []byte) error {
 	}
 	return closeErr
 }
-func Run(args []string, out, stderr io.Writer) int {
+func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 	if len(args) == 0 || !slices.Contains(suites, args[0]) {
 		fmt.Fprintln(stderr, "usage: tessora verify SUITE --root DIR --report FILE")
 		return 3
 	}
 	s := args[0]
-	var o options
+	o := options{apps: apps}
 	flags := flag.NewFlagSet("verify", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.StringVar(&o.root, "root", "", "expanded spec")
@@ -192,16 +200,16 @@ func Run(args []string, out, stderr io.Writer) int {
 	case "signatures":
 		flags.StringVar(&o.trust, "trust", "", "test keys")
 		flags.StringVar(&o.pin, "trust-sha256", "", "trusted document digest")
-	case "database":
-		flags.String("database", "", "unused offline")
-	case "integration":
-		flags.String("sandbox", "", "unused offline")
+	case "database", "authority":
+		flags.StringVar(&o.driver, "database", "", "docker-local runs the trusted checkout on a fresh database")
+	case "histories", "integration":
+		flags.StringVar(&o.driver, "sandbox", "", "docker-local runs the trusted checkout in isolation")
 	}
 	if flags.Parse(args[1:]) != nil || flags.NArg() != 0 || o.report == "" || !external(o.report, o) {
 		fmt.Fprintln(stderr, "invalid options or unsafe report destination")
 		return 3
 	}
-	ev := object{"command": "tessora verify " + s, "version": "phase1.1", "environment": runtime.GOOS + "/" + runtime.GOARCH + " " + runtime.Version(), "seed": 0, "clock": "fixture", "phase": "offline", "case": s, "expected": "verified", "pointer": "", "sqlstate": nil, "logs": []string{}}
+	ev := object{"command": "tessora verify " + s, "version": "phase6.1", "environment": runtime.GOOS + "/" + runtime.GOARCH + " " + runtime.Version(), "seed": 0, "clock": "fixture", "phase": "offline", "case": s, "expected": "verified", "pointer": "", "sqlstate": nil, "logs": []string{}}
 	r := execute(s, o, ev)
 	status := []string{"PASS", "FAIL", "BLOCKED", "BLOCKED"}[r.code]
 	// Never echo a label supplied by a damaged input into a shared report.

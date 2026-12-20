@@ -52,7 +52,7 @@ func detached(s object, key object, clock time.Time) bool {
 	return ed25519.Verify(pub, []byte(parts[0]+"."+b64.EncodeToString(canon(payload))), sig)
 }
 
-func signatures(f files, o options, ev object) {
+func fixtureKeys(f files) map[string]object {
 	keys := map[string]object{}
 	for _, v := range f.list("fixtures/public-keys.json") {
 		k := v.(object)
@@ -70,6 +70,11 @@ func signatures(f files, o options, ev object) {
 		keys[key["kid"].(string)] = key
 	}
 	keys["issuer1"] = f.obj(frozen + "bridge/public-key.json")
+	return keys
+}
+
+func signatures(f files, o options, ev object) {
+	keys := fixtureKeys(f)
 	trusted := o.trust != "" && o.pin != ""
 	if trusted {
 		raw, e := os.ReadFile(o.trust)

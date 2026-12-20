@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"example.com/tessora/examples/procurement/replay"
 )
 
 func must(t *testing.T, err error) {
@@ -68,7 +70,7 @@ func runSuite(t *testing.T, s, root string, code int, reason string, extra ...st
 	t.Helper()
 	dir := t.TempDir()
 	report := filepath.Join(dir, "report.json")
-	got := Run(append([]string{s, "--root", root, "--report", report}, extra...), io.Discard, io.Discard)
+	got := Run(append([]string{s, "--root", root, "--report", report}, extra...), io.Discard, io.Discard, replay.Application())
 	raw, e := os.ReadFile(report)
 	must(t, e)
 	obj := parse(raw).(object)
@@ -96,10 +98,12 @@ func TestEdition(t *testing.T) {
 		t.Skip("set TESSORA_VERIFY_ROOT to extracted spec")
 	}
 	runSuite(t, "schemas", root, 0, "verified")
-	runSuite(t, "histories", root, 2, "replay_unavailable")
+	runSuite(t, "histories", root, 1, "intervention_mismatch")
 	runSuite(t, "signatures", root, 2, "independent_trust_required")
 	runSuite(t, "contracts", root, 2, "baseline_required")
 	runSuite(t, "contracts", root, 2, "independent_baseline_required", "--baseline", filepath.Join(root, frozen))
+	runSuite(t, "database", root, 2, "isolated_driver_required", "--database", "unsafe")
+	runSuite(t, "integration", root, 2, "isolated_driver_required", "--sandbox", "unsafe")
 	runSuite(t, "authority", root, 2, "authority_driver_unavailable")
 	runSuite(t, "integration", root, 2, "sandbox_driver_unavailable")
 	// Use a separate physical copy. Even refreshing both manifests cannot
@@ -149,5 +153,43 @@ func TestEdition(t *testing.T) {
 			save(c.name, canon(v))
 			runSuite(t, c.suite, temp, 1, c.reason)
 		})
+	}
+}
+
+// Recheck the semantic result independently of the report and manifest.
+// A passing control and the exact phase and pointer are all required.
+func TestSemanticControls(t *testing.T) {
+	root := os.Getenv("TESSORA_VERIFY_ROOT")
+	if root == "" {
+		t.Skip("set TESSORA_VERIFY_ROOT to extracted spec")
+	}
+	f := readTree(root)
+	keys := fixtureKeys(f)
+	count := 0
+	for _, profile := range append(profiles, frozen) {
+		for _, raw := range f.list(profile + "acceptance/negative.json") {
+			r := raw.(object)
+			if r["phase"] == "schema" {
+				continue
+			}
+			count++
+			t.Run(profile+r["id"].(string), func(t *testing.T) {
+				schema, control, input := r["schema"], r["control"], r["input"]
+				if profile == frozen {
+					schema, control, input = r["documentSchema"], r["positiveControl"], r["fixture"]
+				}
+				kind := strings.TrimSuffix(strings.TrimPrefix(schema.(string), "contracts/"), ".schema.json")
+				c := negativeContext{f, keys, profile, kind, control.(string)}
+				if phase, ptr := c.reject(f.obj(profile + c.control)); phase != "" || ptr != "" {
+					t.Fatalf("control failed in %s at %s", phase, ptr)
+				}
+				if phase, ptr := c.reject(f.obj(profile + input.(string))); phase != r["phase"] || ptr != r["pointer"] {
+					t.Fatalf("got %s %s, want %v %v", phase, ptr, r["phase"], r["pointer"])
+				}
+			})
+		}
+	}
+	if count != 73 {
+		t.Fatalf("coverage %d", count)
 	}
 }

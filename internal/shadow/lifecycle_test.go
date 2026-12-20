@@ -165,6 +165,7 @@ func TestBridgeGolden(t *testing.T) {
 				}
 				return nil
 			}))
+			t.Logf("observed Bridge %s rows=%d history=%s tail=%s", db, len(history), hash(history), previous)
 			if db == "lost" {
 				// At second 37 the signed resume expects v3 while this run is v1.
 				v := object(f["bridge/requests.json"])["resume"].(obj)

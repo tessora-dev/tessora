@@ -1,6 +1,10 @@
 package verify
 
-import "fmt"
+import (
+	"fmt"
+
+	"example.com/tessora/internal/verify/driver"
+)
 
 func chain(rows []any, linked bool) string {
 	var prev any
@@ -17,7 +21,7 @@ func chain(rows []any, linked bool) string {
 	return prev.(string)
 }
 
-func histories(f files, ev object) {
+func histories(f files, ev object, apps []driver.Profile) bool {
 	n, count := 0, 0
 	for _, p := range append(profiles, frozen) {
 		for _, v := range f.list(p + "acceptance/golden-matrix.json") {
@@ -76,9 +80,13 @@ func histories(f files, ev object) {
 	require(n == 68 && count == 936, "matrix_count")
 	ev["trials"] = n
 	ev["rows"] = count
-	ev["replay"] = "NOT_RUN"
+	replayEngineering(f, ev)
+	replayProfiles(f, ev)
+	ev["replay"] = "PARTIAL"
 	research(f, ev)
 	require(manifest(f, "") == 1297 && digest(f["SHA256SUMS"]) == manifestPin, "edition_manifest")
+	replayReviews(f, ev, apps)
+	return replayInterventions(f, ev)
 }
 
 const eng = "engineering/fixtures/"

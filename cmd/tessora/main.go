@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 
+	"example.com/tessora/examples/procurement/replay"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/shadow"
 	"example.com/tessora/internal/verify"
@@ -27,7 +28,7 @@ type report struct {
 
 func run(args []string, out, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "verify" {
-		return verify.Run(args[1:], out, stderr)
+		return verify.Run(args[1:], out, stderr, replay.Application())
 	}
 	machine := slices.Contains(args, "--json")
 	args = slices.DeleteFunc(args, func(s string) bool { return s == "--json" })
