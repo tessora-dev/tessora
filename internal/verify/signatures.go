@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 )
@@ -126,10 +127,19 @@ func signatures(f files, o options, ev object) {
 		samples = append(samples, sample{frozen + "applications/" + app + "/signed-extension", "test-extension", 0})
 	}
 	bindings := object{}
+	// Only report verifier-selected IDs. Never echo untrusted document fields.
+	missing := map[string]bool{}
 	for _, sample := range samples {
 		k := keys[sample.kid]
-		require(k != nil, "untrusted_key")
+		if k == nil {
+			missing[sample.kid] = true
+			continue
+		}
 		bindings[sample.kid] = object{"typ": k["typ"], "jwkDigest": hash(k)}
+	}
+	if len(missing) != 0 {
+		ev["missingKeyIDs"] = slices.Sorted(maps.Keys(missing))
+		require(false, "untrusted_key")
 	}
 	for _, purpose := range []string{"runtime-rpc", "runtime-reply"} {
 		wrong := f.obj(frozen + "acceptance/invalid/" + purpose + "-purpose.json")
