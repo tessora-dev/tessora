@@ -196,8 +196,19 @@ func (t *transaction) publish(c catalog, approve func(catalog) bool) error {
 	}
 	for _, e := range c.Entries {
 		id := native.Digest(e)
-		if err := t.exec(`insert into tessora_registry.version_names values($1,$2,$3,$4,$5) on conflict do nothing`, t.tenant, t.ns, e.Kind, e.Name, e.Body); err != nil {
+		tag, err := t.Exec(t.ctx, `insert into tessora_registry.version_names values($1,$2,$3,$4,$5)
+ on conflict (tenant,ns,kind,name) do nothing`, t.tenant, t.ns, e.Kind, e.Name, e.Body)
+		if err != nil {
 			return err
+		}
+		if tag.RowsAffected() == 0 {
+			var pinned string
+			if err := t.row(`select body from tessora_registry.version_names where tenant=$1 and ns=$2 and kind=$3 and name=$4`, t.tenant, t.ns, e.Kind, e.Name).Scan(&pinned); err != nil {
+				return err
+			}
+			if pinned != e.Body {
+				return denied
+			}
 		}
 		if err := t.exec(`insert into tessora_registry.members values($1,$2,$3,$4,$5,$6,$7)`, t.tenant, t.ns, c.id, id, e.Kind, e.Name, e.Body); err != nil {
 			return err

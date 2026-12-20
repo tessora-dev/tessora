@@ -67,6 +67,36 @@ func (l *lab) registry() {
 	check(t, l.run("catalog", func(tx *transaction) error { return tx.publish(c, approve) }))
 	expect(t, l.sql("catalog", `insert into tessora_registry.members select * from tessora_registry.members where bundle=$1 limit 1`, c.id), "23514")
 	expect(t, l.sql("catalog", `insert into tessora_registry.version_names select tenant,ns,kind,name,$1 from tessora_registry.version_names limit 1`, h("replacement")), "23505")
+	// A direct insert into an unsealed bundle must still hit the composite FK.
+	expect(t, l.sql("catalog", `insert into tessora_registry.members select tenant,ns,$1,entry,kind,name,$2 from tessora_registry.members where bundle=$3 limit 1`, h("bundle"), h("replacement"), c.id), "23503")
+	// Exercise the transaction boundary with a second, schema-only catalog.
+	// Both bodies resolve, but only the original is pinned to the input name.
+	schemaBundle := func(body string) catalog {
+		other := c
+		schema := c.Entries[0]
+		schema.Body = body
+		other.Entries = []entry{schema}
+		other.Roots = []string{native.Digest(schema)}
+		other.id = native.Digest(other.bundle)
+		other.evidence = h("test-envelope-" + other.id)
+		check(t, other.validate(resolver))
+		return other
+	}
+	conflict := schemaBundle(c.Entries[1].Body)
+	if err := l.run("catalog", func(tx *transaction) error { return tx.publish(conflict, approve) }); err != denied {
+		t.Fatalf("version-name collision should be denied before member insertion, got %v", err)
+	}
+	check(t, l.run("catalog", func(tx *transaction) error {
+		var clean bool
+		check(t, tx.row(`select not exists(select from tessora_registry.records where id=$1)
+ and not exists(select from tessora_registry.receipts where target=$1)
+ and not exists(select from tessora_registry.history where stream=$1)
+ and not exists(select from tessora_registry.queue where stream=$1)`, conflict.id).Scan(&clean))
+		if !clean {
+			t.Fatal("conflicting publication left evidence")
+		}
+		return tx.publish(schemaBundle(c.Entries[0].Body), approve)
+	}))
 	visible := visibility{true, true, true, allowed}
 	test := func(s store, id string, v visibility, want string) {
 		t.Helper()
