@@ -1,0 +1,54 @@
+# Offline render only. These local OCI layouts have no registry destination.
+# Paused resources cannot open a production writer or run a migration.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../kubernetes
+images:
+  - name: registry.invalid/tessora/control
+    digest: sha256:00ab83cc5d78e86ef1c38cba8b56695d45902f3a2a64faa159d9cf95e5aaac7d
+  - name: registry.invalid/tessora/worker
+    digest: sha256:06bb634e7ca9739686e6a63b593a81006c4e47f48b07acd2ae584f1034253577
+patches:
+  - target: {kind: Deployment}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
+  - target: {kind: Job}
+    patch: |-
+      - op: add
+        path: /spec/suspend
+        value: true
+  - target: {kind: ScaledObject}
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          autoscaling.keda.sh/paused: "true"
+  - target: {kind: ScaledObject, name: worker-echo}
+    patch: |-
+      - op: add
+        path: /spec/triggers/-
+        value:
+          type: prometheus
+          metadata:
+            serverAddress: https://prometheus.observability.svc:9090
+            query: 'max(tessora_oldest_seconds{namespace="tessora",pool="echo",class="interactive"})'
+            threshold: "10"
+            ignoreNullValues: "false"
+            authModes: tls
+          authenticationRef: {name: scale-mtls}
+  - target: {kind: ScaledObject, name: worker-length}
+    patch: |-
+      - op: add
+        path: /spec/triggers/-
+        value:
+          type: prometheus
+          metadata:
+            serverAddress: https://prometheus.observability.svc:9090
+            query: 'max(tessora_oldest_seconds{namespace="tessora",pool="length",class="interactive"})'
+            threshold: "10"
+            ignoreNullValues: "false"
+            authModes: tls
+          authenticationRef: {name: scale-mtls}
