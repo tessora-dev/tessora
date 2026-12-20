@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 )
 
@@ -21,6 +22,29 @@ func TestRouteParity(t *testing.T) {
 	raw, err := os.ReadFile("../../design/phase1/routes.json")
 	check(t, err)
 	check(t, json.Unmarshal(raw, &inv))
+	var profile struct {
+		Profile    string
+		Groups     map[string][]string
+		Deprecated []struct{ Method, Path, Operation string }
+	}
+	raw, err = os.ReadFile("../../profiles/legacy-supported-v2.json")
+	check(t, err)
+	check(t, json.Unmarshal(raw, &profile))
+	if profile.Profile != "legacy-supported-v2" || len(profile.Deprecated) != 1 || len(inv.Operations) != 44 {
+		t.Fatal("unexpected profile")
+	}
+	supported := map[string]string{}
+	for group, ops := range profile.Groups {
+		for _, op := range ops {
+			if _, exists := supported[op]; exists {
+				t.Fatal("duplicate operation", op)
+			}
+			supported[op] = group
+		}
+	}
+	if len(supported) != 43 {
+		t.Fatal("supported operation count", len(supported))
+	}
 	l := agents(t)
 	core := Handler(l.db, map[string]store.Principal{"test": l.scope})
 	workers, err := l.broker.AgentHandler(t.Context(), map[string]string{"worker": "agent"})
@@ -57,7 +81,19 @@ func TestRouteParity(t *testing.T) {
 			}
 		}
 	}
+	mounted := map[http.Handler]int{}
 	for _, op := range inv.Operations {
+		if op.Group == "absent" {
+			d := profile.Deprecated[0]
+			if d.Operation != "resolveIncident" || op.Method != d.Method || op.Path != d.Path || op.Operation != d.Operation {
+				t.Fatal("unexpected deprecation", op)
+			}
+		} else {
+			if group, ok := supported[op.Operation]; !ok || group != op.Group {
+				t.Fatal("unexpected group", op)
+			}
+			delete(supported, op.Operation)
+		}
 		for _, h := range []http.Handler{stage, core, full} {
 			if op.Group == "absent" || (h != full && op.Group != "execution") {
 				probe(h, op.Method, op.Path, "", 404, "")
@@ -65,6 +101,7 @@ func TestRouteParity(t *testing.T) {
 			}
 			pattern := op.Method + " " + op.Path
 			probe(h, op.Method, op.Path, "", 401, pattern)
+			mounted[h]++
 			if h == full && op.Method == "POST" {
 				token := map[string]string{"identity": l.sessions["john"].Token, "execution": "test", "agent": "worker", "shipment": "shipment"}[op.Group]
 				status := 422
@@ -75,6 +112,29 @@ func TestRouteParity(t *testing.T) {
 			}
 		}
 	}
+	if len(supported) != 0 || mounted[stage] != 7 || mounted[core] != 7 || mounted[full] != 43 {
+		t.Fatal("unexpected route coverage", supported, mounted)
+	}
+	// A valid old command must still find no handler, even with credentials.
+	for _, action := range []string{"reconcile", "retry", "cancel", "migrate"} {
+		body, err := json.Marshal(map[string]any{"action": action, "evidenceId": "review", "revision": 1})
+		check(t, err)
+		var legacy map[string]any
+		if !registry.Decode("resolveIncident", body, &legacy) {
+			t.Fatal("legacy input rejected", action)
+		}
+		url := "/v1/namespaces/" + l.scope.Namespace + "/incidents/missing/resolve"
+		req := httptest.NewRequest("POST", url, strings.NewReader(string(body)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+l.sessions["john"].Token)
+		req.Header.Set("Idempotency-Key", "legacy-"+action)
+		w := httptest.NewRecorder()
+		full.ServeHTTP(w, req)
+		if w.Code != 404 || req.Pattern != "" {
+			t.Fatalf("deprecated %s matched %q status %d", action, req.Pattern, w.Code)
+		}
+	}
+	t.Logf("legacy-supported-v2 mounts staging=%d minimal=%d full=%d, four authenticated deprecated commands unmounted", mounted[stage], mounted[core], mounted[full])
 	probe(full, "GET", base+"executions/{id}", "test", 404, "GET "+base+"executions/{id}")
 	probe(full, "GET", base+"human-tasks", l.sessions["john"].Token, 200, "GET "+base+"human-tasks")
 	t.Logf("tested %d declarations against staging, minimal and full mounts", len(inv.Operations))

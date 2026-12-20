@@ -1,0 +1,66 @@
+{
+  "profile": "legacy-supported-v2",
+  "version": "2.0.0",
+  "sourceSHA256": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",
+  "decision": "design/release-gates/ADR-002-legacy-api.md",
+  "deprecated": [
+    {
+      "method": "POST",
+      "path": "/v1/namespaces/{namespace}/incidents/{id}/resolve",
+      "operation": "resolveIncident"
+    }
+  ],
+  "groups": {
+    "execution": [
+      "changeExecution",
+      "claimWorkerTask",
+      "getExecution",
+      "getHistory",
+      "publishRelease",
+      "renewWorkerTask",
+      "startExecution"
+    ],
+    "identity": [
+      "capabilities",
+      "changePackage",
+      "changePurchase",
+      "claimChatTask",
+      "claimHumanTask",
+      "comparePackage",
+      "createCase",
+      "createDraft",
+      "decide",
+      "decideChatTask",
+      "designDraft",
+      "downloadBytes",
+      "getArtifactHandle",
+      "getBid",
+      "getChatCard",
+      "getDraft",
+      "getHumanTask",
+      "getPurchase",
+      "importDraft",
+      "inspectRun",
+      "listHumanTasks",
+      "openActionSession",
+      "openChatSession",
+      "patchDraft",
+      "registry",
+      "replaceDocument",
+      "resolveCase",
+      "resolveHandle",
+      "simulateDraft",
+      "stageArtifact",
+      "uploadBytes",
+      "uploadGrant",
+      "verifyArtifact"
+    ],
+    "agent": [
+      "claimAgent",
+      "completeAgent"
+    ],
+    "shipment": [
+      "receiveSignal"
+    ]
+  }
+}

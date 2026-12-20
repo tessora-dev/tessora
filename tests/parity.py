@@ -10,6 +10,8 @@ import subprocess
 BASE = "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
 OUT = Path("design/phase1")
 PREFIX = "/v1/namespaces/{namespace}/"
+SUPPORTED = "legacy-supported-v2"
+PROFILE = Path("profiles") / (SUPPORTED + ".json")
 MISSING = ("POST", PREFIX + "incidents/{id}/resolve", "resolveIncident")
 
 
@@ -138,11 +140,67 @@ def inventory():
     )
 
 
+def supported_api(source, profile, rows):
+    """Derive a client document without changing the legacy reader or its inputs."""
+    if (
+        profile["profile"] != SUPPORTED
+        or profile["version"] != "2.0.0"
+        or profile["sourceSHA256"] != sha(source)
+        or profile["deprecated"] != [dict(zip(("method", "path", "operation"), MISSING))]
+    ):
+        raise ValueError("unsupported profile or stale deprecation")
+
+    api = json.loads(source)
+    method, path, operation = MISSING
+    item = api["paths"][path]
+    if list(item) != [method.lower()] or item[method.lower()]["operationId"] != operation:
+        raise ValueError("stale deprecation")
+    del api["paths"][path]
+    api["info"]["version"] = profile["version"]
+    api["info"]["title"] += " (supported legacy fixture)"
+    api["x-tessora-profile"] = SUPPORTED
+    # The legacy document omits the namespace parameter on templated paths.
+    # Declare it in the derived document without changing operation bodies.
+    declared = []
+    for path, item in api["paths"].items():
+        for method, op in item.items():
+            declared.append((method.upper(), path, op["operationId"]))
+        item["parameters"] = [
+            {
+                "name": "namespace",
+                "in": "path",
+                "required": True,
+                "schema": {"type": "string", "minLength": 1},
+            }
+        ]
+
+    registered = [r for r in rows if r["group"] != "absent"]
+    actual = [(r["method"], r["path"], r["operation"]) for r in registered]
+    groups = {
+        group: sorted(r["operation"] for r in registered if r["group"] == group)
+        for group in {r["group"] for r in registered}
+    }
+    if (
+        len(declared) != 43
+        or len({op for _, _, op in declared}) != len(declared)
+        or sorted(actual) != sorted(declared)
+        or groups != profile["groups"]
+    ):
+        raise ValueError("supported route or composition drift")
+    return json.dumps(api, indent=2, sort_keys=True) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--known", action="store_true")
+    parser.add_argument("--profile", choices=[SUPPORTED])
+    parser.add_argument("--export-openapi", type=Path, metavar="NEW_FILE")
     args = parser.parse_args()
+    if args.profile and (args.known or args.write):
+        parser.error("profile verification cannot use a historical exception or refresh pins")
+    if args.export_openapi and not args.profile:
+        parser.error("--export-openapi requires an explicit profile")
     files = subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", BASE], text=True
     ).splitlines()
@@ -178,6 +236,20 @@ def main():
             (OUT / name).write_text(content)
         elif (OUT / name).read_text() != content:
             raise ValueError("review required: " + name)
+    if args.profile:
+        profile = json.loads(PROFILE.read_bytes())
+        document = supported_api(Path("contracts/openapi.json").read_bytes(), profile,
+                                 current["operations"])
+        if args.export_openapi:
+            try:
+                with args.export_openapi.open("xb") as out:
+                    out.write(document.encode())
+            except FileExistsError:
+                parser.error("refusing to overwrite an existing OpenAPI document")
+        print("PASS", SUPPORTED, "43/43 registered in full fixture, OpenAPI SHA-256",
+              sha(document.encode()))
+        print("Legacy 1.0.0 remains 43/44. resolveIncident deprecated and unmounted.")
+        return 0
     print(
         "FAIL resolveIncident absent. See routes.json for security and error exceptions."
     )

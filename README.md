@@ -60,5 +60,6 @@ Use sha256sum -c SHA256SUMS to check the original archive contents before editin
 - [Protocol and case contracts](design/protocol.md)
 - [M2/M3 storage, API and SDK extensions](design/extensions.md)
 - [PostgreSQL baseline](design/kernel.sql)
-- [OpenAPI](contracts/openapi.json)
+- [Historical OpenAPI 1.0.0](contracts/openapi.json) retains the unmounted `resolveIncident` declaration.
+- [Supported legacy API 2.0.0](design/release-gates/ADR-002-legacy-api.md) covers 43 full-fixture operations. Generate its client document with `python3 tests/parity.py --profile legacy-supported-v2 --export-openapi NEW_FILE`.
 - [Acceptance matrix](tests/acceptance.tsv)
