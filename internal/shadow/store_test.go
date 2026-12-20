@@ -338,6 +338,7 @@ func TestForkSchedules(t *testing.T) {
 					for _, change := range []struct{ field, value string }{{"content", hash("wrong")}, {"message", "other"}} {
 						bad := maps.Clone(p)
 						bad[change.field] = change.value
+						bad["signed"] = obj{} // A caller field cannot select the verified worker path.
 						if got, e := s.Apply(ctx, run, session, op, bad); !errors.Is(e, ErrInvalidResult) || got != nil {
 							t.Fatalf("first submit with wrong %s: reply=%v error=%v", change.field, got, e)
 						}

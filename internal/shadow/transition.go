@@ -46,7 +46,7 @@ func (s *Simulation) Apply(ctx context.Context, run, session, op string, p obj) 
 			if op == "claim" {
 				e = j.claim(node, task, key, session, p)
 			} else {
-				e = j.submit(node, task, session, p)
+				e = j.submitFixture(node, task, session, p)
 			}
 			if e != nil {
 				return nil, e
@@ -84,16 +84,23 @@ func (j *journal) claim(node, task, d, session string, p obj) error {
 	return j.emit("AttemptClaimed", obj{"task": task, "dispatch": d, "epoch": 1, "session": session, "leaseUntil": lease, "deadline": deadline})
 }
 
-func (j *journal) submit(node, task, session string, p obj) error {
-	if p["outcome"] != "success" {
-		return errors.New("unsupported_outcome")
-	}
+// Only Simulation.Apply consumes synthetic schedule commitments. The
+// JetStream consumer independently verifies a signed envelope and compares
+// its output digest in the same transaction as submit.
+func (j *journal) submitFixture(node, task, session string, p obj) error {
 	results, err := j.Plan.forkResults(j.run)
 	if err != nil {
 		return err
 	}
 	if want, ok := results[task]; !ok || p["message"] != want.Message || p["content"] != want.Content {
 		return ErrInvalidResult
+	}
+	return j.submit(node, task, session, p)
+}
+
+func (j *journal) submit(node, task, session string, p obj) error {
+	if p["outcome"] != "success" {
+		return errors.New("unsupported_outcome")
 	}
 	if e := j.one("update tasks set state='RESULT_PENDING' where id=$1 and holder=$2 and state='RUNNING' and epoch=1 and lease_until>$3", task, session, j.Now); e != nil {
 		return e
