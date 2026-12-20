@@ -75,6 +75,7 @@ type controller struct {
 	live         func(turn, time.Time) bool
 	trusted      func(modelRequest, modelReply) bool
 	authorize    authorizeCharge
+	reconcile    authorizeDisposition
 	output       obj
 }
 
@@ -154,7 +155,11 @@ func (c controller) run(ctx context.Context, u turn) error {
 		}
 		var active bool
 		if e = t.row(`select exists(select from cases where id=$1 and state='OPEN')
- and coalesce((select enabled and version=$2 from policy_heads where policy=$3 order by version desc limit 1),false)`, u.Case, bill.PolicyVersion, bill.Policy).Scan(&active); e != nil {
+ and coalesce((select enabled and version=$2 from policy_heads where policy=$3 order by version desc limit 1),false)
+ and exists(select from scope_heads where tenant=$4 and ns=$5 and generation=$6 and state='ACTIVE')
+ and coalesce((select d.generation=$7 and d.action='activate' and r.state='PUBLISHED'
+ from deployments d join releases r on (r.tenant,r.ns,r.id)=(d.tenant,d.ns,d.release) where d.environment=$8 order by d.generation desc limit 1),false)`,
+			u.Case, bill.PolicyVersion, bill.Policy, t.tenant, t.ns, bill.ScopeVersion, bill.Deployment, bill.Environment).Scan(&active); e != nil {
 			return e
 		}
 		if !active {
@@ -164,6 +169,9 @@ func (c controller) run(ctx context.Context, u turn) error {
 	}
 	meter := func(cost charge) error {
 		return c.meter.with(ctx, func(tx *transaction) error {
+			if cost.Phase != "reserve" {
+				return tx.postAuthorized(cost, nil, bill, c.reconcile)
+			}
 			return tx.post(cost, func(v charge, path []leg, at time.Time) bool {
 				return path[len(path)-1].ID == u.Budget && c.authorize(v, path, at)
 			})
@@ -175,7 +183,7 @@ func (c controller) run(ctx context.Context, u turn) error {
 			_, e := phase(t)
 			return e
 		}
-		if state != "READY" {
+		if state != "READY" || c.reconcile == nil {
 			return denied
 		}
 		if e := allowed(t); e != nil {
@@ -194,7 +202,7 @@ func (c controller) run(ctx context.Context, u turn) error {
 	}); e != nil {
 		return e
 	}
-	send := false
+	send, released := false, false
 	if e := c.locked(ctx, u, func(t *transaction, state string) error {
 		status, e := phase(t)
 		if e != nil {
@@ -206,17 +214,48 @@ func (c controller) run(ctx context.Context, u turn) error {
 		if status != "HELD" || state != "RUNNING" {
 			return denied
 		}
-		if e = allowed(t); e != nil {
+		// Metering may wait for budget locks. Check expiry after that wait at
+		// the final dispatch fence, while the session and HELD turn are locked.
+		if e = allowed(t); e == nil {
+			if e = meter(bill); e != nil {
+				return e
+			}
+			e = allowed(t)
+		}
+		if e == nil {
+			result, err := t.Exec(t.ctx, `update turns set state='SENT' where session_id=$1 and ordinal=$2
+ and clock_timestamp() < $3`, u.Session, bill.Ordinal, u.Request.Quote.Expires)
+			if err != nil {
+				return err
+			}
+			if result.RowsAffected() == 1 {
+				send = true
+				return nil
+			}
+		} else if !errors.Is(e, denied) {
 			return e
 		}
-		// Recheck the original route, authority and quota receipt before send.
-		if e = meter(bill); e != nil {
+		// HELD and the case lock prove no dispatch. A lost release receipt
+		// replays by the same command and cannot reopen the reservation.
+		release := bill
+		release.Phase, release.Units = "release", amount{}
+		release.Evidence = native.Digest([]any{"unsent", requestHash, k, u.Epoch})
+		if e = meter(release); e != nil {
 			return e
 		}
-		send = true
-		return t.exec("update turns set state='SENT' where session_id=$1 and ordinal=$2", u.Session, bill.Ordinal)
+		if e = t.exec("update turns set state='RELEASED' where session_id=$1 and ordinal=$2", u.Session, bill.Ordinal); e != nil {
+			return e
+		}
+		if e = t.exec("update sessions set state='BLOCKED',version=version+1 where id=$1", u.Session); e != nil {
+			return e
+		}
+		released = true
+		return t.agentEvent(u, "SessionBlocked", obj{"op": bill.op(), "release": release.Evidence})
 	}); e != nil {
 		return e
+	}
+	if released {
+		return denied
 	}
 	var reply modelReply
 	var err error

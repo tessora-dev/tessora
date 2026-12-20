@@ -32,6 +32,16 @@ type leg struct {
 }
 type authorizeCharge func(charge, []leg, time.Time) bool
 
+// Disposition authority is distinct from permission to execute. The verifier
+// sees the live heads under the scope barrier, even for a revoked execution
+// policy. It can authorize only settlement or release of the original hold.
+type accountingHead struct {
+	ScopeVersion, PolicyVersion int64
+	State                       string
+	Enabled                     bool
+}
+type authorizeDisposition func(charge, []leg, accountingHead, time.Time) bool
+
 func (c charge) op() string {
 	if c.Model {
 		return native.Digest([]string{c.Activation, "model"})
@@ -86,7 +96,11 @@ func (t *transaction) path(c charge, root string) ([]leg, error) {
 }
 
 func (t *transaction) post(c charge, allow authorizeCharge) error {
-	if t.role != "metering" || allow == nil || c.Route == "" || c.Goal == "" || c.Ordinal < 1 || c.Evidence == "" || c.Units.Tokens < 0 || c.Units.MicroUSD < 0 {
+	return t.postAuthorized(c, allow, charge{}, nil)
+}
+
+func (t *transaction) postAuthorized(c charge, allow authorizeCharge, original charge, reconcile authorizeDisposition) error {
+	if t.role != "metering" || c.Route == "" || c.Goal == "" || c.Ordinal < 1 || c.Evidence == "" || c.Units.Tokens < 0 || c.Units.MicroUSD < 0 {
 		return denied
 	}
 	switch c.Phase {
@@ -138,20 +152,41 @@ func (t *transaction) post(c charge, allow authorizeCharge) error {
 	}
 	leaf := path[len(path)-1]
 	var now time.Time
-	if err = t.row(`select clock_timestamp() from scope_heads where tenant=$1 and ns=$2 and generation=$3 and state='ACTIVE'
- and (select enabled and version=$4 from policy_heads where policy=$5 order by version desc limit 1)
- and ($6::text<>'reserve' or (select d.generation=$7 and d.release=$8 and d.action='activate' and r.state='PUBLISHED'
- from deployments d join releases r on (r.tenant,r.ns,r.id)=(d.tenant,d.ns,d.release) where d.environment=$9 order by generation desc limit 1))`,
-		t.tenant, t.ns, c.ScopeVersion, c.PolicyVersion, c.Policy, c.Phase, c.Deployment, leaf.Host, c.Environment).Scan(&now); err != nil {
+	var head accountingHead
+	if err = t.row(`select clock_timestamp(),s.generation,s.state,p.version,p.enabled
+ from scope_heads s cross join (select version,enabled from policy_heads where policy=$3 order by version desc limit 1) p
+ where s.tenant=$1 and s.ns=$2 and s.state in ('ACTIVE','DRAINING')
+ and ($4::text<>'reserve' or (s.state='ACTIVE' and (select d.generation=$5 and d.release=$6 and d.action='activate' and r.state='PUBLISHED'
+ from deployments d join releases r on (r.tenant,r.ns,r.id)=(d.tenant,d.ns,d.release) where d.environment=$7 order by generation desc limit 1)))`,
+		t.tenant, t.ns, c.Policy, c.Phase, c.Deployment, leaf.Host, c.Environment).Scan(&now, &head.ScopeVersion, &head.State, &head.PolicyVersion, &head.Enabled); err != nil {
 		return err
 	}
-	if !allow(c, path, now) {
-		return denied
+	if c.Phase != "reserve" && (c.Model || reconcile != nil) {
+		// Require exact original pins, route, owner, quote and charge identity.
+		reserved := c
+		reserved.Phase, reserved.Evidence, reserved.Units = "reserve", original.Evidence, original.Units
+		if reconcile == nil || reserved != original {
+			return denied
+		}
+		var command string
+		if err = t.row(`select command from receipts where actor=$1 and operation='reserve' and target=$2 and key=$3`, c.Actor, op, op[7:]).Scan(&command); err != nil {
+			return err
+		}
+		if command != native.Digest(original) || !reconcile(c, path, head, now) {
+			return denied
+		}
+	} else {
+		if head.ScopeVersion != c.ScopeVersion || head.PolicyVersion != c.PolicyVersion || !head.Enabled {
+			return pgx.ErrNoRows
+		}
+		if allow == nil || !allow(c, path, now) {
+			return denied
+		}
 	}
 	var fenced bool
 	if err = t.row(`select exists(select from budget_liabilities l where
  ($1::text='reserve' and route=$2 and not exists(select from liability_events where id=l.id and state='SETTLED'))
- or ($1::text<>'reserve' and op=$3))`, c.Phase, c.Route, op).Scan(&fenced); err != nil {
+ or ($1::text<>'reserve' and op=$3)) or ($1::text='reserve' and exists(select from postings where op=$3 and phase<>'reserve'))`, c.Phase, c.Route, op).Scan(&fenced); err != nil {
 		return err
 	}
 	if fenced {
@@ -188,5 +223,5 @@ func (t *transaction) post(c charge, allow authorizeCharge) error {
 			return err
 		}
 	}
-	return t.exec(`insert into receipts values($1,$2,$3,$4,$5,$6,$7,$8)`, t.tenant, t.ns, c.Actor, c.Phase, op, op[7:], cmd, obj{"op": op, "phase": c.Phase, "route": c.Route})
+	return t.exec(`insert into receipts values($1,$2,$3,$4,$5,$6,$7,$8)`, t.tenant, t.ns, c.Actor, c.Phase, op, op[7:], cmd, obj{"op": op, "phase": c.Phase, "route": c.Route, "authority": head})
 }

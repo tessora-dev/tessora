@@ -72,6 +72,9 @@ func (l *lab) modelSession(a preparation) {
 		func(_ modelRequest, r modelReply) bool { return r.Receipt == h(r.Operation) },
 		func(b charge, path []leg, _ time.Time) bool {
 			return b.Model && b.Actor == a.Owner && path[len(path)-1].Proof == native.Digest(a)
+		}, func(b charge, path []leg, head accountingHead, at time.Time) bool {
+			return head == (accountingHead{1, 1, "ACTIVE", true}) && !at.IsZero() && b.Actor == a.Owner && path[len(path)-1].ID == a.Budget &&
+				((b.Phase == "settle" && b.Evidence == h(b.op())) || (b.Phase == "release" && b.Node == "expiry"))
 		}, shape}
 	checkResult := func(held, used int64, state string) {
 		t.Helper()
@@ -134,4 +137,120 @@ func (l *lab) modelSession(a preparation) {
 		t.Fatal("unexpected extra call")
 	}
 	t.Log("C433 substituted context refused, model permission and publication proposal blocked, no tool call")
+
+	start := func(node string) {
+		session = node + a.Run
+		check(t, l.sql("agent", `insert into sessions values('company','demo',$1,$2,$3,1,$4,$5,1,1,1,null,'READY')`, session, a.Case, node, agent, a.Budget))
+		u.Session, u.Charge.Node = session, node
+		model = &localModel{}
+		ctl.model = model
+	}
+	// Hold the dispatch recheck until the database clock crosses expiry.
+	start("expiry")
+	u.Request.Quote.Estimated = amount{10, 10, 1}
+	u.Request.Quote.Maximum = u.Request.Quote.Estimated
+	check(t, l.admin.QueryRow(ctx, "select clock_timestamp()+interval '1 second'").Scan(&u.Request.Quote.Expires))
+	original := ctl.authorize
+	checks := 0
+	ctl.authorize = func(b charge, path []leg, at time.Time) bool {
+		if b.Phase == "reserve" {
+			checks++
+			if checks == 2 {
+				_, e := l.admin.Exec(ctx, "select pg_sleep(greatest(0,extract(epoch from $1::timestamptz-clock_timestamp())))", u.Request.Quote.Expires)
+				check(t, e)
+			}
+		}
+		return original(b, path, at)
+	}
+	if e := ctl.run(ctx, u); e != denied || model.sends != 0 || checks != 2 {
+		t.Fatalf("expired after reservation: %v sends=%d checks=%d", e, model.sends, checks)
+	}
+	checkResult(0, 140, "BLOCKED")
+	check(t, l.run("agent", func(tx *transaction) error {
+		var status string
+		if e := tx.row("select state from turns where session_id=$1", session).Scan(&status); e != nil {
+			return e
+		}
+		if status != "RELEASED" {
+			t.Fatal(status)
+		}
+		return nil
+	}))
+	if e := ctl.run(ctx, u); e != denied || model.sends != 0 {
+		t.Fatal("expired replay", e)
+	}
+	ctl.authorize = original
+	u.Request.Quote = q
+	u.Request.Quote.Maximum.Tokens = 75
+	for index, node := range []string{"rotate", "drain"} {
+		start(node)
+		var reserved charge
+		ctl.authorize = func(b charge, path []leg, at time.Time) bool {
+			reserved = b
+			return original(b, path, at)
+		}
+		if e := ctl.run(ctx, u); e != unknownUsage {
+			t.Fatal(node, "first send", e)
+		}
+		if node == "rotate" {
+			check(t, l.sql("registry", `insert into policy_heads values('company','demo',$1,2,false,'owner','revoked')`, a.Policy))
+		} else {
+			check(t, l.sql("registry", `insert into scope_directory values('company','demo',2,'DRAINING',0)`))
+		}
+		model.ready = true
+		ctl.agent, ctl.meter = l.client("agent"), l.client("metering")
+		ctl.reconcile = nil
+		if e := ctl.run(ctx, u); e != denied {
+			t.Fatal(node, "unauthorized disposition", e)
+		}
+		checkResult(75, 140+int64(index)*70, "WAITING")
+		want := []accountingHead{{1, 2, "ACTIVE", false}, {2, 3, "DRAINING", true}}[index]
+		ctl.reconcile = func(b charge, path []leg, head accountingHead, at time.Time) bool {
+			return original(b, path, at) && head == want && b.Phase == "settle" && b.Evidence == model.result.Receipt && b.Units == model.result.Actual
+		}
+		if e := ctl.run(ctx, u); e != blockedProposal {
+			t.Fatalf("%s verified disposition: %v", node, e)
+		}
+		if e := ctl.run(ctx, u); e != denied {
+			t.Fatal("terminal replay", e)
+		}
+		if model.sends != 1 || model.lookups != 2 {
+			t.Fatal("dispatch count", node, model.sends, model.lookups)
+		}
+		check(t, l.run("metering", func(tx *transaction) error {
+			// Simulate a lost accounting reply. Replay requires current
+			// disposition authority even after the debit has committed.
+			settled := reserved
+			settled.Phase, settled.Evidence, settled.Units = "settle", model.result.Receipt, model.result.Actual
+			if e := tx.postAuthorized(settled, nil, reserved, nil); e != denied {
+				t.Fatal("unauthorized accounting replay", e)
+			}
+			forged := reserved
+			forged.Evidence = h("substitution")
+			if e := tx.postAuthorized(settled, nil, forged, ctl.reconcile); e != denied {
+				t.Fatal("changed reservation", e)
+			}
+			if e := tx.postAuthorized(settled, nil, reserved, ctl.reconcile); e != nil {
+				return e
+			}
+			var legs int
+			if e := tx.row(`select count(*) from postings where op=$1 and phase='settle' and tokens=70 and cost=95 and calls=1 and evidence=$2`, model.result.Operation, model.result.Receipt).Scan(&legs); e != nil {
+				return e
+			}
+			if legs != 2 {
+				t.Fatal(node, "settled legs", legs)
+			}
+			return nil
+		}))
+		checkResult(0, 210+int64(index)*70, "BLOCKED")
+		start(node + "stopped")
+		if e := ctl.run(ctx, u); e != denied || model.sends != 0 {
+			t.Fatal("revoked admission", node, e)
+		}
+		if node == "rotate" {
+			check(t, l.sql("registry", `insert into policy_heads values('company','demo',$1,3,true,'owner','renewed')`, a.Policy))
+			u.Charge.PolicyVersion = 3
+		}
+	}
+	t.Log("expired hold released without dispatch, revoked and draining turns settled once on both legs with output blocked")
 }
