@@ -1,0 +1,116 @@
+Phase 6 local observations, 20 December 2026 UTC
+Selected raw log SHA-256 values
+f69192a5fe089cf964cb60a73d3e24a52c8d3b9f6d3e5b7a846c40613cfc55c7  p6full.log
+24bb6fe05062b4e6e67daa509cc5497c62d5fe6057d76afa9476e05b87d095d3  p6finalsmoke.log
+0f4e143098ebdeeacbe1bbe7b104fcfc1bf71b07943859b3ff6ef85ed6d5fd6a  p6finalfull.log
+017ed8ad8ace7abf2e037a58bca211c2e92405998a7b6f3f0b08abda09cf8763  p6fault-broker.log
+559f1064a907a60d52371a6fcb5810f1b4aec6c020e8a22144680508876e9ff3  p6fault-database.log
+c0fa4592f75de5175946cc04e04940bffae3f7ee37c4d95f61301bd59f606664  p6fault-restart.log
+af9dbfe46a67b0c9d5cc85b75e542b91d6766749ae4ebce0e3f744704dd143b5  p6endrestore.log
+051d09eecda5a3893b0ef5ebf26c323eba6d905e9793a08a167ed3d3c7e6db85  p6t35.log
+eec1af2f081b09ecf74bfa058ab4a9382d186c345ea0b391701c607b1bd93fdc  p6endreg.log
+6512368f7b0957b0acaf8b2e80717d5e593ddb1da5edc4e621aea03d2834b488  p6endlegacy.log
+a6f42a13272f41d78495c455b485a53f9e2e1e1c60fe5daeaa54f6f503c123f7  p6endprofile.log
+e2be0d8f1a9df7cbab9ac26a510f04eab8da8d5b463a32b61852500b1f3be3b7  p6observed.log
+9207bfc5589a3149ed11f67db7327e0b7ae7e3150d3ef24c127cfd152267eb36  p6imagecheck.log
+98a120a7018640f7cb729905b7121b3c76328f9ac1cdf65cf640f17e48e8c7e9  p6replayred.log
+e93c2b560ce197509fffbaaf393b4ed508d4d6c07725c639957005ea7b482983  p6replaygreen.log
+cb501a272338a5e7033230ee1296097e3950ce075773a2e8da83bed459e41c78  p6newprofile.log
+e3b372687f2e8ada8cadc624ae1d700aeea5f1ddef4040a751edb14ff5bf3b9a  p6depcheck.log
+b9bd1f3893ebeb91e159b1ab604e1c8960aef9f3a681d823ff82727b8620c17f  p6sem3.log
+Validation, race, browser and legacy checks
+go version go1.25.3 darwin/arm64
+nats-server: v2.14.1
+Docker version 29.8.2, build 7fc2dff
+valid frozen fork
+source sha256:69c98a14d18efcb90c3c9d21df89f15c2cf602f3bc558a872a7f1ea36afd11a2
+ir sha256:f96281979ecf89a981c8b96192d20df4088424bb5f064be537009857cb1d9765
+release sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28
+valid M1 workflow (5 reachable nodes, 2 capabilities)
+digest 1ff0b042d98428fccf3ac403071822747c4566fb84c2ff87405ed9d97228ddeb
+lockDigest a6d2c7a2c9f5141d69883ee8b4bdb3b37f778f86d72f04ca2e6030529cc0fe47
+PASS: 3 schemas, 2 manifests, 2 graphs, 7 routes, 6 award vectors, message pair, 2 negative checks and 44 API operation shapes
+FAIL resolveIncident absent. See routes.json for security and error exceptions.
+--- PASS: TestEditor (4.52s)
+    --- PASS: TestEditor/Chrome (4.14s)
+--- PASS: TestT13 (0.12s)
+--- PASS: TestT14 (0.19s)
+--- PASS: TestT15 (0.21s)
+--- PASS: TestT16 (0.21s)
+--- PASS: TestT07ThroughT10 (5.98s)
+--- SKIP: TestT35 (0.00s)
+--- PASS: TestT36 (2.67s)
+--- PASS: TestT37 (1.25s)
+--- PASS: TestAuthorityRotation (0.12s)
+--- PASS: TestServiceCannotReadHumanTask (0.07s)
+--- PASS: TestStudioBrowser (1.33s)
+    --- PASS: TestEditor/Chrome (2.10s)
+Legacy T35 smoke only
+    load_test.go:223: T35 {"acceptedIncludingDrain":1615,"attempts":1615,"binarySHA256":"227862d3e43c4c5eb597ce147419316f412073b426da9d0aa6ef14c8788ecc3b","completedInWindow":1515,"concurrency":100,"dispatchers":2,"duplicateAccepted":0,"duplicateDeliveries":0,"durationSeconds":20.004702916,"failed":0,"firstCompletionMs":24,"minuteBacklog":null,"minuteCompletions":null,"pendingAfterDrain":0,"readyToDispatchMsP50P95P99":[1239.957,1319.1453000000001,1694.7555599999996],"releaseDigest":"24a30636e0926158f7d00f7c78fe44b7b94e2ad1cd3acdd171ce3ef2d0769961","sampleEvent":"22HUDVNHZ3RCMUKDAB6OYCL3YO","tasksPerSecond":75.73219189315154}
+Disposable profile observations
+    integrity_test.go:92: scheduler pg_blocking_pids(91) includes 90 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(92) includes 86 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(93) includes 86 rollback=true
+    integrity_test.go:92: metering pg_blocking_pids(94) includes 86 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(95) includes 86 rollback=true
+    meter_test.go:100: C398–400 sequential 3/4, commit 300/100/100, rollback 300/200/0, settled 65/85/1 once per ancestor
+    integrity_test.go:92: scheduler pg_blocking_pids(91) includes 90 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(92) includes 86 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(93) includes 86 rollback=true
+    integrity_test.go:92: metering pg_blocking_pids(94) includes 86 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(95) includes 86 rollback=true
+    meter_test.go:100: C398–400 sequential 3/4, commit 300/100/100, rollback 300/200/0, settled 65/85/1 once per ancestor
+    approval_test.go:205: scoped send and reconciliation trace sha256:4863b31d34fe6ccb016aa972e56edc4bc5fe6857158c9f1f006460152e3e8626
+    approval_test.go:206: approved operations=4 approvals=1 mail=1 lookups=1 target=sha256:73eac2e126738dce376370dbf91f91b57184c1641377f1f047e006623d2d564b key=sha256:70176a7ae88edff59f3f51543c9c276b4385e9275e5941de5a2472cc9ccc3152
+    research_test.go:163: observed reference history sha256:9b21507c1bd8d835b389bd7c491a0cddf6e73ccf4523ddd29bcf39cab523f996
+    research_test.go:164: research reads=3 settled={210 285 3} holds={0 0 0} carried limit={790 715 2} revoked=false
+    integrity_test.go:92: scheduler pg_blocking_pids(91) includes 90 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(92) includes 86 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(93) includes 86 rollback=true
+    integrity_test.go:92: metering pg_blocking_pids(94) includes 86 rollback=false
+    integrity_test.go:92: metering pg_blocking_pids(95) includes 86 rollback=true
+    meter_test.go:100: C398–400 sequential 3/4, commit 300/100/100, rollback 300/200/0, settled 65/85/1 once per ancestor
+    explain_test.go:74: C434–435 fenced send, revoked, authority 1, one proof, hidden ancestor truncated, no raw fields, concealed empty set
+    approval_test.go:137: blockedmail operations=3 approvals=0 mail=0 lookups=0
+    research_test.go:163: observed reference history sha256:abfa9707e77ae67ffd54b27c18afe492abefb610da56bdd2e5ff3e5e2a65a613
+    research_test.go:164: research reads=3 settled={210 285 3} holds={0 0 0} carried limit={790 715 2} revoked=true
+--- PASS: TestEditor (2.32s)
+    --- PASS: TestEditor/Chrome (2.10s)
+Repeated denial before and after fix
+    approval_test.go:132: repeated denial ERROR: duplicate key value violates unique constraint "audit_pkey" (SQLSTATE 23505)
+    explain_test.go:73: C434–435 fenced send, revoked, authority 1, one proof, hidden ancestor truncated, no raw fields, concealed empty set
+    approval_test.go:137: blockedmail operations=3 approvals=0 mail=0 lookups=0
+--- PASS: TestProfile (3.71s)
+Rebuilt images and paused overlay tests
+control sha256:00ab83cc5d78e86ef1c38cba8b56695d45902f3a2a64faa159d9cf95e5aaac7d
+worker sha256:06bb634e7ca9739686e6a63b593a81006c4e47f48b07acd2ae584f1034253577
+test_network_and_scaling (__main__.Rehearsal.test_network_and_scaling) ... ok
+test_workloads (__main__.Rehearsal.test_workloads) ... ok
+Isolated checkpoints and refusal
+PostgreSQL image sha256:24fe5bafb6d4221d3e1f3cbce9e5f8059c401219a5b02eb2ac84307a1b2be967
+CREATE ROLE
+CREATE ROLE
+=== RUN   TestRefusal
+--- PASS: TestRefusal (0.00s)
+=== RUN   TestExclusiveEpoch
+--- PASS: TestExclusiveEpoch (0.01s)
+=== RUN   TestRestore
+    restore_test.go:237: C438 network=none rows=4 tail=sha256:232b3e4f7c6384503c80433d858339e399ac609e3284046d365f5ef474fca342 stream=sha256:9d47c6119e0e7ab33c8bfd08118c052e2dfe79f017259770a194d46d304465e5 ack=2 checkpoint=sha256:be54cd31914661afb003fa356901a4aae3d583a676c404c668c231c0babe9b39
+    restore_test.go:285: C439 unknown and divergent histories blocked, pre-write reversal used a fresh fence, post-write reversal refused, both writers closed
+--- PASS: TestRestore (2.70s)
+PASS
+CLI and verifier checks, including negative order controls
+ok  	example.com/tessora/internal/verify	10.997s
+ok  	example.com/tessora/cmd/tessora	1.456s
+--- PASS: TestInterventions (0.31s)
+--- PASS: TestRejectOrderBeforeStart (0.05s)
+--- PASS: TestReviewSchedules (0.62s)
+--- PASS: TestSemanticControls (0.15s)
+Verifier summary, exit 1
+{"edition":"0.6.0","evidence":["sha256:ac9935dfb5ba6badcd250a6a1a90af7198e1eaebb69e5be009837f06e6d9051d"],"exit":0,"reason":"verified","status":"PASS","suite":"contracts"}
+{"edition":"0.6.0","evidence":["sha256:6327853040f1d5f5d7144f621d973a45f088f241d3dbb7bcf274ca87e05b0d36"],"exit":0,"reason":"verified","status":"PASS","suite":"schemas"}
+{"edition":"0.6.0","evidence":["sha256:b12c054e8f392afbb5d85b281924335f8ab67c8631cc1bef01124351f0af9a68"],"exit":2,"reason":"independent_trust_required","status":"BLOCKED","suite":"signatures"}
+{"edition":"0.6.0","evidence":["sha256:185c5cf7ce6ef0c994c9df5698b0c168277c5710c83572c0c276aa2f4b985ae6"],"exit":1,"reason":"intervention_mismatch","status":"FAIL","suite":"histories"}
+{"edition":"0.6.0","evidence":["sha256:fb817b9238e870eba982af303903b6cede3d0bf1dc4f15687a74ab2fbea9d199"],"exit":0,"reason":"verified","status":"PASS","suite":"database"}
+{"edition":"0.6.0","evidence":["sha256:78ba038d1008f553a9855181ec40c75acf12b101b4bc8d9fcea99a72126c89f7"],"exit":0,"reason":"verified","status":"PASS","suite":"authority"}
+{"edition":"0.6.0","evidence":["sha256:36e5b6212bae94031d39b05c03572220ae8040af259fbde8e07e0da418bf9c2a"],"exit":0,"reason":"verified","status":"PASS","suite":"integration"}

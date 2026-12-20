@@ -1,0 +1,184 @@
+8a7438777fa13e544ee93c9f682cf1b91e1c0c04
+c7f56df6778b749c6b3d6946dfe5597b443ac0fae10b46967ac4b4e1e1cada99  tests/matrix.sh
+1634388e9053a4b82a4c787a0da81b13ea68b3d65c3309bcdb00398f27aa1240  tests/matrix/matrix_test.go
+go version go1.25.3 darwin/arm64
+nats-server: v2.14.1
+sha256:24fe5bafb6d4221d3e1f3cbce9e5f8059c401219a5b02eb2ac84307a1b2be967
+Docker 29.8.2 CPUs=14 memory=12598894592
+=== RUN   TestDuplicateEffect
+--- PASS: TestDuplicateEffect (0.00s)
+=== RUN   TestMatrix
+    matrix_test.go:182: PostgreSQL 16.16 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit/on/on/192MB full {60 64 8 60 300 5 5}
+=== RUN   TestMatrix/cell00
+=== PAUSE TestMatrix/cell00
+=== RUN   TestMatrix/cell01
+=== PAUSE TestMatrix/cell01
+=== RUN   TestMatrix/cell02
+=== PAUSE TestMatrix/cell02
+=== RUN   TestMatrix/cell03
+=== PAUSE TestMatrix/cell03
+=== RUN   TestMatrix/cell04
+=== PAUSE TestMatrix/cell04
+=== RUN   TestMatrix/cell05
+=== PAUSE TestMatrix/cell05
+=== RUN   TestMatrix/cell06
+=== PAUSE TestMatrix/cell06
+=== RUN   TestMatrix/cell07
+=== PAUSE TestMatrix/cell07
+=== RUN   TestMatrix/cell08
+=== PAUSE TestMatrix/cell08
+=== RUN   TestMatrix/cell09
+=== PAUSE TestMatrix/cell09
+=== RUN   TestMatrix/cell10
+=== PAUSE TestMatrix/cell10
+=== RUN   TestMatrix/cell11
+=== PAUSE TestMatrix/cell11
+=== CONT  TestMatrix/cell00
+=== CONT  TestMatrix/cell06
+=== CONT  TestMatrix/cell10
+=== CONT  TestMatrix/cell08
+=== CONT  TestMatrix/cell09
+=== CONT  TestMatrix/cell11
+=== CONT  TestMatrix/cell03
+=== CONT  TestMatrix/cell05
+=== CONT  TestMatrix/cell07
+=== CONT  TestMatrix/cell02
+=== CONT  TestMatrix/cell01
+=== CONT  TestMatrix/cell04
+=== NAME  TestMatrix/cell06
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":true,"Rep":1,"ElapsedMS":300006,"DrainMS":6,"P50us":4462,"P95us":15607,"P99us":49242,"QueueP95us":2684,"LockP95us":708,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999674597711381,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell09
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":true,"Rep":1,"ElapsedMS":300010,"DrainMS":10,"P50us":4459,"P95us":15675,"P99us":49614,"QueueP95us":2805,"LockP95us":725,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999455649613797,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell04
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":false,"Rep":1,"ElapsedMS":300010,"DrainMS":10,"P50us":4450,"P95us":15751,"P99us":50351,"QueueP95us":2702,"LockP95us":715,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999456858438299,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell00
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":true,"Rep":1,"ElapsedMS":300009,"DrainMS":9,"P50us":181409,"P95us":648724,"P99us":1097891,"QueueP95us":563668,"LockP95us":78162,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999482761148208,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell11
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":true,"Rep":1,"ElapsedMS":300010,"DrainMS":10,"P50us":72308,"P95us":251060,"P99us":612895,"QueueP95us":236085,"LockP95us":714,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99945486076085,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell05
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":false,"Rep":1,"ElapsedMS":300007,"DrainMS":7,"P50us":15997,"P95us":89404,"P99us":190751,"QueueP95us":65813,"LockP95us":2303,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99959179932117,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell10
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":true,"Rep":1,"ElapsedMS":300008,"DrainMS":8,"P50us":60072,"P95us":252345,"P99us":544721,"QueueP95us":190460,"LockP95us":70176,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999572735836638,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell02
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":false,"Rep":1,"ElapsedMS":300010,"DrainMS":10,"P50us":72334,"P95us":248565,"P99us":614158,"QueueP95us":236292,"LockP95us":751,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999456269624964,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell08
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":false,"Rep":1,"ElapsedMS":300010,"DrainMS":10,"P50us":214403,"P95us":740622,"P99us":1750465,"QueueP95us":730499,"LockP95us":707,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999454511931294,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell01
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":false,"Rep":1,"ElapsedMS":300004,"DrainMS":4,"P50us":4460,"P95us":15534,"P99us":44468,"QueueP95us":2708,"LockP95us":710,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99978520288365,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell03
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":true,"Rep":1,"ElapsedMS":300010,"DrainMS":10,"P50us":213862,"P95us":728234,"P99us":1669642,"QueueP95us":713035,"LockP95us":729,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99945793617853,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell07
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":false,"Rep":1,"ElapsedMS":300009,"DrainMS":9,"P50us":67256,"P95us":219224,"P99us":289131,"QueueP95us":196867,"LockP95us":2521,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999500982230824,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell01
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":false,"Rep":2,"ElapsedMS":300002,"DrainMS":2,"P50us":3644,"P95us":10159,"P99us":29306,"QueueP95us":2417,"LockP95us":642,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99986938106634,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell00
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":true,"Rep":2,"ElapsedMS":300004,"DrainMS":4,"P50us":155727,"P95us":355977,"P99us":510469,"QueueP95us":329591,"LockP95us":42343,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999775605333772,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell09
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":true,"Rep":2,"ElapsedMS":300005,"DrainMS":5,"P50us":3671,"P95us":10253,"P99us":30469,"QueueP95us":2380,"LockP95us":625,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.9997084075009,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell02
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":false,"Rep":2,"ElapsedMS":300003,"DrainMS":3,"P50us":56679,"P95us":139528,"P99us":218237,"QueueP95us":132599,"LockP95us":630,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999796653677723,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell03
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":true,"Rep":2,"ElapsedMS":300001,"DrainMS":1,"P50us":179456,"P95us":394277,"P99us":540572,"QueueP95us":389511,"LockP95us":631,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999910516073799,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell05
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":false,"Rep":2,"ElapsedMS":300003,"DrainMS":3,"P50us":14212,"P95us":56663,"P99us":193035,"QueueP95us":47871,"LockP95us":1972,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999792922680099,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell07
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":false,"Rep":2,"ElapsedMS":300000,"DrainMS":0,"P50us":52215,"P95us":142530,"P99us":238954,"QueueP95us":124707,"LockP95us":2017,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999968040063841,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell04
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":false,"Rep":2,"ElapsedMS":300004,"DrainMS":4,"P50us":3638,"P95us":10226,"P99us":30755,"QueueP95us":2310,"LockP95us":589,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999774285424236,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell06
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":true,"Rep":2,"ElapsedMS":300005,"DrainMS":5,"P50us":3646,"P95us":10323,"P99us":31365,"QueueP95us":2281,"LockP95us":639,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999707083122617,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell08
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":false,"Rep":2,"ElapsedMS":300003,"DrainMS":3,"P50us":182680,"P95us":397172,"P99us":551410,"QueueP95us":393531,"LockP95us":634,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999825792990109,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell11
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":true,"Rep":2,"ElapsedMS":300004,"DrainMS":4,"P50us":56627,"P95us":135879,"P99us":193942,"QueueP95us":130215,"LockP95us":621,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999781525169912,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell10
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":true,"Rep":2,"ElapsedMS":300003,"DrainMS":3,"P50us":47841,"P95us":144294,"P99us":230506,"QueueP95us":111849,"LockP95us":40476,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99979459373035,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell05
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":false,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":14763,"P95us":68218,"P99us":220379,"QueueP95us":55957,"LockP95us":2287,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999726358013408,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell02
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":false,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":61927,"P95us":187667,"P99us":323509,"QueueP95us":173615,"LockP95us":610,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99972738907154,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell00
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":true,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":164036,"P95us":430949,"P99us":905014,"QueueP95us":393833,"LockP95us":50781,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999717247183579,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell09
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":true,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":3948,"P95us":12588,"P99us":32362,"QueueP95us":2746,"LockP95us":638,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999725618038756,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell07
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":false,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":58141,"P95us":189907,"P99us":257629,"QueueP95us":150108,"LockP95us":2584,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999714700607324,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell01
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":false,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":3969,"P95us":12711,"P99us":31850,"QueueP95us":2783,"LockP95us":681,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999722673660287,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell06
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":true,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":3902,"P95us":12724,"P99us":32024,"QueueP95us":2751,"LockP95us":640,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99972064487754,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell03
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":true,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":194076,"P95us":469889,"P99us":904600,"QueueP95us":462967,"LockP95us":610,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999726598005205,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell11
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":true,"Rep":3,"ElapsedMS":300004,"DrainMS":4,"P50us":60522,"P95us":173033,"P99us":321662,"QueueP95us":166187,"LockP95us":645,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.9997394509096,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell08
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":false,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":187782,"P95us":462897,"P99us":906425,"QueueP95us":455834,"LockP95us":642,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999719398254504,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell04
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":false,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":3988,"P95us":12381,"P99us":31757,"QueueP95us":2729,"LockP95us":648,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99971844047482,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell10
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":true,"Rep":3,"ElapsedMS":300005,"DrainMS":5,"P50us":48980,"P95us":180260,"P99us":302108,"QueueP95us":135211,"LockP95us":50564,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999725946880815,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell04
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":false,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":4676,"P95us":13632,"P99us":34093,"QueueP95us":3015,"LockP95us":713,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999764863455624,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell01
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":false,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":4602,"P95us":13806,"P99us":35326,"QueueP95us":2936,"LockP95us":743,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99975178827729,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell08
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":false,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":221092,"P95us":688215,"P99us":861130,"QueueP95us":678982,"LockP95us":698,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999764385709682,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell06
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":true,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":4701,"P95us":13390,"P99us":34051,"QueueP95us":2864,"LockP95us":720,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999756499225844,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell00
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":true,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":175962,"P95us":614105,"P99us":842452,"QueueP95us":536888,"LockP95us":63361,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999750808307759,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell02
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":false,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":70684,"P95us":207301,"P99us":380580,"QueueP95us":198206,"LockP95us":733,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999746381833532,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell05
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":false,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":15653,"P95us":61830,"P99us":182896,"QueueP95us":47440,"LockP95us":1716,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999742484144718,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell09
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":true,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":4664,"P95us":13706,"P99us":34102,"QueueP95us":2881,"LockP95us":689,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999750574981697,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell03
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":true,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":213226,"P95us":684433,"P99us":853760,"QueueP95us":675034,"LockP95us":693,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999756479226455,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell07
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":false,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":55235,"P95us":149870,"P99us":245019,"QueueP95us":133860,"LockP95us":1851,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999752263835884,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell11
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":true,"Rep":4,"ElapsedMS":300004,"DrainMS":4,"P50us":70400,"P95us":212513,"P99us":403851,"QueueP95us":200675,"LockP95us":708,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99975699478411,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell10
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":true,"Rep":4,"ElapsedMS":300000,"DrainMS":0,"P50us":56950,"P95us":222471,"P99us":395607,"QueueP95us":170230,"LockP95us":56949,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999974891132737,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell00
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":true,"Rep":5,"ElapsedMS":300004,"DrainMS":4,"P50us":179372,"P95us":471580,"P99us":765017,"QueueP95us":420099,"LockP95us":57687,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999784031768515,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell04
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":false,"Rep":5,"ElapsedMS":300004,"DrainMS":4,"P50us":4168,"P95us":12922,"P99us":35342,"QueueP95us":2724,"LockP95us":708,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999752083841463,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell05
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":false,"Rep":5,"ElapsedMS":300003,"DrainMS":3,"P50us":16121,"P95us":69753,"P99us":221390,"QueueP95us":55909,"LockP95us":2132,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99979784474087,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell10
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":8,"Shared":true,"Rep":5,"ElapsedMS":300002,"DrainMS":2,"P50us":55339,"P95us":209275,"P99us":327609,"QueueP95us":160457,"LockP95us":54791,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999857527935323,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell11
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":true,"Rep":5,"ElapsedMS":300002,"DrainMS":2,"P50us":67460,"P95us":176695,"P99us":276524,"QueueP95us":168942,"LockP95us":692,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999853170200783,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell06
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":true,"Rep":5,"ElapsedMS":300004,"DrainMS":4,"P50us":4147,"P95us":12812,"P99us":34714,"QueueP95us":2679,"LockP95us":661,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999766294507026,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell03
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":true,"Rep":5,"ElapsedMS":300003,"DrainMS":3,"P50us":209452,"P95us":517310,"P99us":790875,"QueueP95us":511845,"LockP95us":687,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999813415509221,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell07
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":8,"Shared":false,"Rep":5,"ElapsedMS":300002,"DrainMS":2,"P50us":62840,"P95us":130235,"P99us":240059,"QueueP95us":122714,"LockP95us":2449,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99984111048455,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell02
+    matrix_test.go:331: WINDOW {"Clients":16,"Workers":1,"Shared":false,"Rep":5,"ElapsedMS":300003,"DrainMS":3,"P50us":67116,"P95us":174851,"P99us":257423,"QueueP95us":167507,"LockP95us":692,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999788513888769,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell01
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":8,"Shared":false,"Rep":5,"ElapsedMS":300004,"DrainMS":4,"P50us":4213,"P95us":12735,"P99us":35449,"QueueP95us":2777,"LockP95us":699,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.99975793251568,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell09
+    matrix_test.go:331: WINDOW {"Clients":1,"Workers":1,"Shared":true,"Rep":5,"ElapsedMS":300003,"DrainMS":3,"P50us":4215,"P95us":12959,"P99us":36070,"QueueP95us":2724,"LockP95us":705,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999797960311284,"MicroUSDPerSuccess":23.75}
+=== NAME  TestMatrix/cell08
+    matrix_test.go:331: WINDOW {"Clients":64,"Workers":1,"Shared":false,"Rep":5,"ElapsedMS":300004,"DrainMS":4,"P50us":215703,"P95us":538304,"P99us":797480,"QueueP95us":532418,"LockP95us":679,"Success":4800,"Retries":240,"Failed":0,"Timeouts":0,"Effects":1200,"DistinctEffects":1200,"Decisions":1200,"Reads":1200,"Cost":114000,"PerSecond":15.999763332354108,"MicroUSDPerSuccess":23.75}
+--- PASS: TestMatrix (0.24s)
+    --- PASS: TestMatrix/cell06 (1560.46s)
+    --- PASS: TestMatrix/cell05 (1560.46s)
+    --- PASS: TestMatrix/cell10 (1560.46s)
+    --- PASS: TestMatrix/cell11 (1560.46s)
+    --- PASS: TestMatrix/cell00 (1560.46s)
+    --- PASS: TestMatrix/cell04 (1560.46s)
+    --- PASS: TestMatrix/cell03 (1560.47s)
+    --- PASS: TestMatrix/cell07 (1560.47s)
+    --- PASS: TestMatrix/cell02 (1560.49s)
+    --- PASS: TestMatrix/cell01 (1560.49s)
+    --- PASS: TestMatrix/cell09 (1560.49s)
+    --- PASS: TestMatrix/cell08 (1560.49s)
+PASS
+ok  	example.com/tessora/tests/matrix	1560.870s
+tests/matrix.sh: line 46: syntax error near unexpected token `fi'
+tests/matrix.sh: line 38: MATRIX_CUT: unbound variable
