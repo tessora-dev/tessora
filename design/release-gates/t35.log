@@ -1,0 +1,40 @@
+go version go1.25.3 darwin/arm64
+nats-server: v2.14.1
+Docker 29.8.2 CPUs=14 memory=12598894592
+=== RUN   TestT35
+    load_test.go:75: fsync/synchronous_commit/max_wal_size/wal_compression=on/on/192MB/pglz
+    load_test.go:79: tenant=cgyalkuqqo6xtbux3kr3ejse72 postgres=16.16 release=24a30636e0926158f7d00f7c78fe44b7b94e2ad1cd3acdd171ce3ef2d0769961 seed=echo-v1 duration=30m0s
+    load_test.go:172: minute=1 completions=4113 pending=2
+    load_test.go:172: minute=2 completions=4658 pending=92
+    load_test.go:172: minute=3 completions=4098 pending=1
+    load_test.go:172: minute=4 completions=3959 pending=76
+    load_test.go:172: minute=5 completions=4003 pending=99
+    load_test.go:172: minute=6 completions=4369 pending=99
+    load_test.go:172: minute=7 completions=4507 pending=78
+    load_test.go:172: minute=8 completions=4586 pending=99
+    load_test.go:172: minute=9 completions=4542 pending=97
+    load_test.go:172: minute=10 completions=4564 pending=97
+    load_test.go:172: minute=11 completions=4483 pending=100
+    load_test.go:172: minute=12 completions=4783 pending=99
+    load_test.go:172: minute=13 completions=4413 pending=97
+    load_test.go:172: minute=14 completions=3751 pending=2
+    load_test.go:172: minute=15 completions=4299 pending=16
+    load_test.go:172: minute=16 completions=4475 pending=97
+    load_test.go:172: minute=17 completions=4699 pending=99
+    load_test.go:172: minute=18 completions=4800 pending=99
+    load_test.go:172: minute=19 completions=4710 pending=99
+    load_test.go:172: minute=20 completions=4800 pending=99
+    load_test.go:172: minute=21 completions=4592 pending=98
+    load_test.go:172: minute=22 completions=3886 pending=99
+    load_test.go:172: minute=23 completions=4713 pending=100
+    load_test.go:172: minute=24 completions=4633 pending=99
+    load_test.go:172: minute=25 completions=4269 pending=100
+    load_test.go:172: minute=26 completions=4775 pending=99
+    load_test.go:172: minute=27 completions=4794 pending=99
+    load_test.go:172: minute=28 completions=4664 pending=99
+    load_test.go:172: minute=29 completions=4440 pending=12
+    load_test.go:172: minute=30 completions=4569 pending=98
+    load_test.go:223: T35 {"acceptedIncludingDrain":134047,"attempts":134047,"binarySHA256":"227862d3e43c4c5eb597ce147419316f412073b426da9d0aa6ef14c8788ecc3b","completedInWindow":133947,"concurrency":100,"dispatchers":2,"duplicateAccepted":0,"duplicateDeliveries":0,"durationSeconds":1800.011732875,"failed":0,"firstCompletionMs":71,"minuteBacklog":[2,92,1,76,99,99,78,99,97,97,100,99,97,2,16,97,99,99,99,99,98,99,100,99,100,99,99,99,12,98],"minuteCompletions":[4113,4658,4098,3959,4003,4369,4507,4586,4542,4564,4483,4783,4413,3751,4299,4475,4699,4800,4710,4800,4592,3886,4713,4633,4269,4775,4794,4664,4440,4569],"pendingAfterDrain":0,"readyToDispatchMsP50P95P99":[1234.196,1337.9239,3339.9050000000284],"releaseDigest":"24a30636e0926158f7d00f7c78fe44b7b94e2ad1cd3acdd171ce3ef2d0769961","sampleEvent":"2TJCURTEVBTYMU7JMXVQSWTWLS","tasksPerSecond":74.41451494655442}
+--- PASS: TestT35 (1803.90s)
+PASS
+ok  	example.com/tessora/internal/transport	1804.322s

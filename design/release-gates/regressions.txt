@@ -1,0 +1,51 @@
+go version go1.25.3 darwin/arm64
+nats-server: v2.14.1
+Docker version 29.8.2, build 7fc2dff
+valid frozen fork
+source sha256:69c98a14d18efcb90c3c9d21df89f15c2cf602f3bc558a872a7f1ea36afd11a2
+ir sha256:f96281979ecf89a981c8b96192d20df4088424bb5f064be537009857cb1d9765
+release sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28
+valid M1 workflow (5 reachable nodes, 2 capabilities)
+digest 1ff0b042d98428fccf3ac403071822747c4566fb84c2ff87405ed9d97228ddeb
+lockDigest a6d2c7a2c9f5141d69883ee8b4bdb3b37f778f86d72f04ca2e6030529cc0fe47
+ok  	example.com/tessora/internal/verify	19.378s
+PASS: 3 schemas, 2 manifests, 2 graphs, 7 routes, 6 award vectors, message pair, 2 negative checks and 44 API operation shapes
+test_closed_ports (test_tessora.ContractTest) ... ok
+test_sealed_comparison (test_tessora.ContractTest) ... ok
+Ran 2 tests in 0.002s
+Ran 1 test in 0.000s
+FAIL resolveIncident absent. See routes.json for security and error exceptions.
+test_verifier (test_evidence.Evidence) ... ok
+test_windows (test_evidence.Evidence) ... ok
+test_wrapper_failure_is_not_a_clean_run (test_evidence.Evidence) ... ok
+test_remaining_suites (test_release.ReleaseEvidence) ... ok
+test_strict_and_corrected (test_release.ReleaseEvidence) ... ok
+test_trust_boundary (test_release.ReleaseEvidence) ... ok
+test_invariant (test_report.Benchmark) ... ok
+test_no_baseline (test_report.Benchmark) ... ok
+test_thresholds (test_report.Benchmark) ... ok
+Ran 9 tests in 0.075s
+FAIL resolveIncident absent. See routes.json for security and error exceptions.
+strict parity exit 1
+--- PASS: TestEditor (7.39s)
+    --- PASS: TestEditor/Chrome (6.85s)
+--- PASS: TestT13 (0.37s)
+--- PASS: TestT14 (0.29s)
+--- PASS: TestT15 (0.27s)
+--- PASS: TestT16 (0.32s)
+--- PASS: TestT07ThroughT10 (5.47s)
+--- PASS: TestT36 (3.72s)
+--- PASS: TestT37 (1.32s)
+--- PASS: TestAuthorityRotation (0.13s)
+--- PASS: TestServiceCannotReadHumanTask (0.09s)
+--- PASS: TestStudioBrowser (4.54s)
+    --- PASS: TestEditor/Chrome (3.50s)
+--- PASS: TestRestore (2.77s)
+--- PASS: TestScheduleCorrection (0.56s)
+--- PASS: TestFixtureTrust (0.54s)
+--- PASS: TestEdition (2.26s)
+--- PASS: TestProfile (6.67s)
+--- PASS: TestProfile (4.63s)
+--- PASS: TestProfile (3.49s)
+    restore_test.go:237: C438 network=none rows=4 tail=sha256:232b3e4f7c6384503c80433d858339e399ac609e3284046d365f5ef474fca342 stream=sha256:9d47c6119e0e7ab33c8bfd08118c052e2dfe79f017259770a194d46d304465e5 ack=2 checkpoint=sha256:be54cd31914661afb003fa356901a4aae3d583a676c404c668c231c0babe9b39
+    restore_test.go:285: C439 unknown and divergent histories blocked, pre-write reversal used a fresh fence, post-write reversal refused, both writers closed
