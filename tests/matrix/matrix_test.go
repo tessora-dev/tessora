@@ -156,7 +156,7 @@ func TestMatrix(t *testing.T) {
 		cfg.MeasureSeconds = 1
 		cfg.WarmupSeconds = 1
 	}
-	if mode == "restart" {
+	if mode == "restart" || mode == "database" || mode == "broker" {
 		cfg.Repetitions = 1
 	}
 	ctx := t.Context()
@@ -180,7 +180,17 @@ func TestMatrix(t *testing.T) {
 	var db string
 	check(t, pool.QueryRow(ctx, "select concat_ws('/',version(),current_setting('fsync'),current_setting('synchronous_commit'),current_setting('max_wal_size'))").Scan(&db))
 	t.Log(db, mode, cfg)
-	nc, e := nats.Connect(os.Getenv("MATRIX_NATS"), nats.NoReconnect())
+	reconnected := make(chan struct{}, 1)
+	opts := []nats.Option{nats.NoReconnect()}
+	if mode == "broker" {
+		opts = []nats.Option{nats.ReconnectWait(100 * time.Millisecond), nats.MaxReconnects(120), nats.ReconnectHandler(func(*nats.Conn) {
+			select {
+			case reconnected <- struct{}{}:
+			default:
+			}
+		})}
+	}
+	nc, e := nats.Connect(os.Getenv("MATRIX_NATS"), opts...)
 	check(t, e)
 	t.Cleanup(nc.Close)
 	js, e := nc.JetStream(nats.MaxWait(15 * time.Second))
@@ -193,7 +203,7 @@ func TestMatrix(t *testing.T) {
 			}
 		}
 	}
-	if mode == "restart" {
+	if mode == "restart" || mode == "database" || mode == "broker" {
 		cells = cells[len(cells)-1:]
 	}
 	rng := rand.New(rand.NewPCG(uint64(cfg.Seed), 1))
@@ -228,12 +238,37 @@ func TestMatrix(t *testing.T) {
 				total := 0
 				for tick := 0; tick < seconds; tick += 5 {
 					time.Sleep(time.Until(begin.Add(time.Duration(tick) * time.Second)))
-					if mode == "restart" && rep == 1 && tick == seconds/2 {
-						for _, s := range subs {
-							check(t, s.Unsubscribe())
+					if rep == 1 && tick == seconds/2 {
+						cut := time.Now()
+						switch mode {
+						case "database":
+							conn, e := pool.Acquire(ctx)
+							check(t, e)
+							var killed bool
+							check(t, pool.QueryRow(ctx, "select pg_terminate_backend($1)", int(conn.Conn().PgConn().PID())).Scan(&killed))
+							if !killed || conn.Ping(ctx) == nil {
+								t.Fatal("session survived")
+							}
+							conn.Release()
+							check(t, pool.Ping(ctx))
+						case "broker":
+							check(t, os.WriteFile(os.Getenv("MATRIX_CUT"), nil, 0600))
+							select {
+							case <-reconnected:
+							case <-time.After(15 * time.Second):
+								t.Fatal("broker reconnect")
+							}
+							_, e := js.ConsumerInfo(sub, sub)
+							check(t, e)
+						case "restart":
+							for _, s := range subs {
+								check(t, s.Unsubscribe())
+							}
+							subs = start()
 						}
-						subs = start()
-						t.Log("runtime subscriptions replaced at", tick)
+						if mode != "smoke" && mode != "full" {
+							t.Logf("cut=%s elapsed=%ds resumed=%s", mode, tick, time.Since(cut))
+						}
 					}
 					order := r.Perm(80)
 					duplicates := r.Perm(80)
