@@ -1,5 +1,7 @@
 # Studio work
 
+For Studio governance and registry UI, read [v0.7 governance and registry](../design/studio/v0.7.md). Distinguish package status from release policy. Require authorized evidence for verification states and keep draft restoration separate from publication.
+
 For new desktop Studio work, use [v0.6 Runs and operations](../design/studio/v0.6.md) for the Stagecraft visual baseline, icon language and C1/C3 boundaries. Verify scoped data and action permissions before exposing controls.
 
 For Inbox or human-task UI changes, start with [v0.5 Inbox and visual standards](../design/studio/v0.5.md). Check live capabilities and the scoped human-task contract before exposing actions. Keep mock scenarios separate from runtime behavior.

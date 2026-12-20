@@ -1,5 +1,7 @@
 # Tessora Studio design handoff
 
+**[v0.7 · Governance and registry](v0.7.md)** covers signed release review, restore to draft, package lifecycle, credential references and agent budgets. Start with the [scenario index](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=45-4248).
+
 **[v0.6 · Runs and operations](v0.6.md)** covers C1 and C3. Use its [Stagecraft-aligned visual standards](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=35-5594) for new desktop Studio surfaces.
 
 **[v0.5 · Inbox and human decisions](v0.5.md)** defines C2 review flows. See the original Inbox [visual standards](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=28-1985) for layout, typography and action hierarchy.
