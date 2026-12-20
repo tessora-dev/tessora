@@ -1,5 +1,7 @@
 # Studio work
 
+For Studio keyboard, focus, layout or density changes, follow [v0.8 accessibility and responsive design](../design/studio/v0.8.md). Preserve the list alternative and verify browser behavior separately from Figma interactions.
+
 For Studio governance and registry UI, read [v0.7 governance and registry](../design/studio/v0.7.md). Distinguish package status from release policy. Require authorized evidence for verification states and keep draft restoration separate from publication.
 
 For new desktop Studio work, use [v0.6 Runs and operations](../design/studio/v0.6.md) for the Stagecraft visual baseline, icon language and C1/C3 boundaries. Verify scoped data and action permissions before exposing controls.
