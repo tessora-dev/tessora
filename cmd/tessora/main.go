@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/shadow"
 	"example.com/tessora/internal/verify"
 )
 
@@ -41,6 +42,14 @@ func run(args []string, out, stderr io.Writer) int {
 		}
 		return code
 	}
+	var frozenRoot string
+	if len(args) == 6 && args[0] == "validate" && args[1] == "--profile" && args[2] == "tessora.io/v1alpha3" && args[3] == "--root" {
+		frozenRoot = args[4]
+		if frozenRoot == "" {
+			return fail(2, &compiler.Diagnostic{Code: "MANIFEST", Message: "expected frozen root"})
+		}
+		args = []string{args[0], args[5]}
+	}
 	if len(args) != 2 || args[0] != "validate" {
 		return fail(2, &compiler.Diagnostic{Code: "INVALID_SCHEMA", Message: "usage: tessora validate [--json] FILE"})
 	}
@@ -52,6 +61,20 @@ func run(args []string, out, stderr io.Writer) int {
 	b, err := io.ReadAll(io.LimitReader(f, compiler.MaxSource+1))
 	if err != nil {
 		return fail(4, &compiler.Diagnostic{Code: "UNAVAILABLE", Message: "cannot read workflow"})
+	}
+	if frozenRoot != "" {
+		plan, d := shadow.Compile(b, frozenRoot)
+		if d != nil {
+			return fail(2, &compiler.Diagnostic{Code: d.Code, Pointer: d.Pointer, Message: d.Message})
+		}
+		for _, level := range plan.Levels {
+			r.Nodes += len(level)
+		}
+		r.Digest, r.LockDigest = plan.IR, plan.Release
+		if !machine {
+			fmt.Fprintf(out, "valid frozen fork\nsource %s\nir %s\nrelease %s\n", plan.Source, plan.IR, plan.Release)
+		}
+		return 0
 	}
 	p, err := compiler.Compile(b)
 	if err != nil {

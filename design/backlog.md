@@ -558,3 +558,7 @@ The source manifest includes all tracked blobs at the reviewed revision. Contrac
 ### GitHub #1 · Phase 1B · W06/W08/W01/W07 offline evidence
 
 Added `tessora verify SUITE` alongside the unchanged validation path. See [commands, prerequisites, mutation results and limitations](phase1/Verification.md) and [report hashes](phase1/verification.sha256). Contracts and structural schemas passed. Independent trust, replay, edition database, authority and integration remain blocked. Existing integration and reader checks passed. Next decisions cover trust provisioning and the unregistered incident operation. Phase 2 is outside this authorization.
+
+### Phase 2 · W09 foundation · frozen fork shadow
+
+The [Wave B record](phase2/W09.md) maps F01–F12 and K01–K02 to the implemented fork slice. Both frozen traces matched, with one join after process loss, scoped receipt recovery and C420/C421 controls on PostgreSQL. Run tests/shadow.sh with TESSORA_VERIFY_ROOT set to the verified spec. Existing integration, vet, race, Python and reader checks passed. W09 stays open for later Bridge closure. W12 service identity and W11 are next in the plan.
