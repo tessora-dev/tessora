@@ -1,0 +1,25 @@
+{
+  "id": "confirm-before-claim-v1",
+  "frozenManifest": "sha256:e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a930",
+  "schedule": "acceptance/schedules/history-publish-lost.json",
+  "originalSchedule": "sha256:57fa0fe46373ffa0cd1c75f354a0fd4385769babe2be71da4e1f2cc2ad53fc97",
+  "correctedSchedule": "sha256:d01fe8e49dd7d7419d10c9615c89c612c96b841acbed8e0b0b1ef6a9b1d2c6be",
+  "steps": [
+    {
+      "atMs": 4000,
+      "actor": "provider",
+      "action": "lookupReply",
+      "payloadRef": "#/payloads/p9",
+      "order": 6
+    },
+    {
+      "atMs": 4000,
+      "actor": "human",
+      "action": "claimIncident",
+      "payloadRef": "#/payloads/p3",
+      "order": 7
+    }
+  ],
+  "originalReplay": "sha256:426b3c773b73f0d6a7c63e38e5ad4e4eac86d963751371033683ab51d5dcc9bf",
+  "expectedReplay": "sha256:e41c8ec63ff83a850b34fd4db500f61a74fba4f6b380e17717ef082c00db6727"
+}

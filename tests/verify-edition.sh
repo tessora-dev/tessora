@@ -16,11 +16,16 @@ for suite in contracts schemas signatures histories database authority integrati
  case "$suite" in
   contracts) set -- --baseline "$TESSORA_BASELINE" --parent "$TESSORA_PARENT" --archive "$TESSORA_ARCHIVE" ;;
   signatures)
-    if [ -n "${TESSORA_TRUST:-}" ];then
-      set -- --trust "$TESSORA_TRUST" --trust-sha256 "${TESSORA_TRUST_SHA256:?independent key pin}"
+    set -- --parent "$TESSORA_PARENT"
+    if [ -n "${TESSORA_TRUST:-}${TESSORA_TRUST_SHA256:-}" ];then
+      set -- "$@" --trust "${TESSORA_TRUST:-}" --trust-sha256 "${TESSORA_TRUST_SHA256:-}"
     fi ;;
   database|authority) set -- --database docker-local ;;
-  histories|integration) set -- --sandbox docker-local ;;
+  histories|integration)
+    set -- --sandbox docker-local
+    if [ "$suite" = histories ] && [ -n "${TESSORA_SCHEDULE_CORRECTION:-}" ];then
+      set -- "$@" --schedule-correction "$TESSORA_SCHEDULE_CORRECTION"
+    fi ;;
  esac
  code=0
  "$dir/tessora" verify "$suite" --root "$TESSORA_VERIFY_ROOT" --report "$out/$suite.json" "$@" || code=$?

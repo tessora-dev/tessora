@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"fmt"
 	"maps"
-	"os"
 	"strings"
 	"time"
 )
@@ -75,22 +74,9 @@ func fixtureKeys(f files) map[string]object {
 
 func signatures(f files, o options, ev object) {
 	keys := fixtureKeys(f)
-	trusted := o.trust != "" && o.pin != ""
+	trusted := o.trust != "" || o.pin != ""
 	if trusted {
-		raw, e := os.ReadFile(o.trust)
-		if e != nil {
-			blocked("trust_missing")
-		}
-		require(digest(raw) == o.pin, "trust_pin")
-		ev["trust"] = o.pin
-		pinned := map[string]object{}
-		for _, v := range parse(raw).([]any) {
-			k := v.(object)
-			id := k["kid"].(string)
-			require(pinned[id] == nil && keys[id] != nil && hash(keys[id]) == hash(k), "trust_binding")
-			pinned[id] = k
-		}
-		keys = pinned
+		keys = trustedKeys(o, keys)
 	}
 	type sample struct {
 		name, kid string
@@ -130,6 +116,12 @@ func signatures(f files, o options, ev object) {
 	for _, app := range []string{"payment", "procurement", "infrastructure"} {
 		samples = append(samples, sample{frozen + "applications/" + app + "/signed-extension", "test-extension", 0})
 	}
+	bindings := object{}
+	for _, sample := range samples {
+		k := keys[sample.kid]
+		require(k != nil, "untrusted_key")
+		bindings[sample.kid] = object{"typ": k["typ"], "jwkDigest": hash(k)}
+	}
 	for _, purpose := range []string{"runtime-rpc", "runtime-reply"} {
 		wrong := f.obj(frozen + "acceptance/invalid/" + purpose + "-purpose.json")
 		require(!detached(wrong, keys["test-"+purpose], time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)), "purpose_fixture")
@@ -139,7 +131,6 @@ func signatures(f files, o options, ev object) {
 		path, ptr, _ := strings.Cut(trial.name, "#")
 		s := pointer(f.get(path+".json"), ptr).(object)
 		k := keys[trial.kid]
-		require(k != nil, "untrusted_key")
 		clock := time.Date(2026, 12, 19, 0, 0, trial.second, 0, time.UTC)
 		require(detached(s, k, clock), "signature")
 		changed := maps.Clone(s["payload"].(object))
@@ -162,7 +153,14 @@ func signatures(f files, o options, ev object) {
 	ev["mutations"] = 3 * len(samples)
 	research(f, ev)
 	require(manifest(f, "") == 1297 && digest(f["SHA256SUMS"]) == manifestPin, "edition_manifest")
+	ev["requiredBindings"] = bindings
+	if o.parent != "" {
+		checkParentKeys(f, o.parent)
+		ev["parentArchive"] = parentPin
+		ev["inheritedDocuments"] = 8
+	}
 	if !trusted {
 		blocked("independent_trust_required")
 	}
+	ev["trust"] = o.pin
 }

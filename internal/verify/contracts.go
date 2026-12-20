@@ -80,7 +80,7 @@ func contracts(f files, o options, ev object) {
 	}
 	require(manifest(f, "") == 1297 && manifest(f, frozen) == 571, "member_count")
 	ed := f.obj("edition.json")
-	require(ed["edition"] == "0.6.0" && ed["parentSha256"] == "230ddea700d2b0d3d59d62e014d551299d85312e9aa2b3ba97efa49cde8fb194", "edition_pin")
+	require(ed["edition"] == "0.6.0" && ed["parentSha256"] == parentPin, "edition_pin")
 	for path, pin := range ed["pins"].(object) {
 		require(safe(path) && digest(f[path]) == pin, "profile_pin")
 	}

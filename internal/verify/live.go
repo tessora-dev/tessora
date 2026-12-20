@@ -48,7 +48,7 @@ func liveSuite(name string, o options, f files, ev object) {
 	if exec.CommandContext(ctx, "docker", "info", "--format", "{{.ServerVersion}}").Run() != nil {
 		blocked("docker_unavailable")
 	}
-	ev["version"] = "phase6.1"
+	ev["version"] = verifierVersion
 	ev["phase"] = "isolated"
 	ev["driver"] = o.driver
 	ev["clock"] = time.Now().UTC().Format(time.RFC3339)

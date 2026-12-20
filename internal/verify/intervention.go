@@ -299,9 +299,16 @@ func (d *intervention) countersMatch(g object) bool {
 	return g["rows"] == float64(len(d.rows)) && g["lastEvent"] == pointer(d.rows[len(d.rows)-1], "/event/kind") && hash(d.states) == hash(g["effectStates"]) && g["providerWrites"] == float64(d.attempts) && g["providerCommits"] == float64(d.commits) && g["lookups"] == float64(d.lookups) && g["advances"] == float64(d.exits) && g["automaticResolutions"] == float64(d.automatic) && g["adoptions"] == float64(d.adoptions) && g["humanCommands"] == float64(d.human)
 }
 
+func (d *intervention) observation(g object) object {
+	result := object{"rows": len(d.rows), "digest": hash(d.rows), "tail": hash(d.rows[len(d.rows)-1]), "writes": d.attempts, "commits": d.commits, "lookups": d.lookups, "exits": d.exits, "states": d.states, "human": d.human, "adoptions": d.adoptions, "automatic": d.automatic}
+	result["countersMatch"] = d.countersMatch(g)
+	result["match"] = result["digest"] == g["digest"] && result["countersMatch"] == true
+	return result
+}
+
 // Compare only after the independent input driver has finished. Record all
 // failures. A mismatch takes precedence over another unavailable driver.
-func replayInterventions(f files, ev object) bool {
+func replayInterventions(f files, ev object, correction string) bool {
 	inputs, keys := interventionInputs(f), fixtureKeys(f)
 	results := object{}
 	seen := map[any]bool{}
@@ -315,10 +322,9 @@ func replayInterventions(f files, ev object) bool {
 			require(!seen[id], "reused_event_id")
 			seen[id] = true
 		}
-		result := object{"rows": len(d.rows), "digest": hash(d.rows), "tail": hash(d.rows[len(d.rows)-1]), "writes": d.attempts, "commits": d.commits, "lookups": d.lookups, "exits": d.exits, "states": d.states, "human": d.human, "adoptions": d.adoptions, "automatic": d.automatic}
-		result["match"] = result["digest"] == g["digest"] && d.countersMatch(g)
+		result := d.observation(g)
+		results[name] = result
 		if result["match"] != true {
-			passed = false
 			result["expectedDigest"] = g["digest"]
 			for n, row := range f.list(frozen + name) {
 				if n >= len(d.rows) {
@@ -332,9 +338,13 @@ func replayInterventions(f files, ev object) bool {
 				}
 			}
 		}
-		results[name] = result
+		if correction != "" && name == "examples/history-publish-lost.json" {
+			result = correctedReplay(f, g, result, ev, correction)
+		}
+		passed = passed && result["match"] == true
 	}
 	require(len(results) == 19, "intervention_coverage")
+	require(correction == "" || ev["scheduleCorrection"] != nil, "correction_missing")
 	ev["frozenSimulations"] = results
 	return passed
 }

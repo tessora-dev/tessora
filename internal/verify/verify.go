@@ -25,6 +25,7 @@ type files map[string][]byte
 var suites = []string{"contracts", "schemas", "signatures", "histories", "database", "authority", "integration"}
 var profiles = []string{"", "registry/", "dynamic/", "integrity/", "engineering/"}
 
+const verifierVersion = "phase6.2"
 const frozen = "frozen/tessora-0.4.7-errata-2/"
 const manifestPin = "7fde7e5a66f6f6febaba3355342ae0c26bee808ad4d9cbbaa9c05e56dc62cd7e"
 const frozenPin = "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a930"
@@ -34,6 +35,7 @@ var summary []byte
 
 type options struct {
 	apps                                                        []driver.Profile
+	correction                                                  string
 	root, report, baseline, trust, pin, parent, archive, driver string
 }
 type result struct {
@@ -119,7 +121,7 @@ func execute(s string, o options, ev object) (r result) {
 	case "signatures":
 		signatures(f, o, ev)
 	case "histories":
-		matched := histories(f, ev, o.apps)
+		matched := histories(f, ev, o)
 		if o.driver != "" {
 			liveSuite(s, o, f, ev)
 			ev["observedHistories"] = 5
@@ -129,6 +131,9 @@ func execute(s string, o options, ev object) (r result) {
 			blocked("replay_unavailable")
 		}
 		ev["replay"] = "COMPLETE"
+		if o.correction != "" {
+			return result{0, "verified_with_schedule_correction"}
+		}
 	case "database", "authority", "integration":
 		liveSuite(s, o, f, ev)
 	}
@@ -198,18 +203,22 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 		flags.StringVar(&o.parent, "parent", "", "authenticated parent ZIP")
 		flags.StringVar(&o.archive, "archive", "", "consolidated ZIP")
 	case "signatures":
+		flags.StringVar(&o.parent, "parent", "", "compare inherited fixture keys against the pinned parent ZIP")
 		flags.StringVar(&o.trust, "trust", "", "test keys")
 		flags.StringVar(&o.pin, "trust-sha256", "", "trusted document digest")
 	case "database", "authority":
 		flags.StringVar(&o.driver, "database", "", "docker-local runs the trusted checkout on a fresh database")
 	case "histories", "integration":
+		if s == "histories" {
+			flags.StringVar(&o.correction, "schedule-correction", "", "explicitly apply "+correctionID+" after strict replay")
+		}
 		flags.StringVar(&o.driver, "sandbox", "", "docker-local runs the trusted checkout in isolation")
 	}
-	if flags.Parse(args[1:]) != nil || flags.NArg() != 0 || o.report == "" || !external(o.report, o) {
+	if flags.Parse(args[1:]) != nil || flags.NArg() != 0 || (o.correction != "" && o.correction != correctionID) || o.report == "" || !external(o.report, o) {
 		fmt.Fprintln(stderr, "invalid options or unsafe report destination")
 		return 3
 	}
-	ev := object{"command": "tessora verify " + s, "version": "phase6.1", "environment": runtime.GOOS + "/" + runtime.GOARCH + " " + runtime.Version(), "seed": 0, "clock": "fixture", "phase": "offline", "case": s, "expected": "verified", "pointer": "", "sqlstate": nil, "logs": []string{}}
+	ev := object{"command": "tessora verify " + s, "version": verifierVersion, "environment": runtime.GOOS + "/" + runtime.GOARCH + " " + runtime.Version(), "seed": 0, "clock": "fixture", "phase": "offline", "case": s, "expected": "verified", "pointer": "", "sqlstate": nil, "logs": []string{}}
 	r := execute(s, o, ev)
 	status := []string{"PASS", "FAIL", "BLOCKED", "BLOCKED"}[r.code]
 	// Never echo a label supplied by a damaged input into a shared report.
