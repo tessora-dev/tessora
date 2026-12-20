@@ -42,7 +42,6 @@ type gate struct {
 	Revision, Generation, Directory  int64
 }
 type humanBoundary struct {
-	issue                          func(obj) ([]byte, error)
 	command                        rule
 	resolve                        func(gate) (authority, bool)
 	clock                          func() time.Time
@@ -115,22 +114,10 @@ func (t *transaction) human(b humanBoundary, g gate, action string, version int6
 		return denied
 	}
 	if action == "vote" {
-		// On a lost response recover the committed vote after reauthorizing
-		// the reviewer. The command hash below still binds the original form.
-		if receipt == nil && b.issue != nil && state == "APPROVED" && version == current-1 {
-			if err := t.row("select receipt from votes where task=$1 and seat=$2 and actor=$3 and target=$4", g.Task, g.Seat, live.Actor, g.Target).Scan(&receipt); err != nil {
-				return err
-			}
-		}
-		if receipt == nil && b.issue != nil {
-			if current != version || state != "CLAIMED" || seats[0].Holder != live.Actor || live.MFAActor != live.Actor || live.MFAAction != "vote" || live.MFAAt.After(now) || now.Sub(live.MFAAt) > 5*time.Minute || !verify.FixtureShape(form, b.formSchema) {
-				return denied
-			}
-			var err error
-			receipt, err = b.issue(votePayload(g, live, form, now.Format(time.RFC3339Nano)))
-			if err != nil {
-				return err
-			}
+		// Replays also require the original signed evidence. This service
+		// verifies a vote and never issues one on the reviewer's behalf.
+		if len(receipt) == 0 {
+			return denied
 		}
 		if err := b.verifyVote(g, live, form, receipt, now, true); err != nil {
 			return err

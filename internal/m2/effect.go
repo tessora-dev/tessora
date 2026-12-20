@@ -4,10 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"example.com/tessora/internal/native"
 	"github.com/jackc/pgx/v5"
 )
+
+type effectIncident string
+
+const (
+	effectUnknown      effectIncident = "UNKNOWN"
+	effectManualReview effectIncident = "MANUAL_REVIEW"
+)
+
+func (i effectIncident) Error() string { return "effect: " + string(i) }
 
 // The adapter owns provider I/O and validates provider receipts independently.
 // A durable intent is a possible send. Existing intents are lookup-only.
@@ -36,8 +46,8 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 	send, fenced := false, false
 	var receipt string
 	actor := "effect"
-	record := func(t *transaction, phase, proof string) error {
-		return t.exec(`insert into receipts values($1,$2,$3,$4,$5,$6,$7,$8)`, s.tenant, s.ns, actor, phase, i.Key, i.Key[7:], command, obj{"evidence": proof})
+	record := func(t *transaction, phase string, response obj) error {
+		return t.exec(`insert into receipts values($1,$2,$3,$4,$5,$6,$7,$8)`, s.tenant, s.ns, actor, phase, i.Key, i.Key[7:], command, response)
 	}
 	read := func(t *transaction, phase string) (string, error) {
 		var cmd, prior string
@@ -70,16 +80,29 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 				return e
 			}
 			send = true
-			return record(t, "effect_intent", i.Admission)
+			return record(t, "effect_intent", obj{"evidence": i.Admission})
 		}
 		if e != nil {
 			return e
 		}
 		receipt, e = read(t, "effect_receipt")
-		if errors.Is(e, pgx.ErrNoRows) {
-			return nil
+		if !errors.Is(e, pgx.ErrNoRows) {
+			if e == nil && !digestPattern.MatchString(receipt) {
+				return conflict
+			}
+			return e
 		}
-		return e
+		// Reserve the sole lookup before provider I/O. Even a crash after
+		// reservation exhausts it. Only a verified receipt supersedes this
+		// fallback, including when a concurrent submission finishes late.
+		_, e = read(t, "effect_lookup")
+		if e == nil {
+			return effectManualReview
+		}
+		if !errors.Is(e, pgx.ErrNoRows) {
+			return e
+		}
+		return record(t, "effect_lookup", obj{"evidence": i.Operation, "ifUnconfirmed": effectManualReview})
 	})
 	if e != nil {
 		return "", e
@@ -93,34 +116,51 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 	if send {
 		receipt, e = s.provider.submit(ctx, i.Key, i.Payload)
 	} else {
-		receipt, e = s.provider.lookup(ctx, i.Key, native.Digest(json.RawMessage(i.Payload)))
+		lookupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		receipt, e = s.provider.lookup(lookupCtx, i.Key, native.Digest(json.RawMessage(i.Payload)))
 	}
-	if e != nil || !digestPattern.MatchString(receipt) {
-		return "", unknownUsage
-	}
-	e = s.with(ctx, func(t *transaction) error {
+	uncertain := e != nil || !digestPattern.MatchString(receipt)
+	var incident effectIncident
+	// A provider timeout can cancel the request. Bound the independent
+	// disposition transaction so cancellation cannot erase the outcome.
+	finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	e = s.with(finish, func(t *transaction) error {
 		if e := t.lock(false, "m2.command", i.Key); e != nil {
 			return e
 		}
 		prior, e := read(t, "effect_receipt")
 		if errors.Is(e, pgx.ErrNoRows) {
+			if uncertain {
+				phase := "effect_unknown"
+				incident = effectUnknown
+				if !send {
+					phase = "effect_incident"
+					incident = effectManualReview
+				}
+				return record(t, phase, obj{"evidence": i.Operation, "state": incident})
+			}
 			// Record the verified external proof atomically with its disposition.
-			// A rollback here preserves the original lookup-only intent.
 			if err := s.audit(t, i, "reconcile", "allow", receipt); err != nil {
 				return err
 			}
-			return record(t, "effect_receipt", receipt)
+			return record(t, "effect_receipt", obj{"evidence": receipt})
 		}
 		if e != nil {
 			return e
 		}
-		if prior != receipt {
+		if !digestPattern.MatchString(prior) || (!uncertain && prior != receipt) {
 			return conflict
 		}
+		receipt = prior
 		return nil
 	})
 	if e != nil {
 		return "", e
+	}
+	if incident != "" {
+		return "", incident
 	}
 	return receipt, nil
 }

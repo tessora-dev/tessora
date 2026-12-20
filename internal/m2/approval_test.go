@@ -64,7 +64,7 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 	b.key, err = native.Canonical(obj{"alg": "EdDSA", "kid": "pilot-service", "typ": typ, "kty": "OKP", "crv": "Ed25519", "x": enc(pub)})
 	check(t, err)
 	issued := 0
-	b.issue = func(payload obj) ([]byte, error) {
+	issueFixtureVote := func(payload obj) ([]byte, error) {
 		issued++
 		raw, e := native.Canonical(payload)
 		if e != nil {
@@ -75,8 +75,9 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 	}
 	form, err := native.Canonical(obj{"reason": "verified", "document": g.Target})
 	check(t, err)
+	var vote []byte
 	act := func(action string, version int64) error {
-		return l.run("case", func(tx *transaction) error { return tx.human(b, g, action, version, form, nil) })
+		return l.run("case", func(tx *transaction) error { return tx.human(b, g, action, version, form, vote) })
 	}
 	check(t, act("claim", 1))
 	if revoked {
@@ -114,6 +115,15 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 			return e
 		}}
 	send := func(i effectIntent) (string, error) { return svc.deliver(l.ctx, g, form, 3, i) }
+	if e := act("vote", 2); e != denied || issued != 0 {
+		t.Errorf("vote without signed evidence: issued=%d err=%v", issued, e)
+	}
+	// Only the isolated reviewer fixture can sign. Present the same evidence
+	// again on replay, and issue nothing after the admission is revoked.
+	if live() {
+		vote, err = issueFixtureVote(votePayload(g, a, form, now.Format(time.RFC3339Nano)))
+		check(t, err)
+	}
 	err = act("vote", 2)
 	if revoked {
 		if err != denied {
@@ -157,8 +167,16 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 		t.Fatal("audit fail-open", e)
 	}
 	logs = working
-	if _, err = send(intent); err != unknownUsage {
+	if _, err = send(intent); err != effectUnknown {
 		t.Fatal("lost response", err)
+	}
+	var unknown bool
+	check(t, l.client("case").with(l.ctx, func(tx *transaction) error {
+		return tx.row(`select exists(select from receipts where actor='effect' and operation='effect_unknown'
+			and target=$1 and command=$2 and response->>'state'='UNKNOWN')`, intent.Key, native.Digest(intent)).Scan(&unknown)
+	}))
+	if !unknown {
+		t.Fatal("lost reply did not persist UNKNOWN")
 	}
 	observation.Record("send", "sent")
 	observation.Record("lose", "unknown")

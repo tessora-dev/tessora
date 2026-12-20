@@ -105,11 +105,20 @@ func (l *lab) human() {
 			t.Fatal("votes", count)
 		}
 	}
+	receipt = nil
+	refuse(run("vote", 2))
+	receipt = []byte(`{"payload":{}}`)
+	refuse(run("vote", 2))
+	receipt = l.f["fixtures/signed-vote-receipt.json"]
 	votes(0)
 	check(t, run("vote", 2))
 	check(t, run("vote", 2))
 	votes(1)
 	check(t, run("effect", 3))
+	receipt = nil
+	refuse(run("vote", 2))
+	receipt = l.f["fixtures/signed-vote-receipt.json"]
+	l.inconclusiveEffect(b, g, form)
 	check(t, l.sql("registry", `insert into policy_heads values('company','demo',$1,2,false,'owner','revoked')`, g.Policy))
 	refuse(run("effect", 3))
 	refuse(run("vote", 2))
