@@ -264,6 +264,15 @@ func Compile(src []byte, root string) (*Plan, *Diagnostic) {
 	for _, name := range []string{"examples/inputs.json", "examples/fork-release.json", "bridge/CreateAuthorization.schema.json", "bridge/StartAuthorization.schema.json", "bridge/public-key.json", "acceptance/schedules/fork-history.json", "acceptance/schedules/fork-history-reversed.json"} {
 		inputs[name] = f[name]
 	}
+	for _, name := range []string{"fixture-keys", "runtime-manifest", "signed-runtime-manifest", "signed-worker-set", "worker-set", "runtime-desired", "runtime-observed", "work", "worker-register", "runtime-cancel"} {
+		path := "examples/" + name + ".json"
+		inputs[path] = f[path]
+	}
+	for name, data := range f {
+		if strings.HasPrefix(name, "contracts/") && strings.HasSuffix(name, ".schema.json") {
+			inputs[name] = data
+		}
+	}
 	return &Plan{hash(raw), hash(ir), hash(lock), levels, inputs, caps}, nil
 }
 

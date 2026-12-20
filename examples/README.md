@@ -8,6 +8,8 @@ Tessora supplies scoped execution, durable history, task authorization, delivery
 |[ERP simulator](erp/fixture.go)|Implements the [procurement provider interface](procurement/provider.go) using an independent append-only lab ledger. One immutable operation key identifies each attempted write. A missing response requires lookup.|
 |[Shipment](shipment/handler.go)|An authenticated, signed signal source. The example binds a delivery to its purchase order. [Shipment workflow](shipment.yaml).|
 |[NewChat](newchat/README.md)|A task-card adapter. Current membership, version checks and human signatures remain with the authorized task service.|
+|[Local count](localcount/main.go)|Disposable two-call concurrency probe for the private HTTP and gRPC ports.|
+|[Keyed provider](keyedprovider/main.go)|Local provider process that persists a write, loses its reply and supports lookup. The [Wave C harness](../design/phase3/Execution.md) runs both probes with empty environments.|
 |[Python agent](procurement/agent.py)|Synthetic warranty review and bid comparison. The handler proposes actions. The service validates proposals and denies unauthorized effects.|
 
 Run from the repository root with the prerequisites in [the verification record](../design/phase2/W09.md).

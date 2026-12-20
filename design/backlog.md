@@ -566,3 +566,7 @@ The [Wave B record](phase2/W09.md) maps F01–F12 and K01–K02 to the implement
 ### Phase 2 · owner application boundary clarification
 
 [Audit and recovery instructions](phase2/Applications.md) cover the ERP, procurement, shipment and NewChat moves. Both reducers exclude application packages. Existing server routes and persisted snapshots remain compatible. Shadow and legacy integration passed separately, including T13–T29, T36–T37 and the fixture provider crash. Regenerate no historical sums. W09 closure and Wave C remain outstanding.
+
+## Phase 3 · Wave C execution slice · W12 service identity, W11 and W10
+
+[Reproduction, state commitments, results and open gates](phase3/Execution.md) cover K03–K05 and X01–X04 at the isolated execution boundary. Run `TESSORA_VERIFY_ROOT="$E/spec" tests/shadow.sh` with the extracted v0.6.1 edition. The signed native path, private HTTP and gRPC probes, scheduling and lookup recovery passed. Two scoped attempts renewed independently. One committed output survived consumer death and redelivery. The superseded session's result was retained as stale. A confirmed and an inconclusive lookup each followed exactly one simulated provider write. The Go and legacy integration gates passed. Existing strict parity and five offline verifier gaps remain open. Full deployment isolation, workload sizing, bootstrap and general recovery certification are outstanding. Keep live routing disabled. Next in Wave D are W09 Bridge closure and W04 database integrity.

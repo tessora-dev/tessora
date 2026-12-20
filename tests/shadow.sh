@@ -3,13 +3,13 @@
 set -eu
 : "${TESSORA_VERIFY_ROOT:?set to read-only spec directory}"
 # No concrete business application may enter either reducer's dependency graph.
-deps=$(go list -deps ./internal/kernel ./internal/shadow)
+deps=$(go list -deps ./internal/kernel ./internal/shadow ./internal/native ./sdk/go/native)
 if printf '%s\n' "$deps" | grep -E '^example.com/tessora/examples(/|$)'; then
   echo "application package in reducer dependencies" >&2
   exit 1
 fi
 pw=$(openssl rand -hex 24)
-cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$pw" postgres:16-alpine)
+cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$pw" postgres:16-alpine -c max_connections=140)
 trap 'docker stop -t 2 "$cid" >/dev/null' EXIT
 for i in $(seq 1 60); do
   if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
@@ -47,6 +47,10 @@ CREATE ROLE shadow_retention LOGIN NOBYPASSRLS PASSWORD :'retention' IN ROLE tes
 CREATE DATABASE forward OWNER installer;
 CREATE DATABASE reversed OWNER installer;
 CREATE DATABASE bridge OWNER installer;
+CREATE DATABASE execution OWNER installer;
+CREATE DATABASE recovered OWNER installer;
+CREATE DATABASE uncertain OWNER installer;
+CREATE DATABASE scheduling OWNER installer;
 SQL
 addr=$(docker port "$cid" 5432)
 export SHADOW_OWNER="postgres://installer:$owner@$addr"

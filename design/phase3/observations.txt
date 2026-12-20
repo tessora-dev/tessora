@@ -1,0 +1,32 @@
+    admission_test.go:32: T08 saturated 16, blocked capacity and trust zone independently
+    admission_test.go:79: T09 one of 100 committed 8000000 microUSD, duplicate settlement unchanged
+    admission_test.go:131: T10/C12 10000 keys, 20 ordered pages, 32 per batch, one join sha256:06ed707e4dcaf2f080c3d24223ba553124c34bdc6243721bcd24ff01ead04f17
+--- PASS: TestScheduling (8.52s)
+    execution_test.go:38: C425 foreign namespace, forged reply and administration denied
+    execution_test.go:129: generation 2 single winner, sync recovered 3 without hint
+    execution_test.go:177: C422 grpc_v1 two live keys, third refused, conflict and cancellation verified, empty handler environment
+    execution_test.go:177: C422 http_v1 two live keys, third refused, conflict and cancellation verified, empty handler environment
+    execution_test.go:208: C424 child exited after commit with one outstanding ACK
+    execution_test.go:256: C423 replacement denied old grant and claim, late result retained as STALE
+    execution_test.go:287: C424 second delivery recovered one output and one success
+--- PASS: TestExecution (97.80s)
+    recovery_test.go:143: one durable provider write, one lookup, blocked resubmit CONFIRMED
+    recovery_test.go:143: one durable provider write, one lookup, blocked resubmit MANUAL_REVIEW
+--- PASS: TestProviderLoss (10.49s)
+    --- PASS: TestProviderLoss/recovered (6.07s)
+    --- PASS: TestProviderLoss/uncertain (3.91s)
+--- PASS: TestBridge (3.05s)
+    store_test.go:380: events=18 history=sha256:59cb8e258f33e1ed5bddeaf4e7868590b6f8863bcf83a41352ebc02c09a096c1
+    store_test.go:380: events=18 history=sha256:a79a300a64b58173b8673624a7c55c14773d1a7b61af461df0927e673a6f2e14
+--- PASS: TestForkSchedules (6.89s)
+    --- PASS: TestForkSchedules/forward (3.27s)
+    --- PASS: TestForkSchedules/reversed (3.62s)
+--- PASS: TestT07ThroughT10 (5.47s)
+--- PASS: TestRevokeBeforeSubmit (0.23s)
+--- PASS: TestProviderCommitCrash (0.31s)
+--- SKIP: TestT35 (0.00s)
+--- PASS: TestRouteParity (0.15s)
+--- PASS: TestAuthorityRotation (0.08s)
+--- PASS: TestServiceCannotReadHumanTask (0.06s)
+--- PASS: TestStagingIdentity (0.04s)
+--- PASS: TestStudioBrowser (1.74s)

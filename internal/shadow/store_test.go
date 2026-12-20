@@ -68,6 +68,11 @@ func setup(t *testing.T, db string) *Simulation {
 	check(t, tx.Rollback(ctx))
 	check(t, pgx.BeginFunc(ctx, owner, install))
 	s := &Simulation{DB: connect(t, "PUBLISHER", db), Plan: plan, Now: time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)}
+	// Pulse partitions are provisioned relative to database UTC.
+	if db == "execution" {
+		check(t, s.DB.QueryRow(ctx, "select date_trunc('second',clock_timestamp())").Scan(&s.Now))
+		s.Now = s.Now.UTC()
+	}
 	desired := object(f["examples/runtime-desired.json"])
 	manifest, set := desired["manifest"], desired["setDigest"]
 	check(t, s.transact(ctx, func(x *transaction) error {
@@ -93,7 +98,11 @@ func setup(t *testing.T, db string) *Simulation {
 		for _, n := range []string{"count", "echo"} {
 			reg := object(f["examples/worker-register.json"])
 			reg["instance"] = n
-			check(t, x.one("insert into worker_sessions values('company','demo',$1,'worker',$2,$3,$4,1,'ACTIVE',$5)", "s"+n, n, reg, reg["capacity"], s.Now.Add(45*time.Second)))
+			var available any = reg["capacity"]
+			if db == "execution" {
+				available = []string{plan.caps[n]}
+			}
+			check(t, x.one("insert into worker_sessions values('company','demo',$1,'worker',$2,$3,$4,1,'ACTIVE',$5)", "s"+n, n, reg, available, s.Now.Add(45*time.Second)))
 			check(t, x.one("insert into instance_bindings values('company','demo','worker',$1,$2,1,$3,$4)", n, "s"+n, set, hash(reg)))
 		}
 		return nil
