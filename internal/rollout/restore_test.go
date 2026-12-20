@@ -50,7 +50,13 @@ const projection = `select json_build_object('epoch',epoch,'closed',not enabled,
  'holds',(select json_agg(ledger order by seq) from ledger where kind='hold'),
  'effects',(select json_agg(ledger order by seq) from ledger where kind='effect'),
  'unknown',(select count(*) from ledger where kind='effect' and state not in ('confirmed','not_sent')),
- 'acl',json_build_array(has_table_privilege('pilot','ledger','select'),has_table_privilege('pilot','ledger','insert'),has_function_privilege('pilot','apply_command(bigint,text)','execute')))::text from gate`
+ 'acl',json_build_array(
+   has_table_privilege('pilot','ledger','select'),
+   has_function_privilege('pilot','apply_command(bigint,text)','execute'),
+   has_any_column_privilege('pilot','ledger','insert,update,references'),
+   has_table_privilege('pilot','ledger','delete,truncate,trigger'),
+   has_any_column_privilege('pilot','gate','select,insert,update,references'),
+   has_table_privilege('pilot','gate','delete,truncate,trigger')))::text from gate`
 
 type region struct {
 	db string
@@ -101,7 +107,8 @@ func (r region) checkpoint(ctx context.Context, data []byte) (Frozen, error) {
 	}
 	f.Snapshot = Snapshot{Scope: "trial", Keys: native.Digest(row.Keys), Tail: native.Digest(row.History), Grants: native.Digest(row.ACL), Tasks: native.Digest(row.Tasks), Timers: native.Digest(row.Timers), Holds: native.Digest(row.Holds), Effects: native.Digest(row.Effects), Rows: row.Rows, Unknown: row.Unknown, Stream: chain, Last: s.State.LastSeq, Ack: c.AckFloor.Stream, Pending: c.NumPending + uint64(c.NumAckPending)}
 	f.Epoch = row.Epoch
-	f.WritesOff = row.Closed
+	// Matching snapshots must also agree with the fixture's allowed grants.
+	f.WritesOff = row.Closed && f.Grants == native.Digest([]bool{true, true, false, false, false, false})
 	f.PublicationOff = s.Config.Sealed
 	f.AdmissionsOff = row.Closed
 	f.EgressOff = true
@@ -247,6 +254,22 @@ func TestRestore(t *testing.T) {
 	write(b, 1, false)
 	retained, e := b.sql(ctx, projection)
 	check(t, e)
+	// Direct column grants bypass the fenced procedure even when table
+	// privileges are unchanged. Test both inspection and the final recheck.
+	for _, target := range []string{"update(state) on ledger", "update(enabled) on gate", "delete on ledger", "insert on gate"} {
+		_, e = b.sql(ctx, "grant "+target+" to pilot")
+		check(t, e)
+		drift, err := b.Inspect(ctx)
+		check(t, err)
+		if drift.safe() || drift.Grants == pin.Grants {
+			t.Fatal("unobserved direct grant", target)
+		}
+		if !errors.Is(b.openPinned(ctx, retained, shadow.Epoch, 3), ErrClosed) || !errors.Is(w.Activate(ctx, pin, a, b, false), ErrClosed) {
+			t.Fatal("opened after grant", target)
+		}
+		_, e = b.sql(ctx, "revoke "+target+" from pilot")
+		check(t, e)
+	}
 	for _, state := range []string{"unknown", "not_sent"} {
 		_, e = b.sql(ctx, "update ledger set state='"+state+"' where kind='effect'")
 		check(t, e)
