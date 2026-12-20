@@ -1,5 +1,7 @@
 # Tessora Studio design handoff
 
+**[v0.9 · Human interaction across roles and channels](v0.9.md)** places the business Inbox in Workspace. Use Studio for authoring, Operations for delivery health and Admin for channel policy. [Explore the role directory](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=57-916).
+
 **[v0.8 · Accessibility and responsive design](v0.8.md)** covers keyboard editing, the step list, responsive layouts and Inbox density. Browse the [scenario index](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=51-2176).
 
 **[v0.7 · Governance and registry](v0.7.md)** covers signed release review, restore to draft, package lifecycle, credential references and agent budgets. Start with the [scenario index](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=45-4248).
