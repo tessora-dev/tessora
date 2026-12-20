@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -30,5 +32,43 @@ func TestShipmentProfile(t *testing.T) {
 	var out, stderr bytes.Buffer
 	if run([]string{"validate", "../../examples/shipment.yaml"}, &out, &stderr) != 0 || !bytes.HasPrefix(out.Bytes(), []byte("valid B03 workflow (5 reachable nodes")) {
 		t.Fatal(out.String(), stderr.String())
+	}
+}
+
+func TestHistoryProfileCLI(t *testing.T) {
+	root := os.Getenv("TESSORA_VERIFY_ROOT")
+	if root == "" {
+		t.Skip("set TESSORA_VERIFY_ROOT to extracted spec")
+	}
+	profile := "../../profiles/history-v1"
+	path := filepath.Join(t.TempDir(), "result.json")
+	args := []string{"check-history-profile", "--root", root, "--profile", profile, "--report", path}
+	var out, stderr bytes.Buffer
+	if code := run(args, &out, &stderr); code != 2 {
+		t.Fatalf("expected missing sandbox, got %d %s %s", code, out.String(), stderr.String())
+	}
+	raw, err := os.ReadFile(path)
+	var result struct {
+		Profile, Outcome, Reason string
+		ReleaseEligible          *bool
+		Exit                     int
+	}
+	if err != nil || json.Unmarshal(raw, &result) != nil || result.Profile != "history-v1" || result.Outcome != "BLOCKED" || result.Exit != 2 || result.Reason != "replay_unavailable" || result.ReleaseEligible == nil || *result.ReleaseEligible {
+		t.Fatal("unexpected profile report", err, result)
+	}
+	before := string(raw)
+	for _, bad := range [][]string{
+		args, // never overwrite an existing report
+		append(args, "--schedule-correction", "confirm-before-claim-v1"),
+		{"check-history-profile", "--root", root, "--profile", profile, "--report", filepath.Join(profile, "unsafe.json")},
+		{"verify", "histories", "--root", root, "--profile", profile, "--report", filepath.Join(t.TempDir(), "strict.json")},
+	} {
+		if run(bad, &out, &stderr) != 3 {
+			t.Fatal("unsafe arguments or report overwrite", bad)
+		}
+	}
+	after, err := os.ReadFile(path)
+	if err != nil || string(after) != before {
+		t.Fatal("report changed")
 	}
 }

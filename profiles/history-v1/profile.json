@@ -1,0 +1,17 @@
+{
+  "id": "history-v1",
+  "decision": "design/release-gates/ADR-001-confirm-before-claim.md",
+  "correctionSHA256": "efdc42b1cb6a0028ae9da912a91e8f75d3240ac2d9b5ad0fe009a9b8d5100656",
+  "specManifestSHA256": "7fde7e5a66f6f6febaba3355342ae0c26bee808ad4d9cbbaa9c05e56dc62cd7e",
+  "frozenManifestSHA256": "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a930",
+  "replacements": {
+    "acceptance/schedules/history-publish-lost.json": {
+      "originalSHA256": "dabb8c7fcc8d125195b5620ddddd9ce145d92f50594d626e28fdf06184bbfcd7",
+      "replacementSHA256": "f3b227daf8db2358730afdfadd5953b92e5a4f402d9331b61e5702a2138865a1"
+    },
+    "acceptance/golden-matrix.json": {
+      "originalSHA256": "c9b33d74a2357fde3309efb4d3b5c01c0c31b32d26b959f31b4fd9347fa302a4",
+      "replacementSHA256": "a70cac63871694f27787d7fd414f57249f9dd9bf9041a0d890721f56027c90ec"
+    }
+  }
+}

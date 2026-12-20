@@ -1,8 +1,6 @@
 package verify
 
-import (
-	"fmt"
-)
+import "fmt"
 
 func chain(rows []any, linked bool) string {
 	var prev any
@@ -20,9 +18,16 @@ func chain(rows []any, linked bool) string {
 }
 
 func histories(f files, ev object, o options) bool {
+	// Only the two history inputs can differ. All other checks and live
+	// scenarios use the authenticated distribution directly.
+	inputs := f
+	if o.historyProfile != "" {
+		require(o.correction == "", "profile_conflict")
+		inputs = profileInputs(f, readTree(o.historyProfile), ev)
+	}
 	n, count := 0, 0
 	for _, p := range append(profiles, frozen) {
-		for _, v := range f.list(p + "acceptance/golden-matrix.json") {
+		for _, v := range inputs.list(p + "acceptance/golden-matrix.json") {
 			g := v.(object)
 			var rows []any
 			var tail any
@@ -35,7 +40,7 @@ func histories(f files, ev object, o options) bool {
 				}
 				ev["case"] = g[name]
 				rows = f.list(p + g[name].(string))
-				checked = hash(rows) == g[key] && hash(f.get(p+g["schedule"].(string))) == g["scheduleDigest"]
+				checked = hash(rows) == g[key] && hash(inputs.get(p+g["schedule"].(string))) == g["scheduleDigest"]
 				tail = g["lastHash"]
 			default:
 				ev["case"] = p + g["path"].(string)
@@ -84,7 +89,7 @@ func histories(f files, ev object, o options) bool {
 	research(f, ev)
 	require(manifest(f, "") == 1297 && digest(f["SHA256SUMS"]) == manifestPin, "edition_manifest")
 	replayReviews(f, ev, o.apps)
-	return replayInterventions(f, ev, o.correction)
+	return replayInterventions(inputs, ev, o.correction)
 }
 
 const eng = "engineering/fixtures/"

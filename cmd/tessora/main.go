@@ -27,6 +27,9 @@ type report struct {
 }
 
 func run(args []string, out, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "check-history-profile" {
+		return verify.CheckHistoryProfile(args[1:], out, stderr, replay.Application())
+	}
 	if len(args) > 0 && args[0] == "verify" {
 		return verify.Run(args[1:], out, stderr, replay.Application())
 	}

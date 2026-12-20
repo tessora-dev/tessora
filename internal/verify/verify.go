@@ -35,7 +35,7 @@ var summary []byte
 
 type options struct {
 	apps                                                        []driver.Profile
-	correction                                                  string
+	correction, historyProfile                                  string
 	root, report, baseline, trust, pin, parent, archive, driver string
 }
 type result struct {
@@ -151,7 +151,7 @@ func external(report string, o options) bool {
 	if err != nil {
 		return false
 	}
-	for _, input := range []string{o.root, o.baseline} {
+	for _, input := range []string{o.root, o.baseline, o.historyProfile} {
 		if input == "" {
 			continue
 		}
