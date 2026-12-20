@@ -1,0 +1,53 @@
+go version go1.25.3 darwin/arm64
+nats-server: v2.14.1
+Docker version 29.8.2, build 7fc2dff
+valid frozen fork
+source sha256:69c98a14d18efcb90c3c9d21df89f15c2cf602f3bc558a872a7f1ea36afd11a2
+valid M1 workflow (5 reachable nodes, 2 capabilities)
+ok  	example.com/tessora/cmd/tessora	3.944s
+ok  	example.com/tessora/internal/verify	15.842s
+PASS: 3 schemas, 2 manifests, 2 graphs, 7 routes, 6 award vectors, message pair, 2 negative checks and 44 API operation shapes
+Ran 2 tests in 0.010s
+Ran 4 tests in 0.012s
+PASS legacy-supported-v2 43/43 registered in full fixture, OpenAPI SHA-256 6001c83d12d32caaa4139bc81aa9d4bb16828f7c1412e3568fa471a6fc36f5de
+strict parity exit 1
+--- PASS: TestHistoryProfileCLI (2.95s)
+    --- PASS: TestEditor/Chrome (1.95s)
+--- PASS: TestT13 (0.20s)
+--- PASS: TestT14 (0.42s)
+--- PASS: TestT15 (0.13s)
+--- PASS: TestT16 (0.09s)
+--- PASS: TestT36 (1.40s)
+--- PASS: TestT37 (1.20s)
+--- PASS: TestRouteParity (0.21s)
+--- PASS: TestStudioBrowser (1.27s)
+--- PASS: TestHistoryProfile (0.57s)
+    --- PASS: TestHistoryProfile/profile.json (0.01s)
+    --- PASS: TestHistoryProfile/acceptance/golden-matrix.json (0.01s)
+    --- PASS: TestHistoryProfile/acceptance/schedules/history-publish-lost.json (0.02s)
+    --- PASS: TestHistoryProfile/examples/history-publish-lost.json (0.01s)
+test_verifier (test_evidence.Evidence) ... ok
+test_windows (test_evidence.Evidence) ... ok
+test_wrapper_failure_is_not_a_clean_run (test_evidence.Evidence) ... ok
+test_distinct_results (test_history_profile.HistoryProfile) ... ok
+test_only_schedule_and_commitment_changed (test_history_profile.HistoryProfile) ... ok
+test_full_load (test_release.ReleaseEvidence) ... ok
+test_remaining_suites (test_release.ReleaseEvidence) ... ok
+test_strict_and_corrected (test_release.ReleaseEvidence) ... ok
+test_trust_boundary (test_release.ReleaseEvidence) ... ok
+test_invariant (test_report.Benchmark) ... ok
+test_no_baseline (test_report.Benchmark) ... ok
+test_thresholds (test_report.Benchmark) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.048s
+
+OK
+history-v1 MATCH profile_matched sha256:d3e48a8b166c191ab9d733f2ad0bfb69a6ede9e0981738124beed2626a060358
+{"edition":"0.6.0","evidence":["sha256:1dbcd9a110251c6795e753d9e1af3998c6cd8372b55b8fa4bd601036cf53eb49"],"exit":0,"reason":"verified","status":"PASS","suite":"contracts"}
+{"edition":"0.6.0","evidence":["sha256:a19ef7565df6e24fe177bc9586ba6222b9e14b85020438c9f87c3de497ea3970"],"exit":0,"reason":"verified","status":"PASS","suite":"schemas"}
+{"edition":"0.6.0","evidence":["sha256:d6313acb174cceb9ae4a917ecfbb09b91014f67859b598ab6101581d78a28e30"],"exit":2,"reason":"independent_trust_required","status":"BLOCKED","suite":"signatures"}
+{"edition":"0.6.0","evidence":["sha256:c330be2ae00e94ed42842d68086e2d2dbedf5f85df3604c4482fc192dc5dc258"],"exit":1,"reason":"intervention_mismatch","status":"FAIL","suite":"histories"}
+{"edition":"0.6.0","evidence":["sha256:43c981b252074a3f6369db65b0754f5d9a79623a41b46aeb64ded21203e562fb"],"exit":0,"reason":"verified","status":"PASS","suite":"database"}
+{"edition":"0.6.0","evidence":["sha256:74610a23d8570a4782b8ed562251b053ddc98f1b1a9b45a4abdd720e5b672c23"],"exit":0,"reason":"verified","status":"PASS","suite":"authority"}
+{"edition":"0.6.0","evidence":["sha256:52d421467cb2e0b34f11420d0ba973ab46e88c1e08e2c2023f3b64fe99422e2b"],"exit":0,"reason":"verified","status":"PASS","suite":"integration"}

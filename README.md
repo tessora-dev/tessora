@@ -21,6 +21,8 @@ python tests/verify.py
 
 Use sha256sum -c SHA256SUMS to check the original archive contents before editing. See tests/acceptance.tsv for the implementation gates. The offline verifier checks fixtures and selected OpenAPI shapes. It does not start an engine, run SQL or certify standards compliance.
 
+For the v0.6.1 event 11 discrepancy, see [the history-v1 replay and issuer patch](design/release-gates/history-v1/README.md). The separate `tessora check-history-profile` command verifies the approved schedule change. Only the original [release checks](design/release-gates/Verification.md) determine the edition verdict.
+
 ## Legacy wf/v1 design chapters
 
 1. [Product scope and release gates](docs/01-product-scope-and-release-gates.md)
