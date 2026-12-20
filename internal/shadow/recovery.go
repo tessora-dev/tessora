@@ -2,6 +2,9 @@ package shadow
 
 import (
 	"context"
+	"crypto/ed25519"
+	"encoding/base64"
+	"encoding/json"
 
 	"example.com/tessora/internal/native"
 )
@@ -33,22 +36,49 @@ func (s *Simulation) ReserveLookup(ctx context.Context, key string) (Lookup, err
 	return q, nil
 }
 
+// The fixture harness enrolls a public key for a specific adapter separately
+// from the lookup response. No enrollment means no automatic confirmation.
+type fixtureProvider struct {
+	adapter string
+	public  ed25519.PublicKey
+}
+
+func (q Lookup) binding(adapter string) string {
+	return native.Digest([]string{"company", "demo", adapter, q.ID})
+}
+
+func (p fixtureProvider) verified(q Lookup, adapter string, evidence obj) bool {
+	id, _ := evidence["ID"].(string)
+	encoded, _ := evidence["Signature"].(string)
+	if len(p.public) != ed25519.PublicKeySize || p.adapter == "" || adapter != p.adapter || len(evidence) != 4 ||
+		id == "" || len(id) > 256 || evidence["Key"] != q.Key || evidence["Intent"] != q.Intent {
+		return false
+	}
+	sig, err := base64.StdEncoding.Strict().DecodeString(encoded)
+	if err != nil || base64.StdEncoding.EncodeToString(sig) != encoded {
+		return false
+	}
+	message, _ := json.Marshal([]string{"tessora.fixture.receipt.v1", q.binding(adapter), q.Key, q.Intent, id})
+	return ed25519.Verify(p.public, message, sig)
+}
+
 // ResolveFixture consumes the one reserved lookup of this test profile.
 // The receipt must come from the enrolled disposable provider.
 func (s *Simulation) ResolveFixture(ctx context.Context, q Lookup, evidence obj) error {
 	return s.transact(ctx, func(t *transaction) error {
 		var version int
 		var budget int
-		if e := t.row(`select e.version,p.max_calls from effects e join lookup_slots l on l.effect_id=e.id join recovery_profiles p on p.run=l.run
+		var adapter string
+		if e := t.row(`select e.version,p.max_calls,e.adapter from effects e join lookup_slots l on l.effect_id=e.id join recovery_profiles p on p.run=l.run
  where e.tenant='company' and e.ns='demo' and e.id=$1 and e.operation_key=$2 and e.intent=$3
- and e.state='RECONCILING' and l.ordinal=1 for update of e`, q.ID, q.Key, q.Intent).Scan(&version, &budget); e != nil {
+ and e.state='RECONCILING' and l.ordinal=1 for update of e`, q.ID, q.Key, q.Intent).Scan(&version, &budget, &adapter); e != nil {
 			return e
 		}
 		if budget != 1 {
 			return native.Denied
 		}
 		id, _ := evidence["ID"].(string)
-		if id == "" || evidence["Key"] != q.Key || evidence["Intent"] != q.Intent || len(evidence) != 3 {
+		if !s.provider.verified(q, adapter, evidence) {
 			return t.one("update effects set state='MANUAL_REVIEW',version=version+1,changed_at=clock_timestamp() where tenant='company' and ns='demo' and id=$1 and version=$2", q.ID, version)
 		}
 		digest := hash(evidence)

@@ -54,6 +54,7 @@ CREATE DATABASE refused OWNER installer;
 CREATE DATABASE execution OWNER installer;
 CREATE DATABASE recovered OWNER installer;
 CREATE DATABASE uncertain OWNER installer;
+CREATE DATABASE unverified OWNER installer;
 CREATE DATABASE scheduling OWNER installer;
 SQL
 addr=$(docker port "$cid" 5432)

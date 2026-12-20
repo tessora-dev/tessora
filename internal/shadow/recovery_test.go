@@ -1,6 +1,8 @@
 package shadow
 
 import (
+	"bytes"
+	"crypto/ed25519"
 	"os"
 	"os/exec"
 	"testing"
@@ -22,7 +24,7 @@ func TestProviderLoss(t *testing.T) {
 	if b, e := exec.Command("go", "build", "-o", dir+"/provider", "../../examples/keyedprovider").CombinedOutput(); e != nil {
 		t.Fatalf("%v %s", e, b)
 	}
-	for _, db := range []string{"recovered", "uncertain"} {
+	for _, db := range []string{"recovered", "uncertain", "unverified"} {
 		t.Run(db, func(t *testing.T) {
 			s := setup(t, db)
 			ctx := t.Context()
@@ -79,6 +81,9 @@ func TestProviderLoss(t *testing.T) {
 				return tx.one("insert into resource_heads values('company','demo',$1,$2,$3,true,null)", pre["resource"], pre["revision"], pre["binding"])
 			}))
 			effect := as("EFFECT")
+			public, private, err := ed25519.GenerateKey(nil)
+			check(t, err)
+			effect.provider = fixtureProvider{adapter: op["adapter"].(string), public: public}
 			check(t, effect.transact(ctx, func(tx *transaction) error {
 				return tx.one(`insert into effects(tenant,ns,authority,subject_id,operation_key,id,action,unit,task,epoch,intent,grant_id,resource,resource_revision,binding,adapter,state,changed_at)
  values('company','demo',$1,$2,$3,'eff1',$4,$5,$6,1,$7,$8,$9,$10,$11,$12,'PENDING',clock_timestamp())`, intent["authority"], intent["subject"], key, intent["action"], intent["unit"], grant["task"], hash(intent), approval["grant"], pre["resource"], pre["revision"], pre["binding"], op["adapter"])
@@ -92,12 +97,19 @@ func TestProviderLoss(t *testing.T) {
 			check(t, beginWrite())
 			work := t.TempDir()
 			run := func(mode string) ([]byte, error) {
-				cmd := exec.CommandContext(ctx, dir+"/provider", mode, key, hash(intent))
+				args := []string{mode, key, hash(intent)}
+				if mode == "commit-signed" {
+					args = append(args, (Lookup{ID: "eff1"}).binding(effect.provider.adapter))
+				}
+				cmd := exec.CommandContext(ctx, dir+"/provider", args...)
+				if mode == "commit-signed" {
+					cmd.Stdin = bytes.NewReader(private.Seed())
+				}
 				cmd.Dir = work
 				cmd.Env = []string{}
 				return cmd.Output()
 			}
-			_, e := run("commit")
+			_, e := run("commit-signed")
 			if exit, ok := e.(*exec.ExitError); !ok || exit.ExitCode() != 75 {
 				t.Fatal("provider crash", e)
 			}
@@ -120,7 +132,31 @@ func TestProviderLoss(t *testing.T) {
 			}
 			data, e := run(mode)
 			check(t, e)
-			check(t, effect.ResolveFixture(ctx, q, decode(data)))
+			evidence := decode(data)
+			if db == "recovered" {
+				proof := effect.provider
+				wrong := q
+				wrong.ID = "another"
+				if proof.verified(wrong, proof.adapter, evidence) || proof.verified(q, "other", evidence) || (fixtureProvider{}).verified(q, proof.adapter, evidence) {
+					t.Fatal("unbound evidence")
+				}
+				changed := decode(data)
+				changed["ID"] = "other"
+				if proof.verified(q, proof.adapter, changed) {
+					t.Fatal("changed receipt accepted")
+				}
+				other, _, err := ed25519.GenerateKey(nil)
+				check(t, err)
+				proof.public = other
+				if proof.verified(q, proof.adapter, evidence) {
+					t.Fatal("untrusted signer")
+				}
+			}
+			if db == "unverified" {
+				evidence = obj{"Key": q.Key, "Intent": q.Intent, "ID": "unverified"}
+				want = "MANUAL_REVIEW"
+			}
+			check(t, effect.ResolveFixture(ctx, q, evidence))
 			if _, e = effect.ReserveLookup(ctx, key); e == nil || beginWrite() == nil {
 				t.Fatal("replayed operation")
 			}
@@ -131,7 +167,14 @@ func TestProviderLoss(t *testing.T) {
 					return e
 				}
 				if state != want || count != 1 {
-					t.Fatal(state, count)
+					t.Fatalf("effect state=%s want=%s lookups=%d", state, want, count)
+				}
+				var proofs int
+				if err := tx.row("select count(*) from effect_evidence where effect_id=$1", q.ID).Scan(&proofs); err != nil {
+					return err
+				}
+				if (want == "CONFIRMED" && proofs != 1) || (want != "CONFIRMED" && proofs != 0) {
+					t.Fatal("unexpected proof count", proofs)
 				}
 				return nil
 			}))

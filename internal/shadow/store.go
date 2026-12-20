@@ -15,10 +15,11 @@ import (
 // Simulation runs only against an isolated, empty frozen store. IDs and the
 // clock come from the intervention schedule, never from expected history.
 type Simulation struct {
-	DB   *pgx.Conn
-	Plan *Plan
-	Now  time.Time
-	ID   func(kind, name string) string
+	provider fixtureProvider
+	DB       *pgx.Conn
+	Plan     *Plan
+	Now      time.Time
+	ID       func(kind, name string) string
 }
 
 type transaction struct {
