@@ -7,6 +7,12 @@ import (
 	"testing"
 )
 
+func TestHistoryProfileConflict(t *testing.T) {
+	fails(t, "profile_conflict", func() {
+		histories(files{}, object{}, options{historyProfile: "unused", correction: correctionID})
+	})
+}
+
 func TestHistoryProfile(t *testing.T) {
 	root := os.Getenv("TESSORA_VERIFY_ROOT")
 	if root == "" {

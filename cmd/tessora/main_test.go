@@ -56,10 +56,20 @@ func TestHistoryProfileCLI(t *testing.T) {
 	if err != nil || json.Unmarshal(raw, &result) != nil || result.Profile != "history-v1" || result.Outcome != "BLOCKED" || result.Exit != 2 || result.Reason != "replay_unavailable" || result.ReleaseEligible == nil || *result.ReleaseEligible {
 		t.Fatal("unexpected profile report", err, result)
 	}
-	before := string(raw)
+}
+
+func TestHistoryProfileCLIRefusals(t *testing.T) {
+	root, profile := t.TempDir(), t.TempDir()
+	path := filepath.Join(t.TempDir(), "existing.json")
+	const before = "original"
+	if err := os.WriteFile(path, []byte(before), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var out, stderr bytes.Buffer
+	args := []string{"check-history-profile", "--root", root, "--profile", profile, "--report", path}
 	for _, bad := range [][]string{
 		args, // never overwrite an existing report
-		append(args, "--schedule-correction", "confirm-before-claim-v1"),
+		{"check-history-profile", "--root", root, "--profile", profile, "--report", filepath.Join(t.TempDir(), "unused.json"), "--schedule-correction", "confirm-before-claim-v1"},
 		{"check-history-profile", "--root", root, "--profile", profile, "--report", filepath.Join(profile, "unsafe.json")},
 		{"verify", "histories", "--root", root, "--profile", profile, "--report", filepath.Join(t.TempDir(), "strict.json")},
 	} {
