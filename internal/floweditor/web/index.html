@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tessora · Flow editor</title><link rel="stylesheet" href="style.css">
+<header><strong><i>◈</i> Tessora</strong> / Flow editor <span>dataflow-1</span><label>Import<input id="import" type="file" accept=".json,.yaml,.yml"></label><label>Load layout<input id="positions" type="file" accept=".json"></label><button id="layout" disabled>Save layout</button><button class="primary" id="export" disabled>Export source</button></header>
+<main>
+<section><div class="bar"><h2>Source</h2><button id="reset">Open sample</button><button id="compile">Compile</button></div>
+<textarea aria-label="Workflow source" id="source" spellcheck="false"></textarea></section>
+<article>
+<div class="bar"><h2 id="name">Graph</h2><output id="status" role="status"></output></div>
+<div id="canvas"><div id="plane"><svg aria-hidden="true"></svg></div></div>
+<div class="bar"><h2>Authority review</h2><small id="change"></small></div>
+<div id="review"></div>
+<footer>Plan <code id="digest"></code></footer>
+</article>
+</main><script src="editor.js"></script></html>

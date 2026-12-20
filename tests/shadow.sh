@@ -3,7 +3,7 @@
 set -eu
 : "${TESSORA_VERIFY_ROOT:?set to read-only spec directory}"
 # No concrete business application may enter either reducer's dependency graph.
-deps=$(go list -deps ./internal/kernel ./internal/shadow ./internal/native ./internal/m2 ./internal/interaction ./sdk/go/native)
+deps=$(go list -deps ./internal/kernel ./internal/shadow ./internal/native ./internal/m2 ./internal/dataflow ./internal/floweditor ./internal/interaction ./sdk/go/native)
 if printf '%s\n' "$deps" | grep -E '^example.com/tessora/examples(/|$)'; then
   echo "application package in reducer dependencies" >&2
   exit 1

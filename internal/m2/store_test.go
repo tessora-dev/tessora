@@ -125,6 +125,7 @@ func TestProfile(t *testing.T) {
 	l.probes()
 	l.registry()
 	l.human()
+	l.waveE()
 }
 func (l *lab) audit() {
 	t := l.t

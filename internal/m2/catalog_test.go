@@ -102,17 +102,27 @@ func (l *lab) registry() {
 		}
 		return a, grant
 	})
+	expectedBinding := binding
 	probe := func(status int, result string) {
 		t.Helper()
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, httptest.NewRequest("POST", "/m2/v1/tenants/company/namespaces/demo/engineering/preflight", bytes.NewReader(data)))
 		var body obj
 		check(t, json.Unmarshal(w.Body.Bytes(), &body))
-		if w.Code != status || status == 200 && (body["result"] != result || body["binding"] != binding) || status == 404 && (body["reason"] != "invisible" || len(body) != 2 || body["pointer"] != "") {
+		if w.Code != status || status == 200 && (body["result"] != result || body["binding"] != expectedBinding) || status == 404 && (body["reason"] != "invisible" || len(body) != 2 || body["pointer"] != "") {
 			t.Fatalf("inspect %d %v", w.Code, body)
 		}
 	}
 	probe(200, "eligible")
+	expectedBinding = h("absent")
+	data = bytes.Replace(data, []byte(binding), []byte(expectedBinding), 1)
+	probe(200, "registry_missing")
+	grant.Enumerate = false
+	probe(404, "invisible")
+	grant = visible
+	expectedBinding = binding
+	data = l.f["engineering/fixtures/preflight.json"]
+	t.Log("C413 absent binding visible to enumerator only")
 	grant.Allowed = nil
 	probe(200, "host_not_allowed")
 	grant.Binding = false

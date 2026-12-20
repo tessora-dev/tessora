@@ -42,6 +42,7 @@ type gate struct {
 	Revision, Generation, Directory  int64
 }
 type humanBoundary struct {
+	issue                          func(obj) ([]byte, error)
 	command                        rule
 	resolve                        func(gate) (authority, bool)
 	clock                          func() time.Time
@@ -114,6 +115,23 @@ func (t *transaction) human(b humanBoundary, g gate, action string, version int6
 		return denied
 	}
 	if action == "vote" {
+		// On a lost response recover the committed vote after reauthorizing
+		// the reviewer. The command hash below still binds the original form.
+		if receipt == nil && b.issue != nil && state == "APPROVED" && version == current-1 {
+			if err := t.row("select receipt from votes where task=$1 and seat=$2 and actor=$3 and target=$4", g.Task, g.Seat, live.Actor, g.Target).Scan(&receipt); err != nil {
+				return err
+			}
+		}
+		if receipt == nil && b.issue != nil {
+			if current != version || state != "CLAIMED" || seats[0].Holder != live.Actor || live.MFAActor != live.Actor || live.MFAAction != "vote" || live.MFAAt.After(now) || now.Sub(live.MFAAt) > 5*time.Minute || !verify.FixtureShape(form, b.formSchema) {
+				return denied
+			}
+			var err error
+			receipt, err = b.issue(votePayload(g, live, form, now.Format(time.RFC3339Nano)))
+			if err != nil {
+				return err
+			}
+		}
 		if err := b.verifyVote(g, live, form, receipt, now, true); err != nil {
 			return err
 		}
@@ -184,9 +202,13 @@ func (b humanBoundary) verifyVote(g gate, a authority, form, raw []byte, now tim
 	if e != nil || at.After(now) || fresh && (a.MFAActor != a.Actor || a.MFAAction != "vote" || a.MFAAt.After(at) || now.Sub(a.MFAAt) > 300*time.Second) {
 		return denied
 	}
-	want := obj{"actor": a.Actor, "principal": a.Actor, "task": g.Task, "seat": g.Seat, "revision": g.Revision, "policy": g.Policy, "directoryRevision": g.Directory, "target": g.Target, "decision": "approve", "formDigest": native.Digest(json.RawMessage(form)), "at": stamp}
+	want := votePayload(g, a, form, stamp)
 	if native.Digest(p) != native.Digest(want) {
 		return denied
 	}
 	return nil
+}
+
+func votePayload(g gate, a authority, form []byte, stamp string) obj {
+	return obj{"actor": a.Actor, "principal": a.Actor, "task": g.Task, "seat": g.Seat, "revision": g.Revision, "policy": g.Policy, "directoryRevision": g.Directory, "target": g.Target, "decision": "approve", "formDigest": native.Digest(json.RawMessage(form)), "at": stamp}
 }

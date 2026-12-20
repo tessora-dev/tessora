@@ -1,0 +1,132 @@
+package m2
+
+import (
+	"context"
+	"crypto/ed25519"
+	"encoding/base64"
+	"encoding/json"
+	"os/exec"
+	"path/filepath"
+	"time"
+
+	"example.com/tessora/examples/research"
+	"example.com/tessora/internal/native"
+)
+
+type isolatedProvider struct {
+	bin, dir        string
+	writes, lookups int
+}
+
+func (p *isolatedProvider) invoke(ctx context.Context, action, key, digest string) ([]byte, error) {
+	cmd := exec.CommandContext(ctx, p.bin, action, key, digest)
+	cmd.Env = []string{}
+	cmd.Dir = p.dir
+	return cmd.Output()
+}
+func (p *isolatedProvider) submit(ctx context.Context, key string, body []byte) (string, error) {
+	p.writes++
+	_, err := p.invoke(ctx, "commit", key, native.Digest(json.RawMessage(body)))
+	return "", err
+}
+func (p *isolatedProvider) lookup(ctx context.Context, key, digest string) (string, error) {
+	p.lookups++
+	out, err := p.invoke(ctx, "lookup", key, digest)
+	var r struct{ Key, Intent, ID string }
+	if err != nil || json.Unmarshal(out, &r) != nil || r.Key != key || r.Intent != digest || r.ID == "" {
+		return "", denied
+	}
+	return native.Digest(r), nil
+}
+
+func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj, target string, now time.Time, revoked bool) {
+	t := l.t
+	g := gate{revision.Case, "reviewdelivery", "reviewer", target, scenario.Policy, 2, 1, 7}
+	check(t, l.sql("case", `update cases set revision=2,version=version+1 where id=$1`, g.Case))
+	check(t, l.sql("case", `insert into tasks values('company','demo',$1,$2,'review',2,1,1,$3,$4,'OPEN',$5,$6)`, g.Task, g.Case, g.Target, g.Policy, []seat{{scenario.Reviewer, "", g.Seat, 7}}, now.Add(time.Minute)))
+	admission := native.Digest(scenario.Revision.Payload)
+	live := func() bool {
+		var active bool
+		err := l.run("planner", func(tx *transaction) error {
+			return tx.row(`select exists(select from tessora_dynamic.runs where admission=$1 and case_id=$2) and not exists(select from tessora_dynamic.revocations where admission=$1)`, admission, g.Case).Scan(&active)
+		})
+		return err == nil && active
+	}
+	// The test identity provider supplies a distinct authenticated reviewer.
+	a := authority{Issuer: "fixture", Subject: "subject", Actor: scenario.Reviewer, Principal: "human", Tenant: "company", Namespace: "demo", Member: true, Directory: 7, Scope: 1, Policy: 1, MFAActor: scenario.Reviewer, MFAAction: "vote", MFAAt: now.Add(-time.Second), Permissions: map[string]bool{"m2.task_command": true}}
+	b := humanBoundary{command: rule{Operation: "task_command", Principal: "human", Permission: "m2.task_command"}, tenant: a.Tenant, ns: a.Namespace, resolve: func(g gate) (authority, bool) { return a, live() }, clock: func() time.Time { return now }, receiptSchema: l.f["contracts/signed-vote-receipt.schema.json"], formSchema: l.f["fixtures/form-data-shape.json"]}
+	pub, priv, err := ed25519.GenerateKey(nil)
+	check(t, err)
+	enc := base64.RawURLEncoding.EncodeToString
+	const typ = "tessora-vote-receipt-v1"
+	header, err := native.Canonical(obj{"alg": "EdDSA", "kid": "pilot-service", "typ": typ})
+	check(t, err)
+	b.key, err = native.Canonical(obj{"alg": "EdDSA", "kid": "pilot-service", "typ": typ, "kty": "OKP", "crv": "Ed25519", "x": enc(pub)})
+	check(t, err)
+	issued := 0
+	b.issue = func(payload obj) ([]byte, error) {
+		issued++
+		raw, e := native.Canonical(payload)
+		if e != nil {
+			return nil, e
+		}
+		sig := ed25519.Sign(priv, []byte(enc(header)+"."+enc(raw)))
+		return native.Canonical(obj{"payload": payload, "jws": enc(header) + ".." + enc(sig)})
+	}
+	form, err := native.Canonical(obj{"reason": "verified", "document": g.Target})
+	check(t, err)
+	act := func(action string, version int64) error {
+		return l.run("case", func(tx *transaction) error { return tx.human(b, g, action, version, form, nil) })
+	}
+	check(t, act("claim", 1))
+	if revoked {
+		check(t, l.run("planner", func(tx *transaction) error {
+			if e := tx.lock(false, "m2.scope.barrier"); e != nil {
+				return e
+			}
+			return tx.exec(`insert into tessora_dynamic.revocations(tenant,ns,admission,evidence) values('company','demo',$1,$2)`, admission, h("revoke"))
+		}))
+	}
+	payload, err := native.Canonical(mail)
+	check(t, err)
+	intent := effectIntent{scenario.Operation, scenario.EffectKey(), target, admission, payload}
+	provider := &isolatedProvider{bin: filepath.Join(t.TempDir(), "provider"), dir: t.TempDir()}
+	check(t, exec.CommandContext(l.ctx, "go", "build", "-o", provider.bin, "../../examples/keyedprovider").Run())
+	svc := effects{l.clients["case"], b, provider, func(i effectIntent) bool { return live() && native.Digest(i) == native.Digest(intent) }}
+	send := func(i effectIntent) (string, error) { return svc.deliver(l.ctx, g, form, 3, i) }
+	err = act("vote", 2)
+	if revoked {
+		if err != denied {
+			t.Fatal("stale vote", err)
+		}
+		_, err = send(intent)
+		var votes int
+		check(t, l.run("case", func(tx *transaction) error {
+			return tx.row("select count(*) from votes where task=$1", g.Task).Scan(&votes)
+		}))
+		if err != denied || votes != 0 || issued != 0 || provider.writes+provider.lookups != 0 {
+			t.Fatal("revoked delivery", err)
+		}
+		t.Log("blockedmail operations=3 approvals=0 mail=0 lookups=0")
+		return
+	}
+	check(t, err)
+	check(t, act("vote", 2))
+	changed := intent
+	changed.Payload = []byte("{}")
+	if _, err = send(changed); err != denied {
+		t.Fatal("payload substitution", err)
+	}
+	if _, err = send(intent); err != unknownUsage {
+		t.Fatal("lost response", err)
+	}
+	svc.store = l.client("case")
+	receipt, err := send(intent)
+	check(t, err)
+	replay, err := send(intent)
+	check(t, err)
+	if issued != 1 || receipt == "" || replay != receipt || provider.writes != 1 || provider.lookups != 1 {
+		t.Fatal("duplicate or missing write")
+	}
+	t.Logf("approved operations=4 approvals=1 mail=1 lookups=1 target=%s key=%s", target, intent.Key)
+}

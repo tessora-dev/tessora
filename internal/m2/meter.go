@@ -20,6 +20,7 @@ func minimum(a amount, limits ...amount) amount {
 // Only authenticated server evidence belongs here. Authority is checked again
 // inside the barrier, including on replay. No worker supplies a budget path.
 type charge struct {
+	Model                                                        bool `json:",omitempty"`
 	Actor, Goal, Run, Route, Node, Activation, Phase, Evidence   string
 	Ordinal, Generation, ScopeVersion, PolicyVersion, Deployment int64
 	Policy, Environment                                          string
@@ -31,7 +32,12 @@ type leg struct {
 }
 type authorizeCharge func(charge, []leg, time.Time) bool
 
-func (c charge) op() string { return native.Digest([]any{c.Activation, c.Ordinal, c.Node}) }
+func (c charge) op() string {
+	if c.Model {
+		return native.Digest([]string{c.Activation, "model"})
+	}
+	return native.Digest([]any{c.Activation, c.Ordinal, c.Node})
+}
 
 func (t *transaction) path(c charge, root string) ([]leg, error) {
 	var reverse []leg

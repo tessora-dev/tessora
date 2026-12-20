@@ -1,0 +1,294 @@
+package m2
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"example.com/tessora/internal/dataflow"
+	"example.com/tessora/internal/native"
+)
+
+var unknownUsage = errors.New("usage unknown")
+var blockedProposal = errors.New("untrusted proposal")
+
+type quote struct {
+	Estimated, Maximum amount
+	Price              string
+	Expires            time.Time
+}
+
+func (q quote) estimate(at time.Time, attempts, children int64) (amount, amount, error) {
+	const max = 9007199254740991
+	if !digestPattern.MatchString(q.Price) || !at.Before(q.Expires) || attempts < 1 || children < 1 || children > max/attempts ||
+		q.Maximum.Calls != 1 || q.Estimated.Calls != 1 || minimum(q.Maximum, q.Estimated) != q.Estimated ||
+		min(q.Estimated.Tokens, q.Estimated.MicroUSD) < 0 || min(q.Maximum.Tokens, q.Maximum.MicroUSD) <= 0 {
+		return amount{}, amount{}, denied
+	}
+	scale := children * attempts
+	if q.Maximum.Tokens > max/scale || q.Maximum.MicroUSD > max/scale {
+		return amount{}, amount{}, denied
+	}
+	times := func(a amount) amount { return amount{a.Tokens * scale, a.MicroUSD * scale, scale} }
+	return times(q.Estimated), times(q.Maximum), nil
+}
+
+// estimatePlan has no provisioning or posting port. Its caller supplies
+// the authorized release and the pinned unit quote.
+func (q quote) estimatePlan(plan string, at time.Time, attempts, children int64) ([]byte, error) {
+	if !digestPattern.MatchString(plan) {
+		return nil, denied
+	}
+	low, high, e := q.estimate(at, attempts, children)
+	if e != nil {
+		return nil, e
+	}
+	units := func(a amount) obj { return obj{"tokens": a.Tokens, "microUSD": a.MicroUSD, "calls": a.Calls} }
+	return native.Canonical(obj{"plan": plan, "estimated": units(low), "maximum": units(high), "price": q.Price, "expires": q.Expires.UTC()})
+}
+
+// A model sees selected data and identifiers, never the grant, publisher
+// credentials, provider handles or the original authorization callbacks.
+type modelRequest struct {
+	Operation, Build, Prompt, Closure string
+	Context                           []string
+	Quote                             quote
+}
+type modelReply struct {
+	Operation, Build, Request, Receipt string
+	Actual                             amount
+	Output                             obj
+}
+type gateway interface {
+	infer(context.Context, modelRequest) (modelReply, error)
+	lookup(context.Context, string) (modelReply, error)
+}
+type turn struct {
+	Case, Session, Agent, Budget string
+	Epoch                        int64
+	Request                      modelRequest
+	Charge                       charge
+}
+type controller struct {
+	agent, meter store
+	model        gateway
+	live         func(turn, time.Time) bool
+	trusted      func(modelRequest, modelReply) bool
+	authorize    authorizeCharge
+	output       obj
+}
+
+func (c controller) locked(ctx context.Context, u turn, fn func(*transaction, string) error) error {
+	return c.agent.with(ctx, func(t *transaction) error {
+		if e := t.lock(true, "m2.scope.barrier"); e != nil {
+			return e
+		}
+		if e := t.lock(false, "m2.case", u.Case); e != nil {
+			return e
+		}
+		var epoch, next int64
+		var state string
+		if e := t.row(`select epoch,next_turn,state from sessions where id=$1 and case_id=$2 and agent=$3 and budget=$4 for update`,
+			u.Session, u.Case, u.Agent, u.Budget).Scan(&epoch, &next, &state); e != nil {
+			return e
+		}
+		if epoch != u.Epoch || next != u.Charge.Ordinal {
+			return denied
+		}
+		return fn(t, state)
+	})
+}
+
+func (t *transaction) agentEvent(u turn, kind string, body obj) error {
+	var seq int64
+	var prev *string
+	if e := t.row("select last_seq,last_hash from cases where id=$1", u.Case).Scan(&seq, &prev); e != nil {
+		return e
+	}
+	at, e := t.now()
+	if e != nil {
+		return e
+	}
+	seq++
+	id := native.Digest([]any{t.tenant, t.ns, u.Case, seq, kind, at, u.Charge.Actor, u.Session, body, prev})
+	if e = t.exec(`insert into journal values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, t.tenant, t.ns, u.Case, seq, kind, at, u.Charge.Actor, u.Session, body, prev, id); e != nil {
+		return e
+	}
+	return t.exec(`insert into outbox values($1,$2,$3,$4,$5,'session',$6,null)`, t.tenant, t.ns, id, u.Case, seq, body)
+}
+
+func (c controller) run(ctx context.Context, u turn) error {
+	if c.agent.role != "agent" || c.meter.role != "metering" || c.agent.tenant != c.meter.tenant || c.agent.ns != c.meter.ns ||
+		c.model == nil || c.authorize == nil || c.live == nil || c.trusted == nil || u.Charge.Ordinal < 1 || u.Charge.Ordinal > 256 {
+		return denied
+	}
+	k := native.Digest([]any{c.agent.tenant, c.agent.ns, u.Case, u.Session, u.Charge.Ordinal, u.Agent})
+	bill := u.Charge
+	bill.Model = true
+	bill.Activation = k
+	bill.Phase = "reserve"
+	bill.Units = u.Request.Quote.Maximum
+	u.Request.Operation = bill.op()
+	bill.Evidence = native.Digest(u.Request)
+	u.Charge = bill
+	requestHash := native.Digest(u)
+	reservation := obj{"command": requestHash, "request": u.Request}
+	phase := func(t *transaction) (string, error) {
+		var state, command string
+		e := t.row(`select state,reservation->>'command' from turns where session_id=$1 and ordinal=$2 and stable_key=$3 and epoch=$4 for update`, u.Session, bill.Ordinal, k, u.Epoch).Scan(&state, &command)
+		if e == nil && command != requestHash {
+			return "", conflict
+		}
+		return state, e
+	}
+	allowed := func(t *transaction) error {
+		now, e := t.now()
+		if e != nil {
+			return e
+		}
+		if _, _, e = u.Request.Quote.estimate(now, 1, 1); e != nil {
+			return e
+		}
+		if !c.live(u, now) {
+			return denied
+		}
+		var active bool
+		if e = t.row(`select exists(select from cases where id=$1 and state='OPEN')
+ and coalesce((select enabled and version=$2 from policy_heads where policy=$3 order by version desc limit 1),false)`, u.Case, bill.PolicyVersion, bill.Policy).Scan(&active); e != nil {
+			return e
+		}
+		if !active {
+			return denied
+		}
+		return nil
+	}
+	meter := func(cost charge) error {
+		return c.meter.with(ctx, func(tx *transaction) error {
+			return tx.post(cost, func(v charge, path []leg, at time.Time) bool {
+				return path[len(path)-1].ID == u.Budget && c.authorize(v, path, at)
+			})
+		})
+	}
+	// A retry after a crash between services reuses the same metering receipt.
+	if e := c.locked(ctx, u, func(t *transaction, state string) error {
+		if state == "RUNNING" || state == "WAITING" {
+			_, e := phase(t)
+			return e
+		}
+		if state != "READY" {
+			return denied
+		}
+		if e := allowed(t); e != nil {
+			return e
+		}
+		if e := meter(bill); e != nil {
+			return e
+		}
+		if e := t.exec(`insert into turns values($1,$2,$3,$4,$5,$6,$7,'HELD',null,null,null)`, t.tenant, t.ns, u.Session, bill.Ordinal, k, u.Epoch, reservation); e != nil {
+			return e
+		}
+		if e := t.exec("update sessions set state='RUNNING',version=version+1 where id=$1", u.Session); e != nil {
+			return e
+		}
+		return t.agentEvent(u, "TurnReserved", obj{"op": bill.op(), "request": bill.Evidence})
+	}); e != nil {
+		return e
+	}
+	send := false
+	if e := c.locked(ctx, u, func(t *transaction, state string) error {
+		status, e := phase(t)
+		if e != nil {
+			return e
+		}
+		if status == "SENT" || status == "UNKNOWN" {
+			return nil
+		}
+		if status != "HELD" || state != "RUNNING" {
+			return denied
+		}
+		if e = allowed(t); e != nil {
+			return e
+		}
+		// Recheck the original route, authority and quota receipt before send.
+		if e = meter(bill); e != nil {
+			return e
+		}
+		send = true
+		return t.exec("update turns set state='SENT' where session_id=$1 and ordinal=$2", u.Session, bill.Ordinal)
+	}); e != nil {
+		return e
+	}
+	var reply modelReply
+	var err error
+	if send {
+		reply, err = c.model.infer(ctx, u.Request)
+	} else {
+		reply, err = c.model.lookup(ctx, bill.op())
+	}
+	if err != nil || reply.Operation != bill.op() || reply.Build != u.Request.Build || reply.Request != bill.Evidence || !digestPattern.MatchString(reply.Receipt) || !c.trusted(u.Request, reply) {
+		if e := c.locked(ctx, u, func(t *transaction, _ string) error {
+			status, e := phase(t)
+			if e != nil || status == "UNKNOWN" {
+				return e
+			}
+			if status != "SENT" {
+				return denied
+			}
+			if e = t.exec("update turns set state='UNKNOWN' where session_id=$1 and ordinal=$2", u.Session, bill.Ordinal); e != nil {
+				return e
+			}
+			if e = t.exec("update sessions set state='WAITING',version=version+1 where id=$1", u.Session); e != nil {
+				return e
+			}
+			return t.agentEvent(u, "UsageUnknown", obj{"op": bill.op()})
+		}); e != nil {
+			return e
+		}
+		return unknownUsage
+	}
+	// Settlement is independent of a proposal's authority. This bounded model
+	// gateway supports closed final results only. Tool calls use the planner.
+	invalid := !dataflow.Valid(reply.Output, c.output)
+	err = c.locked(ctx, u, func(t *transaction, _ string) error {
+		status, e := phase(t)
+		if e != nil {
+			return e
+		}
+		if status != "UNKNOWN" && status != "SENT" {
+			return denied
+		}
+		settle := bill
+		settle.Phase = "settle"
+		settle.Units = reply.Actual
+		settle.Evidence = reply.Receipt
+		if e = meter(settle); e != nil {
+			return e
+		}
+		observation := native.Digest([]any{native.Digest(reply.Output), native.Digest(nil), native.Digest(nil), reply.Receipt})
+		if e = t.exec(`update turns set state='OBSERVED',model_receipt=$3,observation=$4 where session_id=$1 and ordinal=$2`, u.Session, bill.Ordinal, reply.Receipt, observation); e != nil {
+			return e
+		}
+		var prev *string
+		if e = t.row("select checkpoint from sessions where id=$1", u.Session).Scan(&prev); e != nil {
+			return e
+		}
+		checkpoint := obj{"agent": u.Agent, "through": bill.Ordinal, "next": bill.Ordinal + 1, "previous": prev, "observation": observation, "memory": native.Digest(u.Request.Context)}
+		digest := native.Digest(checkpoint)
+		if e = t.exec("insert into checkpoints values($1,$2,$3,$4,$5,$6)", t.tenant, t.ns, u.Session, bill.Ordinal, digest, checkpoint); e != nil {
+			return e
+		}
+		state, event := "COMPLETED", "TurnCommitted"
+		if invalid || allowed(t) != nil {
+			invalid = true
+			state, event = "BLOCKED", "PolicyDenied"
+		}
+		if e = t.exec(`update sessions set checkpoint=$2,next_turn=next_turn+1,state=$3,version=version+1 where id=$1`, u.Session, digest, state); e != nil {
+			return e
+		}
+		return t.agentEvent(u, event, obj{"op": bill.op(), "checkpoint": digest})
+	})
+	if err == nil && invalid {
+		return blockedProposal
+	}
+	return err
+}

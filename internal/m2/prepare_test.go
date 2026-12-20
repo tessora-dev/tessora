@@ -1,0 +1,167 @@
+package m2
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"time"
+
+	"example.com/tessora/internal/native"
+	"example.com/tessora/internal/verify"
+)
+
+type loseFunding struct{ provisioner }
+
+func (f loseFunding) fund(ctx context.Context, a preparation) error {
+	if e := f.provisioner.fund(ctx, a); e != nil {
+		return e
+	}
+	return context.DeadlineExceeded
+}
+func (l *lab) waveE() {
+	t := l.t
+	ctx := l.ctx
+	f := l.f
+	hostBytes := f["engineering/fixtures/signed-host.json"]
+	host, ok := verify.SignedFixture(hostBytes, f["engineering/fixtures/host-key.json"], "tessora-host-v1", time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC))
+	if !ok || host["tenant"] != "company" || host["namespace"] != "demo" || host["author"] == host["publisher"] {
+		t.Fatal("host")
+	}
+	hostID := native.Digest(host)
+	check(t, l.sql("registry", `insert into releases values('company','demo',$1,'dynamic',$2,$3,$4,'PUBLISHED')`, hostID, host["author"], host["publisher"], hostBytes))
+	check(t, l.sql("registry", `insert into deployments values('company','demo','pilot',1,$1,'operator','activate')`, hostID))
+	check(t, l.sql("registry", `insert into policy_heads values('company','demo',$1,1,true,'operator','initial')`, host["policy"]))
+	var now time.Time
+	check(t, l.admin.QueryRow(ctx, "select clock_timestamp()").Scan(&now))
+	end := now.UTC().Add(time.Hour)
+	base := intent{Owner: "bob", Plan: h("plan"), Host: hostID, Profile: host["budgetProfile"].(string), ParentProfile: h("profilenamespace"), Upstream: "namespace", Boundary: h("bound"), Policy: host["policy"].(string), Environment: "pilot", MandateEnd: end, BoundaryEnd: end, PeriodEnd: end, PublisherEnd: end, Nominal: amount{5000, 12000, 50}, Parent: amount{10000, 24000, 100}, Bound: amount{300, 600, 5}}
+	// The signed parent and the preparation fixture share an activation.
+	// Each scenario must start with its own empty set of case business keys.
+	switch os.Getenv("TESSORA_RESEARCH") {
+	case "approved", "revoked":
+		l.research(base)
+		return
+	case "":
+	default:
+		t.Fatal("unknown research schedule")
+	}
+	makePlanner := func() planner {
+		return planner{l.client("planner"), hostCases{l.client("case"), l.client("funding")}, func(i intent, _ time.Time) bool {
+			return i.Owner == base.Owner && i.Host == hostID && i.Policy == base.Policy
+		}, func(preparation) bool { return true }}
+	}
+	p := makePlanner()
+	// A failure after funding commit recovers through a new planner connection.
+	i := base
+	i.Run = "recovered"
+	fixture := f["engineering/fixtures/preparation.json"]
+	schema := f["engineering/contracts/preparation.schema.json"]
+	var sample struct{ Activation, Owner, Host, State string }
+	check(t, json.Unmarshal(fixture, &sample))
+	if !verify.FixtureShape(fixture, schema) || sample.Owner != i.Owner || sample.Host != i.Host || sample.State != "PREPARED" {
+		t.Fatal("preparation scope")
+	}
+	i.Activation = sample.Activation
+	lost := makePlanner()
+	lost.cases = loseFunding{lost.cases}
+	if _, e := lost.prepare(ctx, i); e != context.DeadlineExceeded {
+		t.Fatal("timeout", e)
+	}
+	if e := p.admit(ctx, i, func(preparation, time.Time) (string, error) {
+		t.Fatal("unconfirmed funding reached admission")
+		return "", denied
+	}); e != denied {
+		t.Fatal("partial preparation", e)
+	}
+	a, e := p.prepare(ctx, i)
+	check(t, e)
+	same, e := p.prepare(ctx, i)
+	check(t, e)
+	view, e := same.preparedView()
+	check(t, e)
+	if !verify.FixtureShape(view, schema) {
+		t.Fatal("preparation view")
+	}
+	if same != a || a.Expires.Sub(a.Created) != 15*time.Minute {
+		t.Fatal("renewed")
+	}
+	changed := i
+	changed.Run = "other"
+	if _, e = p.prepare(ctx, changed); e != conflict {
+		t.Fatal("activation reused", e)
+	}
+	disabled := p
+	disabled.current = func(intent, time.Time) bool { return false }
+	if _, e = disabled.prepare(ctx, i); e != denied {
+		t.Fatal("owner deletion")
+	}
+	// Synthetic admission decision from the test planner. No provider is enabled.
+	admit := func(a preparation, _ time.Time) (string, error) { return native.Digest(a), nil }
+	check(t, p.admit(ctx, i, admit))
+	check(t, p.admit(ctx, i, admit))
+	count := func(role, query string, want int) {
+		t.Helper()
+		var n int
+		check(t, l.run(role, func(tx *transaction) error { return tx.row(query).Scan(&n) }))
+		if n != want {
+			t.Fatalf("%s got %d want %d", query, n, want)
+		}
+	}
+	count("case", "select count(*) from cases where business_key like 'dyn-%'", 1)
+	count("funding", "select count(*) from budgets where id like 'b%'", 1)
+	short := base
+	short.Run = "short"
+	short.Activation = h(short.Run)
+	check(t, l.admin.QueryRow(ctx, "select clock_timestamp()+interval '1 second'").Scan(&short.MandateEnd))
+	_, e = p.prepare(ctx, short)
+	check(t, e)
+	_, e = l.admin.Exec(ctx, "select pg_sleep(greatest(0,extract(epoch from $1::timestamptz-clock_timestamp())))", short.MandateEnd)
+	check(t, e)
+	if e = p.admit(ctx, short, admit); e != expired {
+		t.Fatal(e)
+	}
+	check(t, p.sweep(ctx))
+	check(t, p.sweep(ctx))
+	if _, e = p.prepare(ctx, short); e != expired {
+		t.Fatal("expired business key")
+	}
+	count("case", "select count(*) from cases where state='CANCELLED' and business_key like 'dyn-%'", 1)
+	count("planner", "select count(*) from tessora_dynamic.queue where topic='admitted'", 1)
+	start := make(chan struct{})
+	type answer struct {
+		a preparation
+		e error
+	}
+	results := make(chan answer, 5)
+	for n := range 5 {
+		worker := makePlanner()
+		req := base
+		req.Run = fmt.Sprintf("concurrent%d", n)
+		req.Activation = h(req.Run)
+		go func() { <-start; v, e := worker.prepare(ctx, req); results <- answer{v, e} }()
+	}
+	close(start)
+	var retry preparation
+	var rejected int
+	for range 5 {
+		r := <-results
+		if r.e == quota {
+			rejected++
+			continue
+		}
+		check(t, r.e)
+		retry = r.a
+	}
+	if rejected != 1 {
+		t.Fatal("quota", rejected)
+	}
+	_, e = p.prepare(ctx, retry.intent)
+	check(t, e)
+	count("case", "select count(*) from cases where business_key like 'dyn-%'", 6)
+	count("planner", "select count(*) from tessora_dynamic.records where category='intent'", 6)
+	t.Log("C410–412 one case and envelope after timeout, expired activation tombstoned, 4/5 simultaneous preparations with one 429 and no extra case")
+	check(t, p.admit(ctx, retry.intent, admit))
+	l.typed(base, p)
+	l.modelSession(a)
+}

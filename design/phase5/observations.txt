@@ -1,0 +1,91 @@
+Phase 5 local observations, 20 December 2026. Synthetic identities, prices and providers.
+SHA-256 of original local logs
+5bddbd57816aa735d606033a79bb6a4ca70966684a43a73a9ca68548836b2912  p5isolated.log
+f5faf232df54d5ec97fa99b2d12e3932806c1fc82b1cfd61dd2451b209aa8d68  p5regression.log
+79978e2836773c577c866abed78f9d59097f5840aad4b77e6f4fcf4e75a89229  p5legacy.log
+19e10a73ee2f52e5f0088b70cf027b66ea8ceb756675a1f668ec15e9fc2a99f5  p5shadow.log
+e190c5c8065bb6ea79b962d9b2123d7a6543dd788ff03c109bd8a0ae401db1b5  p5offline.log
+5b5d93f9ec67dda7a80c4ddb60bbc035e21c9ecd1b94ac31c6c7063b0eabd2c4  p5vet.log
+
+tests/phase5.sh
+--- PASS: TestQuotes (0.00s)
+    store_test.go:103: server 16.16
+    catalog_test.go:125: C413 absent binding visible to enumerator only
+    prepare_test.go:163: C410–412 one case and envelope after timeout, expired activation tombstoned, 4/5 simultaneous preparations with one 429 and no extra case
+    resolve_test.go:104: C396–397 typed plan sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42 input sha256:27eea5cf294939f31eb9a46ece42c523cb1080022cc31e46bfe13071fd68aa20 one dispatch, one quarantine, stale generation refused
+    agent_test.go:115: C432 unknown retained 100 tokens, original operation sha256:2fbc786a17be10bfe173a51edabd74ff45f83608720d943a20189fe1eb4bf8ba one send and two lookups, checkpoint settled once
+    agent_test.go:136: C433 substituted context refused, model permission and publication proposal blocked, no tool call
+--- PASS: TestProfile (4.39s)
+--- PASS: TestQuotes (0.00s)
+    store_test.go:103: server 16.16
+    catalog_test.go:125: C413 absent binding visible to enumerator only
+    approval_test.go:131: approved operations=4 approvals=1 mail=1 lookups=1 target=sha256:73eac2e126738dce376370dbf91f91b57184c1641377f1f047e006623d2d564b key=sha256:70176a7ae88edff59f3f51543c9c276b4385e9275e5941de5a2472cc9ccc3152
+    research_test.go:156: research reads=3 settled={210 285 3} holds={0 0 0} carried limit={790 715 2} revoked=false
+--- PASS: TestProfile (4.95s)
+--- PASS: TestQuotes (0.00s)
+    store_test.go:103: server 16.16
+    catalog_test.go:125: C413 absent binding visible to enumerator only
+    approval_test.go:110: blockedmail operations=3 approvals=0 mail=0 lookups=0
+    research_test.go:156: research reads=3 settled={210 285 3} holds={0 0 0} carried limit={790 715 2} revoked=true
+--- PASS: TestProfile (5.52s)
+    editor_test.go:90: C430–431 canonical JSON and YAML, two exports after move sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42 changed reviewer denied, unknown bytes retained
+--- PASS: TestEditor (0.98s)
+    --- PASS: TestEditor/Chrome (0.76s)
+
+Regression controls
+go version go1.25.3 darwin/arm64
+nats-server: v2.14.1
+Docker version 29.8.2, build 7fc2dff
+valid frozen fork
+source sha256:69c98a14d18efcb90c3c9d21df89f15c2cf602f3bc558a872a7f1ea36afd11a2
+ir sha256:f96281979ecf89a981c8b96192d20df4088424bb5f064be537009857cb1d9765
+release sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28
+valid M1 workflow (5 reachable nodes, 2 capabilities)
+digest 1ff0b042d98428fccf3ac403071822747c4566fb84c2ff87405ed9d97228ddeb
+PASS: 3 schemas, 2 manifests, 2 graphs, 7 routes, 6 award vectors, message pair, 2 negative checks and 44 API operation shapes
+OK
+OK
+--- PASS: TestEditor (4.52s)
+    --- PASS: TestEditor/Chrome (4.09s)
+--- PASS: TestT13 (0.19s)
+--- PASS: TestT14 (0.15s)
+--- PASS: TestT15 (0.13s)
+--- PASS: TestT16 (0.11s)
+--- PASS: TestT07ThroughT10 (5.49s)
+--- SKIP: TestT35 (0.00s)
+--- PASS: TestAuthorityRotation (0.22s)
+--- PASS: TestServiceCannotReadHumanTask (0.17s)
+--- PASS: TestStudioBrowser (1.20s)
+PASS no application imports
+
+tests/shadow.sh
+--- PASS: TestScheduling (8.25s)
+--- PASS: TestForkReader (0.47s)
+--- PASS: TestPublicationBounds (0.00s)
+--- PASS: TestClosedPorts (0.00s)
+--- PASS: TestExecution (97.25s)
+--- PASS: TestBridgeGolden (9.52s)
+--- PASS: TestBridgeDrain (3.43s)
+--- PASS: TestWaveBInputs (0.06s)
+--- PASS: TestLockSubstitution (0.02s)
+--- PASS: TestProviderLoss (10.22s)
+--- PASS: TestBridge (5.16s)
+--- PASS: TestForkSchedules (6.47s)
+ok  	example.com/tessora/internal/shadow	142.290s
+
+Offline verifier and strict API parity
+{"edition":"0.6.0","evidence":["sha256:300ac85c2ff6d5090f5d76a6ca65dc618160d43b0be42d08ea718b2a734a1935"],"exit":0,"reason":"verified","status":"PASS","suite":"contracts"}
+contracts 0
+{"edition":"0.6.0","evidence":["sha256:2952cf7cf3323fe64b3591d5d976458f51411546b8a442e490f36a0f7d450565"],"exit":0,"reason":"verified","status":"PASS","suite":"schemas"}
+schemas 0
+{"edition":"0.6.0","evidence":["sha256:faf050fbe47ba3ec892b4c4bd892ddc91d386e49de023acb0f3fd162ded4b660"],"exit":2,"reason":"independent_trust_required","status":"BLOCKED","suite":"signatures"}
+signatures 2
+{"edition":"0.6.0","evidence":["sha256:4793a2d5491f5f711158c9a0094055a015bfbd852ddaa1a6d42e64310dd2d6ac"],"exit":2,"reason":"replay_unavailable","status":"BLOCKED","suite":"histories"}
+histories 2
+{"edition":"0.6.0","evidence":["sha256:8430d7503d0fddb875a827970a414f4edb4d6ecd0ab7d900c1ed5fc9eef3789f"],"exit":2,"reason":"database_driver_unavailable","status":"BLOCKED","suite":"database"}
+database 2
+{"edition":"0.6.0","evidence":["sha256:372fb52cea7810be6f9170014c0b42a9f08b3ece13f7c649e3f0fa5630042bfe"],"exit":2,"reason":"authority_driver_unavailable","status":"BLOCKED","suite":"authority"}
+authority 2
+{"edition":"0.6.0","evidence":["sha256:c8e10f754fe20e7733ddfaa4bf6dc72394d181f137d2b5dfd1bcc088ad133586"],"exit":2,"reason":"sandbox_driver_unavailable","status":"BLOCKED","suite":"integration"}
+integration 2
+FAIL resolveIncident absent. See routes.json for security and error exceptions.
