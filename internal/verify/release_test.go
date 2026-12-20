@@ -16,7 +16,20 @@ func TestScheduleCorrection(t *testing.T) {
 	if root == "" {
 		t.Skip("set TESSORA_VERIFY_ROOT to extracted spec")
 	}
-	runSuite(t, "histories", root, 2, "replay_unavailable", "--schedule-correction", correctionID)
+	t.Setenv("PATH", t.TempDir())
+	for _, trial := range []struct {
+		flags   []string
+		blocker string
+	}{
+		{[]string{"--sandbox", "docker-local"}, "missing_docker"},
+		{[]string{"--schedule-correction", correctionID}, "replay_unavailable"},
+		{[]string{"--schedule-correction", correctionID, "--sandbox", "docker-local"}, "missing_docker"},
+	} {
+		ev := runSuite(t, "histories", root, 1, "intervention_mismatch", trial.flags...)
+		if ev["blocker"] != trial.blocker || ev["replay"] != "PARTIAL" {
+			t.Fatal("lost live blocker", ev["blocker"])
+		}
+	}
 	runSuite(t, "histories", root, 1, "intervention_mismatch")
 	if Run([]string{"histories", "--root", root, "--schedule-correction", "other", "--report", filepath.Join(t.TempDir(), "report")}, io.Discard, io.Discard) != 3 {
 		t.Fatal("unknown correction accepted")
@@ -172,5 +185,39 @@ func TestSigningRequest(t *testing.T) {
 	_, table, ok := strings.Cut(string(raw), "|---|---|---|---|---|\n")
 	if !ok || len(want) != 23 || table != strings.Join(want, "\n")+"\n" {
 		t.Fatal("issuer checklist drift")
+	}
+}
+
+func TestHistoryVerdictPrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		match, corrected bool
+		live, want       result
+	}{
+		{false, false, result{2, "missing_docker"}, result{1, "intervention_mismatch"}},
+		{true, true, result{2, "missing_docker"}, result{1, "intervention_mismatch"}},
+		{true, false, result{2, "missing_docker"}, result{2, "missing_docker"}},
+		{false, false, result{3, "driver_failure"}, result{3, "driver_failure"}},
+		{true, true, result{}, result{1, "strict_mismatch_correction_matched"}},
+		{true, false, result{}, result{0, "verified"}},
+	} {
+		ev := object{}
+		check := func() (r result) {
+			defer func() {
+				if p := recover(); p != nil {
+					r = p.(result)
+				}
+			}()
+			return finishHistories(tc.match, tc.corrected, ev, func() {
+				if tc.live.code != 0 {
+					panic(tc.live)
+				}
+			})
+		}
+		if got := check(); got != tc.want {
+			t.Fatalf("%+v: got %v", tc, got)
+		}
+		if tc.live.code == 2 && tc.want.code == 1 && ev["blocker"] != tc.live.reason {
+			t.Fatal("dropped blocker")
+		}
 	}
 }

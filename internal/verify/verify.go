@@ -25,7 +25,7 @@ type files map[string][]byte
 var suites = []string{"contracts", "schemas", "signatures", "histories", "database", "authority", "integration"}
 var profiles = []string{"", "registry/", "dynamic/", "integrity/", "engineering/"}
 
-const verifierVersion = "phase6.3"
+const verifierVersion = "stabilization.1"
 const frozen = "frozen/tessora-0.4.7-errata-2/"
 const manifestPin = "7fde7e5a66f6f6febaba3355342ae0c26bee808ad4d9cbbaa9c05e56dc62cd7e"
 const frozenPin = "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a930"
@@ -122,22 +122,41 @@ func execute(s string, o options, ev object) (r result) {
 		signatures(f, o, ev)
 	case "histories":
 		matched := histories(f, ev, o)
-		if o.driver != "" {
+		return finishHistories(matched, o.correction != "", ev, func() {
+			if o.driver == "" {
+				blocked("replay_unavailable")
+			}
 			liveSuite(s, o, f, ev)
-			ev["observedHistories"] = 5
-		}
-		require(matched, "intervention_mismatch")
-		if o.driver == "" {
-			blocked("replay_unavailable")
-		}
-		ev["replay"] = "COMPLETE"
-		if o.correction != "" {
-			// W07 reports the frozen edition. A separate corrected match
-			// cannot turn the observed strict mismatch into a release pass.
-			return result{1, "strict_mismatch_correction_matched"}
-		}
+		})
 	case "database", "authority", "integration":
 		liveSuite(s, o, f, ev)
+	}
+	return result{0, "verified"}
+}
+
+// A live prerequisite cannot erase an already observed strict mismatch.
+// The separate profile compares its replacement inputs on their own terms.
+func finishHistories(matched, corrected bool, ev object, live func()) (r result) {
+	mismatch := !matched || corrected
+	if mismatch {
+		defer func() {
+			if p := recover(); p != nil {
+				if failure, ok := p.(result); ok && failure.code == 2 {
+					ev["blocker"] = failure.reason
+					r = result{1, "intervention_mismatch"}
+					return
+				}
+				panic(p)
+			}
+		}()
+	}
+	live()
+	if !matched {
+		return result{1, "intervention_mismatch"}
+	}
+	ev["replay"] = "COMPLETE"
+	if corrected {
+		return result{1, "strict_mismatch_correction_matched"}
 	}
 	return result{0, "verified"}
 }

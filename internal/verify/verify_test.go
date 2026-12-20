@@ -66,7 +66,7 @@ func TestUsage(t *testing.T) {
 		t.Fatal("wrote into input")
 	}
 }
-func runSuite(t *testing.T, s, root string, code int, reason string, extra ...string) {
+func runSuite(t *testing.T, s, root string, code int, reason string, extra ...string) object {
 	t.Helper()
 	dir := t.TempDir()
 	report := filepath.Join(dir, "report.json")
@@ -83,6 +83,7 @@ func runSuite(t *testing.T, s, root string, code int, reason string, extra ...st
 	if digest(data) != id || !json.Valid(data) {
 		t.Fatal("bad evidence")
 	}
+	return parse(data).(object)
 }
 func TestNoPrerequisites(t *testing.T) {
 	root := t.TempDir()
