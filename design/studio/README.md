@@ -1,4 +1,8 @@
-# Tessora Studio v0.3 design handoff
+# Tessora Studio design handoff
+
+**[v0.4 · AI changes and simulation](v0.4.md)** covers proposal review, mock traces, limits and permission review. Use the v0.3 frames below for core authoring.
+
+## v0.3 · Studio and authoring
 
 Use the [original Tessora Studio file](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=14-2) on the **v0.3 · Studio & Authoring** page. The earlier standalone research draft is superseded. Studio version numbers track design milestones independently of engine versions.
 

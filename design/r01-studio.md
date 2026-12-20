@@ -1,6 +1,6 @@
 # Tessora Studio and the curated registry
 
-For visual implementation, see the [Studio v0.3 Figma frame index and Codex handoff](studio/README.md).
+For visual implementation, see the [Studio authoring handoff](studio/README.md) and [v0.4 AI changes and simulation](studio/v0.4.md).
 
 Apply migration 009 after 008. Enable the B01 OIDC deployment for the target namespace. Provision the directory role `designer` for editing or `admin` for editing, registry management and the redacted run explorer. Existing business and vendor roles have no Studio grants. Sign in again after changing membership. The default M1 Compose stack has OIDC disabled.
 
