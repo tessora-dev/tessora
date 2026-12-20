@@ -25,7 +25,7 @@ type files map[string][]byte
 var suites = []string{"contracts", "schemas", "signatures", "histories", "database", "authority", "integration"}
 var profiles = []string{"", "registry/", "dynamic/", "integrity/", "engineering/"}
 
-const verifierVersion = "phase6.2"
+const verifierVersion = "phase6.3"
 const frozen = "frozen/tessora-0.4.7-errata-2/"
 const manifestPin = "7fde7e5a66f6f6febaba3355342ae0c26bee808ad4d9cbbaa9c05e56dc62cd7e"
 const frozenPin = "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a930"
@@ -132,7 +132,9 @@ func execute(s string, o options, ev object) (r result) {
 		}
 		ev["replay"] = "COMPLETE"
 		if o.correction != "" {
-			return result{0, "verified_with_schedule_correction"}
+			// W07 reports the frozen edition. A separate corrected match
+			// cannot turn the observed strict mismatch into a release pass.
+			return result{1, "strict_mismatch_correction_matched"}
 		}
 	case "database", "authority", "integration":
 		liveSuite(s, o, f, ev)

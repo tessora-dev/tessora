@@ -1,1 +1,1 @@
-{"edition":"0.6.0","evidence":["sha256:55beb0c7a450efcd4328b8e8f7bd7bfcbc87a46e2a61084f7ce6f0ff846cdb1a"],"exit":0,"reason":"verified_with_schedule_correction","status":"PASS","suite":"histories"}
+{"edition":"0.6.0","evidence":["sha256:1819306a0fba1850dcb3298724e4a206a396e143f9ffb489e935ae35d5433756"],"exit":1,"reason":"strict_mismatch_correction_matched","status":"FAIL","suite":"histories"}

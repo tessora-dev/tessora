@@ -110,3 +110,18 @@ func TestFixtureTrust(t *testing.T) {
 		fails(t, "parent_key_drift", func() { checkParentKeys(f, parent) })
 	}
 }
+
+func TestParentCoverage(t *testing.T) {
+	key := object{"kid": "required", "typ": "purpose"}
+	parent := map[string]object{"required": key, "unused": {"kid": "unused"}}
+	required := object{"required": object{"jwkDigest": hash(key)}, "new": object{"jwkDigest": hash(key)}}
+	if got := coveredKeyIDs(parent, required); !slices.Equal(got, []string{"required"}) {
+		t.Fatalf("unexpected inherited IDs %v", got)
+	}
+	delete(required, "required")
+	if got := coveredKeyIDs(parent, required); len(got) != 0 {
+		t.Fatalf("counted unused keys %v", got)
+	}
+	required["required"] = object{"jwkDigest": hash(object{"kid": "required", "typ": "other"})}
+	fails(t, "parent_binding_drift", func() { coveredKeyIDs(parent, required) })
+}

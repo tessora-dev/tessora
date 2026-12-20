@@ -52,13 +52,22 @@ func detached(s object, key object, clock time.Time) bool {
 }
 
 func fixtureKeys(f files) map[string]object {
+	keys := inheritedKeys(f)
+	for _, name := range []string{"admissions", "host", "bundle", "release"} {
+		k := f.obj(eng + name + "-key.json")
+		keys[k["kid"].(string)] = k
+	}
+	return keys
+}
+
+func inheritedKeys(f files) map[string]object {
 	keys := map[string]object{}
 	for _, v := range f.list("fixtures/public-keys.json") {
 		k := v.(object)
 		k["alg"] = "EdDSA"
 		keys[k["kid"].(string)] = k
 	}
-	for _, p := range []string{"registry/fixtures/bundle", "dynamic/fixtures/admission", "integrity/fixtures/bridge", "integrity/fixtures/tick", "integrity/fixtures/host", eng + "admissions", eng + "host", eng + "bundle", eng + "release"} {
+	for _, p := range []string{"registry/fixtures/bundle", "dynamic/fixtures/admission", "integrity/fixtures/bridge", "integrity/fixtures/tick", "integrity/fixtures/host"} {
 		k := f.obj(p + "-key.json")
 		keys[k["kid"].(string)] = k
 	}
@@ -155,9 +164,10 @@ func signatures(f files, o options, ev object) {
 	require(manifest(f, "") == 1297 && digest(f["SHA256SUMS"]) == manifestPin, "edition_manifest")
 	ev["requiredBindings"] = bindings
 	if o.parent != "" {
-		checkParentKeys(f, o.parent)
+		parent := checkParentKeys(f, o.parent)
 		ev["parentArchive"] = parentPin
-		ev["inheritedDocuments"] = 8
+		ev["inheritedDocuments"] = len(parent)
+		ev["inheritedKeyIDs"] = coveredKeyIDs(inheritedKeys(parent), bindings)
 	}
 	if !trusted {
 		blocked("independent_trust_required")

@@ -1,5 +1,6 @@
 {
   "id": "confirm-before-claim-v1",
+  "decision": "design/release-gates/ADR-001-confirm-before-claim.md",
   "frozenManifest": "sha256:e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a930",
   "schedule": "acceptance/schedules/history-publish-lost.json",
   "originalSchedule": "sha256:57fa0fe46373ffa0cd1c75f354a0fd4385769babe2be71da4e1f2cc2ad53fc97",

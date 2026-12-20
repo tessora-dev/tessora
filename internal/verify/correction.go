@@ -3,7 +3,7 @@ package verify
 import _ "embed"
 
 const correctionID = "confirm-before-claim-v1"
-const correctionPin = "f69e77c16b09a08a1fa03b12b692e655056873d3aad77e30c79e19c77c4e4513"
+const correctionPin = "efdc42b1cb6a0028ae9da912a91e8f75d3240ac2d9b5ad0fe009a9b8d5100656"
 
 //go:embed corrections/confirm-before-claim-v1.json
 var correctionDocument []byte
@@ -25,6 +25,6 @@ func correctedReplay(f files, g, original, ev object, id string) object {
 	d := intervention{inputs: interventionInputs(f), keys: fixtureKeys(f)}
 	d.drive(s)
 	observed := d.observation(g)
-	ev["scheduleCorrection"] = object{"id": id, "sha256": correctionPin, "schedule": c["schedule"], "originalSchedule": c["originalSchedule"], "correctedSchedule": c["correctedSchedule"], "observation": observed}
+	ev["scheduleCorrection"] = object{"id": id, "decision": c["decision"], "sha256": correctionPin, "schedule": c["schedule"], "originalSchedule": c["originalSchedule"], "correctedSchedule": c["correctedSchedule"], "observation": observed}
 	return observed
 }
