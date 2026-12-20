@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"example.com/tessora/internal/native"
@@ -110,23 +112,51 @@ func (l *lab) waveE() {
 	}
 	count("case", "select count(*) from cases where business_key like 'dyn-%'", 1)
 	count("funding", "select count(*) from budgets where id like 'b%'", 1)
-	short := base
-	short.Run = "short"
-	short.Activation = h(short.Run)
-	check(t, l.admin.QueryRow(ctx, "select clock_timestamp()+interval '1 second'").Scan(&short.MandateEnd))
-	_, e = p.prepare(ctx, short)
+	// Exercise the same order as the sweep query. Neither an active effect
+	// nor a non-OPEN case may prevent the third preparation from expiring.
+	var deadline time.Time
+	check(t, l.admin.QueryRow(ctx, "select clock_timestamp()+interval '2 seconds'").Scan(&deadline))
+	var batch []preparation
+	for _, name := range []string{"short", "short2", "short3"} {
+		short := base
+		short.Run, short.Activation, short.MandateEnd = name, h(name), deadline
+		v, e := p.prepare(ctx, short)
+		check(t, e)
+		batch = append(batch, v)
+	}
+	slices.SortFunc(batch, func(a, b preparation) int { return strings.Compare(a.Activation, b.Activation) })
+	busy, blocked, ready := batch[0], batch[1], batch[2]
+	check(t, l.sql("case", "update cases set state='BLOCKED',version=version+1 where id=$1", blocked.Case))
+	_, e = l.admin.Exec(ctx, "select pg_sleep(greatest(0,extract(epoch from $1::timestamptz-clock_timestamp())))", deadline)
 	check(t, e)
-	_, e = l.admin.Exec(ctx, "select pg_sleep(greatest(0,extract(epoch from $1::timestamptz-clock_timestamp())))", short.MandateEnd)
-	check(t, e)
-	if e = p.admit(ctx, short, admit); e != expired {
+	if e = p.admit(ctx, ready.intent, admit); e != expired {
 		t.Fatal(e)
 	}
-	check(t, p.sweep(ctx))
-	check(t, p.sweep(ctx))
-	if _, e = p.prepare(ctx, short); e != expired {
+	unauthorized := p
+	unauthorized.cases = hostCases{cases: store{}}
+	if e = unauthorized.sweep(ctx); e != denied {
+		t.Fatal("cancellation authority failure suppressed", e)
+	}
+	sweeper := makePlanner()
+	sweeper.idle = func(a preparation) bool { return a.Activation != busy.Activation }
+	check(t, sweeper.sweep(ctx))
+	count("case", "select count(*) from cases where state='CANCELLED' and business_key like 'dyn-%'", 1)
+	var target string
+	check(t, l.run("planner", func(tx *transaction) error {
+		return tx.row("select (select target from tessora_dynamic.receipts where operation='expire')").Scan(&target)
+	}))
+	if target != ready.Activation {
+		t.Fatal("sweep retired a busy preparation")
+	}
+	if _, e = p.prepare(ctx, ready.intent); e != expired {
 		t.Fatal("expired business key")
 	}
-	count("case", "select count(*) from cases where state='CANCELLED' and business_key like 'dyn-%'", 1)
+	check(t, l.sql("case", "update cases set state='OPEN',version=version+1 where id=$1", blocked.Case))
+	check(t, p.sweep(ctx))
+	check(t, p.sweep(ctx))
+	count("case", "select count(*) from cases where state='CANCELLED' and business_key like 'dyn-%'", 3)
+	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 3)
+	t.Log("busy and blocked preparations deferred, later expiry cleaned, retry expired all three once")
 	count("planner", "select count(*) from tessora_dynamic.queue where topic='admitted'", 1)
 	start := make(chan struct{})
 	type answer struct {
@@ -158,8 +188,8 @@ func (l *lab) waveE() {
 	}
 	_, e = p.prepare(ctx, retry.intent)
 	check(t, e)
-	count("case", "select count(*) from cases where business_key like 'dyn-%'", 6)
-	count("planner", "select count(*) from tessora_dynamic.records where category='intent'", 6)
+	count("case", "select count(*) from cases where business_key like 'dyn-%'", 8)
+	count("planner", "select count(*) from tessora_dynamic.records where category='intent'", 8)
 	t.Log("C410–412 one case and envelope after timeout, expired activation tombstoned, 4/5 simultaneous preparations with one 429 and no extra case")
 	check(t, p.admit(ctx, retry.intent, admit))
 	l.typed(base, p)

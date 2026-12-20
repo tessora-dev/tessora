@@ -43,6 +43,7 @@ type planner struct {
 }
 
 var quota = errors.New("429 quota")
+var caseBusy = errors.New("case not open for expiry")
 var expired = errors.New("expired preparation")
 var conflict = errors.New("command conflict")
 
@@ -329,10 +330,18 @@ func (p planner) sweep(ctx context.Context) error {
 			if e = t.row("select exists(select from tessora_dynamic.runs where activation=$1)", i.Activation).Scan(&admitted); e != nil || admitted {
 				return e
 			}
-			if p.idle == nil || !p.idle(a) {
+			if p.idle == nil {
 				return denied
 			}
-			if e = p.cases.cancel(ctx, a); e != nil {
+			// Leave busy activations outstanding for the next pass. No
+			// tombstone is valid until the case confirms cancellation.
+			if !p.idle(a) {
+				return nil
+			}
+			if e = p.cases.cancel(ctx, a); errors.Is(e, caseBusy) {
+				return nil
+			}
+			if e != nil {
 				return e
 			}
 			evidence := native.Digest(a)

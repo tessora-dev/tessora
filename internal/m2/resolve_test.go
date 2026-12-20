@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"testing"
 	"time"
 
 	"example.com/tessora/examples/research"
@@ -72,12 +73,32 @@ func (l *lab) typed(base intent, p planner) {
 	if _, _, e = typed.resolve(ctx, wrong); e == nil || e.Error() != "/proofs" {
 		t.Fatal(e)
 	}
+	// Make just one immutable object unavailable, preserving its bytes.
+	outage := func(key string) {
+		t.Helper()
+		path := filepath.Join(string(objects), key)
+		check(t, os.Rename(path, path+".offline"))
+		input, replayed, err := typed.resolve(ctx, r)
+		check(t, os.Rename(path+".offline", path))
+		if !errors.Is(err, os.ErrNotExist) || input != nil || replayed {
+			t.Fatalf("unavailable object returned %v, replay=%v, error=%v", input, replayed, err)
+		}
+	}
+	outage(native.Digest(proof))
+	outage(proof.Artifact)
 	dispatch = false
 	if _, _, e = typed.resolve(ctx, r); e != denied {
 		t.Fatal("dispatch fence", e)
 	}
 	dispatch = true
 	for _, retry := range []bool{false, true} {
+		if retry {
+			var ref string
+			check(t, l.run("planner", func(tx *transaction) error {
+				return tx.row("select response from tessora_dynamic.receipts where operation='resolve' and actor=$1", g.Owner).Scan(&ref)
+			}))
+			outage(ref)
+		}
 		typed.store = l.client("planner")
 		input, replayed, e := typed.resolve(ctx, r)
 		check(t, e)
@@ -102,4 +123,32 @@ func (l *lab) typed(base intent, p planner) {
 		t.Fatal(sends, quarantined)
 	}
 	t.Log("C396–397 typed plan", g.Digest, "input", r.Input, "one dispatch, one quarantine, stale generation refused")
+}
+
+func TestVaultRequiresDirectorySync(t *testing.T) {
+	v := vault(t.TempDir())
+	value := obj{"key": "value"}
+	want := native.Digest(value)
+	fault := errors.New("directory sync failed")
+	// The first link can survive a failed sync. Every deduplicating
+	// retry must sync the directory too before returning the key.
+	for range 2 {
+		key, err := v.putWithSync(value, func(dir *os.File) error {
+			info, err := dir.Stat()
+			check(t, err)
+			if !info.IsDir() || dir.Name() != string(v) {
+				t.Fatal("expected vault directory")
+			}
+			check(t, v.get(want, nil))
+			return fault
+		})
+		if key != "" || !errors.Is(err, fault) {
+			t.Fatalf("sync failure returned %q, %v", key, err)
+		}
+	}
+	key, err := v.put(value)
+	check(t, err)
+	if key != want {
+		t.Fatal("retry did not recover the original key")
+	}
 }

@@ -87,7 +87,7 @@ func (h hostCases) cancel(ctx context.Context, a preparation) error {
 			return e
 		}
 		if state != "OPEN" {
-			return denied
+			return caseBusy
 		}
 		if e = t.exec("update cases set state='CANCEL_PENDING',version=version+1 where id=$1", a.Case); e != nil {
 			return e

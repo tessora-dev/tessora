@@ -22,6 +22,10 @@ type vault string
 var digestPattern = regexp.MustCompile("^sha256:[0-9a-f]{64}$")
 
 func (v vault) put(value any) (string, error) {
+	return v.putWithSync(value, (*os.File).Sync)
+}
+
+func (v vault) putWithSync(value any, syncDir func(*os.File) error) (string, error) {
 	data, e := native.Canonical(value)
 	if e != nil {
 		return "", e
@@ -31,7 +35,12 @@ func (v vault) put(value any) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	defer os.Remove(f.Name())
+	staged := f.Name()
+	defer func() {
+		if staged != "" {
+			os.Remove(staged)
+		}
+	}()
 	if _, e = f.Write(data); e == nil {
 		e = f.Sync()
 	}
@@ -45,7 +54,22 @@ func (v vault) put(value any) (string, error) {
 	if e = os.Link(f.Name(), filepath.Join(string(v), key)); e != nil && !errors.Is(e, os.ErrExist) {
 		return "", e
 	}
+	if e = os.Remove(staged); e != nil {
+		return "", e
+	}
+	staged = ""
 	if e = v.get(key, nil); e != nil {
+		return "", e
+	}
+	// Link publishes the key, but the staged file sync does not persist
+	// that directory entry. A previous link may have failed its sync,
+	// so an existing key must pass this barrier too.
+	dir, e := os.Open(string(v))
+	if e != nil {
+		return "", e
+	}
+	defer dir.Close()
+	if e = syncDir(dir); e != nil {
 		return "", e
 	}
 	return key, nil
@@ -58,7 +82,10 @@ func (v vault) get(key string, out any) error {
 		return corrupt
 	}
 	b, e := os.ReadFile(filepath.Join(string(v), key))
-	if e != nil || !json.Valid(b) || native.Digest(json.RawMessage(b)) != key {
+	if e != nil {
+		return e
+	}
+	if !json.Valid(b) || native.Digest(json.RawMessage(b)) != key {
 		return corrupt
 	}
 	if out != nil && json.Unmarshal(b, out) != nil {
@@ -172,7 +199,10 @@ func (p typedPlanner) resolve(ctx context.Context, r dataflow.Resolution) (obj, 
 			if e != nil {
 				return proof, nil, e
 			}
-			if p.objects.get(evidence, &proof) != nil || proof.Run != r.Run || proof.Generation != r.Generation || proof.Tenant != p.tenant || proof.Namespace != p.ns || proof.OutputSchema != shape || proof.Artifact != artifact {
+			if e = p.objects.get(evidence, &proof); e != nil {
+				return proof, nil, e
+			}
+			if proof.Run != r.Run || proof.Generation != r.Generation || proof.Tenant != p.tenant || proof.Namespace != p.ns || proof.OutputSchema != shape || proof.Artifact != artifact {
 				return proof, nil, corrupt
 			}
 			if !p.authorize(r.Run, node, "read", &proof) {
@@ -204,7 +234,10 @@ func (p typedPlanner) resolve(ctx context.Context, r dataflow.Resolution) (obj, 
 				Input      obj
 				Resolution dataflow.Resolution
 			}
-			if p.objects.get(ref, &committed) != nil || native.Digest(committed.Resolution) != cmd || native.Digest(committed.Input) != r.Input {
+			if e = p.objects.get(ref, &committed); e != nil {
+				return e
+			}
+			if native.Digest(committed.Resolution) != cmd || native.Digest(committed.Input) != r.Input {
 				return corrupt
 			}
 			result = committed.Input
