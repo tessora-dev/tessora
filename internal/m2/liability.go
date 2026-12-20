@@ -96,27 +96,45 @@ func (t *transaction) liability(r review, verify reviewAuthority) error {
 			return err
 		}
 	} else {
-		var reporter, reviewer, adjudicator string
+		// The command lock serializes writers. Use the latest event for the
+		// transition and all review rounds for separation of duties. SQL
+		// alone permits a reviewer to accept their own investigation.
+		var reporter, prior, priorActor string
 		var version int64
-		if err = t.row(`select reported_by,
-  coalesce((select actor from liability_events where id=$1 and state='UNDER_REVIEW' order by version desc limit 1),''),
-  coalesce((select actor from liability_events where id=$1 and state='ACCEPTED' order by version desc limit 1),''),
-  (select max(version) from liability_events where id=$1)
-  from budget_liabilities where id=$1 and budget=$2 and route=$3 and actual_tokens=$4 and actual_cost=$5`,
-			id, leaf, r.Route, r.Actual.Tokens, r.Actual.MicroUSD).Scan(&reporter, &reviewer, &adjudicator, &version); err != nil {
+		var reviewed, adjudicated, conflict bool
+		err = t.row(`with duties as (
+ select actor, bool_or(state='UNDER_REVIEW') as reviewed,
+        bool_or(state in ('DISPUTED','ACCEPTED')) as adjudicated
+ from liability_events where id=$1 group by actor)
+ select l.reported_by,e.state,e.actor,e.version,
+  exists(select from duties where actor=$6 and reviewed),
+  exists(select from duties where actor=$6 and adjudicated),
+  exists(select from duties where reviewed and (adjudicated or actor=l.reported_by))
+ from budget_liabilities l join liability_events e using(tenant,ns,id)
+ where l.id=$1 and l.budget=$2 and l.route=$3 and l.actual_tokens=$4 and l.actual_cost=$5
+ order by e.version desc limit 1`,
+			id, leaf, r.Route, r.Actual.Tokens, r.Actual.MicroUSD, r.Actor).
+			Scan(&reporter, &prior, &priorActor, &version, &reviewed, &adjudicated, &conflict)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return denied
+		}
+		if err != nil {
 			return err
 		}
-		if version != r.Expected || r.Actor == reporter {
+		if version != r.Expected || r.Actor == reporter || conflict {
 			return denied
 		}
 		switch r.Stage {
 		case "UNDER_REVIEW":
+			if (prior != "QUARANTINED" && prior != "DISPUTED") || adjudicated {
+				return denied
+			}
 		case "DISPUTED", "ACCEPTED":
-			if r.Actor == reviewer {
+			if prior != "UNDER_REVIEW" || reviewed {
 				return denied
 			}
 		case "SETTLED":
-			if adjudicator == "" || r.Actor == adjudicator {
+			if prior != "ACCEPTED" || r.Actor == priorActor {
 				return denied
 			}
 			authorized := minimum(held, r.Actual)

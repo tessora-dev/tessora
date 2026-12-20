@@ -8,6 +8,7 @@ import (
 // These direct writes deliberately bypass service validation. Only trusted
 // test literals use the shorthand % for the fixture scope and # for a digest.
 func (l *lab) probes() {
+	l.liabilityTransitions()
 	t := l.t
 	var cases []struct{ Role, Table, Mutation, SQLState string }
 	check(t, json.Unmarshal(l.f["acceptance/storage-probes.json"], &cases))
