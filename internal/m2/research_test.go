@@ -157,9 +157,9 @@ func (l *lab) research(base intent) {
 	revision := l.stage(scenario.Revision, preparation{intent: base, Limit: amount{root.Limit.Tokens - used.Tokens, root.Limit.MicroUSD - used.MicroUSD, root.Limit.Calls - used.Calls}}, nil, 0)
 	revoked := os.Getenv("TESSORA_RESEARCH") == "revoked"
 	observation.Record("merge", "report_ready")
-	writes := l.reviewSend(scenario, revision, mail, target, now, revoked, &observation)
+	writes := l.reviewSend(scenario, revision, mail, target, now, revoked, records.Calls, &observation)
 	tail, e := observation.Compare(l.f, revoked, records.Calls+writes, used.MicroUSD, held.MicroUSD)
 	check(t, e)
-	t.Log("observed reference history", tail)
+	t.Log("scripted reference history", tail)
 	t.Logf("research reads=%d settled=%v holds=%v carried limit=%v revoked=%t", records.Calls, used, held, revision.Limit, revoked)
 }

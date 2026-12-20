@@ -12,6 +12,7 @@ import (
 	"os"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -279,6 +280,7 @@ func TestMatrix(t *testing.T) {
 					}
 					close(work)
 					var wg sync.WaitGroup
+					var retries atomic.Int64
 					for range c.Clients {
 						wg.Add(1)
 						go func() {
@@ -297,12 +299,15 @@ func TestMatrix(t *testing.T) {
 									count++
 								}
 								var v sample
-								for range count {
+								for attempt := range count {
 									if _, v.err = js.Publish(sub, b); v.err != nil {
 										break
 									}
 									select {
 									case v = <-ch:
+										if attempt > 0 && v.err == nil {
+											retries.Add(1)
+										}
 									case <-time.After(20 * time.Second):
 										v.err = context.DeadlineExceeded
 									}
@@ -332,7 +337,7 @@ func TestMatrix(t *testing.T) {
 						lock = append(lock, v.lock)
 					}
 					total += 80
-					w.Retries += 4
+					w.Retries += int(retries.Load())
 				}
 				end := begin.Add(time.Duration(seconds) * time.Second)
 				time.Sleep(time.Until(end))

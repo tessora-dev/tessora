@@ -7,7 +7,8 @@ import (
 	"example.com/tessora/internal/native"
 )
 
-// Observation records the actual outcomes from the isolated service ports.
+// Observation projects scripted outcomes onto fixture schedule timestamps.
+// Calls, cost and holds are checked separately against measured counters.
 // Only Compare may read the expected history, after the driver has stopped.
 type Observation struct {
 	actions  []string

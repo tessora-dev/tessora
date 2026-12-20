@@ -194,3 +194,23 @@ func TestSemanticControls(t *testing.T) {
 		t.Fatalf("coverage %d", count)
 	}
 }
+
+func TestLiveObservationSources(t *testing.T) {
+	key := "sha256:" + strings.Repeat("a", 64)
+	row := func(name string) string {
+		return "observed Bridge " + name + " rows=8 history=" + key + " tail=" + key + "\n"
+	}
+	log := row("life") + row("lost") + row("refused")
+	projection := "scripted reference history " + key + "\n"
+	if len(bridgeObservations(log+projection)) != 3 || oneObservation(reference, projection) != key {
+		t.Fatal("mixed evidence")
+	}
+	fails(t, "duplicate_observation", func() { bridgeObservations(log + row("lost")) })
+	fails(t, "duplicate_observation", func() { oneObservation(reference, projection+projection) })
+	defer func() {
+		if p := recover(); p != (result{2, "missing_observation"}) {
+			t.Fatal("missing observation", p)
+		}
+	}()
+	bridgeObservations(row("life") + row("lost") + "observed Bridge refused rows=0\n")
+}

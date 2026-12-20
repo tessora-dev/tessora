@@ -39,7 +39,7 @@ func (p *isolatedProvider) lookup(ctx context.Context, key, digest string) (stri
 	return native.Digest(r), nil
 }
 
-func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj, target string, now time.Time, revoked bool, observation *research.Observation) int {
+func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj, target string, now time.Time, revoked bool, reads int, observation *research.Observation) int {
 	t := l.t
 	g := gate{revision.Case, "reviewdelivery", "reviewer", target, scenario.Policy, 2, 1, 7}
 	check(t, l.sql("case", `update cases set revision=2,version=version+1 where id=$1`, g.Case))
@@ -125,16 +125,19 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 		check(t, err)
 	}
 	err = act("vote", 2)
+	voteCount := func() int {
+		var votes int
+		check(t, l.run("case", func(tx *transaction) error {
+			return tx.row("select count(*) from votes where task=$1", g.Task).Scan(&votes)
+		}))
+		return votes
+	}
 	if revoked {
 		if err != denied {
 			t.Fatal("stale vote", err)
 		}
 		_, err = send(intent)
-		var votes int
-		check(t, l.run("case", func(tx *transaction) error {
-			return tx.row("select count(*) from votes where task=$1", g.Task).Scan(&votes)
-		}))
-		if err != denied || votes != 0 || issued != 0 || provider.writes+provider.lookups != 0 {
+		if err != denied || voteCount() != 0 || issued != 0 || provider.writes+provider.lookups != 0 {
 			t.Fatal("revoked delivery", err)
 		}
 		first := event
@@ -144,7 +147,7 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 		observation.Record("send", "denied")
 		l.explanation(logs, event, admission, ancestor)
 		observation.Record("close", "fenced")
-		t.Log("blockedmail operations=3 approvals=0 mail=0 lookups=0")
+		t.Logf("blockedmail operations=%d approvals=%d mail=%d lookups=%d", reads+provider.writes, voteCount(), provider.writes, provider.lookups)
 		return provider.writes
 	}
 	check(t, err)
@@ -221,7 +224,11 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 		return rows.Err()
 	}))
 	t.Log("scoped send and reconciliation trace", trace)
-	t.Logf("approved operations=4 approvals=1 mail=1 lookups=1 target=%s key=%s", target, intent.Key)
+	votes := voteCount()
+	if votes != 1 {
+		t.Fatal("committed votes", votes)
+	}
+	t.Logf("approved operations=%d approvals=%d mail=%d lookups=%d target=%s key=%s", reads+provider.writes, votes, provider.writes, provider.lookups, target, intent.Key)
 	observation.Record("close", "completed")
 	return provider.writes
 }

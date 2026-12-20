@@ -68,6 +68,10 @@ def check_log(lines):
     require(re.fullmatch(r"sha256:[a-f0-9]{64}", lines[5]), "database image")
 
 
+def check_source(setup, baseline):
+    require(len(setup) >= 3 and baseline["source"][1:3] == setup[1:3], "harness mismatch")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("log", type=Path)
@@ -89,6 +93,7 @@ def main():
         data = args.reference.read_bytes()
         require(sha256(data).hexdigest() == args.sha256, "reference pin")
         baseline = json.loads(data)
+        check_source(setup, baseline)
         require(baseline["environment"] == env, "environment mismatch")
         ref = baseline["windows"]
     else:
