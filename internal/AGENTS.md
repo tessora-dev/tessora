@@ -1,6 +1,8 @@
 # Studio work
 
-For new Studio screens and Inbox or human-task UI changes, start with [v0.5 Inbox and visual standards](../design/studio/v0.5.md). Check live capabilities and the scoped human-task contract before exposing actions. Keep mock scenarios separate from runtime behavior.
+For new desktop Studio work, use [v0.6 Runs and operations](../design/studio/v0.6.md) for the Stagecraft visual baseline, icon language and C1/C3 boundaries. Verify scoped data and action permissions before exposing controls.
+
+For Inbox or human-task UI changes, start with [v0.5 Inbox and visual standards](../design/studio/v0.5.md). Check live capabilities and the scoped human-task contract before exposing actions. Keep mock scenarios separate from runtime behavior.
 
 For Tessora Studio UI, draft editing, graph patches or imports under `internal/`, read [the Studio v0.3 Figma handoff](../design/studio/README.md), [v0.4 AI changes and simulation](../design/studio/v0.4.md) and [R01](../design/r01-studio.md) before editing. Use the original file's frame links for the requested state. If Figma is unavailable, use the local behavior index and report the missing visual comparison.
 

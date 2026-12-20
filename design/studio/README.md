@@ -1,6 +1,8 @@
 # Tessora Studio design handoff
 
-**[v0.5 · Inbox and human decisions](v0.5.md)** defines C2 review flows and the visual baseline for new Studio work. Start with the [visual standards](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=28-1985) for layout, typography and action hierarchy.
+**[v0.6 · Runs and operations](v0.6.md)** covers C1 and C3. Use its [Stagecraft-aligned visual standards](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=35-5594) for new desktop Studio surfaces.
+
+**[v0.5 · Inbox and human decisions](v0.5.md)** defines C2 review flows. See the original Inbox [visual standards](https://www.figma.com/design/VZhO1qFNq5LqEsISMkXwdo/Tessora-Studio?node-id=28-1985) for layout, typography and action hierarchy.
 
 **[v0.4 · AI changes and simulation](v0.4.md)** covers proposal review, mock traces, limits and permission review. Use the v0.3 frames below for core authoring.
 
