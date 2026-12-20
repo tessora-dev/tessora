@@ -76,6 +76,8 @@ func (l *lab) research(base intent) {
 		t.Fatal("quote")
 	}
 	root := l.stage(scenario.Parent, preparation{intent: base, Limit: amount{1000, 1000, 5}}, nil, 0)
+	var observation research.Observation
+	observation.Record("submit", "admitted")
 	var children []preparation
 	for j, b := range scenario.Branches {
 		a := preparation{intent: base, Limit: amount{200, 200, 1}}
@@ -83,6 +85,7 @@ func (l *lab) research(base intent) {
 		a.ParentProfile = root.Profile
 		children = append(children, l.stage(b.Admission, a, &b, j+1))
 	}
+	observation.Record("spawn", "children_ready")
 	shape := native.Digest(json.RawMessage(l.f["fixtures/tool-output-shape.json"]))
 	objects := vault(t.TempDir())
 	var records research.Records
@@ -132,6 +135,7 @@ func (l *lab) research(base intent) {
 		}
 		return nil
 	}))
+	observation.Record("collect", "three_reports")
 	if _, _, e := scenario.Combine([]obj{reports[1], reports[0], reports[2]}); e == nil {
 		t.Fatal("order substitution")
 	}
@@ -152,6 +156,10 @@ func (l *lab) research(base intent) {
 	}))
 	revision := l.stage(scenario.Revision, preparation{intent: base, Limit: amount{root.Limit.Tokens - used.Tokens, root.Limit.MicroUSD - used.MicroUSD, root.Limit.Calls - used.Calls}}, nil, 0)
 	revoked := os.Getenv("TESSORA_RESEARCH") == "revoked"
-	l.reviewSend(scenario, revision, mail, target, now, revoked)
+	observation.Record("merge", "report_ready")
+	writes := l.reviewSend(scenario, revision, mail, target, now, revoked, &observation)
+	tail, e := observation.Compare(l.f, revoked, records.Calls+writes, used.MicroUSD, held.MicroUSD)
+	check(t, e)
+	t.Log("observed reference history", tail)
 	t.Logf("research reads=%d settled=%v holds=%v carried limit=%v revoked=%t", records.Calls, used, held, revision.Limit, revoked)
 }

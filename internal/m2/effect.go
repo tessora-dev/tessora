@@ -24,14 +24,16 @@ type effects struct {
 	human     humanBoundary
 	provider  effectProvider
 	permitted func(effectIntent) bool
+	safety    func() health
+	audit     func(tx *transaction, intent effectIntent, action, outcome, receipt string) error
 }
 
 func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64, i effectIntent) (string, error) {
-	if s.role != "case" || s.provider == nil || !json.Valid(i.Payload) || !digestPattern.MatchString(i.Admission) || s.permitted == nil || i.Target != g.Target || !digestPattern.MatchString(i.Key) || !digestPattern.MatchString(i.Operation) {
+	if s.role != "case" || s.provider == nil || !json.Valid(i.Payload) || !digestPattern.MatchString(i.Admission) || s.audit == nil || s.permitted == nil || i.Target != g.Target || !digestPattern.MatchString(i.Key) || !digestPattern.MatchString(i.Operation) {
 		return "", denied
 	}
 	command := native.Digest(i)
-	send := false
+	send, fenced := false, false
 	var receipt string
 	actor := "effect"
 	record := func(t *transaction, phase, proof string) error {
@@ -50,6 +52,10 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 			return e
 		}
 		if e := t.human(s.human, g, "effect", version, form, nil); e != nil {
+			if errors.Is(e, denied) {
+				fenced = true
+				return s.audit(t, i, "send", "fence", command)
+			}
 			return e
 		}
 		if !s.permitted(i) {
@@ -57,6 +63,12 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 		}
 		_, e := read(t, "effect_intent")
 		if errors.Is(e, pgx.ErrNoRows) {
+			if s.safety == nil || !s.safety().dispatchable() {
+				return denied
+			}
+			if e := s.audit(t, i, "send", "allow", command); e != nil {
+				return e
+			}
 			send = true
 			return record(t, "effect_intent", i.Admission)
 		}
@@ -71,6 +83,9 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 	})
 	if e != nil {
 		return "", e
+	}
+	if fenced {
+		return "", denied
 	}
 	if receipt != "" {
 		return receipt, nil
@@ -89,6 +104,11 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 		}
 		prior, e := read(t, "effect_receipt")
 		if errors.Is(e, pgx.ErrNoRows) {
+			// Record the verified external proof atomically with its disposition.
+			// A rollback here preserves the original lookup-only intent.
+			if err := s.audit(t, i, "reconcile", "allow", receipt); err != nil {
+				return err
+			}
 			return record(t, "effect_receipt", receipt)
 		}
 		if e != nil {

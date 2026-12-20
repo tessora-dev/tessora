@@ -39,7 +39,7 @@ func (p *isolatedProvider) lookup(ctx context.Context, key, digest string) (stri
 	return native.Digest(r), nil
 }
 
-func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj, target string, now time.Time, revoked bool) {
+func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj, target string, now time.Time, revoked bool, observation *research.Observation) int {
 	t := l.t
 	g := gate{revision.Case, "reviewdelivery", "reviewer", target, scenario.Policy, 2, 1, 7}
 	check(t, l.sql("case", `update cases set revision=2,version=version+1 where id=$1`, g.Case))
@@ -87,12 +87,32 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 			return tx.exec(`insert into tessora_dynamic.revocations(tenant,ns,admission,evidence) values('company','demo',$1,$2)`, admission, h("revoke"))
 		}))
 	}
+	if revoked {
+		observation.Record("revoke", "ancestor_revoked")
+	}
 	payload, err := native.Canonical(mail)
 	check(t, err)
 	intent := effectIntent{scenario.Operation, scenario.EffectKey(), target, admission, payload}
 	provider := &isolatedProvider{bin: filepath.Join(t.TempDir(), "provider"), dir: t.TempDir()}
 	check(t, exec.CommandContext(l.ctx, "go", "build", "-o", provider.bin, "../../examples/keyedprovider").Run())
-	svc := effects{l.clients["case"], b, provider, func(i effectIntent) bool { return live() && native.Digest(i) == native.Digest(intent) }}
+	logs := vault(t.TempDir())
+	var event string
+	ancestor := h("private-ancestor")
+	svc := effects{safety: func() health { return health{Headroom: 1} }, store: l.clients["case"], human: b, provider: provider, permitted: func(i effectIntent) bool { return live() && native.Digest(i) == native.Digest(intent) },
+		audit: func(tx *transaction, i effectIntent, action, outcome, receipt string) error {
+			reason := "authorized"
+			if outcome == "fence" {
+				reason = "stale"
+				if revoked && !live() {
+					reason = "revoked"
+				}
+			}
+			c := correlation{h(g.Case), h(revision.Run), revision.Activation, i.Operation, native.Digest([]string{i.Key, action}), native.Digest([]string{a.Tenant, a.Namespace, revision.Run, revision.Activation}), receipt, g.Generation, a.Policy}
+			d := auditDecision{c, g.Policy, action, outcome, reason, []proofRef{{a.Tenant, a.Namespace, i.Admission}, {a.Tenant, "private", ancestor}}}
+			var e error
+			event, e = tx.decision(logs, "effect", d)
+			return e
+		}}
 	send := func(i effectIntent) (string, error) { return svc.deliver(l.ctx, g, form, 3, i) }
 	err = act("vote", 2)
 	if revoked {
@@ -107,26 +127,83 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 		if err != denied || votes != 0 || issued != 0 || provider.writes+provider.lookups != 0 {
 			t.Fatal("revoked delivery", err)
 		}
+		first := event
+		if _, e := send(intent); e != denied || event != first || provider.writes+provider.lookups != 0 {
+			t.Fatal("repeated denial", e)
+		}
+		observation.Record("send", "denied")
+		l.explanation(logs, event, admission, ancestor)
+		observation.Record("close", "fenced")
 		t.Log("blockedmail operations=3 approvals=0 mail=0 lookups=0")
-		return
+		return provider.writes
 	}
 	check(t, err)
+	observation.Record("approve", "approved")
 	check(t, act("vote", 2))
 	changed := intent
 	changed.Payload = []byte("{}")
 	if _, err = send(changed); err != denied {
 		t.Fatal("payload substitution", err)
 	}
+	workingSafety := svc.safety
+	svc.safety = func() health { return health{DuplicateEffects: 1} }
+	if _, e := send(intent); e != denied || provider.writes != 0 {
+		t.Fatal("unsafe scope", e)
+	}
+	svc.safety = workingSafety
+	working := logs
+	logs = ""
+	if _, e := send(intent); e != denied || provider.writes != 0 {
+		t.Fatal("audit fail-open", e)
+	}
+	logs = working
 	if _, err = send(intent); err != unknownUsage {
 		t.Fatal("lost response", err)
 	}
+	observation.Record("send", "sent")
+	observation.Record("lose", "unknown")
 	svc.store = l.client("case")
 	receipt, err := send(intent)
 	check(t, err)
+	observation.Record("lookup", "confirmed")
 	replay, err := send(intent)
 	check(t, err)
 	if issued != 1 || receipt == "" || replay != receipt || provider.writes != 1 || provider.lookups != 1 {
 		t.Fatal("duplicate or missing write")
 	}
+	// Replaying the approved command must not add send or reconciliation
+	// decisions. Both records bind the same operation to distinct receipts.
+	var trace string
+	check(t, l.run("audit", func(tx *transaction) error {
+		rows, e := tx.Query(tx.ctx, "select action,evidence from audit where target=$1 and action in ('send','reconcile') order by action desc", intent.Operation)
+		if e != nil {
+			return e
+		}
+		defer rows.Close()
+		for _, exp := range []struct{ action, receipt string }{{"send", native.Digest(intent)}, {"reconcile", receipt}} {
+			var action, ref string
+			if !rows.Next() {
+				return corrupt
+			}
+			if e := rows.Scan(&action, &ref); e != nil {
+				return e
+			}
+			var d auditDecision
+			if logs.get(ref, &d) != nil || !d.valid() || action != exp.action || d.Action != action || d.Correlation.Receipt != exp.receipt || d.Correlation.Operation != intent.Operation {
+				return corrupt
+			}
+			if trace != "" && trace != d.Correlation.Trace {
+				return corrupt
+			}
+			trace = d.Correlation.Trace
+		}
+		if rows.Next() {
+			return conflict
+		}
+		return rows.Err()
+	}))
+	t.Log("scoped send and reconciliation trace", trace)
 	t.Logf("approved operations=4 approvals=1 mail=1 lookups=1 target=%s key=%s", target, intent.Key)
+	observation.Record("close", "completed")
+	return provider.writes
 }
