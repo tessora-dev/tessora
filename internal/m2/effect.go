@@ -13,6 +13,7 @@ import (
 type effectIncident string
 
 const (
+	effectInFlight     effectIncident = "IN_FLIGHT"
 	effectUnknown      effectIncident = "UNKNOWN"
 	effectManualReview effectIncident = "MANUAL_REVIEW"
 )
@@ -31,20 +32,32 @@ type effectIntent struct {
 }
 type effects struct {
 	store
-	human     humanBoundary
-	provider  effectProvider
-	permitted func(effectIntent) bool
-	safety    func() health
-	audit     func(tx *transaction, intent effectIntent, action, outcome, receipt string) error
+	human           humanBoundary
+	provider        effectProvider
+	permitted       func(effectIntent) bool
+	recoveryAllowed func(*transaction, effectIntent) bool
+	safety          func() health
+	audit           func(tx *transaction, intent effectIntent, action, outcome, receipt string) error
 }
 
 func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64, i effectIntent) (string, error) {
-	if s.role != "case" || s.provider == nil || !json.Valid(i.Payload) || !digestPattern.MatchString(i.Admission) || s.audit == nil || s.permitted == nil || i.Target != g.Target || !digestPattern.MatchString(i.Key) || !digestPattern.MatchString(i.Operation) {
+	return s.disposition(ctx, g, form, version, i, false)
+}
+
+// recoverEffect is lookup-only and requires independent service authority.
+// No recovery grant can create an intent, even when the human gate is live.
+func (s effects) recoverEffect(ctx context.Context, i effectIntent) (string, error) {
+	return s.disposition(ctx, gate{}, nil, 0, i, true)
+}
+
+func (s effects) disposition(ctx context.Context, g gate, form []byte, version int64, i effectIntent, recovery bool) (string, error) {
+	if s.role != "case" || s.provider == nil || !json.Valid(i.Payload) || !digestPattern.MatchString(i.Admission) || s.audit == nil || (!recovery && (s.permitted == nil || i.Target != g.Target)) || !digestPattern.MatchString(i.Key) || !digestPattern.MatchString(i.Operation) {
 		return "", denied
 	}
 	command := native.Digest(i)
 	send, fenced := false, false
 	var receipt string
+	var sendUntil time.Time
 	actor := "effect"
 	record := func(t *transaction, phase string, response obj) error {
 		return t.exec(`insert into receipts values($1,$2,$3,$4,$5,$6,$7,$8)`, s.tenant, s.ns, actor, phase, i.Key, i.Key[7:], command, response)
@@ -61,26 +74,38 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 		if e := t.lock(false, "m2.command", i.Key); e != nil {
 			return e
 		}
-		if e := t.human(s.human, g, "effect", version, form, nil); e != nil {
-			if errors.Is(e, denied) {
-				fenced = true
-				return s.audit(t, i, "send", "fence", command)
+		if recovery {
+			if e := t.lock(true, "m2.scope.barrier"); e != nil {
+				return e
 			}
-			return e
-		}
-		if !s.permitted(i) {
-			return denied
+			if s.recoveryAllowed == nil || !s.recoveryAllowed(t, i) {
+				return denied
+			}
+		} else {
+			if e := t.human(s.human, g, "effect", version, form, nil); e != nil {
+				if errors.Is(e, denied) {
+					fenced = true
+					return s.audit(t, i, "send", "fence", command)
+				}
+				return e
+			}
+			if !s.permitted(i) {
+				return denied
+			}
 		}
 		_, e := read(t, "effect_intent")
 		if errors.Is(e, pgx.ErrNoRows) {
-			if s.safety == nil || !s.safety().dispatchable() {
+			if recovery || s.safety == nil || !s.safety().dispatchable() {
 				return denied
 			}
 			if e := s.audit(t, i, "send", "allow", command); e != nil {
 				return e
 			}
+			if err := t.row("select clock_timestamp()+interval '5 seconds'").Scan(&sendUntil); err != nil {
+				return err
+			}
 			send = true
-			return record(t, "effect_intent", obj{"evidence": i.Admission})
+			return record(t, "effect_intent", obj{"evidence": i.Admission, "sendUntil": sendUntil.UTC()})
 		}
 		if e != nil {
 			return e
@@ -91,6 +116,20 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 				return conflict
 			}
 			return e
+		}
+		// An ambiguous reply ends the send lease early. A crash without a
+		// reply leaves the database deadline as the only recovery signal.
+		if _, err := read(t, "effect_unknown"); errors.Is(err, pgx.ErrNoRows) {
+			var inFlight bool
+			if err = t.row(`select clock_timestamp() < (response->>'sendUntil')::timestamptz
+			 from receipts where actor=$1 and operation='effect_intent' and target=$2 and key=$3`, actor, i.Key, i.Key[7:]).Scan(&inFlight); err != nil {
+				return err
+			}
+			if inFlight {
+				return effectInFlight
+			}
+		} else if err != nil {
+			return err
 		}
 		// Reserve the sole lookup before provider I/O. Even a crash after
 		// reservation exhausts it. Only a verified receipt supersedes this
@@ -114,7 +153,11 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 		return receipt, nil
 	}
 	if send {
-		receipt, e = s.provider.submit(ctx, i.Key, i.Payload)
+		sendCtx, cancel := context.WithDeadline(ctx, sendUntil)
+		defer cancel()
+		if e = sendCtx.Err(); e == nil {
+			receipt, e = s.provider.submit(sendCtx, i.Key, i.Payload)
+		}
 	} else {
 		lookupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
@@ -133,6 +176,14 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 		prior, e := read(t, "effect_receipt")
 		if errors.Is(e, pgx.ErrNoRows) {
 			if uncertain {
+				if send {
+					if _, err := read(t, "effect_lookup"); err == nil {
+						incident = effectManualReview
+						return nil
+					} else if !errors.Is(err, pgx.ErrNoRows) {
+						return err
+					}
+				}
 				phase := "effect_unknown"
 				incident = effectUnknown
 				if !send {
@@ -145,7 +196,15 @@ func (s effects) deliver(ctx context.Context, g gate, form []byte, version int64
 			if err := s.audit(t, i, "reconcile", "allow", receipt); err != nil {
 				return err
 			}
-			return record(t, "effect_receipt", obj{"evidence": receipt})
+			// Retain the history. The committed proof is authoritative
+			// over an earlier inconclusive lookup on every subsequent read.
+			proof := obj{"evidence": receipt}
+			if _, err := read(t, "effect_incident"); err == nil {
+				proof["supersedes"] = "effect_incident"
+			} else if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			return record(t, "effect_receipt", proof)
 		}
 		if e != nil {
 			return e

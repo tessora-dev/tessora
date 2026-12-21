@@ -158,6 +158,9 @@ func (l *lab) research(base intent) {
 	revoked := os.Getenv("TESSORA_RESEARCH") == "revoked"
 	observation.Record("merge", "report_ready")
 	writes := l.reviewSend(scenario, revision, mail, target, now, revoked, records.Calls, &observation)
+	if os.Getenv("TESSORA_RESEARCH") == "recovery" {
+		return
+	} // Additional fault trial has no golden projection.
 	tail, e := observation.Compare(l.f, revoked, records.Calls+writes, used.MicroUSD, held.MicroUSD)
 	check(t, e)
 	t.Log("scripted reference history", tail)

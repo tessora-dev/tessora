@@ -2,6 +2,7 @@ package m2
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -81,5 +82,137 @@ func (l *lab) inconclusiveEffect(b humanBoundary, g gate, form []byte) {
 	if !durable || p.writes != 1 || p.lookups != 1 {
 		t.Fatalf("durable=%t submissions=%d lookups=%d", durable, p.writes, p.lookups)
 	}
+	l.effectRace(b, g, form, p.bin)
+	l.expiredSend(b, g, form, p.bin)
 	t.Logf("ambiguous effect after restart: submissions=%d lookups=%d UNKNOWN then MANUAL_REVIEW", p.writes, p.lookups)
+}
+
+type pausedProvider struct {
+	*isolatedProvider
+	entered, finish chan struct{}
+	late            bool
+}
+
+func (p pausedProvider) submit(ctx context.Context, key string, body []byte) (string, error) {
+	r, err := p.isolatedProvider.submit(ctx, key, body)
+	close(p.entered)
+	<-p.finish
+	if p.late {
+		out, e := p.invoke(context.Background(), "lookup", key, native.Digest(json.RawMessage(body)))
+		if e != nil {
+			return "", e
+		}
+		return native.Digest(json.RawMessage(out)), nil
+	}
+	return r, err
+}
+
+func (l *lab) effectRace(b humanBoundary, g gate, form []byte, bin string) {
+	t, ctx := l.t, l.ctx
+	i := effectIntent{h("raceop"), h("racekey"), g.Target, h("admission"), form}
+	p := pausedProvider{&isolatedProvider{bin: bin, dir: t.TempDir()}, make(chan struct{}), make(chan struct{}), false}
+	s := effects{store: l.client("case"), human: b, provider: p, permitted: func(v effectIntent) bool { return native.Digest(v) == native.Digest(i) },
+		safety: func() health { return health{Headroom: 1} }, audit: func(*transaction, effectIntent, string, string, string) error { return nil }}
+	second := s
+	second.store = l.client("case")
+	done := make(chan error, 1)
+	go func() { _, e := s.deliver(ctx, g, form, 3, i); done <- e }()
+	select {
+	case <-p.entered:
+	case e := <-done:
+		t.Fatal("submission stopped", e)
+	case <-time.After(10 * time.Second):
+		close(p.finish)
+		t.Fatal("no submit")
+	}
+	receipt, err := second.deliver(ctx, g, form, 3, i)
+	early := p.lookups
+	close(p.finish)
+	first := <-done
+	t.Logf("F4 first=%v concurrent=%v lookup before return=%d", first, err, early)
+	if first != effectUnknown || err != effectInFlight || receipt != "" || early != 0 {
+		t.Error("concurrent retry consumed recovery")
+	}
+	second.store = l.client("case")
+	final, e := second.deliver(ctx, g, form, 3, i)
+	if e != nil || final == "" || p.writes != 1 || p.lookups != 1 {
+		t.Fatal("lost reply recovery", e, p.writes, p.lookups)
+	}
+}
+
+func (l *lab) expiredSend(b humanBoundary, g gate, form []byte, bin string) {
+	t, ctx := l.t, l.ctx
+	for _, crash := range []bool{true, false} {
+		name := "late"
+		if crash {
+			name = "crash"
+		}
+		i := effectIntent{h(name + "op"), h(name + "key"), g.Target, h("admission"), form}
+		p := pausedProvider{&isolatedProvider{bin: bin, dir: t.TempDir()}, make(chan struct{}), make(chan struct{}), !crash}
+		s := effects{store: l.client("case"), human: b, provider: p, permitted: func(v effectIntent) bool { return native.Digest(v) == native.Digest(i) },
+			safety: func() health { return health{Headroom: 1} }, audit: func(*transaction, effectIntent, string, string, string) error { return nil }}
+		second := s
+		second.store = l.client("case")
+		second.recoveryAllowed = func(tx *transaction, v effectIntent) bool {
+			return tx.tenant == "company" && tx.ns == "demo" && native.Digest(v) == native.Digest(i)
+		}
+		if _, e := second.recoverEffect(ctx, i); e != denied {
+			t.Fatal("recovery created send authority", e)
+		}
+		done := make(chan error, 1)
+		go func() { _, e := s.deliver(ctx, g, form, 3, i); done <- e }()
+		select {
+		case <-p.entered:
+		case e := <-done:
+			t.Fatal("submission stopped", e)
+		case <-time.After(10 * time.Second):
+			close(p.finish)
+			t.Fatal("no submit")
+		}
+		if crash {
+			// Lose the sender's entire disposition transaction after acceptance.
+			check(t, s.db.Close(ctx))
+			close(p.finish)
+			if e := <-done; e == nil {
+				t.Fatal("sender unexpectedly committed")
+			}
+		} else {
+			defer func() {
+				select {
+				case <-p.finish:
+				default:
+					close(p.finish)
+				}
+			}()
+			second.provider = inconclusiveProvider{p.isolatedProvider, func() {}, t}
+		}
+		check(t, l.run("case", func(tx *transaction) error {
+			return tx.exec(`select pg_sleep(greatest(0,extract(epoch from (response->>'sendUntil')::timestamptz-clock_timestamp())))
+			 from receipts where operation='effect_intent' and target=$1`, i.Key)
+		}))
+		ref, e := second.recoverEffect(ctx, i)
+		if !crash {
+			if e != effectManualReview || ref != "" {
+				t.Fatal("expected inconclusive lookup", e)
+			}
+			close(p.finish)
+			check(t, <-done)
+		} else {
+			check(t, e)
+		}
+		second.store = l.client("case")
+		final, e := second.recoverEffect(ctx, i)
+		check(t, e)
+		if final == "" || (crash && final != ref) || p.writes != 1 || p.lookups != 1 {
+			t.Fatal(name, "incorrect resolution")
+		}
+		var superseded bool
+		check(t, l.run("case", func(tx *transaction) error {
+			return tx.row(`select coalesce(response->>'supersedes'='effect_incident',false) from receipts where target=$1 and operation='effect_receipt'`, i.Key).Scan(&superseded)
+		}))
+		if superseded == crash {
+			t.Fatal(name, "unexpected incident precedence")
+		}
+		t.Logf("F4 %s sends=1 lookups=1 confirmed supersedes=%t", name, superseded)
+	}
 }

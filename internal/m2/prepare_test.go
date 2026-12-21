@@ -41,7 +41,7 @@ func (l *lab) waveE() {
 	// The signed parent and the preparation fixture share an activation.
 	// Each scenario must start with its own empty set of case business keys.
 	switch os.Getenv("TESSORA_RESEARCH") {
-	case "approved", "revoked":
+	case "approved", "revoked", "recovery":
 		l.research(base)
 		return
 	case "":

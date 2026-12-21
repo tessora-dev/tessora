@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"time"
@@ -80,7 +81,7 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 		return l.run("case", func(tx *transaction) error { return tx.human(b, g, action, version, form, vote) })
 	}
 	check(t, act("claim", 1))
-	if revoked {
+	revoke := func() {
 		check(t, l.run("planner", func(tx *transaction) error {
 			if e := tx.lock(false, "m2.scope.barrier"); e != nil {
 				return e
@@ -89,6 +90,7 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 		}))
 	}
 	if revoked {
+		revoke()
 		observation.Record("revoke", "ancestor_revoked")
 	}
 	payload, err := native.Canonical(mail)
@@ -184,6 +186,32 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 	observation.Record("send", "sent")
 	observation.Record("lose", "unknown")
 	svc.store = l.client("case")
+	if os.Getenv("TESSORA_RESEARCH") == "recovery" {
+		revoke()
+		if _, e := send(intent); e != denied || provider.lookups != 0 {
+			t.Fatal("revoked caller", e)
+		}
+		if _, e := svc.recoverEffect(l.ctx, intent); e != denied {
+			t.Fatal("ungranted recovery", e)
+		}
+		// The separate fixture service grant is scoped to this exact command.
+		svc.recoveryAllowed = func(tx *transaction, v effectIntent) bool {
+			return tx.tenant == a.Tenant && tx.ns == a.Namespace && native.Digest(v) == native.Digest(intent)
+		}
+		if _, e := svc.recoverEffect(l.ctx, changed); e != denied {
+			t.Fatal("different recovery payload", e)
+		}
+		proof, e := svc.recoverEffect(l.ctx, intent)
+		check(t, e)
+		svc.store = l.client("case")
+		again, e := svc.recoverEffect(l.ctx, intent)
+		check(t, e)
+		if _, e = send(intent); e != denied || live() || proof == "" || again != proof || provider.writes != 1 || provider.lookups != 1 {
+			t.Fatal("authority after recovery", e)
+		}
+		t.Logf("F4 revoked after commit, writes=%d lookups=%d recovered, send still denied", provider.writes, provider.lookups)
+		return provider.writes
+	}
 	receipt, err := send(intent)
 	check(t, err)
 	observation.Record("lookup", "confirmed")
