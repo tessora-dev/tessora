@@ -1,6 +1,7 @@
 package m2
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
@@ -8,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"testing"
 	"time"
 
 	"example.com/tessora/examples/research"
@@ -16,28 +18,69 @@ import (
 
 type isolatedProvider struct {
 	bin, dir        string
+	seed            []byte
+	binding         string
 	writes, lookups int
+}
+
+// Only the disposable commit process receives signing material. Enrollment
+// and verification are independent of the provider response and lookup.
+type fixtureTrust struct {
+	adapter string
+	public  ed25519.PublicKey
+}
+
+func (v fixtureTrust) binding(tenant, ns string, i effectIntent) string {
+	return native.Digest([]string{tenant, ns, v.adapter, i.Operation, i.Admission, i.Target})
+}
+
+func (p *isolatedProvider) enroll(t *testing.T, i effectIntent) fixtureTrust {
+	public, private, err := ed25519.GenerateKey(nil)
+	check(t, err)
+	trust := fixtureTrust{"keyedprovider", public}
+	p.seed, p.binding = private.Seed(), trust.binding("company", "demo", i)
+	return trust
+}
+
+func (v fixtureTrust) verify(tenant, ns string, i effectIntent, raw string) string {
+	var r struct{ Key, Intent, ID, Signature string }
+	if len(v.public) != ed25519.PublicKeySize || v.adapter == "" || len(raw) > 2048 || json.Unmarshal([]byte(raw), &r) != nil ||
+		r.Key != i.Key || r.Intent != native.Digest(json.RawMessage(i.Payload)) || r.ID == "" || len(r.ID) > 256 {
+		return ""
+	}
+	// This fixture emits one exact JSON record. Reject extra or duplicate fields.
+	encoded, _ := json.Marshal(r)
+	sig, err := base64.StdEncoding.Strict().DecodeString(r.Signature)
+	if !bytes.Equal(bytes.TrimSpace([]byte(raw)), encoded) || err != nil || base64.StdEncoding.EncodeToString(sig) != r.Signature {
+		return ""
+	}
+	msg, _ := json.Marshal([]string{"tessora.fixture.receipt.v1", v.binding(tenant, ns, i), r.Key, r.Intent, r.ID})
+	if !ed25519.Verify(v.public, msg, sig) {
+		return ""
+	}
+	return native.Digest(r)
 }
 
 func (p *isolatedProvider) invoke(ctx context.Context, action, key, digest string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, p.bin, action, key, digest)
+	if action == "commit-signed" {
+		cmd.Args = append(cmd.Args, p.binding)
+		cmd.Stdin = bytes.NewReader(p.seed)
+	}
 	cmd.Env = []string{}
 	cmd.Dir = p.dir
 	return cmd.Output()
 }
 func (p *isolatedProvider) submit(ctx context.Context, key string, body []byte) (string, error) {
 	p.writes++
-	_, err := p.invoke(ctx, "commit", key, native.Digest(json.RawMessage(body)))
+	_, err := p.invoke(ctx, "commit-signed", key, native.Digest(json.RawMessage(body)))
 	return "", err
 }
 func (p *isolatedProvider) lookup(ctx context.Context, key, digest string) (string, error) {
 	p.lookups++
 	out, err := p.invoke(ctx, "lookup", key, digest)
-	var r struct{ Key, Intent, ID string }
-	if err != nil || json.Unmarshal(out, &r) != nil || r.Key != key || r.Intent != digest || r.ID == "" {
-		return "", denied
-	}
-	return native.Digest(r), nil
+	return string(out), err
+
 }
 
 func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj, target string, now time.Time, revoked bool, reads int, observation *research.Observation) int {
@@ -101,7 +144,7 @@ func (l *lab) reviewSend(scenario research.Trial, revision preparation, mail obj
 	logs := vault(t.TempDir())
 	var event string
 	ancestor := h("private-ancestor")
-	svc := effects{safety: func() health { return health{Headroom: 1} }, store: l.clients["case"], human: b, provider: provider, permitted: func(i effectIntent) bool { return live() && native.Digest(i) == native.Digest(intent) },
+	svc := effects{verifyReceipt: provider.enroll(t, intent).verify, safety: func() health { return health{Headroom: 1} }, store: l.clients["case"], human: b, provider: provider, permitted: func(i effectIntent) bool { return live() && native.Digest(i) == native.Digest(intent) },
 		audit: func(tx *transaction, i effectIntent, action, outcome, receipt string) error {
 			reason := "authorized"
 			if outcome == "fence" {

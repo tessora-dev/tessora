@@ -32,9 +32,8 @@ func (p inconclusiveProvider) lookup(ctx context.Context, key, digest string) (s
 	if !ok || time.Until(deadline) > 5*time.Second {
 		p.t.Fatal("expected bounded lookup")
 	}
-	out, err := p.invoke(ctx, "inconclusive", key, digest)
-	check(p.t, err)
-	return string(out), nil
+	// Identifier matches and a digest alone are not provider authentication.
+	return native.Digest([]string{key, digest, "unverified"}), nil
 }
 
 func (l *lab) inconclusiveEffect(b humanBoundary, g gate, form []byte) {
@@ -42,13 +41,14 @@ func (l *lab) inconclusiveEffect(b humanBoundary, g gate, form []byte) {
 	i := effectIntent{h("operation"), h("ambiguous"), g.Target, h("admission"), form}
 	p := &isolatedProvider{bin: filepath.Join(t.TempDir(), "provider"), dir: t.TempDir()}
 	check(t, exec.CommandContext(l.ctx, "go", "build", "-o", p.bin, "../../examples/keyedprovider").Run())
+	trust := p.enroll(t, i)
 	logs := vault(t.TempDir())
 	ctx, cancel := context.WithCancel(l.ctx)
 	defer cancel()
 	attempt := func(ctx context.Context, want effectIncident) {
 		t.Helper()
 		// Restart both the service and its database session on every call.
-		s := effects{
+		s := effects{verifyReceipt: trust.verify,
 			store: l.client("case"), human: b, provider: inconclusiveProvider{p, cancel, t},
 			permitted: func(v effectIntent) bool { return native.Digest(v) == native.Digest(i) },
 			safety:    func() health { return health{Headroom: 1} },
@@ -95,15 +95,14 @@ type pausedProvider struct {
 
 func (p pausedProvider) submit(ctx context.Context, key string, body []byte) (string, error) {
 	r, err := p.isolatedProvider.submit(ctx, key, body)
+	if p.late {
+		// Capture the signed response before delaying its delivery. This
+		// does not issue a second provider lookup.
+		out, e := os.ReadFile(filepath.Join(p.dir, key))
+		r, err = string(out), e
+	}
 	close(p.entered)
 	<-p.finish
-	if p.late {
-		out, e := p.invoke(context.Background(), "lookup", key, native.Digest(json.RawMessage(body)))
-		if e != nil {
-			return "", e
-		}
-		return native.Digest(json.RawMessage(out)), nil
-	}
 	return r, err
 }
 
@@ -111,7 +110,7 @@ func (l *lab) effectRace(b humanBoundary, g gate, form []byte, bin string) {
 	t, ctx := l.t, l.ctx
 	i := effectIntent{h("raceop"), h("racekey"), g.Target, h("admission"), form}
 	p := pausedProvider{&isolatedProvider{bin: bin, dir: t.TempDir()}, make(chan struct{}), make(chan struct{}), false}
-	s := effects{store: l.client("case"), human: b, provider: p, permitted: func(v effectIntent) bool { return native.Digest(v) == native.Digest(i) },
+	s := effects{verifyReceipt: p.enroll(t, i).verify, store: l.client("case"), human: b, provider: p, permitted: func(v effectIntent) bool { return native.Digest(v) == native.Digest(i) },
 		safety: func() health { return health{Headroom: 1} }, audit: func(*transaction, effectIntent, string, string, string) error { return nil }}
 	second := s
 	second.store = l.client("case")
@@ -149,7 +148,7 @@ func (l *lab) expiredSend(b humanBoundary, g gate, form []byte, bin string) {
 		}
 		i := effectIntent{h(name + "op"), h(name + "key"), g.Target, h("admission"), form}
 		p := pausedProvider{&isolatedProvider{bin: bin, dir: t.TempDir()}, make(chan struct{}), make(chan struct{}), !crash}
-		s := effects{store: l.client("case"), human: b, provider: p, permitted: func(v effectIntent) bool { return native.Digest(v) == native.Digest(i) },
+		s := effects{verifyReceipt: p.enroll(t, i).verify, store: l.client("case"), human: b, provider: p, permitted: func(v effectIntent) bool { return native.Digest(v) == native.Digest(i) },
 			safety: func() health { return health{Headroom: 1} }, audit: func(*transaction, effectIntent, string, string, string) error { return nil }}
 		second := s
 		second.store = l.client("case")
@@ -214,5 +213,44 @@ func (l *lab) expiredSend(b humanBoundary, g gate, form []byte, bin string) {
 			t.Fatal(name, "unexpected incident precedence")
 		}
 		t.Logf("F4 %s sends=1 lookups=1 confirmed supersedes=%t", name, superseded)
+	}
+}
+
+func TestEnrolledEffectReceipt(t *testing.T) {
+	p := &isolatedProvider{bin: filepath.Join(t.TempDir(), "provider"), dir: t.TempDir()}
+	check(t, exec.CommandContext(t.Context(), "go", "build", "-o", p.bin, "../../examples/keyedprovider").Run())
+	i := effectIntent{h("operation"), h("key"), h("target"), h("admission"), []byte(`{"ok":true}`)}
+	trust := p.enroll(t, i)
+	_, err := p.submit(t.Context(), i.Key, i.Payload)
+	if err == nil {
+		t.Fatal("expected lost reply")
+	}
+	raw, err := p.lookup(t.Context(), i.Key, native.Digest(json.RawMessage(i.Payload)))
+	check(t, err)
+	if trust.verify("company", "demo", i, raw) == "" {
+		t.Fatal("signed evidence rejected")
+	}
+	var r map[string]string
+	check(t, json.Unmarshal([]byte(raw), &r))
+	delete(r, "Signature")
+	unsigned, _ := json.Marshal(r)
+	other := new(isolatedProvider).enroll(t, i)
+	wrong := i
+	wrong.Admission = h("other")
+	changed := i
+	changed.Payload = []byte(`{}`)
+	for name, got := range map[string]string{
+		"unsigned":   trust.verify("company", "demo", i, string(unsigned)),
+		"digest":     trust.verify("company", "demo", i, h("fake")),
+		"key":        other.verify("company", "demo", i, raw),
+		"scope":      trust.verify("other", "demo", i, raw),
+		"adapter":    (fixtureTrust{"other", trust.public}).verify("company", "demo", i, raw),
+		"admission":  trust.verify("company", "demo", wrong, raw),
+		"payload":    trust.verify("company", "demo", changed, raw),
+		"unenrolled": (fixtureTrust{}).verify("company", "demo", i, raw),
+	} {
+		if got != "" {
+			t.Fatal("accepted", name)
+		}
 	}
 }

@@ -20,7 +20,8 @@ const (
 
 func (i effectIncident) Error() string { return "effect: " + string(i) }
 
-// The adapter owns provider I/O and validates provider receipts independently.
+// Provider I/O returns untrusted evidence. A separately enrolled verifier
+// checks both submission replies and lookup results before confirmation.
 // A durable intent is a possible send. Existing intents are lookup-only.
 type effectProvider interface {
 	submit(context.Context, string, []byte) (string, error)
@@ -34,6 +35,7 @@ type effects struct {
 	store
 	human           humanBoundary
 	provider        effectProvider
+	verifyReceipt   func(tenant, namespace string, i effectIntent, raw string) string
 	permitted       func(effectIntent) bool
 	recoveryAllowed func(*transaction, effectIntent) bool
 	safety          func() health
@@ -51,7 +53,7 @@ func (s effects) recoverEffect(ctx context.Context, i effectIntent) (string, err
 }
 
 func (s effects) disposition(ctx context.Context, g gate, form []byte, version int64, i effectIntent, recovery bool) (string, error) {
-	if s.role != "case" || s.provider == nil || !json.Valid(i.Payload) || !digestPattern.MatchString(i.Admission) || s.audit == nil || (!recovery && (s.permitted == nil || i.Target != g.Target)) || !digestPattern.MatchString(i.Key) || !digestPattern.MatchString(i.Operation) {
+	if s.role != "case" || s.provider == nil || s.verifyReceipt == nil || !json.Valid(i.Payload) || !digestPattern.MatchString(i.Admission) || s.audit == nil || (!recovery && (s.permitted == nil || i.Target != g.Target)) || !digestPattern.MatchString(i.Key) || !digestPattern.MatchString(i.Operation) {
 		return "", denied
 	}
 	command := native.Digest(i)
@@ -64,9 +66,13 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 	}
 	read := func(t *transaction, phase string) (string, error) {
 		var cmd, prior string
-		err := t.row(`select command,response->>'evidence' from receipts where actor=$1 and operation=$2 and target=$3 and key=$4`, actor, phase, i.Key, i.Key[7:]).Scan(&cmd, &prior)
+		var verified bool
+		err := t.row(`select command,response->>'evidence',response @> '{"verified":true}' from receipts where actor=$1 and operation=$2 and target=$3 and key=$4`, actor, phase, i.Key, i.Key[7:]).Scan(&cmd, &prior, &verified)
 		if err == nil && cmd != command {
 			return "", conflict
+		}
+		if err == nil && phase == "effect_receipt" && !verified {
+			return "", effectManualReview
 		}
 		return prior, err
 	}
@@ -121,7 +127,7 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 		// reply leaves the database deadline as the only recovery signal.
 		if _, err := read(t, "effect_unknown"); errors.Is(err, pgx.ErrNoRows) {
 			var inFlight bool
-			if err = t.row(`select clock_timestamp() < (response->>'sendUntil')::timestamptz
+			if err = t.row(`select coalesce(clock_timestamp() < (response->>'sendUntil')::timestamptz, false)
 			 from receipts where actor=$1 and operation='effect_intent' and target=$2 and key=$3`, actor, i.Key, i.Key[7:]).Scan(&inFlight); err != nil {
 				return err
 			}
@@ -163,6 +169,9 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 		defer cancel()
 		receipt, e = s.provider.lookup(lookupCtx, i.Key, native.Digest(json.RawMessage(i.Payload)))
 	}
+	if e == nil {
+		receipt = s.verifyReceipt(s.tenant, s.ns, i, receipt)
+	}
 	uncertain := e != nil || !digestPattern.MatchString(receipt)
 	var incident effectIncident
 	// A provider timeout can cancel the request. Bound the independent
@@ -198,7 +207,7 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 			}
 			// Retain the history. The committed proof is authoritative
 			// over an earlier inconclusive lookup on every subsequent read.
-			proof := obj{"evidence": receipt}
+			proof := obj{"evidence": receipt, "verified": true}
 			if _, err := read(t, "effect_incident"); err == nil {
 				proof["supersedes"] = "effect_incident"
 			} else if !errors.Is(err, pgx.ErrNoRows) {
