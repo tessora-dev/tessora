@@ -10,6 +10,10 @@ import (
 
 type amount struct{ Tokens, MicroUSD, Calls int64 }
 
+func (a amount) exceeds(cap amount) bool {
+	return a.Tokens > cap.Tokens || a.MicroUSD > cap.MicroUSD
+}
+
 func minimum(a amount, limits ...amount) amount {
 	for _, v := range limits {
 		a = amount{min(a.Tokens, v.Tokens), min(a.MicroUSD, v.MicroUSD), min(a.Calls, v.Calls)}
@@ -34,7 +38,7 @@ type authorizeCharge func(charge, []leg, time.Time) bool
 
 // Disposition authority is distinct from permission to execute. The verifier
 // sees the live heads under the scope barrier, even for a revoked execution
-// policy. It can authorize only settlement or release of the original hold.
+// policy. It can authorize only disposition of the original hold.
 type accountingHead struct {
 	ScopeVersion, PolicyVersion int64
 	State                       string
@@ -104,7 +108,7 @@ func (t *transaction) postAuthorized(c charge, allow authorizeCharge, original c
 		return denied
 	}
 	switch c.Phase {
-	case "reserve", "settle":
+	case "reserve", "settle", "quarantine":
 		if c.Units.Calls != 1 {
 			return denied
 		}
@@ -119,7 +123,7 @@ func (t *transaction) postAuthorized(c charge, allow authorizeCharge, original c
 	if err := t.lock(false, "m2.command", op); err != nil {
 		return err
 	}
-	if err := t.lock(true, "m2.scope.barrier"); err != nil {
+	if err := t.lock(c.Phase != "quarantine", "m2.scope.barrier"); err != nil {
 		return err
 	}
 	var root string
@@ -172,7 +176,7 @@ func (t *transaction) postAuthorized(c charge, allow authorizeCharge, original c
 		if err = t.row(`select command from receipts where actor=$1 and operation='reserve' and target=$2 and key=$3`, c.Actor, op, op[7:]).Scan(&command); err != nil {
 			return err
 		}
-		if command != native.Digest(original) || !reconcile(c, path, head, now) {
+		if command != native.Digest(original) || (c.Phase != "quarantine" && !reconcile(c, path, head, now)) {
 			return denied
 		}
 	} else {
@@ -182,6 +186,18 @@ func (t *transaction) postAuthorized(c charge, allow authorizeCharge, original c
 		if allow == nil || !allow(c, path, now) {
 			return denied
 		}
+	}
+	if c.Phase == "quarantine" {
+		if !c.Model || !c.Units.exceeds(original.Units) {
+			return denied
+		}
+		// The command matches the reservation. Check disposition authority
+		// under the exclusive barrier, including on liability replay.
+		r := review{op, c.Route, c.Actor, "QUARANTINED", c.Evidence, 0, c.Units}
+		return t.liability(r, func(v review, at time.Time) bool { return v == r && reconcile(c, path, head, at) })
+	}
+	if c.Model && c.Phase == "settle" && c.Units.exceeds(original.Units) {
+		return denied
 	}
 	var fenced bool
 	if err = t.row(`select exists(select from budget_liabilities l where

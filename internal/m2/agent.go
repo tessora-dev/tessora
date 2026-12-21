@@ -9,6 +9,7 @@ import (
 	"example.com/tessora/internal/native"
 )
 
+var usageQuarantined = errors.New("model usage quarantined")
 var unknownUsage = errors.New("usage unknown")
 var blockedProposal = errors.New("untrusted proposal")
 
@@ -284,6 +285,38 @@ func (c controller) run(ctx context.Context, u turn) error {
 			return e
 		}
 		return unknownUsage
+	}
+	// Detection requires the exclusive metering barrier. Commit it before
+	// acquiring the shared case barrier. A crash in between is recoverable
+	// through the same liability identity and provider receipt.
+	if reply.Actual.exceeds(bill.Units) {
+		report := bill
+		report.Phase, report.Units, report.Evidence = "quarantine", reply.Actual, reply.Receipt
+		if e := meter(report); e != nil {
+			return e
+		}
+		id := native.Digest([]string{c.agent.tenant, c.agent.ns, bill.op()})
+		if e := c.locked(ctx, u, func(t *transaction, state string) error {
+			status, e := phase(t)
+			if e != nil {
+				return e
+			}
+			if status != "SENT" && status != "UNKNOWN" {
+				return denied
+			}
+			// Seal a disposition reference only. No output or checkpoint
+			// may be exposed while the original holds are quarantined.
+			if e = t.exec(`update turns set state='OBSERVED',model_receipt=$3,observation=$4 where session_id=$1 and ordinal=$2`, u.Session, bill.Ordinal, reply.Receipt, id); e != nil {
+				return e
+			}
+			if e = t.exec("update sessions set state='BLOCKED',version=version+1 where id=$1", u.Session); e != nil {
+				return e
+			}
+			return t.agentEvent(u, "SessionBlocked", obj{"op": bill.op(), "liability": id})
+		}); e != nil {
+			return e
+		}
+		return usageQuarantined
 	}
 	// Settlement is independent of a proposal's authority. This bounded model
 	// gateway supports closed final results only. Tool calls use the planner.

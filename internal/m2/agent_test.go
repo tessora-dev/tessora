@@ -51,7 +51,7 @@ func TestQuotes(t *testing.T) {
 		t.Fatal("expired price")
 	}
 }
-func (l *lab) modelSession(a preparation) {
+func (l *lab) modelSession(a, limits preparation) {
 	t, ctx := l.t, l.ctx
 	var shape obj
 	check(t, json.Unmarshal(l.f["fixtures/tool-output-shape.json"], &shape))
@@ -76,6 +76,7 @@ func (l *lab) modelSession(a preparation) {
 			return head == (accountingHead{1, 1, "ACTIVE", true}) && !at.IsZero() && b.Actor == a.Owner && path[len(path)-1].ID == a.Budget &&
 				((b.Phase == "settle" && b.Evidence == h(b.op())) || (b.Phase == "release" && b.Node == "expiry"))
 		}, shape}
+	l.modelLimits(limits, ctl, u)
 	checkResult := func(held, used int64, state string) {
 		t.Helper()
 		var tokens, spent int64
@@ -253,4 +254,84 @@ func (l *lab) modelSession(a preparation) {
 		}
 	}
 	t.Log("expired hold released without dispatch, revoked and draining turns settled once on both legs with output blocked")
+}
+
+func (l *lab) trialTurn(a preparation, ctl controller, u turn, node string) (controller, turn, *localModel) {
+	t := l.t
+	u.Session, u.Case, u.Budget = node+a.Run, a.Case, a.Budget
+	u.Charge.Run, u.Charge.Node, u.Charge.Route = a.Run, node, node
+	u.Request.Quote.Estimated = amount{5, 5, 1}
+	u.Request.Quote.Maximum = amount{10, 20, 1}
+	check(t, l.sql("agent", `insert into sessions values('company','demo',$1,$2,$3,1,$4,$5,1,1,1,null,'READY')`, u.Session, a.Case, node, u.Agent, a.Budget))
+	m := &localModel{}
+	ctl.model = m
+	ctl.authorize = func(b charge, path []leg, _ time.Time) bool {
+		return b.Model && b.Actor == a.Owner && path[len(path)-1].Proof == native.Digest(a)
+	}
+	ctl.reconcile = func(b charge, path []leg, head accountingHead, at time.Time) bool {
+		return ctl.authorize(b, path, at) && head.Enabled && (((b.Phase == "settle" || b.Phase == "quarantine") && b.Evidence == h(b.op()) && b.Units == m.result.Actual) || b.Phase == "release")
+	}
+	return ctl, u, m
+}
+
+func (l *lab) modelLimits(a preparation, base controller, trial turn) {
+	t, ctx := l.t, l.ctx
+	for _, tc := range []struct {
+		name  string
+		units amount
+		over  bool
+	}{
+		{"tokmax", amount{10, 15, 1}, false}, {"costmax", amount{7, 20, 1}, false},
+		{"tokover", amount{11, 15, 1}, true}, {"costover", amount{7, 21, 1}, true},
+	} {
+		ctl, u, m := l.trialTurn(a, base, trial, tc.name)
+		if e := ctl.run(ctx, u); e != unknownUsage {
+			t.Fatal(tc.name, e)
+		}
+		m.result.Actual, m.ready = tc.units, true
+		if tc.over {
+			// Check the installed projection trigger before the separate
+			// liability fence can also reject an ordinary settlement.
+			expect(t, l.sql("metering", `insert into postings
+			 select tenant,ns,id,$2,'settle',version+1,$3,$4,1,$5 from budgets where id=$1`,
+				a.Budget, m.result.Operation, tc.units.Tokens, tc.units.MicroUSD, m.result.Receipt), "23514")
+			grant := ctl.reconcile
+			ctl.reconcile = nil
+			if err := ctl.run(ctx, u); err != denied {
+				t.Fatal("missing quarantine authority", err)
+			}
+			ctl.reconcile = grant
+		}
+		err := ctl.run(ctx, u)
+		ctl.agent, ctl.meter = l.client("agent"), l.client("metering")
+		retry := ctl.run(ctx, u)
+		var reserved, posted, quarantined, events int
+		check(t, l.run("metering", func(tx *transaction) error {
+			return tx.row(`select
+			 (select count(*) from postings where op=$1 and phase='reserve'),
+			 (select count(*) from postings where op=$1 and phase<>'reserve'),
+			 (select count(*) from budget_liabilities where op=$1 and actual_tokens=$2 and actual_cost=$3 and held_tokens=10 and held_cost=20 and evidence=$4),
+			 (select count(*) from liability_events e join budget_liabilities b using(tenant,ns,id) where b.op=$1 and e.state='QUARANTINED')`, m.result.Operation, tc.units.Tokens, tc.units.MicroUSD, m.result.Receipt).Scan(&reserved, &posted, &quarantined, &events)
+		}))
+		var state string
+		var checkpoint bool
+		check(t, l.run("agent", func(tx *transaction) error {
+			return tx.row("select state,checkpoint is not null from sessions where id=$1", u.Session).Scan(&state, &checkpoint)
+		}))
+		t.Logf("F2 %s first=%v retry=%v sends=%d lookups=%d reserved=%d posted=%d liabilities=%d events=%d state=%s checkpoint=%t", tc.name, err, retry, m.sends, m.lookups, reserved, posted, quarantined, events, state, checkpoint)
+		wantLookups := 1
+		if tc.over {
+			wantLookups++
+		}
+		if reserved != 2 || retry != denied || m.sends != 1 || m.lookups != wantLookups {
+			t.Error(tc.name, "duplicate or missing action")
+		}
+		if tc.over {
+			if err != usageQuarantined || posted != 0 || quarantined != 1 || events != 1 || state != "BLOCKED" || checkpoint {
+				t.Error(tc.name, "unsafe disposition")
+			}
+		} else if err != nil || posted != 2 || quarantined+events != 0 || state != "COMPLETED" || !checkpoint {
+			t.Error(tc.name, "exact maximum refused")
+		}
+	}
 }
