@@ -176,6 +176,19 @@ func (l *lab) waveE() {
 		if e := poison.sweepPages(ctx, 2); !errors.As(e, &incident) || incident.activation != blocked.Activation {
 			t.Fatal("missing expiry incident", e)
 		}
+		// Only the injected cancellation may fail, including on the duplicate insert.
+		causes, ok := incident.Unwrap().(interface{ Unwrap() []error })
+		var pg *pgconn.PgError
+		if !ok || len(causes.Unwrap()) != 1 || !errors.As(incident, &pg) || pg.Code != "23505" {
+			t.Fatal("unexpected expiry causes", incident.Unwrap())
+		}
+		var target, response string
+		check(t, l.run("planner", func(tx *transaction) error {
+			return tx.row("select target, response from tessora_dynamic.receipts where operation='expiry_failed'").Scan(&target, &response)
+		}))
+		if target != blocked.Activation || response != blocked.Activation {
+			t.Fatal("wrong expiry diagnostic", target, response)
+		}
 		count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 1)
 	}
 	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expiry_failed'", 1)
@@ -200,6 +213,7 @@ func (l *lab) waveE() {
 	check(t, p.sweep(ctx))
 	count("case", "select count(*) from cases where state='CANCELLED' and business_key like 'dyn-%'", 3)
 	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 3)
+	count("planner", "select count(distinct target) from tessora_dynamic.receipts where operation='expire'", 3)
 	t.Log("F5 locked, busy and blocked preparations deferred across pages, later expiry cleaned, retry expired all three once")
 	count("planner", "select count(*) from tessora_dynamic.queue where topic='admitted'", 1)
 	start := make(chan struct{})

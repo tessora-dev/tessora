@@ -616,3 +616,11 @@ After [release setup](release-gates/history-v1/README.md), run `go run ./cmd/tes
 Starting at `81c027d`, READY denial now checks for an exact unsent reserve before authorized release (F1). The parity scanner rejects helper aliases (F3). Effect recovery records skipped sends, legacy grace and append-only incident resolution (F4). Expiry records per-activation failures and continues paging (F5). CI lists the skipped suites (F6). No external interface changed.
 
 Reproduce with `python -B -m unittest discover -s tests -p test_parity.py` (alias assertion failed before, six tests passed after), `python tests/parity.py --known` and `python tests/parity.py --profile legacy-supported-v2`. Both modes passed. Strict parity still exits 1 at 43/44. Vet, fork validation, offline verifier and 41 Python tests passed. `go test -race -count=1 -json ./...` recorded 67 passes and 93 skips. Next, independently review #19 and run `tests/m2.sh` with the pinned edition and disposable PostgreSQL. The Docker socket and TESSORA_VERIFY_ROOT were unavailable, leaving M2, shadow, restore and full integration unverified. F7 requires a separately authorized database change. No release claim.
+
+## Issue 18 · PR #19 F5 · 22 December 2026
+
+On `63b9e85`, the poison-row test exposed PostgreSQL 42P08 alongside the injected 23505. Binding the same activation separately for the text target and digest response preserves the receipt key and transaction. No interface or frozen input changed.
+
+With the pinned v0.6.1 `TESSORA_VERIFY_ROOT`, unset `M2_TEST_ADMIN` and `TESSORA_RESEARCH`, run `tests/m2.sh`, then run it with `TESSORA_RESEARCH` set to approved, revoked and recovery in turn. Repeat the unset default twice. PostgreSQL 16.16 passed all six race runs (42 passes, zero skips). Each default retained one diagnostic across two attempts, expired three distinct targets and replayed the F1 orphan release without a second receipt. F4 recovery recorded one write and one lookup.
+
+Vet, fork validation, offline verification, 41 Python tests and both known and legacy-supported-v2 parity checks passed. Full Go race recorded 67 passes and 93 skips, or 204 passes and 81 skips with the spec. Strict parity still lacks resolveIncident. Separate integration and release gates remain unverified. Next step is independent #19 review of the repaired head.

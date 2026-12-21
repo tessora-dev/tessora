@@ -368,8 +368,8 @@ func (p planner) sweepPages(ctx context.Context, size int) error {
 			}
 			evidence := native.Digest([]string{"expiry_failed", id, r.key})
 			saveErr := p.with(ctx, func(t *transaction) error {
-				return t.exec(`insert into tessora_dynamic.receipts values($1,$2,$3,'expiry_failed',$4,$5,$6,$4)
-				 on conflict do nothing`, t.tenant, t.ns, r.actor, id, native.Digest(id)[7:], evidence)
+				return t.exec(`insert into tessora_dynamic.receipts values($1,$2,$3,'expiry_failed',$4,$5,$6,$7)
+				 on conflict do nothing`, t.tenant, t.ns, r.actor, id, native.Digest(id)[7:], evidence, id)
 			})
 			incident := &expiryIncident{id, errors.Join(err, saveErr)}
 			log.Print(incident)
