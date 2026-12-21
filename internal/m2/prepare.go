@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"time"
 
 	"example.com/tessora/internal/native"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Specified by the trusted planner. The scope and current owner are checked
@@ -287,80 +289,121 @@ func (p planner) admit(ctx context.Context, i intent, authorize func(preparation
 	})
 }
 
+func retryableSweep(err error) bool {
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) {
+		switch pg.Code {
+		case "55P03", "40001", "40P01":
+			return true
+		}
+	}
+	return false
+}
+
 func (p planner) sweep(ctx context.Context) error {
-	var due []intent
-	e := p.with(ctx, func(t *transaction) error {
-		rows, e := t.Query(ctx, `select r.target from tessora_dynamic.receipts r where operation='prepare'
+	return p.sweepPages(ctx, 32)
+}
+
+// Page by the activation and receipt key. Advance even past deferred rows.
+// Close each read transaction before taking any per-activation locks.
+func (p planner) sweepPages(ctx context.Context, size int) error {
+	type entry struct{ activation, actor, target, key string }
+	var cursor entry
+	var deferred error
+	for {
+		var page []entry
+		err := p.with(ctx, func(t *transaction) error {
+			rows, err := t.Query(ctx, `select r.response,r.actor,r.target,r.key from tessora_dynamic.receipts r
+ where operation='prepare' and (r.response::text,r.actor::text,r.target,r.key)>($1,$2,$3,$4)
  and not exists(select from tessora_dynamic.runs where activation=r.response)
  and not exists(select from tessora_dynamic.receipts z where z.operation='expire' and z.target=r.response)
- order by response limit 100`)
+ order by r.response::text,r.actor::text,r.target,r.key limit $5`, cursor.activation, cursor.actor, cursor.target, cursor.key, size)
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var row entry
+				if err := rows.Scan(&row.activation, &row.actor, &row.target, &row.key); err != nil {
+					return err
+				}
+				page = append(page, row)
+			}
+			return rows.Err()
+		})
+		if err != nil {
+			return err
+		}
+		for _, r := range page {
+			cursor = r
+			var a preparation
+			if json.Unmarshal([]byte(r.target), &a) != nil || a.Activation != r.activation || a.Owner != r.actor {
+				deferred = conflict
+				continue
+			}
+			err = p.expireOne(ctx, a.intent)
+			switch {
+			case err == nil, retryableSweep(err):
+				// Retain contested work for the next tick.
+			case errors.Is(err, conflict), errors.Is(err, pgx.ErrNoRows):
+				deferred = conflict
+			default:
+				return err
+			}
+		}
+		if len(page) < size {
+			return deferred
+		}
+	}
+}
+
+func (p planner) expireOne(ctx context.Context, i intent) error {
+	return p.serial(ctx, i, func(t *transaction, now time.Time) error {
+		a, e := t.pending(i)
+		if errors.Is(e, expired) {
+			return nil
+		}
 		if e != nil {
 			return e
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var raw string
-			var a preparation
-			if e = rows.Scan(&raw); e != nil {
-				return e
-			}
-			if json.Unmarshal([]byte(raw), &a) != nil {
-				return conflict
-			}
-			due = append(due, a.intent)
+		if now.Before(a.Expires) {
+			return nil
 		}
-		return rows.Err()
-	})
-	if e != nil {
-		return e
-	}
-	for _, i := range due {
-		if e = p.serial(ctx, i, func(t *transaction, now time.Time) error {
-			a, e := t.pending(i)
-			if errors.Is(e, expired) {
-				return nil
-			}
-			if e != nil {
-				return e
-			}
-			if now.Before(a.Expires) {
-				return nil
-			}
-			var admitted bool
-			if e = t.row("select exists(select from tessora_dynamic.runs where activation=$1)", i.Activation).Scan(&admitted); e != nil || admitted {
-				return e
-			}
-			if p.idle == nil {
-				return denied
-			}
-			// Leave busy activations outstanding for the next pass. No
-			// tombstone is valid until the case confirms cancellation.
-			if !p.idle(a) {
-				return nil
-			}
-			if e = p.cases.cancel(ctx, a); errors.Is(e, caseBusy) {
-				return nil
-			}
-			if e != nil {
-				return e
-			}
-			evidence := native.Digest(a)
-			if e = t.exec(`select append_audit($1,$2,'prepare','expired',$3,$4)`, native.Digest([]string{"expire", i.Activation}), i.Owner, i.Activation, evidence); e != nil {
-				return e
-			}
-			return t.record("expire", i.Owner, i.Activation, evidence, evidence)
-		}); e != nil {
+		var admitted bool
+		if e = t.row("select exists(select from tessora_dynamic.runs where activation=$1)", i.Activation).Scan(&admitted); e != nil || admitted {
 			return e
 		}
-	}
-	return nil
+		if p.idle == nil {
+			return denied
+		}
+		// Leave busy activations outstanding for the next pass. No
+		// tombstone is valid until the case confirms cancellation.
+		if !p.idle(a) {
+			return nil
+		}
+		if e = p.cases.cancel(ctx, a); errors.Is(e, caseBusy) {
+			return nil
+		}
+		if e != nil {
+			return e
+		}
+		evidence := native.Digest(a)
+		if e = t.exec(`select append_audit($1,$2,'prepare','expired',$3,$4)`, native.Digest([]string{"expire", i.Activation}), i.Owner, i.Activation, evidence); e != nil {
+			return e
+		}
+		return t.record("expire", i.Owner, i.Activation, evidence, evidence)
+	})
 }
+
 func (p planner) runSweeper(ctx context.Context) error {
 	tick := time.NewTicker(time.Minute)
 	defer tick.Stop()
 	for {
 		if e := p.sweep(ctx); e != nil {
-			return e
+			if !retryableSweep(e) && !errors.Is(e, conflict) {
+				return e
+			}
+			log.Print("M2 expiry sweep incomplete, retrying on next tick")
 		}
 		select {
 		case <-ctx.Done():

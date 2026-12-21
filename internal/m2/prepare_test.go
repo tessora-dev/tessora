@@ -4,14 +4,27 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgconn"
 	"os"
 	"slices"
 	"strings"
+	"testing"
 	"time"
 
 	"example.com/tessora/internal/native"
 	"example.com/tessora/internal/verify"
 )
+
+func TestSweepRetriesOnlyTransientFailures(t *testing.T) {
+	for _, code := range []string{"55P03", "40001", "40P01"} {
+		if !retryableSweep(fmt.Errorf("cancel: %w", &pgconn.PgError{Code: code})) {
+			t.Fatal(code)
+		}
+	}
+	if retryableSweep(denied) || retryableSweep(&pgconn.PgError{Code: "42501"}) {
+		t.Fatal("permission error retried")
+	}
+}
 
 type loseFunding struct{ provisioner }
 
@@ -138,6 +151,14 @@ func (l *lab) waveE() {
 		t.Fatal("cancellation authority failure suppressed", e)
 	}
 	sweeper := makePlanner()
+	locker, err := l.client("case").begin(ctx)
+	check(t, err)
+	defer locker.Rollback(ctx)
+	check(t, locker.lock(false, "m2.case", busy.Case))
+	// Put the eligible third activation on the next page.
+	check(t, sweeper.sweepPages(ctx, 2))
+	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 1)
+	check(t, locker.Rollback(ctx))
 	sweeper.idle = func(a preparation) bool { return a.Activation != busy.Activation }
 	check(t, sweeper.sweep(ctx))
 	count("case", "select count(*) from cases where state='CANCELLED' and business_key like 'dyn-%'", 1)
@@ -156,7 +177,7 @@ func (l *lab) waveE() {
 	check(t, p.sweep(ctx))
 	count("case", "select count(*) from cases where state='CANCELLED' and business_key like 'dyn-%'", 3)
 	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 3)
-	t.Log("busy and blocked preparations deferred, later expiry cleaned, retry expired all three once")
+	t.Log("F5 locked, busy and blocked preparations deferred across pages, later expiry cleaned, retry expired all three once")
 	count("planner", "select count(*) from tessora_dynamic.queue where topic='admitted'", 1)
 	start := make(chan struct{})
 	type answer struct {
