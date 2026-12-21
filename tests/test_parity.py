@@ -25,7 +25,9 @@ class Drift(unittest.TestCase):
     def test_computed_registration_fails_before_pin_refresh(self):
         literal = 'route("GET", "human-tasks", "listHumanTasks")'
         self.assertEqual(len(route_calls(literal)), 1)
-        for extra in ('route("GET", hidden, "listHumanTasks")',
+        for extra in ('add := route\nadd("GET", "debug-"+"tasks", "listHumanTasks")',
+                      'var add = (route)',
+                      'route("GET", hidden, "listHumanTasks")',
                       'route("GET", "debug-" + "tasks", "listHumanTasks")'):
             with self.assertRaisesRegex(ValueError, "nonliteral"):
                 route_calls(literal + "\n" + extra)

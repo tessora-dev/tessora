@@ -339,7 +339,7 @@ func (l *lab) modelLimits(a preparation, base controller, trial turn) {
 
 func (l *lab) heldAuthority(p planner, initial intent, base controller, trial turn) {
 	t, ctx := l.t, l.ctx
-	for _, name := range []string{"revokedrun", "closedperiod"} {
+	for _, name := range []string{"revokedrun", "closedperiod", "orphan"} {
 		i := initial
 		i.Run, i.Activation = name, h(name)
 		if name == "closedperiod" {
@@ -355,9 +355,16 @@ func (l *lab) heldAuthority(p planner, initial intent, base controller, trial tu
 		check(t, p.admit(ctx, i, func(preparation, time.Time) (string, error) { return proof, nil }))
 		ctl, u, m := l.trialTurn(a, base, trial, name)
 		ctl.meter = l.client("metering")
+		if name == "orphan" {
+			ctl.agent = l.client("agent")
+		}
 		var op string
 		ctl.authorize = func(b charge, path []leg, at time.Time) bool {
 			op = b.op()
+			if name == "orphan" && b.Phase == "reserve" {
+				// Lose the outer transaction while metering still commits.
+				check(t, ctl.agent.db.Close(ctx))
+			}
 			return b.Actor == a.Owner && path[len(path)-1].Proof == proof
 		}
 		n := 0
@@ -369,13 +376,13 @@ func (l *lab) heldAuthority(p planner, initial intent, base controller, trial tu
 			}
 			return base.live(v, at)
 		}
-		if err := ctl.run(ctx, u); err == nil || err == denied || n != 2 || m.sends != 0 {
+		if err := ctl.run(ctx, u); err == nil || err == denied || (name != "orphan" && n != 2) || m.sends != 0 {
 			t.Fatal(name, "meter outage", err, n)
 		}
 		verify := func(want string, legs, held, dispositions int) {
 			var status string
 			check(t, l.run("agent", func(tx *transaction) error {
-				return tx.row("select state from turns where session_id=$1", u.Session).Scan(&status)
+				return tx.row("select coalesce((select state from turns where session_id=$1),'ABSENT')", u.Session).Scan(&status)
 			}))
 			var releases, holds, receipts int
 			check(t, l.run("metering", func(tx *transaction) error {
@@ -387,6 +394,25 @@ func (l *lab) heldAuthority(p planner, initial intent, base controller, trial tu
 			if status != want || releases != legs || receipts != dispositions || holds != held || m.sends+m.lookups != 0 {
 				t.Error(name, "unexpected disposition")
 			}
+		}
+		if name == "orphan" {
+			verify("ABSENT", 0, 10, 0)
+			ctl.agent = l.client("agent")
+			ctl.live = func(turn, time.Time) bool { return false }
+			reconcile := ctl.reconcile
+			ctl.reconcile = func(charge, []leg, accountingHead, time.Time) bool { return false }
+			if err := ctl.run(ctx, u); err != releaseDenied {
+				t.Fatal("expected refused release", err)
+			}
+			verify("ABSENT", 0, 10, 0)
+			ctl.reconcile = reconcile
+			for range 2 {
+				if err := ctl.run(ctx, u); err != denied {
+					t.Fatal("orphan retry", err)
+				}
+				verify("ABSENT", 2, 0, 1)
+			}
+			continue
 		}
 		verify("HELD", 0, 10, 0)
 		if name == "revokedrun" {

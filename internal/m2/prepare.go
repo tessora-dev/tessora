@@ -300,6 +300,14 @@ func retryableSweep(err error) bool {
 	return false
 }
 
+type expiryIncident struct {
+	activation string
+	cause      error
+}
+
+func (i *expiryIncident) Error() string { return "expiry failed for " + i.activation }
+func (i *expiryIncident) Unwrap() error { return i.cause }
+
 func (p planner) sweep(ctx context.Context) error {
 	return p.sweepPages(ctx, 32)
 }
@@ -338,17 +346,38 @@ func (p planner) sweepPages(ctx context.Context, size int) error {
 			cursor = r
 			var a preparation
 			if json.Unmarshal([]byte(r.target), &a) != nil || a.Activation != r.activation || a.Owner != r.actor {
-				deferred = conflict
+				err = conflict
+			} else {
+				err = p.expireOne(ctx, a.intent)
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if err == nil || retryableSweep(err) {
 				continue
 			}
-			err = p.expireOne(ctx, a.intent)
-			switch {
-			case err == nil, retryableSweep(err):
-				// Retain contested work for the next tick.
-			case errors.Is(err, conflict), errors.Is(err, pgx.ErrNoRows):
-				deferred = conflict
-			default:
+			var pg *pgconn.PgError
+			if errors.Is(err, denied) || (errors.As(err, &pg) && pg.Code == "42501") {
 				return err
+			}
+			// The failed transaction is gone. Keep one immutable diagnostic
+			// per activation, separate from the successful expiry tombstone.
+			id := r.activation
+			if !digestPattern.MatchString(id) {
+				id = native.Digest(r.activation)
+			}
+			evidence := native.Digest([]string{"expiry_failed", id, r.key})
+			saveErr := p.with(ctx, func(t *transaction) error {
+				return t.exec(`insert into tessora_dynamic.receipts values($1,$2,$3,'expiry_failed',$4,$5,$6,$4)
+				 on conflict do nothing`, t.tenant, t.ns, r.actor, id, native.Digest(id)[7:], evidence)
+			})
+			incident := &expiryIncident{id, errors.Join(err, saveErr)}
+			log.Print(incident)
+			if saveErr != nil {
+				log.Print("expiry incident persistence failed for ", id)
+			}
+			if deferred == nil {
+				deferred = incident
 			}
 		}
 		if len(page) < size {
@@ -400,7 +429,8 @@ func (p planner) runSweeper(ctx context.Context) error {
 	defer tick.Stop()
 	for {
 		if e := p.sweep(ctx); e != nil {
-			if !retryableSweep(e) && !errors.Is(e, conflict) {
+			var incident *expiryIncident
+			if !retryableSweep(e) && !errors.As(e, &incident) {
 				return e
 			}
 			log.Print("M2 expiry sweep incomplete, retrying on next tick")

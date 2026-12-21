@@ -40,4 +40,9 @@ jobs:
       - name: Report external verification scope
         if: always()
         run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          Only TestRouteParity is selected from tests/integration.sh.
+          The remaining integration tests, tests/m2.sh (default, approved and revoked),
+          tests/shadow.sh and tests/restore.sh are skipped and UNVERIFIED.
+          EOF
           echo 'Pinned edition suites remain UNVERIFIED here (contracts, schemas, signatures, histories, database, authority, integration). They require authenticated inputs outside CI. See tests/verify-edition.sh.' >> "$GITHUB_STEP_SUMMARY"

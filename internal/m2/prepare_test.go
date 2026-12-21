@@ -3,6 +3,7 @@ package m2
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5/pgconn"
 	"os"
@@ -24,6 +25,18 @@ func TestSweepRetriesOnlyTransientFailures(t *testing.T) {
 	if retryableSweep(denied) || retryableSweep(&pgconn.PgError{Code: "42501"}) {
 		t.Fatal("permission error retried")
 	}
+}
+
+type failCancellation struct {
+	provisioner
+	activation string
+}
+
+func (f failCancellation) cancel(ctx context.Context, a preparation) error {
+	if a.Activation == f.activation {
+		return &pgconn.PgError{Code: "23505"}
+	}
+	return f.provisioner.cancel(ctx, a)
 }
 
 type loseFunding struct{ provisioner }
@@ -156,6 +169,16 @@ func (l *lab) waveE() {
 	defer locker.Rollback(ctx)
 	check(t, locker.lock(false, "m2.case", busy.Case))
 	// Put the eligible third activation on the next page.
+	poison := sweeper
+	poison.cases = failCancellation{sweeper.cases, blocked.Activation}
+	for range 2 {
+		var incident *expiryIncident
+		if e := poison.sweepPages(ctx, 2); !errors.As(e, &incident) || incident.activation != blocked.Activation {
+			t.Fatal("missing expiry incident", e)
+		}
+		count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 1)
+	}
+	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expiry_failed'", 1)
 	check(t, sweeper.sweepPages(ctx, 2))
 	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 1)
 	check(t, locker.Rollback(ctx))

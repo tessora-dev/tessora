@@ -14,6 +14,7 @@ type effectIncident string
 
 const (
 	effectInFlight     effectIncident = "IN_FLIGHT"
+	effectSkipped      effectIncident = "SEND_SKIPPED"
 	effectUnknown      effectIncident = "UNKNOWN"
 	effectManualReview effectIncident = "MANUAL_REVIEW"
 )
@@ -35,6 +36,7 @@ type effects struct {
 	store
 	human           humanBoundary
 	provider        effectProvider
+	leaseStart      func() time.Time
 	verifyReceipt   func(tenant, namespace string, i effectIntent, raw string) string
 	permitted       func(effectIntent) bool
 	recoveryAllowed func(*transaction, effectIntent) bool
@@ -57,9 +59,9 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 		return "", denied
 	}
 	command := native.Digest(i)
-	send, fenced := false, false
+	send, fenced, grace := false, false, false
 	var receipt string
-	var sendUntil time.Time
+	var deadline time.Time
 	actor := "effect"
 	record := func(t *transaction, phase string, response obj) error {
 		return t.exec(`insert into receipts values($1,$2,$3,$4,$5,$6,$7,$8)`, s.tenant, s.ns, actor, phase, i.Key, i.Key[7:], command, response)
@@ -107,6 +109,16 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 			if e := s.audit(t, i, "send", "allow", command); e != nil {
 				return e
 			}
+			// Start the local monotonic deadline before sampling the DB.
+			// A slow commit consumes the lease regardless of wall-clock skew.
+			start := time.Now()
+			if s.leaseStart != nil {
+				if earlier := s.leaseStart(); earlier.Before(start) {
+					start = earlier
+				}
+			}
+			deadline = start.Add(5 * time.Second)
+			var sendUntil time.Time
 			if err := t.row("select clock_timestamp()+interval '5 seconds'").Scan(&sendUntil); err != nil {
 				return err
 			}
@@ -123,15 +135,29 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 			}
 			return e
 		}
-		// An ambiguous reply ends the send lease early. A crash without a
-		// reply leaves the database deadline as the only recovery signal.
+		if _, err := read(t, "effect_skipped"); err == nil {
+			return effectSkipped
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		// An ambiguous reply ends the send lease early. Give legacy intents
+		// one durable grace period from their first recovery observation.
 		if _, err := read(t, "effect_unknown"); errors.Is(err, pgx.ErrNoRows) {
-			var inFlight bool
-			if err = t.row(`select coalesce(clock_timestamp() < (response->>'sendUntil')::timestamptz, false)
-			 from receipts where actor=$1 and operation='effect_intent' and target=$2 and key=$3`, actor, i.Key, i.Key[7:]).Scan(&inFlight); err != nil {
+			var inFlight *bool
+			if err = t.row(`select clock_timestamp() < max((response->>'sendUntil')::timestamptz)
+			 from receipts where actor=$1 and operation in ('effect_intent','effect_grace')
+			 and target=$2 and key=$3 and command=$4`, actor, i.Key, i.Key[7:], command).Scan(&inFlight); err != nil {
 				return err
 			}
-			if inFlight {
+			if inFlight == nil {
+				var until time.Time
+				if err := t.row("select clock_timestamp()+interval '5 seconds'").Scan(&until); err != nil {
+					return err
+				}
+				grace = true
+				return record(t, "effect_grace", obj{"evidence": i.Operation, "sendUntil": until.UTC()})
+			}
+			if *inFlight {
 				return effectInFlight
 			}
 		} else if err != nil {
@@ -152,17 +178,23 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 	if e != nil {
 		return "", e
 	}
+	if grace {
+		return "", effectInFlight
+	}
 	if fenced {
 		return "", denied
 	}
 	if receipt != "" {
 		return receipt, nil
 	}
+	skipped := false
 	if send {
-		sendCtx, cancel := context.WithDeadline(ctx, sendUntil)
+		sendCtx, cancel := context.WithDeadline(ctx, deadline)
 		defer cancel()
 		if e = sendCtx.Err(); e == nil {
 			receipt, e = s.provider.submit(sendCtx, i.Key, i.Payload)
+		} else {
+			skipped = true
 		}
 	} else {
 		lookupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -185,6 +217,10 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 		prior, e := read(t, "effect_receipt")
 		if errors.Is(e, pgx.ErrNoRows) {
 			if uncertain {
+				if skipped {
+					incident = effectSkipped
+					return record(t, "effect_skipped", obj{"evidence": i.Operation, "state": incident})
+				}
 				if send {
 					if _, err := read(t, "effect_lookup"); err == nil {
 						incident = effectManualReview
@@ -209,6 +245,10 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 			// over an earlier inconclusive lookup on every subsequent read.
 			proof := obj{"evidence": receipt, "verified": true}
 			if _, err := read(t, "effect_incident"); err == nil {
+				// Append a terminal disposition without rewriting history.
+				if err := record(t, "effect_resolution", obj{"evidence": receipt, "state": "RESOLVED", "incident": "effect_incident"}); err != nil {
+					return err
+				}
 				proof["supersedes"] = "effect_incident"
 			} else if !errors.Is(err, pgx.ErrNoRows) {
 				return err

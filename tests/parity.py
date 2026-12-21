@@ -44,7 +44,10 @@ def mount_sources(root=Path(".")):
 
 def route_calls(text):
     calls = re.findall(r'route\("(\w+)", "([^"]+)", "(\w+)"(?:, (\d+))?\)', text)
-    if len(calls) != len(re.findall(r"\broute\s*\(", text)):
+    # Every helper reference must be its definition or a parsed literal
+    # call. An alias would hide registrations even after refreshing pins.
+    references = re.findall(r"\broute\b(?!\s*:=\s*func\b)", text)
+    if len(calls) != len(references):
         raise ValueError("review required: nonliteral or unrecognized route registration")
     return calls
 

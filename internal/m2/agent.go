@@ -10,6 +10,7 @@ import (
 )
 
 var usageQuarantined = errors.New("model usage quarantined")
+var releaseDenied = errors.New("unsent model reservation release denied")
 var unknownUsage = errors.New("usage unknown")
 var blockedProposal = errors.New("untrusted proposal")
 
@@ -186,6 +187,16 @@ func (c controller) run(ctx context.Context, u turn) error {
 			 where p.op=$1 and p.phase='reserve' having count(*)>0`, cost.op(), u.Request.Quote.Expires).Scan(&dispatchBefore)
 		})
 	}
+	release := bill
+	release.Phase, release.Units = "release", amount{}
+	release.Evidence = native.Digest([]any{"unsent", requestHash, k, u.Epoch})
+	releaseHold := func() error {
+		err := meter(release)
+		if errors.Is(err, denied) {
+			return releaseDenied
+		}
+		return err
+	}
 	// A retry after a crash between services reuses the same metering receipt.
 	if e := c.locked(ctx, u, func(t *transaction, state string) error {
 		if state == "RUNNING" || state == "WAITING" {
@@ -195,10 +206,35 @@ func (c controller) run(ctx context.Context, u turn) error {
 		if state != "READY" || c.reconcile == nil {
 			return denied
 		}
-		if e := allowed(t); e != nil {
-			return e
+		e := allowed(t)
+		if e == nil {
+			e = meter(bill)
 		}
-		if e := meter(bill); e != nil {
+		if errors.Is(e, denied) {
+			// A previous metering commit may have survived agent rollback.
+			// Prove no turn exists under the session lock. Only reconcile
+			// the identical reservation, never a different or sent request.
+			var exists bool
+			if err := t.row("select exists(select from turns where session_id=$1 and ordinal=$2)", u.Session, bill.Ordinal).Scan(&exists); err != nil {
+				return err
+			}
+			if exists {
+				return conflict
+			}
+			op := bill.op()
+			if err := c.meter.with(ctx, func(tx *transaction) error {
+				return tx.row(`select exists(select from receipts where actor=$1 and operation='reserve'
+				 and target=$2 and key=$3 and command=$4)`, bill.Actor, op, op[7:], native.Digest(bill)).Scan(&exists)
+			}); err != nil {
+				return err
+			}
+			if exists {
+				if err := releaseHold(); err != nil {
+					return err
+				}
+			}
+		}
+		if e != nil {
 			return e
 		}
 		if e := t.exec(`insert into turns values($1,$2,$3,$4,$5,$6,$7,'HELD',null,null,null)`, t.tenant, t.ns, u.Session, bill.Ordinal, k, u.Epoch, reservation); e != nil {
@@ -246,10 +282,7 @@ func (c controller) run(ctx context.Context, u turn) error {
 		}
 		// HELD and the case lock prove no dispatch. A lost release receipt
 		// replays by the same command and cannot reopen the reservation.
-		release := bill
-		release.Phase, release.Units = "release", amount{}
-		release.Evidence = native.Digest([]any{"unsent", requestHash, k, u.Epoch})
-		if e = meter(release); e != nil {
+		if e = releaseHold(); e != nil {
 			return e
 		}
 		if e = t.exec("update turns set state='RELEASED' where session_id=$1 and ordinal=$2", u.Session, bill.Ordinal); e != nil {

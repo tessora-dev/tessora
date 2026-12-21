@@ -69,3 +69,7 @@ The first seven-suite wrapper on `185ced3` failed integration in TestExecution. 
 - The original API remains at 43/44 with resolveIncident absent. The separate supported profile passes 43/43. [#10 review](https://github.com/tessora-dev/tessora/pull/10#pullrequestreview-6430055141) asks for a public owner record. [#11 review](https://github.com/tessora-dev/tessora/pull/11#pullrequestreview-6430055201) asks about the scope and lifetime of the second correction mechanism. These decisions stay with the owner.
 
 Next unblocked work is independent re-review of the local candidate, especially accounting authority, the signed worker boundary and report provenance. Release remains closed. No #12–#17 proposal was implemented.
+
+### Hosted verification correction · F6
+
+The earlier local run description excludes later hosted checks. [PR #19 verification on 81c027d](https://github.com/tessora-dev/tessora/actions/runs/50729136709) succeeded. Only TestRouteParity was selected from the integration script. The remaining integration scenarios, M2, shadow and restore were outside that run. The workflow now names these omissions in the summary. This result applies to the reviewed head before the follow-up changes.

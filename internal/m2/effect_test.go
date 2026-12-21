@@ -84,6 +84,7 @@ func (l *lab) inconclusiveEffect(b humanBoundary, g gate, form []byte) {
 	}
 	l.effectRace(b, g, form, p.bin)
 	l.expiredSend(b, g, form, p.bin)
+	l.unsentAndLegacy(b, g, form, p.bin)
 	t.Logf("ambiguous effect after restart: submissions=%d lookups=%d UNKNOWN then MANUAL_REVIEW", p.writes, p.lookups)
 }
 
@@ -205,11 +206,15 @@ func (l *lab) expiredSend(b humanBoundary, g gate, form []byte, bin string) {
 		if final == "" || (crash && final != ref) || p.writes != 1 || p.lookups != 1 {
 			t.Fatal(name, "incorrect resolution")
 		}
-		var superseded bool
+		var superseded, resolved bool
 		check(t, l.run("case", func(tx *transaction) error {
-			return tx.row(`select coalesce(response->>'supersedes'='effect_incident',false) from receipts where target=$1 and operation='effect_receipt'`, i.Key).Scan(&superseded)
+			return tx.row(`select coalesce(response->>'supersedes'='effect_incident',false),
+			 exists(select from receipts r where r.target=p.target and r.command=p.command and r.actor=p.actor
+			 and r.operation='effect_resolution' and r.response->>'state'='RESOLVED'
+			 and r.response->>'evidence'=p.response->>'evidence')
+			 from receipts p where target=$1 and operation='effect_receipt'`, i.Key).Scan(&superseded, &resolved)
 		}))
-		if superseded == crash {
+		if superseded == crash || resolved != superseded {
 			t.Fatal(name, "unexpected incident precedence")
 		}
 		t.Logf("F4 %s sends=1 lookups=1 confirmed supersedes=%t", name, superseded)
@@ -251,6 +256,38 @@ func TestEnrolledEffectReceipt(t *testing.T) {
 	} {
 		if got != "" {
 			t.Fatal("accepted", name)
+		}
+	}
+}
+
+func (l *lab) unsentAndLegacy(b humanBoundary, g gate, form []byte, bin string) {
+	t, ctx := l.t, l.ctx
+	for _, want := range []effectIncident{effectSkipped, effectInFlight} {
+		i := effectIntent{h("leaseop"), h(string(want)), g.Target, h("admission"), form}
+		p := &isolatedProvider{bin: bin, dir: t.TempDir()}
+		s := effects{store: l.client("case"), human: b, provider: p, verifyReceipt: p.enroll(t, i).verify,
+			leaseStart: func() time.Time { return time.Unix(0, 0) },
+			safety:     func() health { return health{Headroom: 1} },
+			permitted:  func(v effectIntent) bool { return native.Digest(v) == native.Digest(i) },
+			recoveryAllowed: func(tx *transaction, v effectIntent) bool {
+				return tx.tenant == "company" && tx.ns == "demo" && native.Digest(v) == native.Digest(i)
+			},
+			audit: func(*transaction, effectIntent, string, string, string) error { return nil }}
+		if want == effectSkipped {
+			if _, err := s.deliver(ctx, g, form, 3, i); err != want {
+				t.Fatal("expired before provider call", err)
+			}
+		} else {
+			check(t, l.sql("case", `insert into receipts values('company','demo','effect','effect_intent',$1,$2,$3,$4)`, i.Key, i.Key[7:], native.Digest(i), obj{"evidence": i.Admission}))
+		}
+		for range 2 {
+			s.store = l.client("case")
+			if _, err := s.recoverEffect(ctx, i); err != want {
+				t.Fatal("recovery", want, err)
+			}
+		}
+		if p.writes+p.lookups != 0 {
+			t.Fatal("unexpected provider I/O", want)
 		}
 	}
 }
