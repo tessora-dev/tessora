@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,11 +14,9 @@ import (
 	"example.com/tessora/internal/store"
 )
 
-// Mirror the conditional layers of cmd/server. The inventory also pins the
-// composition sources so that a changed mount requires a fresh review.
+// Exercise the same conditional assembly as cmd/server and compare both directions.
 func TestRouteParity(t *testing.T) {
 	var inv struct {
-		Prefixes   []string
 		Operations []struct{ Method, Path, Operation, Group string }
 	}
 	raw, err := os.ReadFile("../../design/phase1/routes.json")
@@ -51,17 +50,34 @@ func TestRouteParity(t *testing.T) {
 	workers, err := l.broker.AgentHandler(t.Context(), map[string]string{"worker": "agent"})
 	check(t, err)
 	base := "/v1/namespaces/{namespace}/"
-	agentsMux := http.NewServeMux()
-	agentsMux.Handle(base+"agent/", workers)
-	agentsMux.Handle("/", core)
-	identity := http.NewServeMux()
-	for _, prefix := range inv.Prefixes {
-		identity.Handle(base+prefix, l.api)
+	full := MountAPI(core, workers, l.api, ShipmentHandler(l.db, l.scope, "shipment", nil))
+	var actual, expected []string
+	for _, h := range []http.Handler{core, workers, l.api, full} {
+		for _, pattern := range h.(*apiMux).patterns {
+			if pattern != "/" {
+				actual = append(actual, pattern)
+			}
+		}
 	}
-	identity.Handle("/", agentsMux)
-	full := http.NewServeMux()
-	full.Handle("POST "+base+"signals", ShipmentHandler(l.db, l.scope, "shipment", nil))
-	full.Handle("/", identity)
+	for _, op := range inv.Operations {
+		if op.Group != "absent" {
+			expected = append(expected, op.Method+" "+op.Path)
+		}
+	}
+	var exclusions struct{ Excluded []string }
+	raw, err = os.ReadFile("../../design/phase2/routes.json")
+	check(t, err)
+	check(t, json.Unmarshal(raw, &exclusions))
+	for _, pattern := range exclusions.Excluded {
+		if strings.HasPrefix(pattern, "GET "+base+"studio/") {
+			expected = append(expected, pattern)
+		}
+	}
+	slices.Sort(actual)
+	slices.Sort(expected)
+	if !slices.Equal(actual, expected) {
+		t.Fatalf("mounted route drift\ngot %q\nwant %q", actual, expected)
+	}
 	stage := StagingHandler(l.db)
 	probe := func(h http.Handler, method, path, token string, status int, pattern string) {
 		t.Helper()

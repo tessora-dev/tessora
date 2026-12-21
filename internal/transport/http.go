@@ -49,7 +49,7 @@ func StagingHandler(db store.Store) http.Handler {
 }
 
 func executionHandler(db store.Store, identity func(*http.Request) (store.Principal, bool)) http.Handler {
-	mux := http.NewServeMux()
+	mux := new(apiMux)
 	route := func(method, path, op string, status int) {
 		mux.HandleFunc(method+" /v1/namespaces/{namespace}/"+path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")

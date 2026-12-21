@@ -16,13 +16,15 @@ import (
 
 // ServeMux has no public pattern iterator. Check the registration sites in
 // addition to the runtime probes, including methods captured as values.
-// New syntax must be reviewed even after refreshing source hashes.
+// Fail closed on indirect or computed route helper arguments.
 func TestRouteRegistrations(t *testing.T) {
 	var evidence struct{ Excluded []string }
 	raw, err := os.ReadFile("../../design/phase2/routes.json")
 	check(t, err)
 	check(t, json.Unmarshal(raw, &evidence))
 	want := append(evidence.Excluded,
+		// The two apiMux forwarding calls use their pattern parameter.
+		"pattern", "pattern",
 		// Forwarding mounts in control, server and AccessWithAdapter.
 		"/", "/", "/", "/", "/", "/auth/", "/auth/",
 		"/v1/namespaces/{namespace}/agent/",
@@ -34,7 +36,7 @@ func TestRouteRegistrations(t *testing.T) {
 		"POST /v1/namespaces/{namespace}/signals",
 	)
 	var got []string
-	for _, dir := range []string{"../../cmd/control", "../../cmd/server", "."} {
+	for _, dir := range []string{"../../cmd/control", "../../cmd/server", "../workload", "."} {
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		check(t, err)
 		for _, name := range files {
@@ -47,7 +49,23 @@ func TestRouteRegistrations(t *testing.T) {
 			direct := map[*ast.Ident]bool{}
 			ast.Inspect(f, func(n ast.Node) bool {
 				switch x := n.(type) {
+				case *ast.FuncDecl:
+					if filepath.Base(name) == "mounts.go" && x.Recv != nil {
+						direct[x.Name] = true
+					}
 				case *ast.CallExpr:
+					if fn, ok := x.Fun.(*ast.Ident); ok && fn.Name == "route" {
+						direct[fn] = true
+						for i, arg := range x.Args {
+							want := token.STRING
+							if i == 3 {
+								want = token.INT
+							}
+							if literal, ok := arg.(*ast.BasicLit); !ok || literal.Kind != want {
+								t.Errorf("nonliteral route at %s", fs.Position(arg.Pos()))
+							}
+						}
+					}
 					sel, ok := x.Fun.(*ast.SelectorExpr)
 					if !ok || (sel.Sel.Name != "Handle" && sel.Sel.Name != "HandleFunc") || len(x.Args) != 2 {
 						break
@@ -58,8 +76,16 @@ func TestRouteRegistrations(t *testing.T) {
 						pattern = literal
 					}
 					got = append(got, pattern)
+				case *ast.AssignStmt:
+					if x.Tok == token.DEFINE && len(x.Lhs) == 1 && len(x.Rhs) == 1 {
+						if _, ok := x.Rhs[0].(*ast.FuncLit); ok {
+							if id, ok := x.Lhs[0].(*ast.Ident); ok && id.Name == "route" {
+								direct[id] = true
+							}
+						}
+					}
 				case *ast.Ident:
-					if (x.Name == "Handle" || x.Name == "HandleFunc") && !direct[x] {
+					if (x.Name == "route" || x.Name == "Handle" || x.Name == "HandleFunc") && !direct[x] {
 						t.Errorf("review indirect registration at %s", fs.Position(x.Pos()))
 					}
 				}

@@ -1,9 +1,9 @@
 {
   "cmd/control/main.go": "795dc857d166a1c554d94834bfb32b07fcce2054bae5b86694e88ea34f71b6e4",
-  "cmd/server/main.go": "8a7e0dfe51271476fc2a1b76863829f67e6c4a6517cde0984cb51004852fb0f0",
+  "cmd/server/main.go": "e521de51932b69930e40ffd584b5ee1d271df023dd9a0119961c81014a9d35b1",
   "cmd/server/provision.go": "6f5a524e92a4d7fb23e85b6fd605f85f9caaf4528ed1a40b9b17b007bf259c77",
   "contracts/openapi.json": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",
-  "design/phase2/routes.json": "57e084e5ca74600c91c89505014c4d05050344708f35368ef81dd36022ff7523",
+  "design/phase2/routes.json": "59ac6cded72bf72346f0da866147252933e96bbfd73adf13dd3f9d6b2e3cbf70",
   "examples/erp/fixture.go": "ae1407e727040dfe1e995c02fe627b4651616fc0671241b890fceff05d9dd74f",
   "examples/newchat/card.go": "dc909de92954fec0f490947ad462b52ffd4026936bd016344afa14180185aed0",
   "examples/procurement/purchase.go": "4edfe746e65d0100543213354a1251d04b4359f4f63758cf490ae0237e5b55a6",
@@ -11,12 +11,14 @@
   "examples/shipment/handler.go": "787d33a82bdfbdba5282bb3079cff8741a9fd336d457980c086eda460400dc7a",
   "internal/registry/wire.go": "205b998fc3ed91a6942f52e094916cd724a8b5effadf372175ef1b67abb18222",
   "internal/store/purchase.go": "bdd518f80c6794a81794b912fcb00ea9b7294015971425086795db161d3438a7",
-  "internal/transport/access.go": "2f4188b485bf295c163ca867714c91ab707efc9ffc487a71cb8c1f2bef6c39f6",
-  "internal/transport/agents.go": "04c01c8ba288771d1c8b8d5d48b803cd229af1700e6eb73db15fabd8b5bff156",
+  "internal/transport/access.go": "3d2eb33160726b377e79b5037747ae9b81c6cf29254487dd1ee4a6c30a32d0b8",
+  "internal/transport/agents.go": "dd99e01bf10db2d0f51a40eaee38aeb829dbd8ed9302d1d1bbb8b5951c971ba1",
   "internal/transport/broker.go": "7c63fe4054a51189c18576ecad6bfe319efaabb30af5a49692f7e099b289631f",
   "internal/transport/fair.go": "49a1a687eecb94d6d17d12721c88155aa14debb739308d5a3cea4c4a49444d8b",
-  "internal/transport/http.go": "162a931faf688c91021d93c8b99bc8d5bf7c15c67e423189e869179b43b78222",
+  "internal/transport/http.go": "2d672fbdab9ef51469593d411d68819d0c51257939185605e69e8c9af4d107d7",
+  "internal/transport/mounts.go": "908fd56d33293ff4488dad2fa88e933632b792a1a202c5528c70eb895c23574f",
   "internal/transport/oidc.go": "a8ae39bc8b2609be078a21c14cba3a1d9aed1e0cff8c4661e2de70740c0c370a",
   "internal/transport/signals.go": "8652b4565fd338ce2c91303de01d30f1cdfaabcb44142ecd9ad5c0256203d5f5",
-  "internal/transport/studio.go": "a8170c23760b28ccf6163d427cf440e1f0fb961808edc45d35730f7db906f3cd"
+  "internal/transport/studio.go": "a8170c23760b28ccf6163d427cf440e1f0fb961808edc45d35730f7db906f3cd",
+  "internal/workload/workload.go": "6f5cb6b8868062be0bb23075d969013a7e6f4d45529aac748b70e320ae5a74e8"
 }

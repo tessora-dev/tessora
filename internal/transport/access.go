@@ -23,7 +23,7 @@ func AccessHandler(db store.Store, scope store.Principal, login http.Handler) ht
 
 // AccessWithAdapter accepts nil to omit the example card routes.
 func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler, adapter interaction.Adapter) http.Handler {
-	mux := http.NewServeMux()
+	mux := new(apiMux)
 	if login != nil {
 		mux.Handle("/auth/", login)
 	}

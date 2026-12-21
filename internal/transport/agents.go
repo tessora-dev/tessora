@@ -27,7 +27,7 @@ func (b Broker) AgentHandler(ctx context.Context, sessions map[string]string) (h
 	if err != nil {
 		return nil, err
 	}
-	mux := http.NewServeMux()
+	mux := new(apiMux)
 	for path, op := range map[string]string{"claim": "claimAgent", "complete": "completeAgent"} {
 		mux.HandleFunc("POST /v1/namespaces/{namespace}/agent/"+path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")

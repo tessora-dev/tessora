@@ -127,7 +127,8 @@ func main() {
 	}
 	go dispatcher.Run(ctx, func(error) { log.Print("relay failed") })
 
-	handler := transport.Handler(db, sessions)
+	core := transport.Handler(db, sessions)
+	var agentRoutes, access, shipment http.Handler
 	if issuer := os.Getenv("TESSORA_OIDC_ISSUER"); issuer != "" {
 		scope := store.Principal{Tenant: os.Getenv("TESSORA_TENANT"), Namespace: os.Getenv("TESSORA_NAMESPACE"), Actor: "identity-service"}
 		cfg := transport.OIDCConfig{Issuer: issuer, ClientID: os.Getenv("TESSORA_OIDC_CLIENT_ID"), RedirectURL: os.Getenv("TESSORA_OIDC_REDIRECT_URL")}
@@ -168,10 +169,7 @@ func main() {
 			if err != nil {
 				log.Fatal("agent startup failed")
 			}
-			agentMux := http.NewServeMux()
-			agentMux.Handle("/v1/namespaces/{namespace}/agent/", workers)
-			agentMux.Handle("/", handler)
-			handler = agentMux
+			agentRoutes = workers
 			adapter.ERP = &erp.Fixture{Dir: dir}
 			go func() {
 				ticker := time.NewTicker(time.Second)
@@ -187,25 +185,16 @@ func main() {
 			}()
 			accessDB = adapter
 		}
-		access := transport.AccessHandler(accessDB, scope, login)
-		routes := http.NewServeMux()
-		routes.Handle("/auth/", access)
-		for _, prefix := range []string{"newchat/", "human-tasks", "human-tasks/", "rfqs/", "artifacts/", "read-handles/", "upload-grants", "uploads/", "downloads/", "cases", "cases/", "registry", "registry/", "capabilities", "drafts", "drafts/", "studio/"} {
-			routes.Handle("/v1/namespaces/{namespace}/"+prefix, access)
-		}
-		routes.Handle("/", handler)
-		handler = routes
+		access = transport.AccessHandler(accessDB, scope, login)
 	}
 	if key := os.Getenv("TESSORA_SHIPMENT_PUBLIC_KEY"); key != "" {
 		pub, err := base64.StdEncoding.DecodeString(key)
 		if err != nil || len(pub) != ed25519.PublicKeySize {
 			log.Fatal("invalid shipment verification key")
 		}
-		mux := http.NewServeMux()
-		mux.Handle("POST /v1/namespaces/{namespace}/signals", transport.ShipmentHandler(db, service, secret("shipment"), pub))
-		mux.Handle("/", handler)
-		handler = mux
+		shipment = transport.ShipmentHandler(db, service, secret("shipment"), pub)
 	}
+	handler := transport.MountAPI(core, agentRoutes, access, shipment)
 	routes := http.NewServeMux()
 	routes.Handle("/", telemetry.HTTP(handler))
 	routes.Handle("/metrics", queue)

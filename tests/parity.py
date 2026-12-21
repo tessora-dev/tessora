@@ -36,15 +36,22 @@ def compare(declared, actual):
 def mount_sources(root=Path(".")):
     # Include new registration files, even when they use a different helper
     # or syntax than the operation metadata extractor below.
-    for package in ("cmd/server", "cmd/control", "internal/transport"):
+    for package in ("cmd/server", "cmd/control", "internal/transport", "internal/workload"):
         for path in (root / package).glob("*.go"):
             if not path.name.endswith("_test.go"):
                 yield path.relative_to(root).as_posix()
 
 
+def route_calls(text):
+    calls = re.findall(r'route\("(\w+)", "([^"]+)", "(\w+)"(?:, (\d+))?\)', text)
+    if len(calls) != len(re.findall(r"\broute\s*\(", text)):
+        raise ValueError("review required: nonliteral or unrecognized route registration")
+    return calls
+
+
 def inventory():
     api = json.loads(Path("contracts/openapi.json").read_bytes())
-    server = Path("cmd/server/main.go").read_text()
+    server = Path("internal/transport/mounts.go").read_text()
     prefixes = json.loads(
         "[" + re.search(r"for _, prefix := range \[\]string\{(.*?)\}", server)[1] + "]"
     )
@@ -59,9 +66,7 @@ def inventory():
             "examples/shipment/handler.go" if group == "shipment"
             else f"internal/transport/{src}.go"
         ).read_text()
-        for verb, path, op, status in re.findall(
-            r'route\("(\w+)", "([^"]+)", "(\w+)"(?:, (\d+))?\)', text
-        ):
+        for verb, path, op, status in route_calls(text):
             if not status:
                 created = re.search(r"case ([^\n]+):\s+w.WriteHeader\(201\)", text)[1]
                 status = "201" if '"' + op + '"' in created else "200"
@@ -76,7 +81,7 @@ def inventory():
                 routes.append(("POST", PREFIX + "agent/" + path, op, group, "200"))
         if group == "shipment":
             path = re.search(
-                r'mux.Handle\("POST (.*?)", transport.ShipmentHandler', server
+                r'mux.Handle\("POST (.*?)", shipment', server
             )[1]
             routes.append(
                 (

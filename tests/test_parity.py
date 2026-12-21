@@ -5,7 +5,7 @@ import re
 import unittest
 from tempfile import TemporaryDirectory
 
-from parity import MISSING, PROFILE, compare, inventory, mount_sources, sha, supported_api
+from parity import MISSING, PROFILE, compare, inventory, mount_sources, route_calls, sha, supported_api
 
 
 class Drift(unittest.TestCase):
@@ -21,6 +21,14 @@ class Drift(unittest.TestCase):
                                  'func add(m *http.ServeMux) { m.Handle("GET /new", nil) }\n')
                 self.assertIn(f"{package}/extra.go", mount_sources(root))
                 self.assertNotIn(f"{package}/extra_test.go", mount_sources(root))
+
+    def test_computed_registration_fails_before_pin_refresh(self):
+        literal = 'route("GET", "human-tasks", "listHumanTasks")'
+        self.assertEqual(len(route_calls(literal)), 1)
+        for extra in ('route("GET", hidden, "listHumanTasks")',
+                      'route("GET", "debug-" + "tasks", "listHumanTasks")'):
+            with self.assertRaisesRegex(ValueError, "nonliteral"):
+                route_calls(literal + "\n" + extra)
 
     def test_drift(self):
         existing = ("GET", "/one", "one")

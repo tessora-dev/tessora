@@ -1,6 +1,8 @@
 {
   "excluded": [
     "/live",
+    "GET /live",
+    "GET /ready",
     "/ready",
     "/metrics",
     "GET /worker-ready",
