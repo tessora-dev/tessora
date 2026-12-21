@@ -1,0 +1,10 @@
+{
+  "repo": "tessora-dev/tessora",
+  "owner": "julianshen",
+  "issue": 18,
+  "pr": 19,
+  "head": "codex/issue18-stabilization",
+  "base": "codex/phase6-history-erratum",
+  "baseline": "c54238d1b0b529d7753031772d51e85ee8ea0347",
+  "max_fixes": 3
+}
