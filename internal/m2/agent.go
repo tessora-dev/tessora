@@ -168,14 +168,22 @@ func (c controller) run(ctx context.Context, u turn) error {
 		}
 		return nil
 	}
+	dispatchBefore := u.Request.Quote.Expires
 	meter := func(cost charge) error {
 		return c.meter.with(ctx, func(tx *transaction) error {
 			if cost.Phase != "reserve" {
 				return tx.postAuthorized(cost, nil, bill, c.reconcile)
 			}
-			return tx.post(cost, func(v charge, path []leg, at time.Time) bool {
+			if err := tx.post(cost, func(v charge, path []leg, at time.Time) bool {
 				return path[len(path)-1].ID == u.Budget && c.authorize(v, path, at)
-			})
+			}); err != nil {
+				return err
+			}
+			// Include every ancestor in the final database-clock fence, even
+			// if a window closes after its reservation was rechecked.
+			return tx.row(`select least($2::timestamptz,min(b.valid_to))
+			 from postings p join budgets b on (b.tenant,b.ns,b.id)=(p.tenant,p.ns,p.budget)
+			 where p.op=$1 and p.phase='reserve' having count(*)>0`, cost.op(), u.Request.Quote.Expires).Scan(&dispatchBefore)
 		})
 	}
 	// A retry after a crash between services reuses the same metering receipt.
@@ -218,14 +226,14 @@ func (c controller) run(ctx context.Context, u turn) error {
 		// Metering may wait for budget locks. Check expiry after that wait at
 		// the final dispatch fence, while the session and HELD turn are locked.
 		if e = allowed(t); e == nil {
-			if e = meter(bill); e != nil {
-				return e
-			}
+			e = meter(bill)
+		}
+		if e == nil {
 			e = allowed(t)
 		}
 		if e == nil {
 			result, err := t.Exec(t.ctx, `update turns set state='SENT' where session_id=$1 and ordinal=$2
- and clock_timestamp() < $3`, u.Session, bill.Ordinal, u.Request.Quote.Expires)
+ and clock_timestamp() < $3`, u.Session, bill.Ordinal, dispatchBefore)
 			if err != nil {
 				return err
 			}

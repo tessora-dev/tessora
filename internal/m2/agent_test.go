@@ -51,7 +51,7 @@ func TestQuotes(t *testing.T) {
 		t.Fatal("expired price")
 	}
 }
-func (l *lab) modelSession(a, limits preparation) {
+func (l *lab) modelSession(a, limits preparation, p planner) {
 	t, ctx := l.t, l.ctx
 	var shape obj
 	check(t, json.Unmarshal(l.f["fixtures/tool-output-shape.json"], &shape))
@@ -77,6 +77,7 @@ func (l *lab) modelSession(a, limits preparation) {
 				((b.Phase == "settle" && b.Evidence == h(b.op())) || (b.Phase == "release" && b.Node == "expiry"))
 		}, shape}
 	l.modelLimits(limits, ctl, u)
+	l.heldAuthority(p, a.intent, ctl, u)
 	checkResult := func(held, used int64, state string) {
 		t.Helper()
 		var tokens, spent int64
@@ -332,6 +333,79 @@ func (l *lab) modelLimits(a preparation, base controller, trial turn) {
 			}
 		} else if err != nil || posted != 2 || quarantined+events != 0 || state != "COMPLETED" || !checkpoint {
 			t.Error(tc.name, "exact maximum refused")
+		}
+	}
+}
+
+func (l *lab) heldAuthority(p planner, initial intent, base controller, trial turn) {
+	t, ctx := l.t, l.ctx
+	for _, name := range []string{"revokedrun", "closedperiod"} {
+		i := initial
+		i.Run, i.Activation = name, h(name)
+		if name == "closedperiod" {
+			i.Upstream = "shortwindow"
+			check(t, l.admin.QueryRow(ctx, "select clock_timestamp()+interval '3 seconds'").Scan(&i.PeriodEnd))
+			i.PeriodEnd = i.PeriodEnd.UTC()
+			check(t, l.sql("funding", `insert into budgets values('company','demo',$1,null,1,10000,24000,100,0,0,0,0,0,0,$2,null,'namespace','demo',null,'short',now()-interval '1 minute',$3)`, i.Upstream, i.ParentProfile, i.PeriodEnd))
+			check(t, l.sql("funding", `insert into funding_entries values('company','demo',$1,'fund','owner',$2,10000,24000,100)`, i.Upstream, h("shortfund")))
+		}
+		a, e := p.prepare(ctx, i)
+		check(t, e)
+		proof := native.Digest(a)
+		check(t, p.admit(ctx, i, func(preparation, time.Time) (string, error) { return proof, nil }))
+		ctl, u, m := l.trialTurn(a, base, trial, name)
+		ctl.meter = l.client("metering")
+		var op string
+		ctl.authorize = func(b charge, path []leg, at time.Time) bool {
+			op = b.op()
+			return b.Actor == a.Owner && path[len(path)-1].Proof == proof
+		}
+		n := 0
+		ctl.live = func(v turn, at time.Time) bool {
+			n++
+			// A real connection loss after TurnReserved must remain retryable.
+			if n == 2 {
+				check(t, ctl.meter.db.Close(ctx))
+			}
+			return base.live(v, at)
+		}
+		if err := ctl.run(ctx, u); err == nil || err == denied || n != 2 || m.sends != 0 {
+			t.Fatal(name, "meter outage", err, n)
+		}
+		verify := func(want string, legs, held, dispositions int) {
+			var status string
+			check(t, l.run("agent", func(tx *transaction) error {
+				return tx.row("select state from turns where session_id=$1", u.Session).Scan(&status)
+			}))
+			var releases, holds, receipts int
+			check(t, l.run("metering", func(tx *transaction) error {
+				return tx.row(`select (select count(*) from postings where op=$1 and phase='release'),
+				 (select held_tokens from budgets where id=$2),
+				 (select count(*) from receipts where target=$1 and operation='release')`, op, a.Budget).Scan(&releases, &holds, &receipts)
+			}))
+			t.Logf("F1 %s turn=%s releases=%d held=%d receipts=%d sends=%d", name, status, releases, holds, receipts, m.sends)
+			if status != want || releases != legs || receipts != dispositions || holds != held || m.sends+m.lookups != 0 {
+				t.Error(name, "unexpected disposition")
+			}
+		}
+		verify("HELD", 0, 10, 0)
+		if name == "revokedrun" {
+			check(t, l.run("planner", func(tx *transaction) error {
+				if e := tx.lock(false, "m2.scope.barrier"); e != nil {
+					return e
+				}
+				return tx.exec(`insert into tessora_dynamic.revocations(tenant,ns,admission,evidence) values('company','demo',$1,$2)`, proof, h(name))
+			}))
+		} else {
+			_, e = l.admin.Exec(ctx, "select pg_sleep(greatest(0,extract(epoch from $1::timestamptz-clock_timestamp())))", i.PeriodEnd)
+			check(t, e)
+		}
+		for range 2 {
+			ctl.meter, ctl.agent = l.client("metering"), l.client("agent")
+			if err := ctl.run(ctx, u); err != denied {
+				t.Errorf("F1 %s dispatch after restart %v", name, err)
+			}
+			verify("RELEASED", 2, 0, 1)
 		}
 	}
 }

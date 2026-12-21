@@ -60,16 +60,20 @@ func (t *transaction) path(c charge, root string) ([]leg, error) {
 		var v leg
 		var parent *string
 		var upstream string
-		err := t.row(`select r.budget,r.profile,p.proof,r.admission,r.boundary,r.plan,r.host,p.tokens,p.cost,p.calls,a.id,p.upstream
+		var revoked bool
+		err := t.row(`select r.budget,r.profile,p.proof,r.admission,r.boundary,r.plan,r.host,p.tokens,p.cost,p.calls,a.id,p.upstream,
+  exists(select from tessora_dynamic.revocations where admission=r.admission)
   from tessora_dynamic.runs r join tessora_dynamic.preparations p using(tenant,ns,budget)
   left join tessora_dynamic.runs a on (a.tenant,a.ns,a.admission)=(r.tenant,r.ns,r.parent)
   where r.id=$1 and r.owner_id=$2 and r.root_id=$3 and r.root_gen=$4
   and (r.parent is null or (a.budget=p.upstream and exists(select from tessora_dynamic.allocations x
-   where (x.tenant,x.ns,x.run,x.parent,x.activation,x.child,x.delegation,x.child_plan)=(r.tenant,r.ns,a.id,a.admission,r.parent_activation,r.boundary,r.delegation,r.plan))))
-  and ($5::text<>'reserve' or not exists(select from tessora_dynamic.revocations where admission=r.admission))`,
-			id, c.Actor, root, c.Generation, c.Phase).Scan(&v.ID, &v.Profile, &v.Proof, &v.Admission, &v.Boundary, &v.Plan, &v.Host, &v.Limit.Tokens, &v.Limit.MicroUSD, &v.Limit.Calls, &parent, &upstream)
+   where (x.tenant,x.ns,x.run,x.parent,x.activation,x.child,x.delegation,x.child_plan)=(r.tenant,r.ns,a.id,a.admission,r.parent_activation,r.boundary,r.delegation,r.plan))))`,
+			id, c.Actor, root, c.Generation).Scan(&v.ID, &v.Profile, &v.Proof, &v.Admission, &v.Boundary, &v.Plan, &v.Host, &v.Limit.Tokens, &v.Limit.MicroUSD, &v.Limit.Calls, &parent, &upstream, &revoked)
 		if err != nil {
 			return nil, err
+		}
+		if c.Phase == "reserve" && revoked {
+			return nil, denied
 		}
 		reverse = append(reverse, v)
 		if parent != nil {
@@ -146,11 +150,14 @@ func (t *transaction) postAuthorized(c charge, allow authorizeCharge, original c
 		if err = t.lock(false, "m2.budget", b.ID); err != nil {
 			return err
 		}
-		if err = t.row(`select version from budgets where id=$1 and parent is not distinct from $2
-  and profile=$3 and (cap_tokens,cap_cost,cap_calls)=($4,$5,$6)
-  and ($7::text<>'reserve' or (valid_from<=clock_timestamp() and clock_timestamp()<valid_to)) for update`,
-			b.ID, prev, b.Profile, b.Limit.Tokens, b.Limit.MicroUSD, b.Limit.Calls, c.Phase).Scan(&versions[i]); err != nil {
+		var open bool
+		if err = t.row(`select version,valid_from<=clock_timestamp() and clock_timestamp()<valid_to from budgets where id=$1 and parent is not distinct from $2
+  and profile=$3 and (cap_tokens,cap_cost,cap_calls)=($4,$5,$6) for update`,
+			b.ID, prev, b.Profile, b.Limit.Tokens, b.Limit.MicroUSD, b.Limit.Calls).Scan(&versions[i], &open); err != nil {
 			return err
+		}
+		if c.Phase == "reserve" && !open {
+			return denied
 		}
 		prev = b.ID
 	}

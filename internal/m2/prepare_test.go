@@ -193,5 +193,5 @@ func (l *lab) waveE() {
 	t.Log("C410–412 one case and envelope after timeout, expired activation tombstoned, 4/5 simultaneous preparations with one 429 and no extra case")
 	check(t, p.admit(ctx, retry.intent, admit))
 	l.typed(base, p)
-	l.modelSession(a, retry)
+	l.modelSession(a, retry, p)
 }
