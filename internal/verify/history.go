@@ -21,7 +21,10 @@ func histories(f files, ev object, o options) bool {
 	// Only the two history inputs can differ. All other checks and live
 	// scenarios use the authenticated distribution directly.
 	inputs := f
-	if o.historyProfile != "" {
+	if o.candidate != "" {
+		inputs = o.candidateInputs
+		candidateControl(f, inputs, ev)
+	} else if o.historyProfile != "" {
 		require(o.correction == "", "profile_conflict")
 		inputs = profileInputs(f, readTree(o.historyProfile), ev)
 	}
@@ -89,7 +92,12 @@ func histories(f files, ev object, o options) bool {
 	research(f, ev)
 	require(manifest(f, "") == 1297 && digest(f["SHA256SUMS"]) == manifestPin, "edition_manifest")
 	replayReviews(f, ev, o.apps)
-	return replayInterventions(inputs, ev, o.correction)
+	matched := replayInterventions(inputs, ev, o.correction)
+	if o.candidate != "" {
+		ev["candidateSimulations"] = ev["frozenSimulations"]
+		delete(ev, "frozenSimulations")
+	}
+	return matched
 }
 
 const eng = "engineering/fixtures/"

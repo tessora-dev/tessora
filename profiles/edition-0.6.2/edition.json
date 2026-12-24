@@ -1,0 +1,10 @@
+{
+  "edition": "0.6.2",
+  "parentSha256": "a34005fbcaec16fbd0398e0e20495b768b8978c5a597217d565d4125caf4f55a",
+  "parentManifestSHA256": "7fde7e5a66f6f6febaba3355342ae0c26bee808ad4d9cbbaa9c05e56dc62cd7e",
+  "members": {
+    "acceptance/golden-matrix.json": "a70cac63871694f27787d7fd414f57249f9dd9bf9041a0d890721f56027c90ec",
+    "acceptance/schedules/history-publish-lost.json": "f3b227daf8db2358730afdfadd5953b92e5a4f402d9331b61e5702a2138865a1",
+    "client.openapi.json": "6001c83d12d32caaa4139bc81aa9d4bb16828f7c1412e3568fa471a6fc36f5de"
+  }
+}

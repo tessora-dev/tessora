@@ -34,8 +34,10 @@ const frozenPin = "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a
 var summary []byte
 
 type options struct {
+	issuerKey, attestation                                      string
+	candidateInputs                                             files
 	apps                                                        []driver.Profile
-	correction, historyProfile                                  string
+	correction, historyProfile, candidate                       string
 	root, report, baseline, trust, pin, parent, archive, driver string
 }
 type result struct {
@@ -113,13 +115,32 @@ func execute(s string, o options, ev object) (r result) {
 	}
 	f := readTree(o.root)
 	ev["manifest"] = digest(f["SHA256SUMS"])
+	if o.candidate != "" {
+		require(o.historyProfile == "" && o.correction == "" && o.parent == "" && o.baseline == "", "candidate_conflict")
+		o.candidateInputs = candidateSnapshot(f, readTree(o.candidate), ev)
+		ev["edition"] = candidateEdition
+		ev["scope"] = candidateScope(s)
+		ev["releaseEligible"] = false
+		ev["clientOperations"] = 43
+		if s == "signatures" {
+			ev["candidateSignatureVerified"] = false
+		}
+	}
 	switch s {
 	case "contracts":
-		contracts(f, o, ev)
+		if o.candidate != "" {
+			candidateContracts(f, o.archive, ev)
+		} else {
+			contracts(f, o, ev)
+		}
 	case "schemas":
 		schemas(f, ev)
 	case "signatures":
 		signatures(f, o, ev)
+		if o.candidate != "" {
+			checkCandidateIssuer(f, o.issuerKey)
+			verifyCandidateSignature(o, ev)
+		}
 	case "histories":
 		matched := histories(f, ev, o)
 		return finishHistories(matched, o.correction != "", ev, func() {
@@ -179,7 +200,7 @@ func resolvedExternal(path string, o options) string {
 	if err != nil {
 		return ""
 	}
-	for _, input := range []string{o.root, o.baseline, o.historyProfile} {
+	for _, input := range []string{o.root, o.baseline, o.historyProfile, o.candidate} {
 		if input == "" {
 			continue
 		}
@@ -311,6 +332,13 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 	flags := flag.NewFlagSet("verify", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.StringVar(&o.root, "root", "", "expanded spec")
+	flags.Func("candidate", "versioned 0.6.2 spec delta directory", func(dir string) error {
+		if dir == "" || o.candidate != "" {
+			return fmt.Errorf("expected one candidate directory")
+		}
+		o.candidate = dir
+		return nil
+	})
 	flags.StringVar(&o.report, "report", "", "new report outside inputs")
 	switch s {
 	case "contracts":
@@ -320,6 +348,8 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 	case "signatures":
 		flags.StringVar(&o.parent, "parent", "", "compare inherited fixture keys against the pinned parent ZIP")
 		flags.StringVar(&o.trust, "trust", "", "test keys")
+		flags.StringVar(&o.issuerKey, "issuer-key", "", "independently authenticated candidate issuer public key (hex)")
+		flags.StringVar(&o.attestation, "attestation", "", "candidate attestation (hex)")
 		flags.StringVar(&o.pin, "trust-sha256", "", "trusted document digest")
 	case "database", "authority":
 		flags.StringVar(&o.driver, "database", "", "docker-local runs the trusted checkout on a fresh database")
@@ -331,7 +361,9 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 	}
 	var dest *reportTarget
 	if flags.Parse(args[1:]) == nil && flags.NArg() == 0 && (o.correction == "" || o.correction == correctionID) {
-		dest = o.openReport()
+		if (o.candidate == "" && o.issuerKey == "" && o.attestation == "") || (o.candidate != "" && o.parent == "" && o.baseline == "" && o.correction == "") {
+			dest = o.openReport()
+		}
 	}
 	if dest == nil {
 		fmt.Fprintln(stderr, "invalid options or unsafe report destination")
@@ -361,7 +393,19 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 	ev["reason"] = r.reason
 	data, _ := json.Marshal(ev)
 	id := digest(data)
-	report, _ := json.Marshal(object{"suite": s, "edition": "0.6.0", "status": status, "exit": r.code, "reason": r.reason, "evidence": []string{"sha256:" + id}})
+	edition := "0.6.0"
+	if o.candidate != "" {
+		edition = candidateEdition
+	}
+	record := object{"suite": s, "edition": edition, "status": status, "exit": r.code, "reason": r.reason, "evidence": []string{"sha256:" + id}}
+	if o.candidate != "" {
+		record["scope"] = candidateScope(s)
+		record["releaseEligible"] = false
+		if s == "signatures" {
+			record["candidateSignatureVerified"] = ev["candidateSignatureVerified"] == true
+		}
+	}
+	report, _ := json.Marshal(record)
 	schema, e := compile(parse(summary))
 	if e != nil || schema.Validate(parse(report)) != nil {
 		return 3

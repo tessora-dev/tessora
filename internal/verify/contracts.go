@@ -56,23 +56,28 @@ func manifest(f files, prefix string) int {
 	}
 	return len(seen)
 }
-func archive(name, pin string) {
-	if _, err := os.Stat(name); os.IsNotExist(err) {
+
+const editionArchivePin = "a34005fbcaec16fbd0398e0e20495b768b8978c5a597217d565d4125caf4f55a"
+
+// Parse and authenticate one snapshot, even if the path is replaced.
+func archive(name, pin string) *zip.Reader {
+	raw, err := os.ReadFile(name)
+	if os.IsNotExist(err) {
 		blocked("archive_missing")
 	}
-	z, e := zip.OpenReader(name)
-	require(e == nil, "invalid_zip")
-	defer z.Close()
+	require(err == nil, "invalid_zip")
+	z, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	require(err == nil, "invalid_zip")
 	seen := map[string]bool{}
 	for _, file := range z.File {
 		p := strings.TrimSuffix(file.Name, "/")
 		require(safe(p) && !seen[p] && (file.Mode().IsRegular() || file.Mode().IsDir()), "archive_path")
 		seen[p] = true
 	}
-	b, e := os.ReadFile(name)
-	require(e == nil && digest(b) == pin, "archive_digest")
+	require(digest(raw) == pin, "archive_digest")
+	return z
 }
-func contracts(f files, o options, ev object) {
+func contractInventory(f files, ev object) object {
 	for path, b := range f {
 		if strings.HasSuffix(path, ".json") {
 			parse(b)
@@ -114,8 +119,13 @@ func contracts(f files, o options, ev object) {
 	require(digest(f[frozen+"SHA256SUMS"]) == frozenPin, "frozen_manifest")
 	require(digest(f["SHA256SUMS"]) == manifestPin, "edition_manifest")
 	ev["frozenCommitments"] = 571
+	return ed
+}
+
+func contracts(f files, o options, ev object) {
+	ed := contractInventory(f, ev)
 	if o.archive != "" {
-		archive(o.archive, "a34005fbcaec16fbd0398e0e20495b768b8978c5a597217d565d4125caf4f55a")
+		archive(o.archive, editionArchivePin)
 	}
 	if o.parent != "" {
 		archive(o.parent, ed["parentSha256"].(string))

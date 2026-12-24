@@ -139,7 +139,13 @@ func liveSuite(name string, o options, f files, ev object) {
 		return
 	}
 	run("shadow.sh", "", nil, append(bridge, "--- PASS: TestBridge (", "--- PASS: TestBridgeGolden/life", "--- PASS: TestBridgeGolden/lost", "--- PASS: TestBridgeGolden/refused", "--- PASS: TestBridgeDrain (", "--- PASS: TestForkSchedules (", "--- PASS: TestProviderLoss (", "--- PASS: TestExecution (", "C423", "C424 second delivery", "C425"))
-	run("integration.sh", "", []string{"-v", "-run", "^Test(T23|T24|T25|T29|ShipmentProfile|ProviderCommitCrash)$"}, []string{"--- PASS: TestT23 (", "--- PASS: TestT24 (", "--- PASS: TestT25 (", "--- PASS: TestT29 (", "--- PASS: TestShipmentProfile (", "--- PASS: TestProviderCommitCrash ("})
+	tests := "T23|T24|T25|T29|ShipmentProfile|ProviderCommitCrash"
+	required := []string{"--- PASS: TestT23 (", "--- PASS: TestT24 (", "--- PASS: TestT25 (", "--- PASS: TestT29 (", "--- PASS: TestShipmentProfile (", "--- PASS: TestProviderCommitCrash ("}
+	if o.candidate != "" {
+		tests += "|RouteParity"
+		required = append(required, "--- PASS: TestRouteParity (")
+	}
+	run("integration.sh", "", []string{"-v", "-run", "^Test(" + tests + ")$"}, required)
 }
 
 // Retain only the harness's bounded, typed log fields. Neither a schedule

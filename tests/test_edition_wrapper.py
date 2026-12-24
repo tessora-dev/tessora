@@ -15,6 +15,15 @@ class EditionWrapper(unittest.TestCase):
             root = Path(tmp)
             # Stand in only for the process exit protocol. This creates no
             # suite evidence and cannot serve as a release verification run.
+            if "--candidate" in args:
+                # Probe only the argument and exit protocol, no actual API or signature.
+                api = root / "python3"
+                api.write_text('#!/bin/sh\n[ "$*" = "-B tests/parity.py --profile legacy-supported-v2" ] || exit 3\nexit "${PARITY:-0}"\n')
+                api.chmod(0o700)
+                candidate = root / "profiles/edition-0.6.2"
+                candidate.mkdir(parents=True)
+                (candidate / "client.openapi.json").write_text("{}")
+                (candidate.parent / "legacy-supported-v2.openapi.json").write_text("{}")
             compiler = root / "go"
             compiler.write_text("""#!/bin/sh
 set -eu
@@ -35,6 +44,10 @@ while [ "$#" -gt 0 ]; do
     echo "correction for $suite = $2" >&2
   fi
   case "$1" in
+    --issuer-key|--attestation) echo "issuer option for $suite $1" >&2 ;;
+    --candidate) echo "candidate $suite $2" >&2 ;;
+    --baseline|--parent) echo "legacy input" >&2 ;;
+    --archive) echo "$suite archive [$2]" >&2 ;;
     --trust|--trust-sha256) echo "input for $suite $1=[$2]" >&2 ;;
   esac
   shift 2
@@ -97,6 +110,38 @@ exit 0
                     self.assertCountEqual([s for s in result.stderr.splitlines()
                                            if s.startswith("input for ")],
                                           expected if path or pin else [])
+
+    def test_candidate_is_a_distinct_strict_mode(self):
+        for old in ("TESSORA_BASELINE", "TESSORA_PARENT", "TESSORA_SCHEDULE_CORRECTION"):
+            result = self.invoke("--candidate", **{old: "legacy"})
+            self.assertEqual(result.returncode, 3)
+            self.assertEqual(result.stdout, "")
+        result = self.invoke("--candidate", TESSORA_ARCHIVE="parent archive", SIGNATURES="2")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), SUITES)
+        self.assertEqual([s for s in result.stderr.splitlines() if s.startswith("candidate ")],
+                         ["candidate " + s + " profiles/edition-0.6.2" for s in SUITES])
+        self.assertIn("contracts archive [parent archive]", result.stderr)
+        self.assertEqual([s for s in result.stderr.splitlines() if s.startswith("issuer option")],
+                         ["issuer option for signatures --issuer-key",
+                          "issuer option for signatures --attestation"])
+        self.assertEqual(self.invoke("--candidate", PARITY="127").returncode, 3)
+        self.assertEqual(self.invoke("--candidate", SIGNATURES="0").returncode, 3)
+        self.assertNotIn("legacy input", result.stderr)
+        result = self.invoke("--candidate", PARITY="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+
+    def test_candidate_success_requires_every_issuer_input(self):
+        # Only the wrapper protocol is simulated. No key is used.
+        inputs = dict(TESSORA_TRUST="external registry", TESSORA_TRUST_SHA256="digest",
+                      TESSORA_ISSUER_KEY="authority", TESSORA_ATTESTATION="signature")
+        self.assertEqual(self.invoke("--candidate", TESSORA_ARCHIVE="parent", **inputs).returncode, 0)
+        for field in inputs:
+            with self.subTest(field=field):
+                partial = {**inputs, field: ""}
+                self.assertEqual(self.invoke("--candidate", TESSORA_ARCHIVE="parent",
+                                             **partial).returncode, 3)
 
     def test_complete_inputs_still_propagate_results(self):
         for code in range(4):

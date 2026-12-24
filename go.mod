@@ -3,6 +3,7 @@ module example.com/tessora
 go 1.24.0
 
 require (
+	filippo.io/edwards25519 v1.2.0
 	github.com/casbin/casbin/v2 v2.135.0
 	github.com/coreos/go-oidc/v3 v3.15.0
 	github.com/go-jose/go-jose/v4 v4.1.1

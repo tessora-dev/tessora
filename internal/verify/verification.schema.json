@@ -5,7 +5,8 @@
     "edition": {
       "type": "string",
       "enum": [
-        "0.6.0"
+        "0.6.0",
+        "0.6.2"
       ]
     },
     "suite": {
@@ -43,6 +44,9 @@
       "maxItems": 64,
       "uniqueItems": true
     },
+    "scope": {"type": "string", "pattern": "^[a-z_]+$"},
+    "releaseEligible": {"const": false},
+    "candidateSignatureVerified": {"type": "boolean"},
     "reason": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_-]{0,62}$"
@@ -56,5 +60,13 @@
     "evidence",
     "reason"
   ],
+  "if": {"properties": {"edition": {"const": "0.6.2"}}},
+  "then": {
+    "required": ["scope", "releaseEligible"],
+    "if": {"properties": {"suite": {"const": "signatures"}}},
+    "then": {"required": ["candidateSignatureVerified"]},
+    "else": {"not": {"required": ["candidateSignatureVerified"]}}
+  },
+  "else": {"maxProperties": 6},
   "additionalProperties": false
 }

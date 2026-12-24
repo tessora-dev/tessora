@@ -1,0 +1,136 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "begin",
+      "payloadRef": "#/payloads/p6",
+      "order": 3
+    },
+    {
+      "atMs": 2000,
+      "actor": "provider",
+      "action": "commitDropReply",
+      "payloadRef": "#/payloads/p7",
+      "order": 4
+    },
+    {
+      "atMs": 3000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p8",
+      "order": 5
+    },
+    {
+      "atMs": 4000,
+      "actor": "provider",
+      "action": "lookupReply",
+      "payloadRef": "#/payloads/p9",
+      "order": 6
+    },
+    {
+      "atMs": 4000,
+      "actor": "human",
+      "action": "claimIncident",
+      "payloadRef": "#/payloads/p3",
+      "order": 7
+    },
+    {
+      "atMs": 5000,
+      "actor": "human",
+      "action": "resolve",
+      "payloadRef": "#/payloads/p4",
+      "order": 8
+    },
+    {
+      "atMs": 6000,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p5",
+      "order": 9
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "r",
+      "release": "examples/publish-release.json",
+      "input": "examples/publish-inputs.json",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "publish",
+      "dispatch": "dp",
+      "session": "sp",
+      "epoch": 1
+    },
+    "p3": {
+      "actor": "dana",
+      "incident": "inc1",
+      "expectedVersion": 1
+    },
+    "p4": {
+      "actor": "dana",
+      "incident": "inc1",
+      "expectedVersion": 2,
+      "evidence": "sha256:e614dfab1d43300a188a482b54b5cebf32457b3548074ea912a684748ed3e130",
+      "decision": "resume"
+    },
+    "p5": {
+      "task": "publish",
+      "epoch": 1,
+      "message": "published",
+      "content": "sha256:cc2e404ced4c51080bf0a4d9a89f9966d79e78affe2a00e9462a6e6d211cb484",
+      "outcome": "success",
+      "source": "examples/publish-result.json"
+    },
+    "p6": {
+      "source": "examples/publish-begin-rpc.json"
+    },
+    "p7": {
+      "source": "examples/operation.json",
+      "receipt": "receipt-001",
+      "output": "examples/publish-output.json"
+    },
+    "p8": {
+      "cause": "lookup"
+    },
+    "p9": {
+      "source": "examples/publish-recovered-confirmation.json"
+    }
+  },
+  "eventIds": [
+    "publishlost1",
+    "publishlost2",
+    "publishlost3",
+    "publishlost4",
+    "publishlost5",
+    "publishlost6",
+    "publishlost7",
+    "publishlost8",
+    "publishlost9",
+    "publishlost10",
+    "publishlost11",
+    "publishlost12",
+    "publishlost13",
+    "publishlost14",
+    "publishlost15",
+    "publishlost16",
+    "publishlost17"
+  ]
+}

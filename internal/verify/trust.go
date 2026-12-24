@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 )
 
@@ -59,6 +61,12 @@ func coveredKeyIDs(parent map[string]object, required object) []string {
 func trustedKeys(o options, keys map[string]object) map[string]object {
 	if o.trust == "" || o.pin == "" {
 		blocked("independent_trust_required")
+	}
+	if o.candidate != "" {
+		_, source, _, ok := runtime.Caller(0)
+		require(ok && filepath.IsAbs(source), "checkout_required")
+		// Candidate trust must also be independent of the build checkout.
+		o.baseline = filepath.Clean(filepath.Join(filepath.Dir(source), "../.."))
 	}
 	st := snapshotTrustFile(o.trust)
 	path := resolvedExternal(o.trust, o)

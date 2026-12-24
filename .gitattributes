@@ -34,3 +34,4 @@
 /internal/workload/workload.go text eol=lf
 /profiles/legacy-supported-v2.json text eol=lf
 /profiles/legacy-supported-v2.openapi.json text eol=lf
+/profiles/edition-0.6.2/** text eol=lf
