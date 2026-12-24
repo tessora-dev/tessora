@@ -46,7 +46,7 @@ func profileInputs(f, profile files, ev object) files {
 		require(raw.(object)["match"] == (name != lostHistory), "history_profile_control")
 	}
 	original := observations[lostHistory].(object)
-	checkHistoryDelta(f, inputs, original, p["decision"].(string))
+	ev["historyOrder"] = checkHistoryDelta(f, inputs, original, p["decision"].(string))
 	ev["profileSHA256"] = historyProfilePin
 	ev["decision"] = p["decision"]
 	ev["replacements"] = changes
@@ -56,21 +56,22 @@ func profileInputs(f, profile files, ev object) files {
 
 // Compare parsed content independently of the file pins. The only allowed
 // matrix edit is a commitment to the separately supplied schedule.
-func checkHistoryDelta(base, inputs files, original object, decision string) {
+func checkHistoryDelta(base, inputs files, original object, decision string) object {
 	expected := base.list(frozen + historyMatrix)
-	found := false
+	var target, ruling object
 	for _, v := range expected {
 		g := v.(object)
 		if g["file"] != lostHistory {
 			continue
 		}
 		c := authorizedCorrection(base, g, original, correctionID)
-		require(!found && c["decision"] == decision && g["schedule"] == lostSchedule, "history_profile_target")
-		found = true
+		require(target == nil && c["decision"] == decision && g["schedule"] == lostSchedule, "history_profile_target")
+		target, ruling = g, c
 		require(hash(base.get(frozen+lostSchedule)) == c["originalSchedule"] && hash(inputs.get(frozen+lostSchedule)) == c["correctedSchedule"], "history_profile_schedule")
 		g["scheduleDigest"] = c["correctedSchedule"]
 	}
-	require(found && hash(expected) == hash(inputs.get(frozen+historyMatrix)), "history_profile_matrix")
+	require(target != nil && hash(expected) == hash(inputs.get(frozen+historyMatrix)), "history_profile_matrix")
+	return historyOrder(base, inputs, target, original, ruling)
 }
 
 // CheckHistoryProfile has a distinct command and report. It never emits

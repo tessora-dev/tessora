@@ -49,6 +49,16 @@ func TestHistoryProfile(t *testing.T) {
 	if !replayInterventions(inputs, ev, "") || ev["scheduleCorrection"] != nil {
 		t.Fatal("profile required a correction")
 	}
+	order := ev["historyOrder"].(object)
+	diagnostic := object{}
+	if !replayInterventions(base, diagnostic, correctionID) {
+		t.Fatal("diagnostic correction diverged")
+	}
+	profileResult := ev["frozenSimulations"].(object)[lostHistory]
+	if hash(order["correctedReplay"]) != hash(profileResult) ||
+		hash(diagnostic["scheduleCorrection"].(object)["observation"]) != hash(profileResult) {
+		t.Fatal("independent corrected observations diverged")
+	}
 	replay := intervention{inputs: interventionInputs(inputs), keys: fixtureKeys(inputs)}
 	replay.drive(inputs.obj(frozen + lostSchedule))
 	rows := base.list(frozen + lostHistory)
