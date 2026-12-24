@@ -784,3 +784,69 @@ obtain an independently sourced 571-file baseline, the authenticated v0.5.5
 parent ZIP, all 23 independent public bindings and a separately delivered pin.
 Request a new authenticated edition for the schedule change. Replay without
 correction and review the legacy API gate separately before any release decision.
+
+### 2026-12-24 · #18 / #19 · Tessora 0.6.2 candidate I41–I49
+
+**NO-GO for publication.** The team owns the specification. [ADR 003](release-gates/ADR-003-candidate-edition.md)
+records a new versioned input set and the transition from ADR 001 and 002.
+I41 builds the unsigned four-file delta, I42 checks the direct parent,
+I43 preflights the public registry and I46 verifies the issuer attestation.
+Claude Code reviewed the specification, trust and integration boundaries
+in the visible Orca workspace (I44, I45, I47 and I49). I49 replaced
+I48 after an out-of-workspace read prompt. The coordinator ran the checks separately.
+
+* TestCandidateParentEdition compared 1,297 files including all 571 frozen
+  members with the pinned 0.6.1 ZIP. The old 0.5.5 parent and independent
+  pre-0.6.1 baseline were not reverified. TestSigningRequest skipped for the
+  missing older parent. TestSigningRequestEdition checked the public table.
+* TestCandidateEdition retained the original sequence 11 failure. The
+  candidate ran without any correction flag, with 19 matching interventions.
+  Its strict seven-suite history check matched 68 histories and 936 rows
+  (63 simulations, three Bridge observations, two scripted projections).
+  TestCandidateClientSemantics checked the exact v2 contract transformation.
+  Client parity matched 43/43 and historical parity exited 1 at 43/44.
+* TestCandidateIssuerBoundary, TestCandidateSignature and the wrapper tests
+  reject missing or mixed inputs and fixture issuers. Synthetic signatures
+  test the protocol only. No issuer credential was generated or imported.
+  The candidate report explicitly denies release eligibility.
+* Go module verification and vet passed. Race results including subtests
+  were 298 pass, 88 skip and zero failures. The verifier with the direct
+  archive recorded 188 pass and one skip. These sets overlap. The kit
+  verifier, 65 Python tests, Linux and Windows amd64 CLI cross-builds
+  passed. Native Windows execution remains unverified. Two unsigned ZIP
+  builds matched SHA-256
+  `522de5cdcc4261e8403a2a827a46cb8d4546cbd5048906b36b164eaf19f6967d`.
+* The pinned wrapper exited 2. Contracts, schemas, histories, database,
+  authority and integration passed. The service report required a real
+  TestRouteParity pass. Signatures blocked on independent_trust_required
+  after the 52 fixture signatures and 156 mutation controls. All seven
+  evidence references matched. After tightening issuer key validation
+  we repeated offline checks, including byte-identical contracts, schemas
+  and signature summaries. The service runs predate that last key check.
+
+Reproduce from the root using the [candidate setup](release-gates/Verification.md#062-candidate),
+an authenticated TESSORA_VERIFY_ROOT and its 0.6.1 ZIP in TESSORA_ARCHIVE,
+Python 3.11+, local services and new output paths.
+
+```sh
+unset TESSORA_PARENT TESSORA_BASELINE TESSORA_SCHEDULE_CORRECTION
+unset TESSORA_TRUST TESSORA_TRUST_SHA256 TESSORA_ISSUER_KEY TESSORA_ATTESTATION
+out=$(mktemp -d) || exit 3
+go mod verify
+go vet ./...
+go test -race -count=1 ./...
+go test -race -count=1 -v ./internal/verify -run '^TestCandidate'
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+for suite in tests tests/matrix tests/staging sdk/python; do
+  uv run --offline --no-project --with-requirements tests/requirements.txt python -B -m unittest discover -s "$suite"
+done
+python3 -B tests/build_candidate.py "$out/delta.zip"
+python3 -B tests/check_issuer.py
+sh tests/verify-edition.sh --candidate "$out/reports"
+```
+
+Run the final two commands individually. Expect exit 2 without the registry
+and authenticated signing inputs. Next for #18, the internal issuer supplies
+the four public inputs per [candidate signing](release-gates/candidate-signing.md).
+Verify those deliveries independently and run the candidate again in a fresh
+directory. Preserve old reports. No hosted CI or deployment occurred.

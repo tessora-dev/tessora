@@ -16,6 +16,10 @@ is for disposable fixtures. The server does not install M2 in the workflow datab
 
 ## Release verification
 
+For the [0.6.2 candidate specification](design/release-gates/ADR-003-candidate-edition.md),
+run the [candidate procedure](design/release-gates/Verification.md#062-candidate).
+The original edition remains separately reproducible.
+
 Use the [supported OpenAPI client contract](design/release-gates/api-client.md)
 for the full development application. The [release verification guide](design/release-gates/Verification.md)
 separates that client profile from the original edition checks, schedule

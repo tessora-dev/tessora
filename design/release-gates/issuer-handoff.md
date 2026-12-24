@@ -1,5 +1,9 @@
 # Issuer handoff for v0.6.1 Consolidated Edition (specification 0.6.0)
 
+For the **0.6.2 candidate**, use [the new signing procedure](candidate-signing.md)
+and [candidate verification](Verification.md#062-candidate). The parent ZIP
+flag in this section applies only to the historical edition.
+
 Keep signatures BLOCKED until the reviewer has authenticated both deliveries.
 Record issuer identity, authority, edition, purpose, revocation status, review
 time and the independent channel reference. Stop on disagreement or revocation.

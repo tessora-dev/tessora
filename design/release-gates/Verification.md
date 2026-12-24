@@ -2,7 +2,41 @@
 
 Base commit `34ea6e5cf5342f8f80665bfbd6526c29466b3099` preserves [the original decision](../phase6/Operations.md). **Keep deployment closed.** This follow-up changes the local verifier and its test harness. The core, migrations, runtime, routes, application code and external specification are unchanged.
 
-## Current local acceptance procedure
+## 0.6.2 candidate
+
+Follow [ADR 003](ADR-003-candidate-edition.md) for the new specification
+and [the candidate signing protocol](candidate-signing.md) for the issuer.
+Run from the repository root with the service prerequisites below. Supply
+TESSORA_VERIFY_ROOT as the original extracted spec directory and
+TESSORA_ARCHIVE as the unmodified consolidated 0.6.1 ZIP. Keep the
+candidate directory separate. Use only authenticated issuer inputs.
+
+```sh
+unset TESSORA_PARENT TESSORA_BASELINE TESSORA_SCHEDULE_CORRECTION
+out=$(mktemp -d) || exit 3
+python3 -B tests/build_candidate.py "$out/tessora-0.6.2-delta.zip"
+python3 -B tests/check_issuer.py
+sh tests/verify-edition.sh --candidate "$out/reports"
+```
+
+The POSIX preflight compares the public registry and pin against the
+23 expected fixture bindings. It does not verify the new signature.
+A missing delivery returns 2. To diagnose the remaining suites without
+issuer material, leave all four issuer variables unset and run the wrapper
+separately. Never use the preflight to create a pin.
+
+Require seven 0.6.2 summaries for a complete run. A preflight failure in
+the wrapper can prevent report creation. Check each referenced evidence
+digest, scope, status and exit. Missing reports are incomplete. The
+signatures report requires candidateSignatureVerified=true for a pass.
+Schemas include the candidate inputs. Database and authority use inherited
+fixtures. Integration includes route parity. The wrapper returns 3 for
+tool failures, 1 for mismatches and 2 for missing prerequisites, in that
+order of precedence. Return code 0 still requires independent review.
+Legacy 43/44 and the old sequence 11 mismatch remain reproducible only
+under their original contracts.
+
+## Original edition acceptance procedure
 
 Use the [client contract](api-client.md), [event order comparison](history-transition.md)
 and [issuer input guide](issuer-handoff.md) alongside the seven edition suites.
