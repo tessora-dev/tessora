@@ -2,6 +2,7 @@ package m2
 
 import (
 	"errors"
+	"os"
 	"time"
 
 	"example.com/tessora/internal/native"
@@ -11,6 +12,9 @@ import (
 // between reviewers, adjudicators and settlement officers belongs to Go.
 func (l *lab) liabilityTransitions() {
 	t := l.t
+	if os.Getenv("TESSORA_TEST_F7") == "1" {
+		l.f7OrdinarySettlement()
+	}
 	c := request("right", 21)
 	c.PolicyVersion = 3
 	check(t, l.run("metering", decision(c)))
@@ -41,6 +45,9 @@ func (l *lab) liabilityTransitions() {
 	}
 
 	check(t, l.run("metering", command(0, "QUARANTINED", "reporter")))
+	if os.Getenv("TESSORA_TEST_F7") == "1" {
+		l.f7(id, c, command)
+	}
 	refuse(1, "UNDER_REVIEW", "reporter")
 	refuse(1, "ACCEPTED", "judge")
 	refuse(1, "DISPUTED", "judge")
@@ -99,5 +106,9 @@ func (l *lab) liabilityTransitions() {
 	rawEvent(6, "DISPUTED")
 	refuse(5, "SETTLED", "judge")
 	refuse(5, "SETTLED", "reporter")
-	check(t, l.run("metering", command(5, "SETTLED", "second")))
+	if os.Getenv("TESSORA_TEST_F7") == "1" {
+		l.f7Commit(id, op, command(5, "SETTLED", "second"))
+	} else {
+		check(t, l.run("metering", command(5, "SETTLED", "second")))
+	}
 }
