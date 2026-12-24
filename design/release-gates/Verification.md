@@ -4,6 +4,8 @@ Base commit `34ea6e5cf5342f8f80665bfbd6526c29466b3099` preserves [the original d
 
 ## 0.6.2 candidate
 
+For an internal attestation use [the policy-aware gate](internal-issuer.md) via `sh tests/verify-internal.sh NEW_DIRECTORY`. The candidate-only command below does not check current issuer policy.
+
 Follow [ADR 003](ADR-003-candidate-edition.md) for the new specification
 and [the candidate signing protocol](candidate-signing.md) for the issuer.
 Run from the repository root with the service prerequisites below. Supply

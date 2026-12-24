@@ -6,6 +6,8 @@ Tessora is a native distributed workflow platform. The CLI is `tessora`, the vis
 
 English design and implementation kit for a native Go, PostgreSQL and NATS platform. For an AI coding session, unpack into a clean repository, open AGENTS.md and start design/backlog.md at K01. For product review, read chapter 1. For implementation, start at 3–12 and design/protocol.md. For security review, read 11–15 and 18. For release, read 22–26.
 
+See the [internal issuer guide](design/release-gates/internal-issuer.md) for candidate enrollment, signing and independent verification.
+
 ## Platform and applications
 
 The [Wave B reader and recovery harness](design/phase2/W09.md) exercise the domain-neutral kernel foundation. [Example applications](examples/README.md) supply the ERP simulator, procurement policies, shipment integration and NewChat cards. Their actors, routes and business thresholds belong to the examples. The server starts without a domain pack. Choose `TESSORA_DOMAIN_PACK=procurement` or `TESSORA_DOMAIN_PACK=maintenance` to load an application and its Studio suggestions. See [Domain packs](design/domain-packs.md) for setup, compatibility, optional NewChat and rollback.

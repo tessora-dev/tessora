@@ -850,3 +850,69 @@ and authenticated signing inputs. Next for #18, the internal issuer supplies
 the four public inputs per [candidate signing](release-gates/candidate-signing.md).
 Verify those deliveries independently and run the candidate again in a fresh
 directory. Preserve old reports. No hosted CI or deployment occurred.
+
+### 2026-12-24 · #18 / #19 · Internal candidate issuer I50–I57
+
+**Local implementation complete. Issuance and publication remain blocked.**
+Based on 3947865, I50–52 introduced a pinned public policy, an explicit
+Unix signing adapter and offline preparation of the existing five-line
+0.6.2 message. The [operator guide](release-gates/internal-issuer.md)
+covers the four `cmd/tessora-issuer` commands, custody, authorization,
+observability, rotation and the policy-aware `tests/verify-internal.sh`.
+The policy and key require separate authentication. Neither a proposal
+nor a signature authorizes deployment.
+
+Claude reviewed the visible Orca work in I53, I54, I56 and I57. The
+coordinator recorded the static findings separately from executed tests.
+I55 restricted socket ownership, permissions, symlinks and replacement.
+Follow-ups added independent public bindings on all three checks, a local
+checkout restriction, policy rechecks, audit for failures including a
+closed stdout pipe and an offline Go build in the internal wrapper. After I57 the wrapper also clears inherited GOPRIVATE and GONOPROXY settings.
+The approval channel must retire old pins. Local verification cannot
+detect replay of a matching still-valid document and stale pin.
+
+Measured on macOS arm64 with Go 1.25.3, modules, formatting, vet and the
+offline verifier passed. The clean-environment Go race run recorded
+212 passed, 107 skipped and zero failed test events, including subtests.
+Python discovery passed 67 tests. With the consolidated parent and its
+spec, 20 focused tests and 22 overlapping verifier tests passed without
+skips. The supported API profile matched 43/43. Linux and Windows amd64
+CLI cross-builds passed. Neither platform was run. Signing requires Unix.
+
+The round trip used a disposable in-memory Ed25519 key and synthetic trust
+derived from public fixtures. It covered CLI issuance, independent verifier
+compatibility, denied key and digest mismatches, revoked policy during
+signing, broken delivery and no ambient agent access. Wrapper probes used
+test doubles. Without credentials the internal gate, registry precheck and
+real candidate signature suite exited 2. The signature report retained
+`independent_trust_required` and `releaseEligible=false`.
+
+Reproduce after provisioning only the 0.6.1 spec and ZIP as above.
+
+```sh
+unset SSH_AUTH_SOCK SSH_AGENT_PID TESSORA_TRUST TESSORA_TRUST_SHA256
+unset TESSORA_ISSUER_POLICY TESSORA_ISSUER_POLICY_SHA256 TESSORA_ISSUER_KEY TESSORA_ATTESTATION
+unset TESSORA_PARENT TESSORA_BASELINE TESSORA_SCHEDULE_CORRECTION
+unset GOPRIVATE GONOPROXY
+export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOENV=off
+out=$(mktemp -d) || exit 3
+go mod verify
+go vet ./...
+(env -u TESSORA_VERIFY_ROOT -u TESSORA_ARCHIVE go test -race -count=1 ./...)
+go test -race -count=1 -v ./internal/issuer ./cmd/tessora-issuer ./internal/verify -run 'Issuer|Issuance|Enroll|Agent|Policy|CandidateSignature'
+go test -race -count=1 -v ./internal/verify -run 'TestCandidate|TestTrustInput|TestReadIssuer|TestIssu|TestPrepareIssuance'
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+for suite in tests tests/matrix tests/staging sdk/python; do
+  uv run --offline --no-project --with-requirements tests/requirements.txt python -B -m unittest discover -s "$suite"
+done
+python3 -B tests/parity.py --profile legacy-supported-v2
+go build -o "$out/tessora" ./cmd/tessora
+"$out/tessora" verify signatures --root "$TESSORA_VERIFY_ROOT" --candidate profiles/edition-0.6.2 --report "$out/signatures.json"
+sh tests/verify-internal.sh "$out/new-reports"
+```
+
+Run the last two commands separately and expect exit 2. Next for #18,
+the custodian and independent approver must establish the current registry,
+key and policy before an authorized signing ceremony. Then repeat the
+internal seven-suite gate on a provisioned host. No real agent, production
+key, service rerun, hosted CI, deployment or release was used for this slice.

@@ -1,5 +1,7 @@
 # Candidate 0.6.2 issuer attestation
 
+For internal issuance follow the [custody and verification procedure](internal-issuer.md). Use its policy-aware gate for internal acceptance.
+
 ## Delivery
 
 Obtain the [23 public bindings](Signing-request.md) from independent issuer
