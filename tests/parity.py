@@ -12,6 +12,7 @@ OUT = Path("design/phase1")
 PREFIX = "/v1/namespaces/{namespace}/"
 SUPPORTED = "legacy-supported-v2"
 PROFILE = Path("profiles") / (SUPPORTED + ".json")
+CLIENT = PROFILE.with_suffix(".openapi.json")
 MISSING = ("POST", PREFIX + "incidents/{id}/resolve", "resolveIncident")
 
 
@@ -212,6 +213,19 @@ def supported_api(source, profile, rows):
     return json.dumps(api, indent=2, sort_keys=True) + "\n"
 
 
+def verified_client(rows):
+    source = Path("contracts/openapi.json").read_bytes()
+    profile = json.loads(PROFILE.read_bytes())
+    expected = supported_api(source, profile, rows).encode()
+    try:
+        actual = CLIENT.read_bytes()
+    except FileNotFoundError as exc:
+        raise ValueError(f"missing supported client document: {CLIENT}") from exc
+    if actual != expected:
+        raise ValueError(f"supported client document drift: {CLIENT}")
+    return expected
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
@@ -259,17 +273,15 @@ def main():
         elif (OUT / name).read_text() != content:
             raise ValueError("review required: " + name)
     if args.profile:
-        profile = json.loads(PROFILE.read_bytes())
-        document = supported_api(Path("contracts/openapi.json").read_bytes(), profile,
-                                 current["operations"])
+        document = verified_client(current["operations"])
         if args.export_openapi:
             try:
                 with args.export_openapi.open("xb") as out:
-                    out.write(document.encode())
+                    out.write(document)
             except FileExistsError:
                 parser.error("refusing to overwrite an existing OpenAPI document")
         print("PASS", SUPPORTED, "43/43 registered in full fixture, OpenAPI SHA-256",
-              sha(document.encode()))
+              sha(document))
         print("Legacy 1.0.0 remains 43/44. resolveIncident deprecated and unmounted.")
         return 0
     print(

@@ -4,7 +4,9 @@ from pathlib import Path
 import re
 import unittest
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
+import parity
 from parity import MISSING, PROFILE, compare, inventory, mount_sources, route_calls, sha, supported_api
 
 
@@ -58,6 +60,7 @@ class SupportedAPI(unittest.TestCase):
         profile = self.profile
         document = supported_api(self.source, profile, self.rows)
         self.assertEqual(sha(document.encode()), "6001c83d12d32caaa4139bc81aa9d4bb16828f7c1412e3568fa471a6fc36f5de")
+        self.assertEqual(parity.CLIENT.read_bytes(), document.encode())
         client = json.loads(document)
         legacy = json.loads(self.source)
         self.assertEqual(client["info"]["version"], "2.0.0")
@@ -74,6 +77,25 @@ class SupportedAPI(unittest.TestCase):
                 params = [p["name"] for p in common + op["parameters"]
                           if p["in"] == "path" and p["required"]]
                 self.assertCountEqual(params, re.findall(r"{([^}]+)}", path))
+
+    def test_missing_or_changed_client(self):
+        document = supported_api(self.source, self.profile, self.rows).encode()
+        with patch.object(parity, "CLIENT", Mock()) as client:
+            client.read_bytes.side_effect = FileNotFoundError()
+            with self.assertRaisesRegex(ValueError, "missing"):
+                parity.verified_client(self.rows)
+            client.read_bytes.side_effect = None
+            for changed in (document.rstrip(), self.source, b"{"):
+                client.read_bytes.return_value = changed
+                with self.assertRaisesRegex(ValueError, "drift"):
+                    parity.verified_client(self.rows)
+
+    def test_second_missing_or_renamed_route(self):
+        for change in (dict(group="absent"), dict(operation="otherExecution")):
+            rows = [dict(row, **change) if row["operation"] == "getExecution" else row
+                    for row in self.rows]
+            with self.assertRaisesRegex(ValueError, "supported route"):
+                parity.verified_client(rows)
 
     def test_registration_drift(self):
         mounted = [r for r in self.rows if r["group"] != "absent"]
