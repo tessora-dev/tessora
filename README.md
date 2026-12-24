@@ -14,6 +14,13 @@ M2 has a separate [PostgreSQL 16 migration and rollback guide](tests/f7/README.m
 Revision 001 is mandatory for the isolated M2 store. The [local CLI](cmd/m2-migrate/README.md)
 is for disposable fixtures. The server does not install M2 in the workflow database.
 
+## Release verification
+
+Use the [supported OpenAPI client contract](design/release-gates/api-client.md)
+for the full development application. The [release verification guide](design/release-gates/Verification.md)
+separates that client profile from the original edition checks, schedule
+comparison and independent issuer inputs.
+
 ## Verify this kit
 
 Use Python 3.11 or newer with PyYAML 6 and jsonschema 4. From the extracted root run:

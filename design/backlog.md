@@ -712,3 +712,75 @@ Next for #18, reconcile event order and the missing resolveIncident contract
 with the specification owner. Obtain independent issuer evidence and parent
 and baseline inputs before full edition acceptance. No new load, matrix,
 production migration or launch approval is implied.
+
+### 2026-12-24 · #18 / #19 · Release verification I34–I40
+
+Local decision **NO-GO**. Codex implemented I34–I36 in the Orca integration
+workspace. Claude Code reviewed the changes statically in I37–I40. The
+coordinator collected the text reviews and ran the checks below. No hosted
+CI, native Windows test, external attestation or production change is implied.
+
+* **I34 / ADR 002.** The [v2 client](release-gates/api-client.md) now ships
+  with a byte comparison on every profile check. The export matched 43/43.
+  TestRouteParity passed on disposable services. The historical contract
+  still fails at 43/44, including with the zero-exit known exception.
+  No handler was added for resolveIncident.
+* **I35 / ADR 001.** The [comparison](release-gates/history-transition.md)
+  records both schedules and both differing events. The authenticated input
+  produced IncidentClaimed at sequence 11 and EffectObserved at 12. Reversing
+  the two tied schedule steps reproduced the 17 expected rows in both
+  correction paths. Each recorded one write, commit, lookup and exit, two
+  human commands and no automatic resolutions or adoptions. The profile returned
+  MATCH with releaseEligible false. The corrected diagnostic retained exit 1.
+  The 936 rows span 63 simulations, three Bridge observations and two
+  scripted projections. Measured counters are recorded separately.
+* **I36 / I37–I40.** [Trust intake](release-gates/issuer-handoff.md) checks
+  external path, regular file identity, link count, size, digest and binding
+  membership. Windows snapshots file identity before reopening. The focused
+  replacement test passed on macOS. Linux and Windows amd64 CLI builds,
+  Windows verifier test compilation and Windows vet for the verifier and CLI
+  passed. Git filtering with core.autocrlf=true preserved all 35 pinned files
+  on macOS. Native Windows file identity and symlink permissions remain
+  unverified. The signing request matched the 23 edition bindings. The
+  parent-dependent TestSigningRequest skipped.
+* **Local checks.** Go vet and race passed (270 pass, 87 skip, 0 fail,
+  counting named tests and subtests). These are default run counts, separate
+  from the live suites. The kit verifier and 48 Python tests passed, including
+  five wrapper tests with synthetic exit codes. Trust flags reach only the
+  signatures suite. An unexpected corrected history success returns 3.
+* **Seven-suite diagnostics.** An earlier run ended with shell exit 127
+  after a concurrent script edit and is excluded. A byte-checked script copy ran all
+  seven suites and returned 1. Schemas, database, authority and integration
+  passed. Histories failed at event 11. Contracts returned baseline_required
+  and signatures returned independent_trust_required. All seven summary
+  references matched their evidence digests.
+
+Reproduce in the reviewed checkout using the local dependencies, authenticated
+TESSORA_VERIFY_ROOT and TESSORA_ARCHIVE from the
+[verification guide](release-gates/Verification.md). Use disposable services,
+an empty output directory outside the inputs and no ambient credentials.
+
+```sh
+unset TESSORA_PARENT TESSORA_BASELINE TESSORA_TRUST TESSORA_TRUST_SHA256 TESSORA_SCHEDULE_CORRECTION
+out=$(mktemp -d) || exit 3
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+for suite in tests tests/matrix tests/staging sdk/python; do
+  uv run --offline --no-project --with-requirements tests/requirements.txt python -B -m unittest discover -s "$suite"
+done
+python3 -B tests/parity.py --profile legacy-supported-v2 --export-openapi "$out/client.json"
+cmp "$out/client.json" profiles/legacy-supported-v2.openapi.json
+sh tests/integration.sh -v -run '^TestRouteParity$'
+go build -o "$out/tessora" ./cmd/tessora
+"$out/tessora" check-history-profile --profile profiles/history-v1 --root "$TESSORA_VERIFY_ROOT" --sandbox docker-local --report "$out/profile.json"
+"$out/tessora" verify histories --root "$TESSORA_VERIFY_ROOT" --sandbox docker-local --schedule-correction confirm-before-claim-v1 --report "$out/corrected.json"
+python3 -B tests/parity.py
+sh tests/verify-edition.sh --diagnose "$out/reports"
+```
+
+Run the last three commands individually and expect exit 1 for each. Next for #18,
+obtain an independently sourced 571-file baseline, the authenticated v0.5.5
+parent ZIP, all 23 independent public bindings and a separately delivered pin.
+Request a new authenticated edition for the schedule change. Replay without
+correction and review the legacy API gate separately before any release decision.

@@ -2,6 +2,34 @@
 
 Base commit `34ea6e5cf5342f8f80665bfbd6526c29466b3099` preserves [the original decision](../phase6/Operations.md). **Keep deployment closed.** This follow-up changes the local verifier and its test harness. The core, migrations, runtime, routes, application code and external specification are unchanged.
 
+## Current local acceptance procedure
+
+Use the [client contract](api-client.md), [event order comparison](history-transition.md)
+and [issuer input guide](issuer-handoff.md) alongside the seven edition suites.
+The supported client does not replace the frozen contract. The corrected
+schedule tests an issuer change without rewriting the original event stream.
+
+To identify blockers while external inputs are pending, use the same
+reviewed checkout, read-only spec and local service prerequisites as the
+full run. Choose a new output directory outside every input. Unset any
+untrusted or stale environment values before starting.
+
+```sh
+unset TESSORA_SCHEDULE_CORRECTION
+out=$(mktemp -d) || exit 3
+tests/verify-edition.sh --diagnose "$out/reports"
+```
+
+Diagnostics still start disposable service drivers and require the
+authenticated TESSORA_VERIFY_ROOT. Missing archives, an independent
+baseline or issuer material block the affected suites. Read every summary
+and its referenced evidence. A missing report is incomplete. Exit 3 takes
+precedence over 1, which takes precedence over 2. Diagnostic mode cannot
+return 0. An unexpected success from a corrected history run is a tool
+error. For an actual strict run, supply every independent input, leave the
+correction unset and use the original command without --diagnose in a new
+directory. Review the results separately from any deployment decision.
+
 ## Owner decision on event 11
 
 On 20 December 2026 the owner [chose confirmation before claim](ADR-001-confirm-before-claim.md), in line with frozen `docs/conformance.md`. The rule in `docs/simulation.md` and C215 still applies. A clock tie uses explicit step order. There is no general priority for providers or humans.
