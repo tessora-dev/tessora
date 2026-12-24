@@ -1,4 +1,4 @@
-// Package m2 implements the isolated five-file profile. It never opens the
+// Package m2 implements the isolated M2 profile. It never opens the
 // kernel store and never falls back to the legacy ledger.
 package m2
 
@@ -43,6 +43,9 @@ func install(ctx context.Context, c *pgx.Conn, root string, rollback bool) error
 			return fmt.Errorf("%s: %w", name, e)
 		}
 	}
+	if e = applyF7(ctx, tx); e != nil {
+		return e
+	}
 	if rollback {
 		return tx.Rollback(ctx)
 	}
@@ -62,6 +65,18 @@ type transaction struct {
 func (t *transaction) exec(q string, args ...any) error  { _, e := t.Exec(t.ctx, q, args...); return e }
 func (t *transaction) row(q string, args ...any) pgx.Row { return t.QueryRow(t.ctx, q, args...) }
 func (s store) begin(ctx context.Context) (*transaction, error) {
+	t, err := s.scoped(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = requireF7(ctx, t.Tx); err != nil {
+		t.Rollback(ctx)
+		return nil, err
+	}
+	return t, nil
+}
+
+func (s store) scoped(ctx context.Context) (*transaction, error) {
 	fixed := ""
 	for _, name := range roles {
 		if s.role == name {

@@ -2,21 +2,25 @@ package m2
 
 import (
 	"errors"
-	"os"
 	"time"
 
 	"example.com/tessora/internal/native"
+	"github.com/jackc/pgx/v5"
 )
 
-// The frozen SQL handles transitions and the reporter guard. Separation
-// between reviewers, adjudicators and settlement officers belongs to Go.
+// Run the same commands against a clean installation and an upgraded profile.
 func (l *lab) liabilityTransitions() {
+	l.liabilityCases(nil)
+}
+func (l *lab) liabilityCases(owner *pgx.Conn) {
 	t := l.t
-	if os.Getenv("TESSORA_TEST_F7") == "1" {
+	if owner == nil {
 		l.f7OrdinarySettlement()
 	}
 	c := request("right", 21)
-	c.PolicyVersion = 3
+	if owner == nil {
+		c.PolicyVersion = 3
+	}
 	check(t, l.run("metering", decision(c)))
 	op := c.op()
 	id := native.Digest([]string{"company", "demo", op})
@@ -45,9 +49,7 @@ func (l *lab) liabilityTransitions() {
 	}
 
 	check(t, l.run("metering", command(0, "QUARANTINED", "reporter")))
-	if os.Getenv("TESSORA_TEST_F7") == "1" {
-		l.f7(id, c, command)
-	}
+	l.f7(id, c, command, owner)
 	refuse(1, "UNDER_REVIEW", "reporter")
 	refuse(1, "ACCEPTED", "judge")
 	refuse(1, "DISPUTED", "judge")
@@ -89,26 +91,12 @@ func (l *lab) liabilityTransitions() {
 	refuse(2, "ACCEPTED", "other")
 	refuse(4, "ACCEPTED", "reviewer")
 	refuse(4, "DISPUTED", "second")
-	// SQL permits a reviewer to accept. Go must not settle such a history.
-	err := l.run("metering", func(tx *transaction) error {
-		check(t, tx.exec("insert into liability_events values('company','demo',$1,5,'ACCEPTED','second',$2)", id, h("self")))
-		if err := command(5, "SETTLED", "officer")(tx); err != nil {
-			return err
-		}
-		return errors.New("settled self-adjudicated liability")
-	})
-	if err != denied {
-		t.Errorf("expected Go denial of unsafe acceptance, got %v", err)
-	}
+	expect(t, l.sql("metering", "insert into liability_events values('company','demo',$1,5,'ACCEPTED','second',$2)", id, h("self")), "23514")
 	check(t, l.contend("metering", true, command(4, "DISPUTED", "other"), command(4, "ACCEPTED", "judge")))
 	refuse(5, "DISPUTED", "other")
 	refuse(5, "UNDER_REVIEW", "second")
 	rawEvent(6, "DISPUTED")
 	refuse(5, "SETTLED", "judge")
 	refuse(5, "SETTLED", "reporter")
-	if os.Getenv("TESSORA_TEST_F7") == "1" {
-		l.f7Commit(id, op, command(5, "SETTLED", "second"))
-	} else {
-		check(t, l.run("metering", command(5, "SETTLED", "second")))
-	}
+	l.f7Commit(id, op, command(5, "SETTLED", "second"))
 }

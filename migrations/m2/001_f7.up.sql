@@ -1,6 +1,19 @@
 -- One atomic statement, also usable inside a rollback-only rehearsal.
 DO $apply$
 BEGIN
+  LOCK TABLE tessora_m2.budget_liabilities, tessora_m2.liability_events,
+    tessora_m2.postings IN ACCESS EXCLUSIVE MODE;
+  IF current_user <> session_user OR NOT EXISTS (
+    SELECT FROM pg_catalog.pg_database d JOIN pg_catalog.pg_roles r ON r.oid=d.datdba
+    WHERE d.datname=current_database() AND r.rolname=current_user
+      AND NOT r.rolsuper AND NOT r.rolbypassrls
+  ) OR NOT (SELECT count(*)=55 AND bool_and(c.relrowsecurity AND c.relforcerowsecurity)
+    FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname IN ('tessora_m2','tessora_dynamic','tessora_registry') AND c.relkind='r')
+  THEN
+    RAISE EXCEPTION 'unsafe M2 profile or installer' USING ERRCODE='42501';
+  END IF;
+
   CREATE FUNCTION tessora_m2.f7_liability_duties() RETURNS trigger
   LANGUAGE plpgsql SECURITY INVOKER
   SET search_path = pg_catalog, pg_temp
@@ -14,6 +27,11 @@ BEGIN
     candidate_actor text;
     conflict boolean;
   BEGIN
+    IF current_user <> 'm2_metering'
+       OR current_setting('m2.tenant', true) IS DISTINCT FROM NEW.tenant::text
+       OR current_setting('m2.ns', true) IS DISTINCT FROM NEW.ns::text THEN
+      RAISE EXCEPTION 'invalid liability scope' USING ERRCODE='42501';
+    END IF;
     IF TG_TABLE_NAME = 'postings' THEN
       -- The liability is unique per scoped operation, including ancestor legs.
       SELECT id, reported_by INTO liability_id, reporter
@@ -64,6 +82,7 @@ BEGIN
   END;
   $guard$;
 
+  COMMENT ON FUNCTION tessora_m2.f7_liability_duties() IS 'M2/060+001';
   REVOKE ALL ON FUNCTION tessora_m2.f7_liability_duties() FROM PUBLIC;
   CREATE TRIGGER f7_liability_duties BEFORE INSERT ON tessora_m2.liability_events
     FOR EACH ROW EXECUTE FUNCTION tessora_m2.f7_liability_duties();
@@ -78,7 +97,8 @@ BEGIN
   AS $settlement$
   BEGIN
     -- A changed RLS scope must not turn a hidden liability into a pass.
-    IF current_setting('m2.tenant', true) IS DISTINCT FROM NEW.tenant::text
+    IF current_user <> 'm2_metering'
+       OR current_setting('m2.tenant', true) IS DISTINCT FROM NEW.tenant::text
        OR current_setting('m2.ns', true) IS DISTINCT FROM NEW.ns::text
        OR EXISTS (
          SELECT FROM tessora_m2.budget_liabilities l

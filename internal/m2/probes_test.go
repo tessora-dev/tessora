@@ -84,7 +84,9 @@ func (l *lab) probes() {
 	seed("metering", `insert into liability_events values(%,#,1,'QUARANTINED','reporter',#);
  insert into liability_events values(%,#,2,'UNDER_REVIEW','reviewer',#)`)
 	probe(33, "insert into liability_events values(%,#,3,'ACCEPTED','reporter',#)")
-	seed("metering", "insert into liability_events values(%,#,3,'ACCEPTED','reviewer',#)")
+	// Preserve the historical self-acceptance input as a rejection.
+	expect(t, l.sql("metering", expand.Replace("insert into liability_events values(%,#,3,'ACCEPTED','reviewer',#)")), "23514")
+	seed("metering", "insert into liability_events values(%,#,3,'ACCEPTED','judge',#)")
 	terminal := "insert into liability_events values(%,#,4,'SETTLED','reviewer',#)"
 	probe(34, terminal)
 	seed("metering", settle+";"+terminal)

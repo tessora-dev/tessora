@@ -97,8 +97,8 @@ func (t *transaction) liability(r review, verify reviewAuthority) error {
 		}
 	} else {
 		// The command lock serializes writers. Use the latest event for the
-		// transition and all review rounds for separation of duties. SQL
-		// alone permits a reviewer to accept their own investigation.
+		// transition and all review rounds for separation of duties. Keep this independent
+		// of the database guard for histories created before revision 001.
 		var reporter, prior, priorActor string
 		var version int64
 		var reviewed, adjudicated, conflict bool

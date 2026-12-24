@@ -29,20 +29,24 @@ func expect(t *testing.T, e error, state string) {
 }
 
 type lab struct {
-	t       *testing.T
-	ctx     context.Context
-	admin   *pgx.Conn
-	f       map[string][]byte
-	cfg     *pgx.ConnConfig
-	pw      map[string]string
-	clients map[string]store
+	t          *testing.T
+	ctx        context.Context
+	admin      *pgx.Conn
+	f          map[string][]byte
+	cfg        *pgx.ConnConfig
+	pw         map[string]string
+	clients    map[string]store
+	historical bool
+	cli        string
 }
 
 func (l *lab) conn(name string) *pgx.Conn {
 	c := l.cfg.Copy()
 	c.User = name
 	c.Password = l.pw[name]
-	c.Database = "isolated"
+	if c.Database == "postgres" {
+		c.Database = "isolated"
+	}
 	db, e := pgx.ConnectConfig(l.ctx, c)
 	check(l.t, e)
 	l.t.Cleanup(func() { db.Close(context.Background()) })
@@ -50,6 +54,17 @@ func (l *lab) conn(name string) *pgx.Conn {
 }
 func (l *lab) client(role string) store { return store{l.conn("svc_" + role), role, "company", "demo"} }
 func (l *lab) run(role string, fn func(*transaction) error) error {
+	if l.historical {
+		tx, err := l.clients[role].scoped(l.ctx)
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback(l.ctx)
+		if err = fn(tx); err != nil {
+			return err
+		}
+		return tx.Commit(l.ctx)
+	}
 	return l.clients[role].with(l.ctx, fn)
 }
 func (l *lab) sql(role, q string, args ...any) error {
@@ -71,7 +86,7 @@ func TestProfile(t *testing.T) {
 	admin, e := pgx.ConnectConfig(ctx, cfg)
 	check(t, e)
 	defer admin.Close(context.Background())
-	l := &lab{t, ctx, admin, f, cfg, map[string]string{}, map[string]store{}}
+	l := &lab{t, ctx, admin, f, cfg, map[string]string{}, map[string]store{}, false, ""}
 	exec := func(q string) { _, e := admin.Exec(ctx, q); check(t, e) }
 	for _, name := range roles {
 		login := "svc_" + name
@@ -89,10 +104,14 @@ func TestProfile(t *testing.T) {
 	if !empty {
 		t.Fatal("rollback")
 	}
-	check(t, install(ctx, owner, root, false))
+	check(t, owner.Close(ctx))
+	l.migrateCLI("install", "isolated")
+	l.migrateCLI("rehearse", "isolated")
+	owner = l.conn("installer")
 	if e = install(ctx, owner, root, false); e != denied {
 		t.Fatalf("nonempty installation not refused: %v", e)
 	}
+	l.f7Baseline()
 	exec("revoke m2_head from installer;alter role installer nologin")
 	check(t, owner.Close(ctx))
 	for _, name := range roles {
