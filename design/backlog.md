@@ -648,3 +648,67 @@ python3 -B tests/parity.py
 ```
 
 The last command must still report the missing resolveIncident operation at 43/44. The supported profile passed 43/43. Strict event 11 still differed, and independent issuer trust was unavailable. Continue #18 by reconciling the issuer schedule, API edition and independent signing evidence. The full edition wrapper also needs the authenticated parent and independent baseline. Keep release closed.
+
+## Issue #18 and PR #19 · Domain pack and M2 integration · 2026-12-24
+
+The local integration branch builds on 50f353c. The earlier opt-in F7 steps
+above describe that revision. For current setup use [the PostgreSQL 16
+guide](../tests/f7/README.md) and [pack configuration](domain-packs.md).
+
+- The host selects the verified agent catalog, shipment handler and purchase
+  application. Pack callbacks supply map projections and invitation routing.
+  T16 rejects an existing handle after removing the binding. Re-enabling
+  the correct binding restores access while the original grant remains valid.
+  The non-test Go dependency walk found no example import under internal.
+  Core workflow tables retain cross-application safety checks. Studio uses
+  capabilities from the authenticated server.
+- The isolated M2 store requires revision 001 and the 060 base. The disposable
+  CLI installed an empty database, withdrew and reapplied while closed, and
+  upgraded the historical control. Real commits rejected missing or mismatched
+  evidence with 23514. Three valid settlement legs survived readback. The
+  audit rehearsal rejected missing events, version gaps, conflicting duties
+  and mismatched postings. The operator must still enumerate and audit each
+  scope before upgrading. The workflow server does not mount the M2 lab.
+- Local Go vet, race, bundle verification and 41 Python tests passed. The
+  service run recorded 325 passes and 21 skips including subtests. Coverage
+  included Chrome for all three pack configurations, T16, T32, T36, T37 and
+  route parity. PostgreSQL 16 TestProfile passed on the default, approved,
+  revoked and recovery schedules in separate clusters. The default rerun
+  includes the additional preflight probes. Shadow and restore passed in
+  separate harnesses. Counts overlap. Each skipped check remains unverified
+  unless a separate run exercised it.
+- Claude reviewed source only. The final response prompted additional tests
+  for preflight and a binding recheck on handle redemption. Those changes
+  received local execution coverage. No post-commit Claude verdict or hosted
+  CI result is claimed.
+
+Reproduce with local cached dependencies, authenticated TESSORA_VERIFY_ROOT
+and TESSORA_TEST_CHROME, from this checkout on the disposable Docker host.
+
+```sh
+export GOPROXY=off GOTOOLCHAIN=local
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+for suite in tests tests/matrix tests/staging sdk/python; do
+  uv run --offline --no-project --with-requirements tests/requirements.txt python -B -m unittest discover -s "$suite"
+done
+sh tests/integration.sh -v
+sh tests/m2.sh
+for schedule in approved revoked recovery; do
+  TESSORA_RESEARCH="$schedule" sh tests/m2.sh
+done
+sh tests/shadow.sh
+sh tests/restore.sh
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py
+```
+
+Strict parity still exits 1 at 43/44. The supported profile passes 43/43.
+Strict replay still diverges at event 11. The separate history-v1 comparison
+matches with releaseEligible false. Signatures remain blocked by missing
+independent trust. Follow [the release gate procedure](release-gates/Verification.md).
+Next for #18, reconcile event order and the missing resolveIncident contract
+with the specification owner. Obtain independent issuer evidence and parent
+and baseline inputs before full edition acceptance. No new load, matrix,
+production migration or launch approval is implied.
