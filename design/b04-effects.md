@@ -4,6 +4,22 @@ This example requires the procurement domain pack. Set `TESSORA_DOMAIN_PACK=proc
 
 Apply `migrations/007_effects.sql` after migration 006. The default server has no ERP. For the loopback lab, configure B01 OIDC, B02 storage, B03 signed shipments and `TESSORA_FIXTURE_ERP_DIR` on each scheduler. Use the same private, durable POSIX directory supporting atomic hard links and directory sync for every replica. Mount it separately from PostgreSQL and keep it inaccessible to workers. The server limits this fixture to its scheduler scope. There are no real bank credentials, external ERP endpoints or worker database connections.
 
+## Storage and restore boundaries
+
+The host binds the fixture provider to the selected procurement application.
+The SQL effect table starts in [kernel.sql](kernel.sql) and migration 007 adds
+the application columns. The shared store checks pending work even with no
+pack installed. Authenticated purchase access holds the shared restore lock.
+Quarantine holds it exclusively, locks the case and rechecks the effect.
+Resolution can look up an unknown outcome while fenced. It cannot resubmit
+an ambiguous write. A new submission requires admission.
+
+Verification requires exact inventory in a dedicated offline fixture directory.
+Any non-confirmed fixture effect, including a cancelled queued order, keeps
+automatic verification closed. Retain the evidence for manual reconciliation.
+A missing provider record alone cannot establish non-execution. The provider
+owns receipt validation. The local fixture cannot attest an external ERP issuer.
+
 ## Case API
 
 Use `GET` and `POST` on `/v1/namespaces/{namespace}/cases/{id}/procurement` through the authenticated human API. Read the latest revision and digest first. Each mutation carries an Idempotency-Key and a body like the following.

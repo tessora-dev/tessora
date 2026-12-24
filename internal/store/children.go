@@ -10,8 +10,15 @@ import (
 	"example.com/tessora/internal/kernel"
 )
 
-// The fixture child has a single closed text input. Bid maps project only
-// the vendor label. Neither parent bindings nor sibling outputs are copied.
+// The child receives only text, never parent bindings or sibling outputs.
+func (w transition) childText(kind string, item any) string {
+	if obj, ok := item.(Object); ok && kind == "map" {
+		return w.Pack.MapText(obj)
+	}
+	text, _ := item.(string)
+	return text
+}
+
 func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kernel.State, error) {
 	items := []any{v.Input["text"]}
 	if n.Kind == "map" {
@@ -26,10 +33,7 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 	}
 	texts := make([]string, len(items))
 	for i, item := range items {
-		if bid, ok := item.(Object); ok && n.Kind == "map" {
-			item = bid["vendor"]
-		}
-		texts[i], _ = item.(string)
+		texts[i] = w.childText(n.Kind, item)
 		if texts[i] == "" || len(texts[i]) > 2048 {
 			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
 		}

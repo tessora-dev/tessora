@@ -11,7 +11,33 @@ type HumanPolicy interface {
 // case storage, approval records or reconciliation.
 type LabProjection func(document []byte) (map[string]any, error)
 
+// AgentFlow binds the two case transitions to native policy. The signed
+// catalog is checked separately before a worker may access either turn.
+type AgentFlow struct {
+	OnDocument, OnApproval string
+	Workflow               func(namespace string) map[string]any
+	AllowReport            func(input map[string]any) bool
+	ValidResult            func(capability string, input, response map[string]any) bool
+	NeedsCorrection        func(response map[string]any) bool
+}
+
+// AgentFlow returns no bindings for a partial or disabled application.
+func (p *Pack) AgentFlow() AgentFlow {
+	if p == nil || !p.extensions.AgentCatalog || p.runtime.CompareOnApproval == "" {
+		return AgentFlow{}
+	}
+	f := p.runtime.AgentFlow
+	if f.OnDocument == f.OnApproval || p.LabAgent(f.OnDocument) == nil || p.LabAgent(f.OnApproval) == nil ||
+		f.Workflow == nil || f.AllowReport == nil || f.ValidResult == nil || f.NeedsCorrection == nil {
+		return AgentFlow{}
+	}
+	return f
+}
+
 type Runtime struct {
+	MapText           func(map[string]any) string
+	InvitationHandle  func(role string) bool
+	AgentFlow         AgentFlow
 	LabAgent          func(capability string) LabProjection
 	DesignMocks       func() map[string]any
 	Human             HumanPolicy
@@ -62,4 +88,16 @@ func (p *Pack) DesignMocks() map[string]any {
 		return map[string]any{"text": "sample"}
 	}
 	return p.runtime.DesignMocks()
+}
+
+func (p *Pack) MapText(item map[string]any) string {
+	if p == nil || !p.extensions.Purchasing || p.runtime.MapText == nil {
+		return ""
+	}
+	return p.runtime.MapText(item)
+}
+
+// InvitationHandle selects the checked proxy. It never grants access.
+func (p *Pack) InvitationHandle(role string) bool {
+	return p != nil && p.extensions.Purchasing && p.runtime.InvitationHandle != nil && p.runtime.InvitationHandle(role)
 }

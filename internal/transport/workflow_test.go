@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	shipmentadapter "example.com/tessora/examples/shipment"
 	"example.com/tessora/internal/store"
 )
 
@@ -57,7 +58,7 @@ func TestT20(t *testing.T) {
 			r.Header.Set("Signal-Signature", base64.StdEncoding.EncodeToString(ed25519.Sign(priv, append([]byte(tenant+"\n"+p.Namespace+"\n"), b...))))
 		}
 		mux := http.NewServeMux()
-		mux.Handle("POST /v1/namespaces/{namespace}/signals", ShipmentHandler(l.db, p, "fixture", pub))
+		mux.Handle("POST /v1/namespaces/{namespace}/signals", SignalHandler(l.db, p, "fixture", pub, "shipment", shipmentadapter.Handler))
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, r)
 		if w.Code != status {

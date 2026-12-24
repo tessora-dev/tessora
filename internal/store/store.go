@@ -11,8 +11,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/tessora/examples/procurement"
-
 	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/domainpack"
@@ -24,13 +22,13 @@ import (
 type Object = map[string]any
 type Principal = policy.Principal
 type Store struct {
-	Pack    *domainpack.Pack
-	Agents  bool
-	Pool    *pgxpool.Pool
-	ID      func() string
-	Now     func() time.Time
-	Objects *blob.Bucket
-	ERP     procurement.Provider
+	Pack        *domainpack.Pack
+	Agents      bool
+	Pool        *pgxpool.Pool
+	ID          func() string
+	Now         func() time.Time
+	Objects     *blob.Bucket
+	Application EffectApplication
 }
 
 var (

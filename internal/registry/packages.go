@@ -3,8 +3,6 @@ package registry
 import (
 	"encoding/json"
 	"sync"
-
-	"example.com/tessora/examples"
 )
 
 type Package struct {
@@ -31,52 +29,25 @@ var TextDigest = sync.OnceValues(func() (string, error) {
 	return Digest(lock)
 })
 
-// Keep the base catalog independent of the optional signed agent bundle.
-var basePackages = sync.OnceValues(func() ([]Package, error) { return readPackages(false) })
-var agentPackages = sync.OnceValues(func() ([]Package, error) { return readPackages(true) })
-
-func Packages(includeAgents bool) ([]Package, error) {
-	if includeAgents {
-		return agentPackages()
-	}
-	return basePackages()
-}
-
-func readPackages(includeAgents bool) ([]Package, error) {
+// TextPackage returns a fresh projection of the signed M1 catalog.
+func TextPackage() (Package, error) {
 	text, err := TextDigest()
 	if err != nil {
-		return nil, err
+		return Package{}, err
 	}
-
-	out := []Package{
-		{text, "Tessora development", "Go worker process", "none", "0", "signed fixture", nil},
-	}
-	files := []string{"echo.json", "length.json"}
-	if includeAgents {
-		if _, err = Agents(); err != nil {
-			return nil, err
-		}
-		out = append(out, Package{AgentDigest, "Tessora development", "Python worker process", "none", "640 micro-USD per simulated call", "signed fixture", nil})
-		files = append(files, "agents.json")
-	}
-	for _, file := range files {
-		b, err := examples.Manifests.ReadFile(file)
+	pkg := Package{Digest: text, Publisher: "Tessora development", Isolation: "Go worker process", Egress: "none", Cost: "0", Review: "signed fixture"}
+	for _, file := range []string{"echo.json", "length.json"} {
+		b, err := textManifests.ReadFile(file)
 		if err != nil {
-			return nil, err
-		}
-		if file == "agents.json" {
-			if err = json.Unmarshal(b, &out[1].Manifests); err != nil {
-				return nil, err
-			}
-			continue
+			return Package{}, err
 		}
 		var m map[string]any
 		if err = json.Unmarshal(b, &m); err != nil {
-			return nil, err
+			return Package{}, err
 		}
-		out[0].Manifests = append(out[0].Manifests, m)
+		pkg.Manifests = append(pkg.Manifests, m)
 	}
-	return out, nil
+	return pkg, nil
 }
 
 // Compare treats every unproven contract change as incompatible. It never

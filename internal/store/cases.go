@@ -56,7 +56,7 @@ func (db Store) caseView(ctx context.Context, tx pgx.Tx, i identity, id string) 
 	out := Object{"input": input, "request": current, "revision": head}
 	if db.Agents {
 		var state string
-		err = tx.QueryRow(ctx, "SELECT state FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND case_id=$3 AND version=$4 AND capability=$5", i.Tenant, i.Namespace, id, head, review).Scan(&state)
+		err = tx.QueryRow(ctx, "SELECT state FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND case_id=$3 AND version=$4 AND capability=$5", i.Tenant, i.Namespace, id, head, db.Pack.AgentFlow().OnDocument).Scan(&state)
 		if err == nil {
 			out["review"] = state
 		} else if err != pgx.ErrNoRows {

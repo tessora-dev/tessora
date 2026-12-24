@@ -14,6 +14,7 @@ import (
 
 	"example.com/tessora/examples/newchat"
 	procurementpack "example.com/tessora/examples/procurement/pack"
+	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/store"
 )
 
@@ -167,6 +168,14 @@ func TestT16(t *testing.T) {
 	handle := l.call("b", "artifacts/artifact-b", nil, 200)["handle"].(string)
 	l.call("a", "read-handles/"+handle, nil, 404)
 	l.count("audit WHERE ns=$1 AND actor='a' AND outcome='deny'", 3)
+	// Keep the invitation and permission rows intact while removing the runtime binding.
+	original := l.api
+	unbound := l.db
+	unbound.Pack = unbound.Pack.WithRuntime(domainpack.Runtime{})
+	l.api = AccessWithAdapter(unbound, l.scope, nil, newchat.Card)
+	l.call("b", "read-handles/"+handle, nil, 404)
+	l.call("b", "artifacts/artifact-b", nil, 404)
+	l.api = original
 	l.call("b", "read-handles/"+handle, nil, 200)
 	l.call("a", "rfqs/rfq/bids/a", nil, 200)
 	l.now = l.now.Add(90 * time.Second)

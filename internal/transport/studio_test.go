@@ -187,7 +187,9 @@ func TestStudioAgentRevocation(t *testing.T) {
 	session, err := l.db.NewSession(t.Context(), l.scope, "https://test.invalid", "john", l.now.Add(time.Hour))
 	check(t, err)
 	l.sessions["john"] = session
-	l.call("john", "registry", obj{"action": "revoke", "digest": registry.AgentDigest}, 200)
+	agentDigest, err := l.db.Pack.AgentDigest()
+	check(t, err)
+	l.call("john", "registry", obj{"action": "revoke", "digest": agentDigest}, 200)
 	var turn string
 	check(t, l.admin.QueryRow(t.Context(), "SELECT id FROM wf.agent_turn WHERE ns=$1", l.scope.Namespace).Scan(&turn))
 	p := l.scope
@@ -197,4 +199,30 @@ func TestStudioAgentRevocation(t *testing.T) {
 		t.Fatal(err)
 	}
 	l.count("agent_turn WHERE ns=$1 AND lease IS NOT NULL", 0)
+}
+
+func TestAgentClaimReceiptAfterRevocation(t *testing.T) {
+	l := agents(t)
+	l.create("warranty: 3 years")
+	var turn string
+	check(t, l.admin.QueryRow(t.Context(), "SELECT id FROM wf.agent_turn WHERE ns=$1", l.scope.Namespace).Scan(&turn))
+	p := l.scope
+	p.Role, p.Actor = "agent", "one"
+	key := rand.Text()
+	claim := func() (store.Object, error) { return l.db.ClaimAgent(t.Context(), p, key, turn, "model") }
+	job, err := claim()
+	check(t, err)
+	retry, err := claim()
+	check(t, err)
+	if retry["lease"] != job["lease"] {
+		t.Fatal("changed lease on retry")
+	}
+	l.exec("UPDATE wf.member SET role='admin' WHERE ns=$1 AND actor='john'")
+	session, err := l.db.NewSession(t.Context(), l.scope, "https://test.invalid", "john", l.now.Add(time.Hour))
+	check(t, err)
+	l.sessions["john"] = session
+	l.call("john", "registry", obj{"action": "revoke", "digest": job["manifest"]}, 200)
+	if got, err := claim(); err != store.ErrDenied || got != nil {
+		t.Fatalf("revoked claim replay: %v", err)
+	}
 }

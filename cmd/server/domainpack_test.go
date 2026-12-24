@@ -9,6 +9,15 @@ import (
 	"example.com/tessora/internal/studio"
 )
 
+func TestERPRequiresIdentity(t *testing.T) {
+	if p, err := configuredApplication("procurement", "fixture", "", ""); p != nil || err == nil {
+		t.Fatal("silently disabled ERP")
+	}
+	if _, err := configuredApplication("procurement", "fixture", "", "https://issuer.invalid"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestDomainPackConfiguration(t *testing.T) {
 	for _, name := range []string{"unknown", "Procurement", " procurement", "./maintenance", "$(echo procurement)"} {
 		if p, err := configuredPack(name, "", ""); err == nil || p != nil {

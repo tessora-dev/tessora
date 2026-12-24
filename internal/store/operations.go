@@ -5,7 +5,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/tessora/examples/procurement"
 	"example.com/tessora/internal/kernel"
 )
 
@@ -119,40 +118,18 @@ func (db Store) Quarantine(ctx context.Context, p Principal, epoch string) error
 		if err := verifyFence(ctx, tx, p, epoch); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT case_id,operation_key FROM wf.effects WHERE tenant=$1 AND ns=$2 AND state IN ('PREPARED','UNKNOWN_OUTCOME') ORDER BY case_id`, p.Tenant, p.Namespace)
-		if err != nil {
+
+		if app := db.effects(p); app != nil {
+			return app.Quarantine(ctx, tx)
+		}
+		// A deployment without the application can still fence a pure workflow.
+		// Never attest an unresolved effect if its recovery handler is absent.
+		var pending bool
+		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.effects WHERE tenant=$1 AND ns=$2 AND state IN ('PREPARED','UNKNOWN_OUTCOME'))", p.Tenant, p.Namespace).Scan(&pending); err != nil {
 			return err
 		}
-		type pending struct{ Case, Operation string }
-		items, err := pgx.CollectRows(rows, pgx.RowToStructByPos[pending])
-		if err != nil {
-			return err
-		}
-		for _, item := range items {
-			w, err := db.lockPurchase(ctx, tx, p, item.Case)
-			if err != nil {
-				return err
-			}
-			if w.Operation != item.Operation {
-				return ErrEvidence
-			}
-			e, err := w.effect()
-			if err != nil {
-				return err
-			}
-			if w.Incident != "" && e.State == "UNKNOWN_OUTCOME" {
-				continue
-			}
-			w.State = "UNKNOWN_OUTCOME"
-			if err = w.mark(w.State); err != nil {
-				return err
-			}
-			if err = w.openIncident(e.Intent.Kind, "RESTORE_UNCERTAIN"); err != nil {
-				return err
-			}
-			if err = w.save("restore", "", "provider lookup required"); err != nil {
-				return err
-			}
+		if pending {
+			return ErrDenied
 		}
 		return nil
 	})
@@ -161,7 +138,7 @@ func (db Store) Quarantine(ctx context.Context, p Principal, epoch string) error
 // VerifyLedger requires an offline provider inventory dedicated to this scope.
 // An extra post-backup write with no local intent also blocks recovery.
 func (db Store) VerifyLedger(ctx context.Context, p Principal, epoch string) error {
-	if p.Role != "recovery" || p.Pool != "" || db.ERP == nil {
+	if p.Role != "recovery" || p.Pool != "" {
 		return ErrDenied
 	}
 	return db.transaction(ctx, p, func(tx pgx.Tx) error {
@@ -171,30 +148,12 @@ func (db Store) VerifyLedger(ctx context.Context, p Principal, epoch string) err
 		if err := verifyFence(ctx, tx, p, epoch); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `SELECT intent,coalesce(receipt_id,''),state,operation_key,digest FROM wf.effects WHERE tenant=$1 AND ns=$2 AND provider='fixture'`, p.Tenant, p.Namespace)
-		if err != nil {
-			return err
+
+		app := db.effects(p)
+		if app == nil {
+			return ErrDenied
 		}
-		defer rows.Close()
-		expected := map[procurement.Intent]string{}
-		for rows.Next() {
-			var in procurement.Intent
-			var receipt, state, key, digest string
-			if err = rows.Scan(&in, &receipt, &state, &key, &digest); err != nil {
-				return err
-			}
-			if state != "CONFIRMED" || receipt == "" || in.Key != key || in.Digest != digest {
-				return ErrEvidence
-			}
-			expected[in] = receipt
-		}
-		if err = rows.Err(); err != nil {
-			return err
-		}
-		if db.ERP.CheckInventory(expected) != nil {
-			return ErrEvidence
-		}
-		return nil
+		return app.VerifyLedger(ctx, tx)
 	})
 }
 

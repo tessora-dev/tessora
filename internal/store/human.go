@@ -401,7 +401,7 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 				}
 			}
 			if db.Agents && op == "decide" && cmd.Action == "approve" && db.Pack.CompareOnApproval(h.evidence.Kind) && h.evidence.CaseID != "" {
-				if err = db.beginAgent(ctx, tx, i.Principal, h.evidence.CaseID, compare, i.Actor); err != nil {
+				if err = db.beginAgent(ctx, tx, i.Principal, h.evidence.CaseID, db.Pack.AgentFlow().OnApproval, i.Actor); err != nil {
 					return nil, err
 				}
 			}

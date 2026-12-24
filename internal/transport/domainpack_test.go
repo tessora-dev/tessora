@@ -171,15 +171,32 @@ func TestDomainPackReplay(t *testing.T) {
 	}
 	check(t, create())
 	check(t, create())
+	agentDigest, err := l.db.Pack.AgentDigest()
+	check(t, err)
+	compare := store.StudioCommand{Digest: agentDigest, Capability: l.db.Pack.AgentFlow().OnDocument, Candidate: obj{}}
+	retryCompare := func() error {
+		_, err := l.db.Studio(t.Context(), l.scope, store.Credentials{Token: l.sessions["john"].Token}, "comparePackage", "", "compare-agent", compare)
+		return err
+	}
+	check(t, retryCompare())
+	original := l.db.Pack
+	l.db.Pack = original.WithAgents(nil)
+	if err := retryCompare(); err != store.ErrDenied {
+		t.Fatalf("unbound receipt: %v", err)
+	}
+	l.db.Pack = original
 	other, err := maintenance.New()
 	check(t, err)
 	for _, p := range []*domainpack.Pack{nil, other} {
 		l.db.Pack = p
+		if err := retryCompare(); err != store.ErrDenied {
+			t.Fatalf("cross-pack comparison: %v", err)
+		}
 		if err := create(); !errors.Is(err, store.ErrReused) {
 			t.Fatalf("cross-pack retry under %q: %v", p.ID(), err)
 		}
 		l.api = AccessHandler(l.db, l.scope, nil)
-		l.call("john", "registry", obj{"action": "install", "digest": registry.AgentDigest}, 403)
+		l.call("john", "registry", obj{"action": "install", "digest": agentDigest}, 403)
 	}
 	l.count("draft WHERE ns=$1", 1)
 }

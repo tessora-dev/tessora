@@ -7,25 +7,33 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sync"
-
-	"example.com/tessora/examples"
+	"maps"
 )
 
-const AgentDigest = "8c2d4d8f436c50ddeec111011eb98278bba8ff915ad5eec59381451e5eadac71"
+// AgentBundle keeps execution and package discovery bound to the same signed bytes.
+type AgentBundle struct {
+	providers map[string]Capability
+	raw       string
+	metadata  Package
+}
 
-var Agents = sync.OnceValues(func() (map[string]Capability, error) {
-	b, err := examples.Manifests.ReadFile("agents.json")
-	if err != nil {
-		return nil, err
-	}
-	return verifyAgents(b)
-})
+func (a *AgentBundle) Empty() bool { return a == nil || len(a.providers) == 0 }
 
-func verifyAgents(b []byte) (map[string]Capability, error) {
-	key, _ := hex.DecodeString("6d657cde2092edd94f8b110ee7ce8e1e98bcff40b61432e2a1bf685de6a12760")
-	sig, _ := hex.DecodeString("ffbdaa07b3ba1f5eebec23fa9fe03762cbbc13421d5e9620b206fb98ec3f9d24c97c8b8aa1a6f8a8f5e0b13dbebd2296ed7448bd5d98740b0b3c36136910340d")
-	if !ed25519.Verify(key, b, sig) || fmt.Sprintf("%x", sha256.Sum256(b)) != AgentDigest {
+func (a *AgentBundle) Digest() string { return a.metadata.Digest }
+
+func (a *AgentBundle) Capabilities() map[string]Capability { return maps.Clone(a.providers) }
+
+func (a *AgentBundle) Package() (Package, error) {
+	pkg := a.metadata
+	err := json.Unmarshal([]byte(a.raw), &pkg.Manifests)
+	return pkg, err
+}
+
+// VerifyAgents accepts pins supplied by trusted native assembly only.
+func VerifyAgents(b []byte, publicKey, signature string, metadata Package) (*AgentBundle, error) {
+	key, kerr := hex.DecodeString(publicKey)
+	sig, serr := hex.DecodeString(signature)
+	if kerr != nil || serr != nil || len(key) != ed25519.PublicKeySize || !ed25519.Verify(key, b, sig) || fmt.Sprintf("%x", sha256.Sum256(b)) != metadata.Digest {
 		return nil, errors.New("untrusted agent bundle")
 	}
 	schema, err := contract("capability")
@@ -49,7 +57,8 @@ func verifyAgents(b []byte) (map[string]Capability, error) {
 		if err != nil {
 			return nil, err
 		}
-		result[m["name"].(string)+"@"+m["version"].(string)] = Capability{AgentDigest, in, out}
+		result[m["name"].(string)+"@"+m["version"].(string)] = Capability{metadata.Digest, in, out}
 	}
-	return result, nil
+	metadata.Manifests = nil
+	return &AgentBundle{result, string(b), metadata}, nil
 }

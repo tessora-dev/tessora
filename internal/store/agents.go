@@ -7,13 +7,27 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/tessora/examples/procurement"
+	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 )
 
-const review = procurement.Review
-const compare = procurement.Compare
+// Validate both bindings before command can return a cached lease or result.
+func (db Store) agentBindings() (domainpack.AgentFlow, map[string]registry.Capability, error) {
+	flow := db.Pack.AgentFlow()
+	if !db.Agents || flow.OnDocument == "" {
+		return domainpack.AgentFlow{}, nil, ErrDenied
+	}
+	digest, err := db.Pack.AgentDigest()
+	if err != nil {
+		return domainpack.AgentFlow{}, nil, ErrDenied
+	}
+	agents, err := db.Pack.Agents()
+	if err != nil || agents[flow.OnDocument].Digest != digest || agents[flow.OnApproval].Digest != digest {
+		return domainpack.AgentFlow{}, nil, ErrDenied
+	}
+	return flow, agents, nil
+}
 
 type AgentCommand struct {
 	Manifest, ID, Lease string
@@ -42,7 +56,7 @@ func (db Store) beginAgent(ctx context.Context, tx pgx.Tx, p Principal, id, capa
 	if project == nil {
 		return kernel.ErrInput
 	}
-	agents, err := registry.Agents()
+	flow, agents, err := db.agentBindings()
 	if err != nil {
 		return err
 	}
@@ -50,7 +64,7 @@ func (db Store) beginAgent(ctx context.Context, tx pgx.Tx, p Principal, id, capa
 	if !ok {
 		return kernel.ErrInput
 	}
-	if err := requirePackage(ctx, tx, p, registry.AgentDigest, true, false); err != nil {
+	if err := requirePackage(ctx, tx, p, cap.Digest, true, false); err != nil {
 		return err
 	}
 	var root string
@@ -67,12 +81,12 @@ func (db Store) beginAgent(ctx context.Context, tx pgx.Tx, p Principal, id, capa
 	var doc []byte
 	index := version*2 - 1
 	switch capability {
-	case review:
+	case flow.OnDocument:
 		doc, err = db.read(ctx, artifact{version: ref.ObjectVersion, digest: ref.Digest, size: ref.Size})
 		if err != nil {
 			return err
 		}
-	case compare:
+	case flow.OnApproval:
 		index++
 	default:
 		return kernel.ErrInput
@@ -121,18 +135,24 @@ func (db Store) ClaimAgent(ctx context.Context, p Principal, key, id, stage stri
 	if p.Role != "agent" || p.Pool != "" || !db.Agents {
 		return nil, ErrDenied
 	}
-	return command(ctx, db, p, "agent.claim", id, key, stage, func(tx pgx.Tx) (Object, error) {
-		if err := requirePackage(ctx, tx, p, registry.AgentDigest, true, true); err != nil {
+	flow, agents, err := db.agentBindings()
+	if err != nil {
+		return nil, err
+	}
+	digest := agents[flow.OnDocument].Digest
+	body := []any{db.Pack.ID(), db.Pack.Studio().Version, digest, flow.OnDocument, flow.OnApproval, stage}
+	job, err := command(ctx, db, p, "agent.claim", id, key, body, func(tx pgx.Tx) (Object, error) {
+		if err := requirePackage(ctx, tx, p, digest, true, true); err != nil {
 			return nil, err
 		}
 		lease := db.ID()
 		var cap, call string
 		var input Object
 		err := tx.QueryRow(ctx, `UPDATE wf.agent_turn a SET lease=$4,worker=$5,expiry=$6
- WHERE tenant=$1 AND ns=$2 AND id=$3 AND state=$7 AND lease IS NULL AND manifest=$8 AND deadline>$9
+ WHERE tenant=$1 AND ns=$2 AND id=$3 AND state=$7 AND lease IS NULL AND manifest=$8 AND deadline>$9 AND capability IN ($10,$11)
  AND EXISTS(SELECT FROM wf.case_record c WHERE (c.tenant,c.ns,c.id,c.revision)=(a.tenant,a.ns,a.case_id,a.version) AND c.status='ACTIVE')
  RETURNING capability,CASE WHEN state='model' THEN provider_call_id ELSE child_id END,projection`,
-			p.Tenant, p.Namespace, id, lease, p.Actor, db.now().Add(30*time.Second), stage, registry.AgentDigest, db.now()).Scan(&cap, &call, &input)
+			p.Tenant, p.Namespace, id, lease, p.Actor, db.now().Add(30*time.Second), stage, digest, db.now(), flow.OnDocument, flow.OnApproval).Scan(&cap, &call, &input)
 		if err == pgx.ErrNoRows {
 			return nil, ErrStale
 		}
@@ -142,25 +162,62 @@ func (db Store) ClaimAgent(ctx context.Context, p Principal, key, id, stage stri
 		if stage == "tool" {
 			input = Object{}
 		}
-		return Object{"id": id, "stage": stage, "lease": lease, "manifest": registry.AgentDigest, "callId": call, "capability": cap, "input": input}, nil
+		return Object{"id": id, "stage": stage, "lease": lease, "manifest": digest, "callId": call, "capability": cap, "input": input}, nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	// command can return a stored projection without entering the claim callback.
+	// Only release it while this worker still holds the live, authorized lease.
+	if job["manifest"] != digest || job["id"] != id || job["stage"] != stage || (job["capability"] != flow.OnDocument && job["capability"] != flow.OnApproval) {
+		return nil, ErrDenied
+	}
+	err = db.scoped(ctx, p, func(tx pgx.Tx) error {
+		if err := requirePackage(ctx, tx, p, digest, true, true); err != nil {
+			return err
+		}
+		var live bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.agent_turn a JOIN wf.case_record c
+ ON (a.tenant,a.ns,a.case_id,a.version)=(c.tenant,c.ns,c.id,c.revision)
+ WHERE a.tenant=$1 AND a.ns=$2 AND a.id=$3 AND a.worker=$4 AND a.lease=$5 AND a.expiry>$6 AND a.deadline>$6
+ AND a.manifest=$7 AND a.state=$8 AND a.capability=$9 AND c.status='ACTIVE')`, p.Tenant, p.Namespace, id, p.Actor, job["lease"], db.now(), digest, stage, job["capability"]).Scan(&live)
+		if err != nil {
+			return err
+		}
+		if !live {
+			return ErrStale
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return job, nil
 }
 
 func (db Store) CompleteAgent(ctx context.Context, p Principal, key string, c AgentCommand) (Object, error) {
 	if p.Role != "agent" || p.Pool != "" || !db.Agents {
 		return nil, ErrDenied
 	}
-	agents, err := registry.Agents()
+	flow, agents, err := db.agentBindings()
 	if err != nil {
 		return nil, err
 	}
-	return command(ctx, db, p, "agent.complete", c.ID, key, c, func(tx pgx.Tx) (Object, error) {
+	digest := agents[flow.OnDocument].Digest
+	if c.Manifest != "" && c.Manifest != digest {
+		return nil, ErrDenied
+	}
+	body := []any{db.Pack.ID(), db.Pack.Studio().Version, digest, flow.OnDocument, flow.OnApproval, c}
+	return command(ctx, db, p, "agent.complete", c.ID, key, body, func(tx pgx.Tx) (Object, error) {
+		if err := requirePackage(ctx, tx, p, digest, true, true); err != nil {
+			return nil, err
+		}
 		var cap, call, stage, child, id string
 		var version int64
 		var response, input Object
 		err := tx.QueryRow(ctx, `SELECT a.capability,a.provider_call_id,a.state,coalesce(a.child_id,''),a.case_id,a.version,a.response,a.projection FROM wf.agent_turn a JOIN wf.case_record r
  ON (a.tenant,a.ns,a.case_id,a.version)=(r.tenant,r.ns,r.id,r.revision)
- WHERE a.tenant=$1 AND a.ns=$2 AND a.id=$3 AND a.worker=$4 AND a.lease=$5 AND a.expiry>$6 AND a.deadline>$6 AND a.manifest=$7 AND r.status='ACTIVE' FOR UPDATE OF a,r`, p.Tenant, p.Namespace, c.ID, p.Actor, c.Lease, db.now(), registry.AgentDigest).Scan(&cap, &call, &stage, &child, &id, &version, &response, &input)
+ WHERE a.tenant=$1 AND a.ns=$2 AND a.id=$3 AND a.worker=$4 AND a.lease=$5 AND a.expiry>$6 AND a.deadline>$6 AND a.manifest=$7 AND r.status='ACTIVE' FOR UPDATE OF a,r`, p.Tenant, p.Namespace, c.ID, p.Actor, c.Lease, db.now(), digest).Scan(&cap, &call, &stage, &child, &id, &version, &response, &input)
 		if err == pgx.ErrNoRows {
 			return nil, ErrStale
 		}
@@ -168,7 +225,7 @@ func (db Store) CompleteAgent(ctx context.Context, p Principal, key string, c Ag
 			return nil, err
 		}
 		spec, ok := agents[cap]
-		if !ok {
+		if !ok || cap != flow.OnDocument && cap != flow.OnApproval {
 			return nil, ErrDenied
 		}
 		switch stage {
@@ -182,9 +239,9 @@ func (db Store) CompleteAgent(ctx context.Context, p Principal, key string, c Ag
 			}
 			response = c.Output
 			stage = "tool"
-			if response["tool"] != "report.write" || response["namespace"] != p.Namespace || cap == review && input["request"] != "none" {
+			if response["tool"] != "report.write" || response["namespace"] != p.Namespace || cap == flow.OnDocument && !flow.AllowReport(input) {
 				stage = "ACCESS_DENIED"
-			} else if !procurement.ValidResult(cap, input, response) {
+			} else if !flow.ValidResult(cap, input, response) {
 				stage = "INVALID_SCHEMA"
 			}
 			if stage == "tool" {
@@ -220,12 +277,12 @@ func (db Store) CompleteAgent(ctx context.Context, p Principal, key string, c Ag
 				return nil, err
 			}
 			stage = "DONE"
-			if cap == review {
-				if response["result"] == "incomplete" {
+			if cap == flow.OnDocument {
+				if flow.NeedsCorrection(response) {
 					stage = "CORRECTION"
 					err = db.agentAlert(ctx, tx, p, c.ID, stage)
 				} else {
-					err = db.reviewFlow(ctx, tx, p, id, version)
+					err = db.reviewFlow(ctx, tx, p, id, version, flow.Workflow(p.Namespace))
 				}
 			}
 		default:
@@ -245,10 +302,15 @@ func (db Store) RecoverAgent(ctx context.Context, p Principal) error {
 	if !db.Agents || p.Pool != "" {
 		return ErrDenied
 	}
+	flow, agents, err := db.agentBindings()
+	if err != nil {
+		return err
+	}
+	digest := agents[flow.OnDocument].Digest
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
 		var id, stage string
 		var expired bool
-		err := tx.QueryRow(ctx, `SELECT id,state,deadline<=$3 FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND state IN ('model','tool') AND (expiry<=$3 OR deadline<=$3) ORDER BY deadline LIMIT 1 FOR UPDATE SKIP LOCKED`, p.Tenant, p.Namespace, db.now()).Scan(&id, &stage, &expired)
+		err := tx.QueryRow(ctx, `SELECT id,state,deadline<=$3 FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND manifest=$4 AND capability IN ($5,$6) AND state IN ('model','tool') AND (expiry<=$3 OR deadline<=$3) ORDER BY deadline LIMIT 1 FOR UPDATE SKIP LOCKED`, p.Tenant, p.Namespace, db.now(), digest, flow.OnDocument, flow.OnApproval).Scan(&id, &stage, &expired)
 		if err == pgx.ErrNoRows {
 			return nil
 		}

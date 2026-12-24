@@ -10,6 +10,10 @@ English design and implementation kit for a native Go, PostgreSQL and NATS platf
 
 The [Wave B reader and recovery harness](design/phase2/W09.md) exercise the domain-neutral kernel foundation. [Example applications](examples/README.md) supply the ERP simulator, procurement policies, shipment integration and NewChat cards. Their actors, routes and business thresholds belong to the examples. The server starts without a domain pack. Choose `TESSORA_DOMAIN_PACK=procurement` or `TESSORA_DOMAIN_PACK=maintenance` to load an application and its Studio suggestions. See [Domain packs](design/domain-packs.md) for setup, compatibility, optional NewChat and rollback.
 
+M2 has a separate [PostgreSQL 16 migration and rollback guide](tests/f7/README.md).
+Revision 001 is mandatory for the isolated M2 store. The [local CLI](cmd/m2-migrate/README.md)
+is for disposable fixtures. The server does not install M2 in the workflow database.
+
 ## Verify this kit
 
 Use Python 3.11 or newer with PyYAML 6 and jsonschema 4. From the extracted root run:

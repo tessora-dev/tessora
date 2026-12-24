@@ -74,19 +74,26 @@ func requireText(ctx context.Context, tx pgx.Tx, p Principal, lab, locked bool) 
 	return requirePackage(ctx, tx, p, digest, lab, locked)
 }
 
+// Only the built-in text package is transferable between namespaces.
+func (db Store) packageAccess(digest string) (transferable bool, err error) {
+	text, err := registry.TextDigest()
+	if err != nil {
+		return false, err
+	}
+	if digest == text {
+		return true, nil
+	}
+	agent, err := db.Pack.AgentDigest()
+	if err != nil || digest != agent {
+		return false, ErrDenied
+	}
+	return false, nil
+}
+
 func (db Store) changePackage(ctx context.Context, tx pgx.Tx, p Principal, c StudioCommand) (Object, error) {
-	pkgs, err := registry.Packages(db.Pack.Extensions().AgentCatalog)
+	transferable, err := db.packageAccess(c.Digest)
 	if err != nil {
 		return nil, err
-	}
-	known := false
-	for _, pkg := range pkgs {
-		if pkg.Digest == c.Digest && (pkg.Digest != registry.AgentDigest || db.Pack.Extensions().AgentCatalog) {
-			known = true
-		}
-	}
-	if !known {
-		return nil, ErrDenied
 	}
 	if err = packageLock(ctx, tx, p, c.Digest, true); err != nil {
 		return nil, err
@@ -101,7 +108,7 @@ func (db Store) changePackage(ctx context.Context, tx pgx.Tx, p Principal, c Stu
 	t, n, d := p.Tenant, p.Namespace, c.Digest
 	switch c.Action {
 	case "export":
-		if state != "ACTIVE" || owner != n || c.Recipient == n || d == registry.AgentDigest || c.Classification != "public" {
+		if state != "ACTIVE" || owner != n || c.Recipient == n || !transferable || c.Classification != "public" {
 			return nil, ErrDenied
 		}
 		_, err = tx.Exec(ctx, "INSERT INTO wf.package_export(tenant,ns,digest,recipient,classification) VALUES($1,$2,$3,$4,'public') ON CONFLICT DO NOTHING", t, n, d, c.Recipient)
@@ -112,7 +119,7 @@ func (db Store) changePackage(ctx context.Context, tx pgx.Tx, p Principal, c Stu
 		}
 		owner = n
 		if c.Provider != "" && c.Provider != n {
-			if c.Classification != "public" || d == registry.AgentDigest {
+			if c.Classification != "public" || !transferable {
 				return nil, ErrDenied
 			}
 			grant, e := exportStatus(ctx, tx, p, d, c.Provider)
@@ -163,14 +170,15 @@ func (db Store) changePackage(ctx context.Context, tx pgx.Tx, p Principal, c Stu
 }
 
 func (db Store) catalog(ctx context.Context, tx pgx.Tx, p Principal, admin bool, c StudioCommand) (Object, error) {
-	pkgs, err := registry.Packages(db.Pack.Extensions().AgentCatalog)
+	pkgs, err := db.Pack.Packages()
 	if err != nil {
 		return nil, err
 	}
 	items := []Object{}
 	for _, pkg := range pkgs {
-		if pkg.Digest == registry.AgentDigest && !db.Pack.Extensions().AgentCatalog {
-			continue
+		transferable, err := db.packageAccess(pkg.Digest)
+		if err != nil {
+			return nil, err
 		}
 		if err = packageLock(ctx, tx, p, pkg.Digest, false); err != nil {
 			return nil, err
@@ -187,10 +195,12 @@ func (db Store) catalog(ctx context.Context, tx pgx.Tx, p Principal, admin bool,
 			// Immutable locks plus the durable revocation form the open incident
 			// set, including releases in a recipient namespace.
 			q := "SELECT id FROM wf.releases WHERE tenant=$1 AND ns=$2 AND lockfile ?| ARRAY['text.length@1.0.0','text.echo@1.0.0','lab.echo@1.0.0','lab.length@1.0.0'] ORDER BY id"
-			if pkg.Digest == registry.AgentDigest {
-				q = "SELECT id FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND state IN ('model','tool') ORDER BY id"
+			args := []any{p.Tenant, p.Namespace}
+			if !transferable {
+				args = append(args, pkg.Digest)
+				q = "SELECT id FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND manifest=$3 AND state IN ('model','tool') ORDER BY id"
 			}
-			rows, e := tx.Query(ctx, q, p.Tenant, p.Namespace)
+			rows, e := tx.Query(ctx, q, args...)
 			if e != nil {
 				return nil, e
 			}
@@ -229,7 +239,7 @@ func usesText(lock map[string]string) bool {
 }
 
 func (db Store) comparePackage(c StudioCommand) (Object, error) {
-	pkgs, err := registry.Packages(db.Pack.Extensions().AgentCatalog)
+	pkgs, err := db.Pack.Packages()
 	if err != nil {
 		return nil, err
 	}

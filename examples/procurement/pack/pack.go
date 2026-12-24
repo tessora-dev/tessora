@@ -22,10 +22,21 @@ func New() (*domainpack.Pack, error) {
 		return nil, err
 	}
 	p = p.WithRuntime(domainpack.Runtime{
-		LabAgent: labAgent, DesignMocks: designMocks,
+		MapText: func(item map[string]any) string {
+			label, _ := item["vendor"].(string)
+			return label
+		},
+		InvitationHandle: func(role string) bool { return role == "vendor" },
+		LabAgent:         labAgent, DesignMocks: designMocks,
+		AgentFlow: domainpack.AgentFlow{
+			OnDocument: procurement.Review, OnApproval: procurement.Compare,
+			Workflow: procurement.Intake, ValidResult: procurement.ValidResult,
+			AllowReport:     func(input map[string]any) bool { return input["request"] == "none" },
+			NeedsCorrection: func(response map[string]any) bool { return response["result"] == "incomplete" },
+		},
 		Human: humanPolicy{}, Correlation: procurement.Correlation, CompareOnApproval: "buyer",
 	})
-	return p.WithExtensions(domainpack.Extensions{Purchasing: true, Shipment: true, AgentCatalog: true}), nil
+	return p.WithAgents(loadAgents).WithExtensions(domainpack.Extensions{Purchasing: true, Shipment: true, AgentCatalog: true}), nil
 }
 
 func proposal(text string) (map[string]any, bool) {

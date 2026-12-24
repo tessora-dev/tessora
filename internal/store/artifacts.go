@@ -111,7 +111,7 @@ func (db Store) Evidence(ctx context.Context, p Principal, c Credentials, op, id
 				if op == "createCase" {
 					caseID = out["id"].(string)
 				}
-				err = db.beginAgent(ctx, tx, i.Principal, caseID, review, "")
+				err = db.beginAgent(ctx, tx, i.Principal, caseID, db.Pack.AgentFlow().OnDocument, "")
 			}
 		default:
 			return nil, ErrDenied

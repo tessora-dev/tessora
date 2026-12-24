@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"example.com/tessora/examples/newchat"
+	shipmentadapter "example.com/tessora/examples/shipment"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 )
@@ -52,7 +53,7 @@ func TestRouteParity(t *testing.T) {
 	workers, err := l.broker.AgentHandler(t.Context(), map[string]string{"worker": "agent"})
 	check(t, err)
 	base := "/v1/namespaces/{namespace}/"
-	full := MountAPI(core, workers, l.api, ShipmentHandler(l.db, l.scope, "shipment", nil))
+	full := MountAPI(core, workers, l.api, SignalHandler(l.db, l.scope, "shipment", nil, "shipment", shipmentadapter.Handler))
 	var actual, expected []string
 	for _, h := range []http.Handler{core, workers, l.api, full} {
 		for _, pattern := range h.(*apiMux).patterns {

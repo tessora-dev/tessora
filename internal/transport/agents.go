@@ -19,7 +19,8 @@ import (
 // AgentHandler keeps broker and SQL credentials on the scheduler. Workers
 // receive only a scoped projection and one expiring command capability.
 func (b Broker) AgentHandler(ctx context.Context, sessions map[string]string) (http.Handler, error) {
-	if _, err := registry.Agents(); err != nil {
+	digest, err := b.DB.Pack.AgentDigest()
+	if err != nil {
 		return nil, err
 	}
 	subject := store.AgentSubject(b.Service)
@@ -56,7 +57,7 @@ func (b Broker) AgentHandler(ctx context.Context, sessions map[string]string) (h
 			if op == "completeAgent" {
 				out, err = b.DB.CompleteAgent(r.Context(), p, key, c)
 			} else {
-				if c.Manifest != registry.AgentDigest {
+				if c.Manifest != digest {
 					reject(w, 403, "ACCESS_DENIED")
 					return
 				}

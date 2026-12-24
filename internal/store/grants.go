@@ -7,12 +7,33 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Vendor handles are opaque references for a checked proxy. The bearer
+// A missing binding must not redirect an invitation reader to ordinary downloads.
+func (i identity) invitationHandle() (bool, error) {
+	invited := i.pack.InvitationHandle(i.Role)
+	if invited != i.allows("bid", "read") {
+		return false, ErrHidden
+	}
+	return invited, nil
+}
+
+// Invitation handles are opaque references for a checked proxy. The bearer
 // must still have the original session and invitation on every use.
 func (db Store) Resource(ctx context.Context, p Principal, c Credentials, op, rfq, id string) (any, error) {
 	return db.access(ctx, p, c, op, id, func(tx pgx.Tx, i identity) (any, error) {
-		if op == "downloadBytes" || op == "getArtifactHandle" && i.Role != "vendor" {
-			return db.download(ctx, tx, i, id, op == "downloadBytes")
+		if op == "downloadBytes" {
+			return db.download(ctx, tx, i, id, true)
+		}
+		if op == "getArtifactHandle" || op == "resolveHandle" {
+			invited, err := i.invitationHandle()
+			if err != nil {
+				return nil, err
+			}
+			if !invited {
+				if op == "resolveHandle" {
+					return nil, ErrHidden
+				}
+				return db.download(ctx, tx, i, id, false)
+			}
 		}
 		if op == "getBid" {
 			if !i.allows("bid", "read") {

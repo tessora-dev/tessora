@@ -2,6 +2,7 @@
 package registry
 
 import (
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,9 +11,11 @@ import (
 	schema "github.com/santhosh-tekuri/jsonschema/v6"
 
 	"example.com/tessora/contracts"
-	"example.com/tessora/examples"
 	"example.com/tessora/internal/canonical"
 )
+
+//go:embed echo.json length.json
+var textManifests embed.FS
 
 func Digest(v any) (string, error) { return canonical.Digest(v) }
 
@@ -65,7 +68,7 @@ var Development = sync.OnceValues(func() (*Catalog, error) {
 	}
 	cat := &Catalog{workflow, map[string]Capability{}}
 	for _, file := range []string{"echo.json", "length.json"} {
-		b, err := examples.Manifests.ReadFile(file)
+		b, err := textManifests.ReadFile(file)
 		if err != nil {
 			return nil, err
 		}

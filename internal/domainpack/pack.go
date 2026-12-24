@@ -33,6 +33,7 @@ type Extensions struct {
 }
 
 type Pack struct {
+	agents       AgentLoader
 	runtime      Runtime
 	extensions   Extensions
 	studio       Declaration

@@ -35,11 +35,12 @@ func (db Store) Studio(ctx context.Context, p Principal, c Credentials, op, id, 
 			if !i.allows("package", "manage") {
 				return nil, ErrDenied
 			}
-			if cmd.Digest == registry.AgentDigest && !db.Pack.Extensions().AgentCatalog {
-				return nil, ErrDenied
-			}
 			if op == "registry" {
 				return db.catalog(ctx, tx, i.Principal, true, cmd)
+			}
+			// A receipt cannot authorize a package absent from the current catalog.
+			if _, err := db.packageAccess(cmd.Digest); err != nil {
+				return nil, err
 			}
 		case "capabilities":
 			out, err := db.catalog(ctx, tx, i.Principal, false, cmd)

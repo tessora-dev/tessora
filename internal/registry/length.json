@@ -1,0 +1,41 @@
+{
+  "name": "text.length",
+  "version": "1.0.0",
+  "inputs": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "outputs": {
+    "type": "object",
+    "properties": {
+      "length": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "length"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "pure",
+  "permissions": [],
+  "resources": {
+    "cpuMillis": 50,
+    "memoryMiB": 32,
+    "slots": 1
+  },
+  "timeoutSeconds": 10,
+  "errors": [
+    "INVALID_INPUT"
+  ]
+}

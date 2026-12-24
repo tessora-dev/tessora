@@ -6,20 +6,20 @@ import (
 	"testing"
 	"time"
 
-	maintenance "example.com/tessora/examples/maintenance/pack"
-	procurement "example.com/tessora/examples/procurement/pack"
+	"example.com/tessora/examples/packs"
 	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/kernel"
-	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/studio"
 )
 
 func TestLabProjectionBoundary(t *testing.T) {
-	app, err := procurement.New()
+	app, err := packs.Load("procurement")
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := maintenance.New()
+	flow := app.AgentFlow()
+	review, compare := flow.OnDocument, flow.OnApproval
+	other, err := packs.Load("maintenance")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,18 +42,45 @@ func TestLabProjectionBoundary(t *testing.T) {
 		}
 	}
 	// Even a permissive native resolver cannot add an unsigned capability.
-	db.Pack = app.WithRuntime(domainpack.Runtime{LabAgent: func(string) domainpack.LabProjection { return app.LabAgent(compare) }})
+	db.Pack = app.WithRuntime(domainpack.Runtime{AgentFlow: flow, CompareOnApproval: "buyer", LabAgent: func(string) domainpack.LabProjection { return app.LabAgent(compare) }})
 	if db.beginAgent(t.Context(), nil, Principal{}, "case", "unknown", "") != kernel.ErrInput {
 		t.Fatal("unsigned capability")
 	}
 }
 
-func TestLabProjectionSignedInputs(t *testing.T) {
-	app, err := procurement.New()
+func TestAgentOperationsRequireBoundCatalog(t *testing.T) {
+	app, err := packs.Load("procurement")
 	if err != nil {
 		t.Fatal(err)
 	}
-	cat, err := registry.Agents()
+	other, err := packs.Load("maintenance")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := Principal{Tenant: "acme", Namespace: "lab", Actor: "one", Role: "agent"}
+	scheduler := Principal{Tenant: "acme", Namespace: "lab", Actor: "kernel"}
+	for _, p := range []*domainpack.Pack{nil, other, other.WithExtensions(domainpack.Extensions{AgentCatalog: true}), app.WithRuntime(domainpack.Runtime{}), app.WithExtensions(domainpack.Extensions{}), app.WithAgents(nil)} {
+		db := Store{Pack: p, Agents: true}
+		if _, err := db.ClaimAgent(t.Context(), worker, "claim", "turn", "model"); err != ErrDenied {
+			t.Fatal(p.ID(), "claim", err)
+		}
+		if _, err := db.CompleteAgent(t.Context(), worker, "complete", AgentCommand{ID: "turn", Lease: "lease"}); err != ErrDenied {
+			t.Fatal(p.ID(), "complete", err)
+		}
+		if err := db.RecoverAgent(t.Context(), scheduler); err != ErrDenied {
+			t.Fatal(p.ID(), "recover", err)
+		}
+	}
+}
+
+func TestLabProjectionSignedInputs(t *testing.T) {
+	app, err := packs.Load("procurement")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flow := app.AgentFlow()
+	review, compare := flow.OnDocument, flow.OnApproval
+	cat, err := app.Agents()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +105,7 @@ func TestLabProjectionSignedInputs(t *testing.T) {
 }
 
 func TestLabDesignMocks(t *testing.T) {
-	app, err := procurement.New()
+	app, err := packs.Load("procurement")
 	if err != nil {
 		t.Fatal(err)
 	}

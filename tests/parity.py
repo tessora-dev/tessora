@@ -143,6 +143,15 @@ def inventory():
         "examples/procurement/recommend.go",
         "internal/registry/wire.go",
         "internal/store/purchase.go",
+        "examples/procurement/storage/adapter.go",
+        "examples/procurement/storage/agent_case.go",
+        "examples/procurement/storage/effect_task.go",
+        "examples/procurement/storage/effects.go",
+        "examples/procurement/storage/purchase.go",
+        "examples/procurement/storage/recovery.go",
+        "examples/procurement/pack/agents.go",
+        "internal/domainpack/agents.go",
+        "internal/registry/agents.go",
         "contracts/openapi.json",
     ] + list(mount_sources())
     return dict(

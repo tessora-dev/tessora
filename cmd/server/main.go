@@ -20,6 +20,8 @@ import (
 
 	"example.com/tessora/examples/erp"
 	"example.com/tessora/examples/packs"
+	"example.com/tessora/examples/procurement/storage"
+	shipmentadapter "example.com/tessora/examples/shipment"
 
 	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/domainpack"
@@ -37,16 +39,46 @@ func secret(name string) string {
 	return string(b)
 }
 
+func supportsShipment(p *domainpack.Pack) bool {
+	return p.Extensions().Shipment && p.SignalSource() == "shipment"
+}
+
+func configuredApplication(name, erpDir, shipmentKey, issuer string) (*domainpack.Pack, error) {
+	if erpDir != "" && issuer == "" {
+		return nil, errors.New("fixture ERP requires OIDC")
+	}
+	return configuredPack(name, erpDir, shipmentKey)
+}
+
 func configuredPack(name, erpDir, shipmentKey string) (*domainpack.Pack, error) {
 	p, err := packs.Load(name)
 	if err != nil {
 		return nil, err
 	}
 	features := p.Extensions()
-	if erpDir != "" && (!features.Purchasing || !features.AgentCatalog) || shipmentKey != "" && !features.Shipment {
+	if erpDir != "" && (!storage.Supports(p) || !features.AgentCatalog) || shipmentKey != "" && !supportsShipment(p) {
 		return nil, errors.New("configured adapters are unsupported by the selected domain pack")
 	}
+	if erpDir != "" {
+		if _, err := p.AgentDigest(); err != nil {
+			return nil, err
+		}
+	}
 	return p, nil
+}
+
+func shipmentHandler(db store.Store, scope store.Principal, key string, credential func(string) string) (http.Handler, error) {
+	if key == "" {
+		return nil, nil
+	}
+	if !supportsShipment(db.Pack) {
+		return nil, errors.New("shipment unsupported by the selected domain pack")
+	}
+	pub, err := base64.StdEncoding.DecodeString(key)
+	if err != nil || len(pub) != ed25519.PublicKeySize {
+		return nil, errors.New("invalid shipment verification key")
+	}
+	return transport.SignalHandler(db, scope, credential("shipment"), pub, "shipment", shipmentadapter.Handler), nil
 }
 
 func main() {
@@ -77,7 +109,7 @@ func main() {
 		log.Fatal(err)
 	}
 	erpDir, shipmentKey := os.Getenv("TESSORA_FIXTURE_ERP_DIR"), os.Getenv("TESSORA_SHIPMENT_PUBLIC_KEY")
-	pack, err := configuredPack(os.Getenv("TESSORA_DOMAIN_PACK"), erpDir, shipmentKey)
+	pack, err := configuredApplication(os.Getenv("TESSORA_DOMAIN_PACK"), erpDir, shipmentKey, os.Getenv("TESSORA_OIDC_ISSUER"))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -153,7 +185,7 @@ func main() {
 	go dispatcher.Run(ctx, func(error) { log.Print("relay failed") })
 
 	core := transport.Handler(db, sessions)
-	var agentRoutes, access, shipment http.Handler
+	var agentRoutes, access http.Handler
 	if issuer := os.Getenv("TESSORA_OIDC_ISSUER"); issuer != "" {
 		scope := store.Principal{Tenant: os.Getenv("TESSORA_TENANT"), Namespace: os.Getenv("TESSORA_NAMESPACE"), Actor: "identity-service"}
 		cfg := transport.OIDCConfig{Issuer: issuer, ClientID: os.Getenv("TESSORA_OIDC_CLIENT_ID"), RedirectURL: os.Getenv("TESSORA_OIDC_REDIRECT_URL")}
@@ -188,6 +220,7 @@ func main() {
 			}
 			adapter := db
 			adapter.Agents = true
+			adapter.Application = storage.Adapter{Provider: &erp.Fixture{Dir: dir}}
 			agentBroker := b
 			agentBroker.DB = adapter
 			workers, err := agentBroker.AgentHandler(ctx, map[string]string{secret("agent1"): "agent1", secret("agent2"): "agent2"})
@@ -195,7 +228,6 @@ func main() {
 				log.Fatal("agent startup failed")
 			}
 			agentRoutes = workers
-			adapter.ERP = &erp.Fixture{Dir: dir}
 			go func() {
 				ticker := time.NewTicker(time.Second)
 				defer ticker.Stop()
@@ -212,12 +244,9 @@ func main() {
 		}
 		access = transport.AccessWithAdapter(accessDB, scope, login, chat)
 	}
-	if key := shipmentKey; key != "" {
-		pub, err := base64.StdEncoding.DecodeString(key)
-		if err != nil || len(pub) != ed25519.PublicKeySize {
-			log.Fatal("invalid shipment verification key")
-		}
-		shipment = transport.ShipmentHandler(db, service, secret("shipment"), pub)
+	shipment, err := shipmentHandler(db, service, shipmentKey, secret)
+	if err != nil {
+		log.Fatal(err)
 	}
 	handler := transport.MountAPI(core, agentRoutes, access, shipment)
 	routes := http.NewServeMux()
