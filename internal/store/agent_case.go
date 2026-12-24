@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"example.com/tessora/examples/procurement"
-	"example.com/tessora/internal/compiler"
+
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 )
@@ -20,7 +20,7 @@ func (db Store) reviewFlow(ctx context.Context, tx pgx.Tx, p Principal, id strin
 	if err != nil {
 		return err
 	}
-	plan, err := compiler.Compile(raw)
+	plan, err := db.Pack.Compile(raw)
 	if err != nil {
 		return err
 	}

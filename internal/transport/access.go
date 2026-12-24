@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	"example.com/tessora/examples/newchat"
 	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/interaction"
@@ -18,7 +17,7 @@ import (
 // AccessHandler binds a trusted deployment scope, independent of the lab
 // control API. Neither a lab bearer nor a worker session is a human login.
 func AccessHandler(db store.Store, scope store.Principal, login http.Handler) http.Handler {
-	return AccessWithAdapter(db, scope, login, newchat.Card)
+	return AccessWithAdapter(db, scope, login, nil)
 }
 
 // AccessWithAdapter accepts nil to omit the example card routes.
@@ -156,7 +155,9 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 	route("POST", "human-tasks/{id}/claim", "claimHumanTask")
 	route("POST", "human-tasks/{id}/decisions", "decide")
 	route("POST", "human-tasks/{id}/action-sessions", "openActionSession")
-	route("GET", "rfqs/{rfq}/bids/{id}", "getBid")
+	if db.Pack.Extensions().Purchasing {
+		route("GET", "rfqs/{rfq}/bids/{id}", "getBid")
+	}
 	route("GET", "artifacts/{id}", "getArtifactHandle")
 	route("GET", "read-handles/{id}", "resolveHandle")
 	route("POST", "upload-grants", "uploadGrant")
@@ -167,8 +168,10 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 	route("POST", "cases", "createCase")
 	route("POST", "cases/{id}/documents", "replaceDocument")
 	route("GET", "cases/{id}", "resolveCase")
-	route("GET", "cases/{id}/procurement", "getPurchase")
-	route("POST", "cases/{id}/procurement", "changePurchase")
+	if db.Pack.Extensions().Purchasing {
+		route("GET", "cases/{id}/procurement", "getPurchase")
+		route("POST", "cases/{id}/procurement", "changePurchase")
+	}
 	route("GET", "capabilities", "capabilities")
 	route("GET", "registry", "registry")
 	route("POST", "registry/compare", "comparePackage")

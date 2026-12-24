@@ -31,19 +31,35 @@ var TextDigest = sync.OnceValues(func() (string, error) {
 	return Digest(lock)
 })
 
-var Packages = sync.OnceValues(func() ([]Package, error) {
+// Keep the base catalog independent of the optional signed agent bundle.
+var basePackages = sync.OnceValues(func() ([]Package, error) { return readPackages(false) })
+var agentPackages = sync.OnceValues(func() ([]Package, error) { return readPackages(true) })
+
+func Packages(includeAgents bool) ([]Package, error) {
+	if includeAgents {
+		return agentPackages()
+	}
+	return basePackages()
+}
+
+func readPackages(includeAgents bool) ([]Package, error) {
 	text, err := TextDigest()
 	if err != nil {
 		return nil, err
 	}
-	if _, err = Agents(); err != nil {
-		return nil, err
-	}
+
 	out := []Package{
 		{text, "Tessora development", "Go worker process", "none", "0", "signed fixture", nil},
-		{AgentDigest, "Tessora development", "Python worker process", "none", "640 micro-USD per simulated call", "signed fixture", nil},
 	}
-	for _, file := range []string{"echo.json", "length.json", "agents.json"} {
+	files := []string{"echo.json", "length.json"}
+	if includeAgents {
+		if _, err = Agents(); err != nil {
+			return nil, err
+		}
+		out = append(out, Package{AgentDigest, "Tessora development", "Python worker process", "none", "640 micro-USD per simulated call", "signed fixture", nil})
+		files = append(files, "agents.json")
+	}
+	for _, file := range files {
 		b, err := examples.Manifests.ReadFile(file)
 		if err != nil {
 			return nil, err
@@ -61,7 +77,7 @@ var Packages = sync.OnceValues(func() ([]Package, error) {
 		out[0].Manifests = append(out[0].Manifests, m)
 	}
 	return out, nil
-})
+}
 
 // Compare treats every unproven contract change as incompatible. It never
 // compiles, resolves references from, or registers the proposed manifest.

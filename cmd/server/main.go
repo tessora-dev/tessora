@@ -6,6 +6,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -18,7 +19,10 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/examples/erp"
+	"example.com/tessora/examples/packs"
+
 	"example.com/tessora/internal/blob"
+	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/telemetry"
@@ -31,6 +35,18 @@ func secret(name string) string {
 		log.Fatal("missing development credential")
 	}
 	return string(b)
+}
+
+func configuredPack(name, erpDir, shipmentKey string) (*domainpack.Pack, error) {
+	p, err := packs.Load(name)
+	if err != nil {
+		return nil, err
+	}
+	features := p.Extensions()
+	if erpDir != "" && (!features.Purchasing || !features.AgentCatalog) || shipmentKey != "" && !features.Shipment {
+		return nil, errors.New("configured adapters are unsupported by the selected domain pack")
+	}
+	return p, nil
 }
 
 func main() {
@@ -56,6 +72,15 @@ func main() {
 			os.Exit(2)
 		}
 	}
+	chat, err := configuredChatAdapter(os.Getenv("TESSORA_CHAT_ADAPTER"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	erpDir, shipmentKey := os.Getenv("TESSORA_FIXTURE_ERP_DIR"), os.Getenv("TESSORA_SHIPMENT_PUBLIC_KEY")
+	pack, err := configuredPack(os.Getenv("TESSORA_DOMAIN_PACK"), erpDir, shipmentKey)
+	if err != nil {
+		log.Fatal(err)
+	}
 	ctx := context.Background()
 	queue, tp, err := telemetry.Install(ctx, "control", 256)
 	if err != nil {
@@ -70,7 +95,7 @@ func main() {
 		log.Fatal("database unavailable")
 	}
 	defer pool.Close()
-	db := store.Store{Pool: pool, ID: rand.Text}
+	db := store.Store{Pack: pack, Pool: pool, ID: rand.Text}
 	if endpoint := os.Getenv("TESSORA_S3_ENDPOINT"); endpoint != "" {
 		db.Objects, err = blob.Open(ctx, endpoint, "tessora", secret("s3"), endpoint != "objects:8333")
 		if err != nil {
@@ -156,7 +181,7 @@ func main() {
 			}()
 		}
 		accessDB := db
-		if dir := os.Getenv("TESSORA_FIXTURE_ERP_DIR"); dir != "" {
+		if dir := erpDir; dir != "" {
 			info, err := os.Stat(dir)
 			if err != nil || !info.IsDir() || db.Objects == nil || scope.Tenant != service.Tenant || scope.Namespace != service.Namespace {
 				log.Fatal("fixture ERP requires shared storage and the lab scheduler scope")
@@ -185,9 +210,9 @@ func main() {
 			}()
 			accessDB = adapter
 		}
-		access = transport.AccessHandler(accessDB, scope, login)
+		access = transport.AccessWithAdapter(accessDB, scope, login, chat)
 	}
-	if key := os.Getenv("TESSORA_SHIPMENT_PUBLIC_KEY"); key != "" {
+	if key := shipmentKey; key != "" {
 		pub, err := base64.StdEncoding.DecodeString(key)
 		if err != nil || len(pub) != ed25519.PublicKeySize {
 			log.Fatal("invalid shipment verification key")

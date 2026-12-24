@@ -35,11 +35,18 @@ func (db Store) Studio(ctx context.Context, p Principal, c Credentials, op, id, 
 			if !i.allows("package", "manage") {
 				return nil, ErrDenied
 			}
+			if cmd.Digest == registry.AgentDigest && !db.Pack.Extensions().AgentCatalog {
+				return nil, ErrDenied
+			}
 			if op == "registry" {
-				return catalog(ctx, tx, i.Principal, true, cmd)
+				return db.catalog(ctx, tx, i.Principal, true, cmd)
 			}
 		case "capabilities":
-			return catalog(ctx, tx, i.Principal, false, cmd)
+			out, err := db.catalog(ctx, tx, i.Principal, false, cmd)
+			if err == nil && db.Pack != nil {
+				out["domainPack"] = db.Pack.Studio()
+			}
+			return out, err
 		case "getDraft":
 			return readDraft(ctx, tx, i.Principal, id)
 		case "inspectRun":
@@ -49,7 +56,9 @@ func (db Store) Studio(ctx context.Context, p Principal, c Credentials, op, id, 
 			return nil, kernel.ErrInput
 		}
 		src, _ := registry.Digest([]string{"studio", i.Actor, op, id})
-		digest, err := registry.Digest(cmd)
+		// Never return cached application results after a pack change. Keep
+		// the inbox key stable so retries cannot run the previous mutation twice.
+		digest, err := registry.Digest([]any{db.Pack.ID(), db.Pack.Studio().Version, cmd})
 		if err != nil {
 			return nil, kernel.ErrInput
 		}
@@ -72,7 +81,7 @@ func (db Store) Studio(ctx context.Context, p Principal, c Credentials, op, id, 
 		var out Object
 		switch op {
 		case "comparePackage":
-			out, err = comparePackage(cmd)
+			out, err = db.comparePackage(cmd)
 		case "changePackage":
 			out, err = db.changePackage(ctx, tx, i.Principal, cmd)
 		case "designDraft", "simulateDraft":
@@ -138,7 +147,7 @@ func (db Store) writeDraft(ctx context.Context, tx pgx.Tx, p Principal, op, id s
 		if op == "patchDraft" && !studio.PreservesControls(graph, c.Operations) {
 			return nil, ErrDenied
 		}
-		plan, delta, err := studio.Candidate(graph, c.Operations)
+		plan, delta, err := studio.CandidateWithCompiler(graph, c.Operations, db.Pack.Compile)
 		if err != nil {
 			return nil, err
 		}
@@ -240,6 +249,9 @@ func (db Store) design(ctx context.Context, tx pgx.Tx, p Principal, id, op strin
 		var ok bool
 		result, ok = studio.Proposal(studio.Project(graph), c.Instruction, allowed)
 		if !ok {
+			result, ok = db.Pack.Proposal(c.Instruction)
+		}
+		if !ok {
 			return nil, ErrDenied
 		}
 		result["baseRevision"] = version
@@ -263,12 +275,12 @@ func (db Store) design(ctx context.Context, tx pgx.Tx, p Principal, id, op strin
 		}
 		c.Seed = "design"
 		c.Clock = db.now()
-		c.MockBindings = Object{"text": "sample", "amount": "2850000", "currency": "TWD", "software": false, "restricted": false, "overrun": false}
+		c.MockBindings = db.Pack.DesignMocks()
 	}
 	if !studio.PreservesControls(graph, c.Operations) {
 		return nil, ErrDenied
 	}
-	plan, diff, err := studio.Candidate(graph, c.Operations)
+	plan, diff, err := studio.CandidateWithCompiler(graph, c.Operations, db.Pack.Compile)
 	if err != nil {
 		return nil, err
 	}

@@ -27,6 +27,9 @@ svg{pointer-events:none;position:absolute;overflow:visible}
 .selected{background:#dcf7f2;border-color:#068065}
 textarea,#palette button,aside input{display:block;width:100%;margin:6px 0}
 #palette button{text-align:left;white-space:pre-line;line-height:1.7}
+#domainPack{overflow-wrap:anywhere;margin-bottom:12px}
+#suggestions button{display:block;width:100%;margin:6px 0;text-align:left;overflow-wrap:anywhere}
+#suggestions button:focus-visible{outline:2px solid #076b5c;outline-offset:2px}
 #report,#error{color:#8d4015}
 dialog{width:min(600px,92vw);border:0;border-radius:12px;padding:24px}
 dialog::backdrop{background:#11263680}

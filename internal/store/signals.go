@@ -17,8 +17,12 @@ type Signal struct {
 	Payload                                 struct{ Receipt string }
 }
 
-func correlate(ctx context.Context, tx pgx.Tx, p Principal, id string, rev int64, ref string) (string, error) {
-	key, err := registry.Digest([]any{p.Tenant, p.Namespace, "shipment", id, rev, "poId", ref})
+func correlationKey(p Principal, source, correlation, id string, rev int64, ref string) (string, error) {
+	return registry.Digest([]any{p.Tenant, p.Namespace, source, id, rev, correlation, ref})
+}
+
+func correlate(ctx context.Context, tx pgx.Tx, p Principal, source, correlation, id string, rev int64, ref string) (string, error) {
+	key, err := correlationKey(p, source, correlation, id, rev, ref)
 	if err != nil {
 		return "", err
 	}
@@ -26,17 +30,18 @@ func correlate(ctx context.Context, tx pgx.Tx, p Principal, id string, rev int64
 	return key, err
 }
 
-// Signal accepts only a transport-verified shipment principal. The event ID
+// Signal accepts only a transport-verified application principal. The event ID
 // is also the command key, so different content is quarantined on replay.
 func (db Store) Signal(ctx context.Context, p Principal, f Signal) (Object, error) {
-	if p.Pool != "" || p.Actor != "shipment" || p.Role != "signal" {
+	source, correlation, ok := db.Pack.SignalBinding()
+	if !ok || p.Pool != "" || p.Actor != source || p.Role != "signal" {
 		return nil, ErrDenied
 	}
-	if f.Correlation != "poId" || f.Reference == "" || f.Payload.Receipt == "" || f.Revision < 1 || f.CaseID == "" {
+	if f.Correlation != correlation || f.Reference == "" || f.Payload.Receipt == "" || f.Revision < 1 || f.CaseID == "" {
 		return nil, kernel.ErrInput
 	}
 	return command(ctx, db, p, "signal", "", f.EventID, f, func(tx pgx.Tx) (Object, error) {
-		key, err := correlate(ctx, tx, p, f.CaseID, f.Revision, f.Reference)
+		key, err := correlate(ctx, tx, p, source, correlation, f.CaseID, f.Revision, f.Reference)
 		if err != nil {
 			return nil, err
 		}
@@ -65,7 +70,7 @@ func (db Store) Signal(ctx context.Context, p Principal, f Signal) (Object, erro
 		if r.state.Pending != visit || r.state.Status != "WAITING" {
 			return receipt, nil
 		}
-		plan, err := loadPlan(ctx, tx, p, r.release)
+		plan, err := db.loadPlan(ctx, tx, p, r.release)
 		if err != nil {
 			return nil, err
 		}
@@ -79,11 +84,12 @@ func (db Store) Signal(ctx context.Context, p Principal, f Signal) (Object, erro
 }
 
 func (w transition) subscribe(s kernel.State, n compiler.Node, v kernel.Visit, id string, rev int64) (kernel.State, error) {
-	ref, _ := v.Input["poId"].(string)
-	if ref == "" {
+	source, correlation, ok := w.Pack.SignalBinding()
+	ref, _ := v.Input[correlation].(string)
+	if !ok || n.Correlate != correlation || ref == "" {
 		return w.reducer.Block(s, "INVALID_SCHEMA"), nil
 	}
-	key, err := correlate(w.ctx, w.tx, w.p, id, rev, ref)
+	key, err := correlate(w.ctx, w.tx, w.p, source, correlation, id, rev, ref)
 	if err != nil {
 		return s, err
 	}
@@ -102,11 +108,15 @@ func (w transition) subscribe(s kernel.State, n compiler.Node, v kernel.Visit, i
 }
 
 func (w transition) consume(s kernel.State, key string) (kernel.State, error) {
+	source, _, ok := w.Pack.SignalBinding()
+	if !ok {
+		return s, ErrDenied
+	}
 	var ref, id string
-	err := w.tx.QueryRow(w.ctx, `UPDATE wf.signals SET consumed_by=$4 WHERE tenant=$1 AND ns=$2 AND source='shipment' AND message_id=(
+	err := w.tx.QueryRow(w.ctx, `UPDATE wf.signals SET consumed_by=$4 WHERE tenant=$1 AND ns=$2 AND source=$6 AND message_id=(
  SELECT f.message_id FROM wf.signals f JOIN wf.case_record c ON (f.tenant,f.ns,f.case_id,f.revision)=(c.tenant,c.ns,c.id,c.revision)
- WHERE f.tenant=$1 AND f.ns=$2 AND f.correlation=$3 AND f.consumed_by IS NULL AND f.expires_at>$5 AND c.status='ACTIVE'
- ORDER BY f.received_at,f.message_id LIMIT 1 FOR SHARE OF c) RETURNING message_id,payload_ref`, w.p.Tenant, w.p.Namespace, key, s.Pending, w.reducer.Now).Scan(&id, &ref)
+ WHERE f.tenant=$1 AND f.ns=$2 AND f.source=$6 AND f.correlation=$3 AND f.consumed_by IS NULL AND f.expires_at>$5 AND c.status='ACTIVE'
+ ORDER BY f.received_at,f.message_id LIMIT 1 FOR SHARE OF c) RETURNING message_id,payload_ref`, w.p.Tenant, w.p.Namespace, key, s.Pending, w.reducer.Now, source).Scan(&id, &ref)
 	if err == pgx.ErrNoRows {
 		return s, nil
 	}

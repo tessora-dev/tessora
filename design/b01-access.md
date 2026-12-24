@@ -38,7 +38,7 @@ Use the same settings on both schedulers. The default Compose file supplies no O
 |---|---|
 |`GET /human-tasks`, `GET /human-tasks/{id}`|Read eligible tasks, allowed actions, revision, evidence digest and the projected request.|
 |`POST /human-tasks/{id}/claim`|Submit the current revision to claim pending buyer work. Direct manager assignments start claimed.|
-|`POST /human-tasks/{id}/action-sessions`|Submit revision, action and evidence digest. NewChat passes the resulting session ID in `NewChat-Session` on the matching claim or decision with the same signed-in identity. It expires within two minutes.|
+|`POST /human-tasks/{id}/action-sessions`|Submit revision, action and evidence digest. With `TESSORA_CHAT_ADAPTER=newchat`, NewChat passes the resulting session ID in `NewChat-Session` on the matching claim or decision with the same signed-in identity. It expires within two minutes.|
 |`POST /human-tasks/{id}/decisions`|Submit revision, evidenceDigest, action, comment and fields. The B01 reviews support `approve` with empty fields. Re-read after claiming. A stale revision or changed digest returns 409.|
 |`GET /rfqs/{rfq}/bids/{id}`|Return the invited vendor's own projection before closing.|
 |`GET /artifacts/{id}`, `GET /read-handles/{id}`|Issue and resolve a session-bound proxy handle valid for at most one minute. Resolution rechecks membership, invitation and expiry. No object storage URL is issued.|

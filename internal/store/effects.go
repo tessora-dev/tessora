@@ -15,11 +15,15 @@ import (
 
 func (w *purchaseTx) receive() error {
 	e := &w.purchase.Evidence
-	key, err := correlate(w.ctx, w.tx, w.p, w.id, e.Document.Version, e.PO)
+	source, correlation, ok := w.Pack.SignalBinding()
+	if !ok || !w.Pack.Extensions().Purchasing || !w.Pack.Extensions().Shipment || correlation != procurement.Correlation {
+		return ErrEvidence
+	}
+	key, err := correlate(w.ctx, w.tx, w.p, source, correlation, w.id, e.Document.Version, e.PO)
 	if err != nil {
 		return err
 	}
-	rows, err := w.tx.Query(w.ctx, `SELECT message_id,payload_ref FROM wf.signals WHERE tenant=$1 AND ns=$2 AND source='shipment' AND correlation=$3 AND consumed_by IS NULL AND expires_at>$4 FOR UPDATE`, w.p.Tenant, w.p.Namespace, key, w.now())
+	rows, err := w.tx.Query(w.ctx, `SELECT message_id,payload_ref FROM wf.signals WHERE tenant=$1 AND ns=$2 AND source=$5 AND correlation=$3 AND consumed_by IS NULL AND expires_at>$4 FOR UPDATE`, w.p.Tenant, w.p.Namespace, key, w.now(), source)
 	if err != nil {
 		return err
 	}
@@ -31,7 +35,7 @@ func (w *purchaseTx) receive() error {
 	if err != nil {
 		return err
 	}
-	_, err = w.tx.Exec(w.ctx, "UPDATE wf.signals SET consumed_by=$4 WHERE tenant=$1 AND ns=$2 AND source='shipment' AND message_id=$3", w.p.Tenant, w.p.Namespace, shipment.ID, w.ID())
+	_, err = w.tx.Exec(w.ctx, "UPDATE wf.signals SET consumed_by=$4 WHERE tenant=$1 AND ns=$2 AND source=$5 AND message_id=$3", w.p.Tenant, w.p.Namespace, shipment.ID, w.ID(), source)
 	e.Shipment = shipment.Receipt
 	w.State = "DELIVERED"
 	return err

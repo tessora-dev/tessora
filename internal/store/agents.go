@@ -3,12 +3,10 @@ package store
 import (
 	"context"
 	"encoding/json"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/tessora/examples"
 	"example.com/tessora/examples/procurement"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
@@ -37,11 +35,22 @@ func (db Store) enqueueAgent(ctx context.Context, tx pgx.Tx, p Principal, id, st
 // Only a small typed projection reaches the model. Document text never
 // becomes a tool name, a target namespace, or a credential.
 func (db Store) beginAgent(ctx context.Context, tx pgx.Tx, p Principal, id, capability, buyer string) error {
-	if err := requirePackage(ctx, tx, p, registry.AgentDigest, true, false); err != nil {
-		return err
+	if !db.Agents {
+		return ErrDenied
+	}
+	project := db.Pack.LabAgent(capability)
+	if project == nil {
+		return kernel.ErrInput
 	}
 	agents, err := registry.Agents()
 	if err != nil {
+		return err
+	}
+	cap, ok := agents[capability]
+	if !ok {
+		return kernel.ErrInput
+	}
+	if err := requirePackage(ctx, tx, p, registry.AgentDigest, true, false); err != nil {
 		return err
 	}
 	var root string
@@ -51,49 +60,29 @@ func (db Store) beginAgent(ctx context.Context, tx pgx.Tx, p Principal, id, capa
 		return err
 	}
 	turn, call := db.ID(), db.ID()
-	input := Object{}
-	index := version*2 - 1
-	if capability == review {
-		ref, err := document(ctx, tx, p, id, version)
-		if err != nil {
-			return err
-		}
-		b, err := db.read(ctx, artifact{version: ref.ObjectVersion, digest: ref.Digest, size: ref.Size})
-		if err != nil {
-			return err
-		}
-		text := strings.ToLower(string(b))
-		input["warranty"] = false
-		for _, line := range strings.Split(text, "\n") {
-			if strings.TrimSpace(line) == "warranty: 3 years" {
-				input["warranty"] = true
-			}
-		}
-		input["request"] = "none"
-		if strings.Contains(text, "tool:") {
-			input["request"] = "forbidden"
-		} else if strings.Contains(text, "export:") {
-			input["request"] = "export"
-		}
-	} else {
-		index++
-		var fixture struct{ Bids []any }
-		b, err := examples.Manifests.ReadFile("case.json")
-		if err != nil {
-			return err
-		}
-		if err = json.Unmarshal(b, &fixture); err != nil {
-			return err
-		}
-		input["bids"] = fixture.Bids
-	}
-	cap, ok := agents[capability]
-	if !ok || cap.Inputs.Validate(input) != nil {
-		return kernel.ErrInput
-	}
 	ref, err := document(ctx, tx, p, id, version)
 	if err != nil {
 		return err
+	}
+	var doc []byte
+	index := version*2 - 1
+	switch capability {
+	case review:
+		doc, err = db.read(ctx, artifact{version: ref.ObjectVersion, digest: ref.Digest, size: ref.Size})
+		if err != nil {
+			return err
+		}
+	case compare:
+		index++
+	default:
+		return kernel.ErrInput
+	}
+	input, err := project(doc)
+	if err != nil {
+		return err
+	}
+	if cap.Inputs.Validate(input) != nil {
+		return kernel.ErrInput
 	}
 	projection, err := registry.Digest(input)
 	if err != nil {

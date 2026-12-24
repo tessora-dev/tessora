@@ -29,6 +29,13 @@ func TestValidate(t *testing.T) {
 }
 
 func TestShipmentProfile(t *testing.T) {
+	for _, name := range []string{"", "maintenance", "unknown"} {
+		t.Setenv("TESSORA_DOMAIN_PACK", name)
+		if run([]string{"validate", "../../examples/shipment.yaml"}, &bytes.Buffer{}, &bytes.Buffer{}) != 2 {
+			t.Fatal("unexpected shipment support", name)
+		}
+	}
+	t.Setenv("TESSORA_DOMAIN_PACK", "procurement")
 	var out, stderr bytes.Buffer
 	if run([]string{"validate", "../../examples/shipment.yaml"}, &out, &stderr) != 0 || !bytes.HasPrefix(out.Bytes(), []byte("valid B03 workflow (5 reachable nodes")) {
 		t.Fatal(out.String(), stderr.String())

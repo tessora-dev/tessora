@@ -22,6 +22,9 @@ func (p *Plan) Step(id string) graph.Node { return graph.Node(p.Node(id)) }
 func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 
 type Plan struct {
+	contracts                            map[string]Contract
+	decisions                            map[string]Decision
+	required                             Ports
 	catalog                              *registry.Catalog
 	extended                             bool
 	start, namespace, digest, lockDigest string
@@ -56,6 +59,10 @@ func (p *Plan) Node(id string) Node {
 }
 
 func Compile(src []byte) (*Plan, error) {
+	return CompileWithProfile(src, Profile{})
+}
+
+func CompileWithProfile(src []byte, profile Profile) (*Plan, error) {
 	m, err := parse(src)
 	if err != nil {
 		return nil, err
@@ -67,7 +74,11 @@ func Compile(src []byte) (*Plan, error) {
 	if err := cat.Workflow.Validate(m); err != nil {
 		return nil, structural(m, err)
 	}
-	p := &Plan{catalog: cat, start: m["start"].(string), namespace: m["namespace"].(string), nodes: map[string]Node{}, lock: map[string]string{}}
+	p := &Plan{
+		catalog: cat, start: m["start"].(string), namespace: m["namespace"].(string),
+		nodes: map[string]Node{}, lock: map[string]string{},
+		contracts: map[string]Contract{}, decisions: map[string]Decision{}, required: Ports{},
+	}
 	nodes := m["nodes"].([]any)
 	for i, raw := range nodes {
 		obj := raw.(map[string]any)
@@ -84,7 +95,7 @@ func Compile(src []byte) (*Plan, error) {
 		switch n.Kind {
 		case "decision", "human", "wait", "map", "call":
 			p.extended = true
-			extra, err := p.extension(n)
+			extra, err := p.extension(n, profile)
 			if err != nil {
 				return nil, err
 			}
@@ -130,9 +141,10 @@ func Compile(src []byte) (*Plan, error) {
 		}
 		p.nodes[n.ID] = n
 	}
-	if err := p.check(cat); err != nil {
+	if err := p.check(cat, profile.Inputs); err != nil {
 		return nil, err
 	}
+	p.contracts = nil // Port lookup is only needed during compilation.
 	slices.SortFunc(nodes, func(a, b any) int {
 		return strings.Compare(a.(map[string]any)["id"].(string), b.(map[string]any)["id"].(string))
 	})
@@ -155,7 +167,7 @@ func (n Node) invalid(path, msg string, legal ...string) error {
 	return issue("INVALID_SCHEMA", n.ID, n.Path+path, msg, legal...)
 }
 
-func (p *Plan) check(cat *registry.Catalog) error {
+func (p *Plan) check(cat *registry.Catalog, inputs Ports) error {
 	ids := slices.Sorted(maps.Keys(p.nodes))
 	if _, ok := p.nodes[p.start]; !ok {
 		return issue("INVALID_SCHEMA", "", "/start", "missing start node", ids...)
@@ -181,7 +193,7 @@ func (p *Plan) check(cat *registry.Catalog) error {
 		}
 	}
 	if p.extended {
-		return p.checkExtended(cat, ids)
+		return p.checkExtended(cat, ids, inputs)
 	}
 	for _, id := range ids {
 		if p.nodes[id].MaxVisits > 0 {
@@ -269,6 +281,9 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 		var source *schema.Schema
 		switch {
 		case s == "$input.text":
+			if p.extended {
+				p.required["text"] = "string"
+			}
 			// M1 run input has the same nonempty text contract as echo.
 			source = cat.Providers["text.echo@1.0.0"].Inputs.Properties["text"]
 		case s == "$input" && target == nil:
@@ -313,7 +328,10 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 
 // Input and output policy belongs to the reader that selected the catalog.
 func (p *Plan) AcceptsStart(input map[string]any) bool {
-	return p.extended || p.AcceptsInput("text.echo@1.0.0", input)
+	if p.extended {
+		return input != nil && p.required.accepts(input)
+	}
+	return p.AcceptsInput("text.echo@1.0.0", input)
 }
 func (p *Plan) AcceptsInput(uses string, value map[string]any) bool {
 	capability, ok := p.catalog.Providers[uses]

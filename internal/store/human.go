@@ -27,17 +27,13 @@ type Assignment struct {
 var ErrManager = errors.New("MISSING_MANAGER")
 
 func (db Store) OpenHuman(ctx context.Context, p Principal, a Assignment) (string, error) {
-	if p.Pool != "" || a.Run == "" || a.Visit == "" || (a.CaseID == "" && (a.Document == "" || a.Requester == "" || a.Source != nil)) || a.Unit == "" || a.Currency != "TWD" || (a.Kind != "manager" && a.Kind != "buyer") {
-		return "", kernel.ErrInput
-	}
-	amount, err := strconv.ParseUint(a.Amount, 10, 63)
-	if err != nil || strconv.FormatUint(amount, 10) != a.Amount {
+	if p.Pool != "" || a.Run == "" || a.Visit == "" || (a.CaseID == "" && (a.Document == "" || a.Requester == "" || a.Source != nil)) || a.Unit == "" || !db.Pack.ValidAssignment(a.Kind, a.Amount, a.Currency) {
 		return "", kernel.ErrInput
 	}
 
 	id := db.ID()
 	var incident bool
-	err = db.scoped(ctx, p, func(tx pgx.Tx) error {
+	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
 		var e error
 		incident, e = db.openHuman(ctx, tx, p, id, a)
 		return e
@@ -69,7 +65,7 @@ func (db Store) openHuman(ctx context.Context, tx pgx.Tx, p Principal, id string
 		if err != nil {
 			return err
 		}
-		status, owner, group := "PENDING", "", "buyer"
+		status, owner, group := "PENDING", "", a.Kind
 		incident = false
 		if a.Kind == "manager" {
 			status, owner, group = "CLAIMED", manager, ""
@@ -156,7 +152,7 @@ func loadHuman(ctx context.Context, tx pgx.Tx, i identity, id string, write bool
 func (db Store) qualify(ctx context.Context, tx pgx.Tx, i identity, h human) (qualification, error) {
 	q := qualification{represented: i.Actor, until: i.expiry}
 	a := h.evidence
-	if i.Actor == a.Requester || h.Status == "INCIDENT" || h.Status == "CANCELLED" || !i.allows(a.Kind, "read") {
+	if !db.Pack.ValidAssignment(a.Kind, a.Amount, a.Currency) || i.Actor == a.Requester || h.Status == "INCIDENT" || h.Status == "CANCELLED" || !i.allows(a.Kind, "read") {
 		return q, ErrDenied
 	}
 	var manager string
@@ -171,8 +167,8 @@ func (db Store) qualify(ctx context.Context, tx pgx.Tx, i identity, h human) (qu
 	if rev != h.source {
 		return q, kernel.ErrConflict
 	}
-	if a.Kind == "buyer" {
-		if h.group != i.Role || (h.owner != "" && h.owner != i.Actor) {
+	if a.Kind != "manager" {
+		if h.group != a.Kind || h.group != i.Role || (h.owner != "" && h.owner != i.Actor) {
 			return q, ErrDenied
 		}
 		return q, nil
@@ -187,7 +183,7 @@ func (db Store) qualify(ctx context.Context, tx pgx.Tx, i identity, h human) (qu
 			return q, ErrDenied
 		}
 	}
-	if manager == "" || manager != h.owner || manager == a.Requester || a.Currency != "TWD" {
+	if manager == "" || manager != h.owner || manager == a.Requester {
 		return q, ErrDenied
 	}
 	amount, err := strconv.ParseInt(a.Amount, 10, 64)
@@ -404,7 +400,7 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 					return nil, err
 				}
 			}
-			if db.Agents && op == "decide" && cmd.Action == "approve" && h.evidence.Kind == "buyer" && h.evidence.CaseID != "" {
+			if db.Agents && op == "decide" && cmd.Action == "approve" && db.Pack.CompareOnApproval(h.evidence.Kind) && h.evidence.CaseID != "" {
 				if err = db.beginAgent(ctx, tx, i.Principal, h.evidence.CaseID, compare, i.Actor); err != nil {
 					return nil, err
 				}

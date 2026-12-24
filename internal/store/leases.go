@@ -90,7 +90,7 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 		if err = db.checkWindow(ctx, tx, p, f.Run); err != nil {
 			return false, err
 		}
-		plan, err := loadPlan(ctx, tx, p, r.release)
+		plan, err := db.loadPlan(ctx, tx, p, r.release)
 		if err != nil {
 			return false, err
 		}

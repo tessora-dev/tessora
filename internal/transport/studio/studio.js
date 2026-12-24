@@ -9,6 +9,7 @@ async function api(path, body) {
   const options = body ? {method:'POST', headers:{'Content-Type':'application/json',
     'Idempotency-Key':crypto.randomUUID(), 'X-CSRF-Token':$('csrf').value}, body:JSON.stringify(body)} : {};
   const res = await fetch('../'+path, options);
+  if (res.status === 401 || res.status === 403 || res.redirected) clearPack();
   const data = await res.json();
   if (!res.ok) throw Error(res.status+' '+(data.code || print(data.diagnostics)));
   return data;
@@ -122,8 +123,48 @@ function load(d) {
   $('report').textContent=d.evidence?print(d.evidence.diagnostics):'';
   draw();
 }
+let packGeneration = 0, insertedInstruction;
+function clearPack() {
+  packGeneration++;
+  $('domainPack').hidden = true;
+  $('packTitle').textContent = '';
+  $('suggestions').replaceChildren();
+  if ($('instruction').value === insertedInstruction) $('instruction').value = '';
+  insertedInstruction = undefined;
+}
+$('instruction').oninput = () => { insertedInstruction = undefined; };
+$('csrf').oninput = clearPack;
+$('signin').onclick = clearPack;
+window.addEventListener('pagehide', clearPack);
+
+function showPack(pack) {
+  const text = value => typeof value === 'string' && value.trim().length > 0;
+  const field = $('instruction');
+  if (!pack || ![pack.id, pack.version, pack.title].every(text) ||
+      !Array.isArray(pack.suggestions) || !pack.suggestions.length ||
+      !pack.suggestions.every(s => text(s?.label) && text(s.instruction) &&
+        s.instruction.length <= field.maxLength)) return;
+
+  $('packTitle').textContent = pack.title;
+  for (const {label, instruction} of pack.suggestions) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = () => {
+      if (!$('suggestions').contains(b)) return;
+      field.value = instruction;
+      insertedInstruction = field.value;
+      field.focus();
+    };
+    $('suggestions').append(b);
+  }
+  $('domainPack').hidden = false;
+}
 async function palette() {
+  clearPack();
+  const generation = packGeneration;
   const data=await api('capabilities');
+  if (generation !== packGeneration) return;
   $('palette').replaceChildren(); manifests=[];
   for(const {package:pkg} of data.items) for(const m of pkg.manifests) {
     manifests.push(m);
@@ -140,6 +181,7 @@ async function palette() {
     });
     $('palette').append(b);
   }
+  showPack(data.domainPack);
   $('status').textContent=manifests.length+' capabilities installed';
 }
 $('refresh').onclick=action(palette);

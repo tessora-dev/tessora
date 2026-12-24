@@ -8,7 +8,7 @@ English design and implementation kit for a native Go, PostgreSQL and NATS platf
 
 ## Platform and applications
 
-The [Wave B reader and recovery harness](design/phase2/W09.md) exercise the domain-neutral kernel foundation. [Example applications](examples/README.md) supply the ERP simulator, procurement policies, shipment integration and NewChat cards. Their actors, routes and business thresholds belong to the examples. The legacy development server retains its fixture configuration for compatibility.
+The [Wave B reader and recovery harness](design/phase2/W09.md) exercise the domain-neutral kernel foundation. [Example applications](examples/README.md) supply the ERP simulator, procurement policies, shipment integration and NewChat cards. Their actors, routes and business thresholds belong to the examples. The server starts without a domain pack. Choose `TESSORA_DOMAIN_PACK=procurement` or `TESSORA_DOMAIN_PACK=maintenance` to load an application and its Studio suggestions. See [Domain packs](design/domain-packs.md) for setup, compatibility, optional NewChat and rollback.
 
 ## Verify this kit
 

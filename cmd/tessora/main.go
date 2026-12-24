@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 
+	"example.com/tessora/examples/packs"
 	"example.com/tessora/examples/procurement/replay"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/shadow"
@@ -80,7 +81,11 @@ func run(args []string, out, stderr io.Writer) int {
 		}
 		return 0
 	}
-	p, err := compiler.Compile(b)
+	pack, err := packs.Load(os.Getenv("TESSORA_DOMAIN_PACK"))
+	if err != nil {
+		return fail(2, &compiler.Diagnostic{Code: "INVALID_SCHEMA", Message: "unknown domain pack"})
+	}
+	p, err := pack.Compile(b)
 	if err != nil {
 		var d *compiler.Diagnostic
 		if errors.As(err, &d) {

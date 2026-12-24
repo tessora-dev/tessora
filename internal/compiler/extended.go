@@ -2,21 +2,20 @@ package compiler
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
-	"example.com/tessora/examples/procurement"
-	"example.com/tessora/examples/procurement/decision"
 	"example.com/tessora/internal/registry"
 )
 
 // Child definitions are namespace-local and pinned transitively to their pure provider.
 func Child(ns, uses string) (*Plan, error) {
 	if uses != "lab.echo@1.0.0" && uses != "lab.length@1.0.0" {
-		return nil, decision.Blocked
+		return nil, errors.New("unresolved child")
 	}
 	port := "text"
 	if uses == "lab.length@1.0.0" {
@@ -50,47 +49,59 @@ func (n Node) Timeout() time.Duration {
 	return d
 }
 
-func (p *Plan) extension(n Node) ([]string, error) {
-	var attrs, inputs []string
-	edges := []string{"ok"}
+func (p *Plan) extension(n Node, profile Profile) ([]string, error) {
+	var attrs []string
+	var c Contract
 	switch n.Kind {
 	case "decision":
-		d, err := decision.Lock(n.Uses)
-		if err != nil {
+		d, ok := profile.Decisions[n.Uses]
+		_, provider := p.catalog.Providers[n.Uses]
+		if !ok || provider || d.Lock == nil || d.Evaluate == nil || len(d.Optional) != 0 {
 			return nil, n.invalid("/uses", "unresolved decision")
 		}
-		p.lock[n.Uses] = d
+		digest, err := d.Lock()
+		if err != nil || digest == "" || (p.lock[n.Uses] != "" && p.lock[n.Uses] != digest) {
+			return nil, n.invalid("/uses", "invalid decision lock")
+		}
+		d.Contract = d.Contract.snapshot()
+		p.decisions[n.Uses] = d
+		p.lock[n.Uses] = digest
+		c = d.Contract
 		attrs = []string{"uses"}
-		inputs, edges = decision.Ports(n.Uses)
 	case "human":
-		if !procurement.Assignment(n.Assign) {
+		var ok bool
+		if c, ok = profile.Assignments[n.Assign]; !ok {
 			return nil, n.invalid("/assign", "unsupported assignment")
 		}
 		attrs = []string{"assign"}
-		inputs = []string{"amount", "currency"}
-		edges = []string{"approve"}
-		for _, k := range []string{"return", "reject"} {
-			if n.Edges[k] != "" {
-				edges = append(edges, k)
-			}
-		}
 	case "wait":
-		if n.Correlate != procurement.Correlation {
-			return nil, n.invalid("/correlate", "expected poId")
+		var ok bool
+		if c, ok = profile.Correlations[n.Correlate]; !ok {
+			return nil, n.invalid("/correlate", "unsupported correlation")
 		}
 		attrs = []string{"correlate", "deadline"}
-		inputs = []string{procurement.Correlation}
-		edges = []string{"received", "timeout"}
 	case "call", "map":
 		child, err := Child(p.namespace, n.Uses)
-		if err != nil {
+		if _, ambiguous := profile.Decisions[n.Uses]; err != nil || ambiguous {
 			return nil, n.invalid("/uses", "unresolved child")
 		}
 		p.lock[n.Uses] = child.Digest()
 		attrs = []string{"uses", "deadline"}
-		inputs = []string{"text"}
+		c = Contract{Inputs: Ports{"text": "string"}, Outputs: taskOutputs(p.catalog, child.Node(child.Start())), Outcomes: []string{"ok"}}
 		if n.Kind == "map" {
-			inputs = []string{"items"}
+			c.Inputs = Ports{"items": "array"}
+			c.Outputs = Ports{"results": "array"}
+		}
+	}
+	p.contracts[n.ID] = c
+	inputs := slices.Sorted(maps.Keys(c.Inputs))
+	edges := slices.Clone(c.Outcomes)
+	if len(edges) == 0 {
+		return nil, n.invalid("/edges", "missing declared outcomes")
+	}
+	for _, k := range c.Optional {
+		if n.Edges[k] != "" {
+			edges = append(edges, k)
 		}
 	}
 	if n.Timeout() <= 0 {
@@ -99,7 +110,12 @@ func (p *Plan) extension(n Node) ([]string, error) {
 	if len(n.Edges) != len(edges) {
 		return nil, n.invalid("/edges", "invalid outcomes", edges...)
 	}
+	seen := map[string]bool{}
 	for _, k := range edges {
+		if seen[k] {
+			return nil, n.invalid("/edges", "duplicate declared outcome", k)
+		}
+		seen[k] = true
 		if n.Edges[k] == "" {
 			return nil, n.invalid("/edges", "missing outcome", k)
 		}
@@ -115,30 +131,19 @@ func (p *Plan) extension(n Node) ([]string, error) {
 	return attrs, nil
 }
 
-func (n Node) port() string {
-	switch n.Kind {
-	case "decision":
-		if n.Uses == decision.Supplement {
-			return "roles"
+func taskOutputs(cat *registry.Catalog, n Node) Ports {
+	schema := cat.Providers[n.Uses].Outputs
+	outputs := Ports{}
+	for _, key := range schema.Required {
+		if types := schema.Properties[key].Types.ToStrings(); len(types) == 1 {
+			outputs[key] = types[0]
 		}
-		return "role"
-	case "human":
-		return "action"
-	case "wait":
-		return "receipt"
-	case "map":
-		return "results"
-	case "call", "task":
-		if strings.Contains(n.Uses, "length") {
-			return "length"
-		}
-		return "text"
 	}
-	return ""
+	return outputs
 }
 
 // Intersect predecessor exports to a fixed point. A wait timeout has no receipt.
-func (p *Plan) checkExtended(cat *registry.Catalog, ids []string) error {
+func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) error {
 	avail := map[string]map[string]bool{p.start: {}}
 	queue := []string{p.start}
 	for len(queue) > 0 {
@@ -201,55 +206,49 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string) error {
 			continue
 		}
 		for _, key := range slices.Sorted(maps.Keys(n.Bind)) {
-			s, ok := n.Bind[key].(string)
-			if !ok {
-				_, boolean := n.Bind[key].(bool)
-				_, list := n.Bind[key].([]any)
-				if n.Kind != "end" && !(boolean && n.Uses == decision.Supplement) && !(list && n.Kind == "map") {
-					return n.invalid("/bind/"+key, "invalid literal")
-				}
-				continue
-			}
+			value := n.Bind[key]
+			expected := p.contracts[id].Inputs[key]
+			s, _ := value.(string)
 			if !strings.HasPrefix(s, "$") || strings.HasPrefix(s, "$$") {
-				if n.Kind == "map" || n.Uses == decision.Supplement || n.Kind != "end" && s == "" {
+				if n.Kind != "end" && !matches(expected, value) {
 					return n.invalid("/bind/"+key, "invalid literal")
 				}
 				continue
 			}
 			parts := strings.Split(s, ".")
-			port := parts[len(parts)-1]
+			var typ string
 			switch {
-			case len(parts) == 2 && parts[0] == "$input" && slices.Contains([]string{"text", "amount", "currency", "role", "poId", "items", "bids", "overrun", "restricted", "software"}, parts[1]):
+			case len(parts) == 2 && parts[0] == "$input":
+				keyName := parts[1]
+				typ = inputs[keyName]
+				switch keyName {
+				case "text":
+					typ = "string"
+				case "items":
+					typ = "array"
+				}
+				if typ == "" {
+					return n.invalid("/bind/"+key, "unavailable binding")
+				}
+				p.required[keyName] = typ
 			case (len(parts) == 3 || len(parts) == 4) && parts[0] == "$nodes" && parts[2] == "output" && avail[id][parts[1]]:
-				if len(parts) == 4 && parts[3] != p.nodes[parts[1]].port() {
-					return n.invalid("/bind/"+key, "unknown output")
+				typ = "object"
+				if len(parts) == 4 {
+					source := p.nodes[parts[1]]
+					outputs := p.contracts[source.ID].Outputs
+					if source.Kind == "task" {
+						outputs = taskOutputs(cat, source)
+					}
+					typ = outputs[parts[3]]
+					if typ == "" {
+						return n.invalid("/bind/"+key, "unknown output")
+					}
 				}
 			default:
 				return n.invalid("/bind/"+key, "unavailable binding")
 			}
-			if n.Kind != "end" {
-				typ := "string"
-				if parts[0] == "$nodes" && len(parts) == 3 {
-					typ = "object"
-				} else {
-					switch port {
-					case "bids", "items", "results", "roles":
-						typ = "array"
-					case "overrun", "restricted", "software":
-						typ = "boolean"
-					case "length":
-						typ = "integer"
-					}
-				}
-				expected := "string"
-				if n.Kind == "map" {
-					expected = "array"
-				} else if n.Uses == decision.Supplement {
-					expected = "boolean"
-				}
-				if typ != expected {
-					return n.invalid("/bind/"+key, "incompatible port types")
-				}
+			if n.Kind != "end" && typ != expected {
+				return n.invalid("/bind/"+key, "incompatible port types")
 			}
 			n.Reads = append(n.Reads, s)
 		}
@@ -259,13 +258,4 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string) error {
 		return p.nodes[p.start].invalid("/maxVisits", "scope budget exceeds 1024")
 	}
 	return nil
-}
-
-// Evaluate dispatches only the decision pinned by this legacy plan.
-func (p *Plan) Evaluate(uses string, input map[string]any) (string, map[string]any, error) {
-	digest, e := decision.Lock(uses)
-	if e != nil || digest != p.lock[uses] {
-		return "", nil, decision.Blocked
-	}
-	return decision.Evaluate(uses, input)
 }

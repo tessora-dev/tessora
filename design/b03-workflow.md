@@ -1,10 +1,12 @@
 # B03 workflow profile
 
+This example requires the procurement domain pack. Set `TESSORA_DOMAIN_PACK=procurement` on the lab server and CLI. See [Domain packs](domain-packs.md) for compatibility and setup.
+
 Apply migration 006 after the evidence migration. The scheduler calls `Store.Tick` for its configured tenant and namespace. Each invocation locks one due run or settled child barrier, or queues one aged signal alert. Restarting the scheduler needs no reconstruction of in-memory timers.
 
 ## Review a shipment
 
-Run `go run ./cmd/tessora validate examples/shipment.yaml`. For the complete synthetic flow use `tests/integration.sh -v -run '^TestT2[01]$'`. The tests provision the directory, object storage, case owner, mandate and synthetic sessions. The loopback Compose demo does not provision an OIDC organization.
+Run `TESSORA_DOMAIN_PACK=procurement go run ./cmd/tessora validate examples/shipment.yaml`. For the complete synthetic flow use `tests/integration.sh -v -run '^TestT2[01]$'`. The tests provision the directory, object storage, case owner, mandate and synthetic sessions. The loopback Compose demo does not provision an OIDC organization.
 
 Use the authenticated case owner as the start principal. Supply the current case ID, numeric revision, PO reference, canonical whole TWD amount string and currency in the execution input. The owner and unit come from the database. An example input follows.
 

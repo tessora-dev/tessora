@@ -128,7 +128,7 @@ Implementation revision `2194ee2`. Migration 006 adds scoped timers, signals, ch
 Reproduce from the repository root with Docker Compose, Go, OpenSSL, local nats-server and cached verifier dependencies.
 
 ```sh
-go run ./cmd/tessora validate examples/shipment.yaml
+TESSORA_DOMAIN_PACK=procurement go run ./cmd/tessora validate examples/shipment.yaml
 tests/integration.sh -v -run '^TestT(19|2[012])$'
 tests/integration.sh -v
 go vet ./...
@@ -624,3 +624,27 @@ On `63b9e85`, the poison-row test exposed PostgreSQL 42P08 alongside the injecte
 With the pinned v0.6.1 `TESSORA_VERIFY_ROOT`, unset `M2_TEST_ADMIN` and `TESSORA_RESEARCH`, run `tests/m2.sh`, then run it with `TESSORA_RESEARCH` set to approved, revoked and recovery in turn. Repeat the unset default twice. PostgreSQL 16.16 passed all six race runs (42 passes, zero skips). Each default retained one diagnostic across two attempts, expired three distinct targets and replayed the F1 orphan release without a second receipt. F4 recovery recorded one write and one lookup.
 
 Vet, fork validation, offline verification, 41 Python tests and both known and legacy-supported-v2 parity checks passed. Full Go race recorded 67 passes and 93 skips, or 204 passes and 81 skips with the spec. Strict parity still lacks resolveIncident. Separate integration and release gates remain unverified. Next step is independent #19 review of the repaired head.
+
+## Local integration of #2–#11 and #19 · Issue #18 follow-up · 2026-12-24
+
+This candidate starts from `1a14993`, the #19 tip `f7962078` plus the Studio documentation delta from main `7371217c`. [The independent review](https://github.com/tessora-dev/tessora/pull/19#issuecomment-8027317426) covers only the earlier #19 tip. Local review tasks and service checks cover the additional changes. No release approval follows from either result.
+
+- [Domain packs](domain-packs.md) select application roles, compiler decisions, assignments, signal correlation, simulated agent inputs and authenticated Studio suggestions. The base app has no default procurement grant or chat adapter. The separately selected NewChat adapter requires its own configuration. The previous shipment CLI example now requires the procurement pack. Inspect the development catalog and legacy storage limitations in the linked guide.
+- M2 admission records service and safety denials without payloads. The disposable PostgreSQL run saw two distinct fences, one later submission and one lookup. [F7](../tests/f7/README.md) is an optional local SQL overlay. The PostgreSQL 16.16 test rejected self-approval, contaminated history, missing settlement events and inconsistent evidence, then read three matching committed legs and exercised removal. Identity, operation locking and evidence authentication remain service responsibilities.
+- Verification uses directory handles and rechecks report destinations. Keep output directories private and stable. An external rename can still leave a file in the original directory. The history errata distinguish 63 simulations, three observed Bridge histories and two scripted projections. The corrected profile matched 68 trials and 936 rows and remains ineligible for release.
+- Reproduction used Go 1.25.3, local dependencies, a read-only v0.6.1 spec, Chrome, JetStream, SeaweedFS and disposable PostgreSQL. Set TESSORA_VERIFY_ROOT and TESSORA_TEST_CHROME first. The offline verifier, Go vet, race tests and 41 Python tests passed. Separate service runs covered browser behavior, T32, T33, route parity, shadow restart, M2 and restore. Skipped load, matrix and external signing checks remain separate. A loaded run failed the three-second closed-period setup and a database driver assertion. Both suites passed on rerun without changing the window.
+
+```sh
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+sh tests/integration.sh -v
+TESSORA_TEST_F7=1 sh tests/m2.sh
+TESSORA_RESEARCH=recovery sh tests/m2.sh
+sh tests/shadow.sh
+sh tests/restore.sh
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py
+```
+
+The last command must still report the missing resolveIncident operation at 43/44. The supported profile passed 43/43. Strict event 11 still differed, and independent issuer trust was unavailable. Continue #18 by reconciling the issuer schedule, API edition and independent signing evidence. The full edition wrapper also needs the authenticated parent and independent baseline. Keep release closed.

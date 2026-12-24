@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/tessora/internal/compiler"
+	"example.com/tessora/examples/newchat"
+	procurementpack "example.com/tessora/examples/procurement/pack"
 	"example.com/tessora/internal/store"
 )
 
@@ -39,8 +40,10 @@ func accessLab(t *testing.T) *lab {
 	check(t, err)
 	t.Cleanup(admin.Close)
 	l := &lab{t: t, admin: admin, scope: store.Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "kernel"}, now: time.Now().UTC().Truncate(time.Second), sessions: map[string]store.Session{}}
-	l.db = store.Store{Pool: pool, ID: rand.Text, Now: func() time.Time { return l.now }}
-	l.api = AccessHandler(l.db, l.scope, nil)
+	pack, err := procurementpack.New()
+	check(t, err)
+	l.db = store.Store{Pack: pack, Pool: pool, ID: rand.Text, Now: func() time.Time { return l.now }}
+	l.api = AccessWithAdapter(l.db, l.scope, nil, newchat.Card)
 	for name, role := range map[string]string{"bob": "manager", "john": "manager", "may": "buyer", "peter": "buyer", "david": "delegate", "a": "vendor", "b": "vendor"} {
 		l.exec("INSERT INTO wf.member(tenant,ns,actor,issuer,subject,role,manager,unit) VALUES('acme',$1,$2,'https://test.invalid',$2,$3,'john','sales')", name, role)
 		s, err := l.db.NewSession(ctx, l.scope, "https://test.invalid", name, l.now.Add(time.Hour))
@@ -232,7 +235,7 @@ func TestWorkerGrantRevocation(t *testing.T) {
 	p.Namespace = "lab"
 	src, err := os.ReadFile("../../examples/fork.yaml")
 	check(t, err)
-	plan, err := compiler.Compile(src)
+	plan, err := l.db.Pack.Compile(src)
 	check(t, err)
 	rel, err := l.db.Publish(ctx, p, rand.Text(), src, plan.LockDigest())
 	check(t, err)

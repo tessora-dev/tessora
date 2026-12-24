@@ -105,7 +105,7 @@ func (db Store) Expire(ctx context.Context, p Principal) error {
 		s := r.state
 		db.event(&s, "TASK_EXPIRED", Object{"taskId": id, "epoch": epoch})
 		if epoch >= 3 {
-			plan, err := loadPlan(ctx, tx, p, r.release)
+			plan, err := db.loadPlan(ctx, tx, p, r.release)
 			if err != nil {
 				return err
 			}

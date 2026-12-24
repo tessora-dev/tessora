@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/tessora/internal/policy"
+	"example.com/tessora/internal/domainpack"
 )
 
 func (db Store) now() time.Time {
@@ -82,6 +82,7 @@ type Credentials struct {
 	CookieWrite bool
 }
 type identity struct {
+	pack *domainpack.Pack
 	Principal
 	ref, domain string
 	revision    int64
@@ -89,11 +90,11 @@ type identity struct {
 }
 
 func (i identity) allows(resource, action string) bool {
-	var roles policy.Access = policy.DomainRoles{}
-	return roles.Allows(i.Principal, i.domain, resource, action)
+	return i.pack.Allows(i.Principal, i.domain, resource, action)
 }
+
 func (db Store) authenticate(ctx context.Context, tx pgx.Tx, p Principal, c Credentials) (identity, error) {
-	i := identity{ref: hash(c.Token)}
+	i := identity{ref: hash(c.Token), pack: db.Pack}
 	var csrf string
 	err := tx.QueryRow(ctx, `SELECT m.tenant,m.ns,m.actor,m.role,m.revision,s.csrf,s.expiry
  FROM wf.auth_session s JOIN wf.member m USING(tenant,ns,actor,issuer,subject)

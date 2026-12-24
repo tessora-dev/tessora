@@ -12,14 +12,13 @@ import (
 	"testing"
 	"time"
 
-	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/store"
 )
 
 func (l *lab) startFlow(nodes string, input obj) store.Run {
 	l.t.Helper()
 	src := []byte("apiVersion: wf/v1\nkind: Workflow\nname: flow\nversion: 1.0.0\nnamespace: '" + l.scope.Namespace + "'\nstart: first\nnodes:\n" + nodes)
-	plan, err := compiler.Compile(src)
+	plan, err := l.db.Pack.Compile(src)
 	check(l.t, err)
 	rel, err := l.db.Publish(l.t.Context(), l.scope, rand.Text(), src, plan.LockDigest())
 	check(l.t, err)
@@ -196,7 +195,7 @@ func TestT22(t *testing.T) {
 func TestBoundedReturn(t *testing.T) {
 	l := evidenceLab(t)
 	src := strings.ReplaceAll(reviewNode, "review", "first")
-	if _, err := compiler.Compile([]byte("apiVersion: wf/v1\nkind: Workflow\nname: flow\nversion: 1.0.0\nnamespace: lab\nstart: first\nnodes:\n" + strings.Replace(src, ", maxVisits: 2", "", 1))); err == nil {
+	if _, err := l.db.Pack.Compile([]byte("apiVersion: wf/v1\nkind: Workflow\nname: flow\nversion: 1.0.0\nnamespace: lab\nstart: first\nnodes:\n" + strings.Replace(src, ", maxVisits: 2", "", 1))); err == nil {
 		t.Fatal("unbounded cycle")
 	}
 	run := l.startFlow(src, l.caseInput())

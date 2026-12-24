@@ -6,8 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-
-	"example.com/tessora/examples/procurement/decision"
 )
 
 // The offline planner receives an instruction and graph topology. No client,
@@ -34,23 +32,6 @@ func Project(g Object) Topology {
 
 func Proposal(by Topology, instruction string, allowed map[string]string) (Object, bool) {
 	text := strings.ToLower(strings.Join(strings.Fields(instruction), " "))
-	switch strings.TrimSuffix(text, ".") {
-	case "add legal review for software licenses before executive approval", "add legal review for software licenses":
-		lock, err := decision.Lock(decision.Supplement)
-		_, result, e := decision.Evaluate(decision.Supplement, Object{"software": true, "restricted": false, "overrun": false})
-		if err != nil || e != nil {
-			return nil, false
-		}
-		roles, ok := result["roles"].([]string)
-		if !ok {
-			return nil, false
-		}
-		status := "REVIEW_DECISION_REVISION"
-		if slices.Contains(roles, "legal") {
-			status = "ALREADY_COVERED"
-		}
-		return Object{"status": status, "rule": Object{"table": decision.Supplement, "digest": lock, "software": true, "roles": roles}, "operations": []Object{}}, true
-	}
 	match := insertion.FindStringSubmatch(text)
 	if match == nil {
 		return nil, false

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"maps"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -72,7 +71,7 @@ func (w transition) enter(s kernel.State) (kernel.State, error) {
 		if n.Kind == "wait" {
 			return w.subscribe(s, n, v, id, current)
 		}
-		a := Assignment{Run: w.run, Visit: v.ID, CaseID: id, Kind: "manager", Unit: unit, Actions: slices.Sorted(maps.Keys(n.Edges)), Release: s.Digest}
+		a := Assignment{Run: w.run, Visit: v.ID, CaseID: id, Kind: w.Pack.AssignmentKind(n.Assign), Unit: unit, Actions: slices.Sorted(maps.Keys(n.Edges)), Release: s.Digest}
 		// Bind policy results and receipt references to the same review
 		// digest as the current document. Never project worker payloads.
 		a.Context = Object{}
@@ -82,13 +81,9 @@ func (w transition) enter(s kernel.State) (kernel.State, error) {
 				a.Context[node] = out
 			}
 		}
-		if n.Assign == "procurementGroup" {
-			a.Kind = "buyer"
-		}
 		a.Amount, _ = v.Input["amount"].(string)
 		a.Currency, _ = v.Input["currency"].(string)
-		amount, err := strconv.ParseUint(a.Amount, 10, 63)
-		if err != nil || strconv.FormatUint(amount, 10) != a.Amount || a.Currency != "TWD" {
+		if !w.Pack.ValidAssignment(a.Kind, a.Amount, a.Currency) {
 			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
 		}
 		task := w.ID()
@@ -120,7 +115,7 @@ func (db Store) finishHuman(ctx context.Context, tx pgx.Tx, p Principal, h human
 	if r.state.Pending != a.Visit || r.state.Digest != a.Release {
 		return kernel.ErrConflict
 	}
-	plan, err := loadPlan(ctx, tx, p, r.release)
+	plan, err := db.loadPlan(ctx, tx, p, r.release)
 	if err != nil {
 		return err
 	}

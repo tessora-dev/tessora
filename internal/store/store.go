@@ -12,8 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/tessora/examples/procurement"
+
 	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/policy"
 	"example.com/tessora/internal/registry"
@@ -22,6 +24,7 @@ import (
 type Object = map[string]any
 type Principal = policy.Principal
 type Store struct {
+	Pack    *domainpack.Pack
 	Agents  bool
 	Pool    *pgxpool.Pool
 	ID      func() string
@@ -146,7 +149,7 @@ func (db Store) Publish(ctx context.Context, p Principal, key string, src []byte
 	if p.Pool != "" || p.Role != "" {
 		return Release{}, ErrDenied
 	}
-	plan, err := compiler.Compile(src)
+	plan, err := db.Pack.Compile(src)
 	if err != nil {
 		return Release{}, err
 	}
@@ -156,7 +159,7 @@ func (db Store) Publish(ctx context.Context, p Principal, key string, src []byte
 	if plan.LockDigest() != lock {
 		return Release{}, kernel.ErrInput
 	}
-	return command(ctx, db, p, "publish", "", key, plan.Digest(), func(tx pgx.Tx) (Release, error) {
+	return command(ctx, db, p, "publish", "", key, []any{db.Pack.ID(), db.Pack.Studio().Version, plan.Digest()}, func(tx pgx.Tx) (Release, error) {
 		if usesText(plan.Lock()) {
 			if err := requireText(ctx, tx, p, true, false); err != nil {
 				return Release{}, err
@@ -171,14 +174,14 @@ func (db Store) Publish(ctx context.Context, p Principal, key string, src []byte
 	})
 }
 
-func loadPlan(ctx context.Context, tx pgx.Tx, p Principal, id string) (*compiler.Plan, error) {
+func (db Store) loadPlan(ctx context.Context, tx pgx.Tx, p Principal, id string) (*compiler.Plan, error) {
 	var graph []byte
 	var digest string
 	err := tx.QueryRow(ctx, "SELECT graph,digest FROM wf.releases WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id).Scan(&graph, &digest)
 	if err != nil {
 		return nil, err
 	}
-	plan, err := compiler.Compile(graph)
+	plan, err := db.Pack.Compile(graph)
 	if err != nil {
 		return nil, err
 	}
@@ -195,11 +198,11 @@ func (db Store) Start(ctx context.Context, p Principal, key, release, business s
 	if business == "" {
 		return Run{}, kernel.ErrInput
 	}
-	return command(ctx, db, p, "start", "", key, []any{release, business, input}, func(tx pgx.Tx) (Run, error) {
+	return command(ctx, db, p, "start", "", key, []any{db.Pack.ID(), db.Pack.Studio().Version, release, business, input}, func(tx pgx.Tx) (Run, error) {
 		if err := activeRelease(ctx, tx, p, release); err != nil {
 			return Run{}, err
 		}
-		plan, err := loadPlan(ctx, tx, p, release)
+		plan, err := db.loadPlan(ctx, tx, p, release)
 		if err != nil {
 			return Run{}, err
 		}

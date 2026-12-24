@@ -75,13 +75,13 @@ func requireText(ctx context.Context, tx pgx.Tx, p Principal, lab, locked bool) 
 }
 
 func (db Store) changePackage(ctx context.Context, tx pgx.Tx, p Principal, c StudioCommand) (Object, error) {
-	pkgs, err := registry.Packages()
+	pkgs, err := registry.Packages(db.Pack.Extensions().AgentCatalog)
 	if err != nil {
 		return nil, err
 	}
 	known := false
 	for _, pkg := range pkgs {
-		if pkg.Digest == c.Digest {
+		if pkg.Digest == c.Digest && (pkg.Digest != registry.AgentDigest || db.Pack.Extensions().AgentCatalog) {
 			known = true
 		}
 	}
@@ -162,13 +162,16 @@ func (db Store) changePackage(ctx context.Context, tx pgx.Tx, p Principal, c Stu
 	return Object{"digest": d, "status": state, "provider": owner, "billing": n}, err
 }
 
-func catalog(ctx context.Context, tx pgx.Tx, p Principal, admin bool, c StudioCommand) (Object, error) {
-	pkgs, err := registry.Packages()
+func (db Store) catalog(ctx context.Context, tx pgx.Tx, p Principal, admin bool, c StudioCommand) (Object, error) {
+	pkgs, err := registry.Packages(db.Pack.Extensions().AgentCatalog)
 	if err != nil {
 		return nil, err
 	}
 	items := []Object{}
 	for _, pkg := range pkgs {
+		if pkg.Digest == registry.AgentDigest && !db.Pack.Extensions().AgentCatalog {
+			continue
+		}
 		if err = packageLock(ctx, tx, p, pkg.Digest, false); err != nil {
 			return nil, err
 		}
@@ -225,8 +228,8 @@ func usesText(lock map[string]string) bool {
 	return false
 }
 
-func comparePackage(c StudioCommand) (Object, error) {
-	pkgs, err := registry.Packages()
+func (db Store) comparePackage(c StudioCommand) (Object, error) {
+	pkgs, err := registry.Packages(db.Pack.Extensions().AgentCatalog)
 	if err != nil {
 		return nil, err
 	}

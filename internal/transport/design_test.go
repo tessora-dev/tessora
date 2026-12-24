@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"example.com/tessora/examples/erp"
-	"example.com/tessora/internal/compiler"
+
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 )
@@ -36,7 +36,7 @@ func TestT32(t *testing.T) {
 	nodes[0]["edges"] = obj{"approve": "done"}
 	graph["nodes"] = []obj{nodes[0], nodes[2]}
 	raw, _ := json.Marshal(graph)
-	plan, e := compiler.Compile(raw)
+	plan, e := l.db.Pack.Compile(raw)
 	check(t, e)
 	designer := l.scope
 	designer.Actor = "bob"

@@ -5,7 +5,7 @@
 <title>Tessora Studio</title>
 <link rel="stylesheet" href="studio.css">
 <script defer src="studio.js"></script>
-<header><b><span>◈</span> Tessora Studio</b><code id="scope"></code><a href="/auth/login" target="_blank" rel="noopener">Sign in ↗</a>
+<header><b><span>◈</span> Tessora Studio</b><code id="scope"></code><a id="signin" href="/auth/login" target="_blank" rel="noopener">Sign in ↗</a>
 <input id="csrf" type="password" autocomplete="off" aria-label="CSRF token from sign-in" placeholder="CSRF token from sign-in">
 <button id="refresh">Connect</button></header>
 <nav><input aria-label="Draft ID" id="draft" placeholder="Draft ID"><button id="open">Open</button>
@@ -16,7 +16,11 @@
 <h2>Capabilities</h2>
 <div id="palette"></div>
 <h2>Design assistant</h2>
-<label for="instruction">Try “Insert echo before count” or “Add legal review for software licenses”.</label>
+<div id="domainPack" role="group" aria-labelledby="packTitle" hidden>
+<strong id="packTitle"></strong>
+<div id="suggestions"></div>
+</div>
+<label for="instruction">Describe a workflow change</label>
 <textarea id="instruction" rows="3" maxlength="512" placeholder="Insert echo before count"></textarea>
 <button id="propose">Propose change</button>
 <pre id="proposal" aria-live="polite"></pre>

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/tessora/examples/erp"
+	procurementpack "example.com/tessora/examples/procurement/pack"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
@@ -172,7 +173,7 @@ func TestT37(t *testing.T) {
 		t.Fatalf("retired start: %v", err)
 	}
 	src := []byte("apiVersion: wf/v1\nkind: Workflow\nname: flow\nversion: 2.0.0\nnamespace: '" + l.scope.Namespace + "'\nstart: first\nnodes:\n" + strings.Replace(nodes, "COMPLETED", "REJECTED", 1))
-	plan, err := compiler.Compile(src)
+	plan, err := l.db.Pack.Compile(src)
 	check(t, err)
 	next, err := l.db.Publish(ctx, l.scope, rand.Text(), src, plan.LockDigest())
 	check(t, err)
@@ -202,7 +203,9 @@ func TestRollChild(t *testing.T) {
 	pool, err := pgxpool.New(t.Context(), os.Getenv("TESSORA_TEST_DATABASE"))
 	check(t, err)
 	defer pool.Close()
-	db := store.Store{Pool: pool, ID: rand.Text, Now: func() time.Time { return time.Now().Add(30 * 24 * time.Hour) }}
+	app, err := procurementpack.New()
+	check(t, err)
+	db := store.Store{Pack: app, Pool: pool, ID: rand.Text, Now: func() time.Time { return time.Now().Add(30 * 24 * time.Hour) }}
 	source := store.Principal{Tenant: "acme", Namespace: ns, Actor: "shipment", Role: "signal"}
 	f := store.Signal{EventID: os.Getenv("ROLL_EVENT"), CaseID: os.Getenv("ROLL_CASE"), Revision: 1, Correlation: "poId", Reference: "order"}
 	f.Payload.Receipt = "sealed"

@@ -28,9 +28,13 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
  ORDER BY t.due_at LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, now).Scan(&id, &run, &visit, &kind, &due)
 		if err == pgx.ErrNoRows {
 			// Surface aged unmatched facts once without disclosing payloads.
+			source := db.Pack.SignalSource()
+			if source == "" {
+				return nil
+			}
 			var event string
-			err = tx.QueryRow(ctx, `UPDATE wf.signals SET alerted_at=$3 WHERE tenant=$1 AND ns=$2 AND source='shipment' AND message_id=(
- SELECT message_id FROM wf.signals WHERE tenant=$1 AND ns=$2 AND source='shipment' AND consumed_by IS NULL AND alerted_at IS NULL AND received_at<=$4 ORDER BY received_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING message_id`, p.Tenant, p.Namespace, now, now.Add(-24*time.Hour)).Scan(&event)
+			err = tx.QueryRow(ctx, `UPDATE wf.signals SET alerted_at=$3 WHERE tenant=$1 AND ns=$2 AND source=$5 AND message_id=(
+ SELECT message_id FROM wf.signals WHERE tenant=$1 AND ns=$2 AND source=$5 AND consumed_by IS NULL AND alerted_at IS NULL AND received_at<=$4 ORDER BY received_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING message_id`, p.Tenant, p.Namespace, now, now.Add(-24*time.Hour), source).Scan(&event)
 			if err == pgx.ErrNoRows {
 				return nil
 			}
@@ -51,7 +55,7 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		if r.state.Pending != visit || r.state.Status != "WAITING" {
 			return nil
 		}
-		plan, err := loadPlan(ctx, tx, p, r.release)
+		plan, err := db.loadPlan(ctx, tx, p, r.release)
 		if err != nil {
 			return err
 		}
@@ -86,23 +90,25 @@ func (w transition) notify(s kernel.State, kind string) (kernel.State, error) {
 	if err != nil {
 		return s, err
 	}
-	h, err := loadHuman(w.ctx, w.tx, identity{Principal: w.p}, id, true)
+	h, err := loadHuman(w.ctx, w.tx, identity{Principal: w.p, pack: w.Pack}, id, true)
 	if err != nil && err != kernel.ErrConflict && err != ErrEvidence && err != pgx.ErrNoRows {
 		return s, err
 	}
-	eligible := err == nil && (h.Status == "CLAIMED" || h.Status == "PENDING")
+	eligible := err == nil && w.Pack.HasReaders(h.evidence.Kind) && (h.Status == "CLAIMED" || h.Status == "PENDING")
 	if kind == "escalate" && eligible {
 		eligible = false
 		if h.evidence.Kind == "manager" {
-			var boss string
-			err = w.tx.QueryRow(w.ctx, "SELECT coalesce(manager,'') FROM wf.member WHERE tenant=$1 AND ns=$2 AND actor=$3 AND active FOR SHARE", t, ns, h.owner).Scan(&boss)
+			var boss, role string
+			err = w.tx.QueryRow(w.ctx, `SELECT b.actor,b.role FROM wf.member m JOIN wf.member b
+ ON (b.tenant,b.ns,b.actor)=(m.tenant,m.ns,m.manager)
+ WHERE m.tenant=$1 AND m.ns=$2 AND m.actor=$3 AND m.active AND b.active FOR SHARE`, t, ns, h.owner).Scan(&boss, &role)
 			if err != nil && err != pgx.ErrNoRows {
 				return s, err
 			}
 			if boss != "" && boss != h.owner {
 				h.owner = boss
 				h.escalated = true
-				i := identity{Principal: Principal{Tenant: t, Namespace: ns, Actor: boss, Role: "manager"}, domain: t + "/" + ns}
+				i := identity{Principal: Principal{Tenant: t, Namespace: ns, Actor: boss, Role: role}, pack: w.Pack, domain: t + "/" + ns}
 				_, err = w.qualify(w.ctx, w.tx, i, h)
 				if err != nil && err != ErrDenied && err != kernel.ErrConflict && err != pgx.ErrNoRows {
 					return s, err

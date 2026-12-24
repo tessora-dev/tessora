@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"example.com/tessora/examples/newchat"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 )
@@ -46,6 +47,7 @@ func TestRouteParity(t *testing.T) {
 		t.Fatal("supported operation count", len(supported))
 	}
 	l := agents(t)
+	l.api = AccessWithAdapter(l.db, l.scope, nil, newchat.Card)
 	core := Handler(l.db, map[string]store.Principal{"test": l.scope})
 	workers, err := l.broker.AgentHandler(t.Context(), map[string]string{"worker": "agent"})
 	check(t, err)

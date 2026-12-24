@@ -106,6 +106,11 @@ func snapshot(g Object) map[string]string {
 }
 
 func Candidate(g Object, ops []Operation) (*compiler.Plan, Object, error) {
+	return CandidateWithCompiler(g, ops, compiler.Compile)
+}
+
+// CandidateWithCompiler uses the same trusted profile for both validation passes.
+func CandidateWithCompiler(g Object, ops []Operation, compile func([]byte) (*compiler.Plan, error)) (*compiler.Plan, Object, error) {
 	before := snapshot(g)
 	if err := Patch(g, ops); err != nil {
 		return nil, nil, err
@@ -114,11 +119,11 @@ func Candidate(g Object, ops []Operation) (*compiler.Plan, Object, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	plan, err := compiler.Compile(raw)
+	plan, err := compile(raw)
 	if err != nil {
 		return nil, nil, err
 	}
-	again, err := compiler.Compile(plan.Graph())
+	again, err := compile(plan.Graph())
 	if err != nil || again.Digest() != plan.Digest() {
 		return nil, nil, &compiler.Diagnostic{Code: "ROUND_TRIP_FAILED", Message: "graph changed during serialization"}
 	}

@@ -1,12 +1,12 @@
 package policy
 
 import (
+	"errors"
+	"slices"
 	"sync"
 
 	"github.com/casbin/casbin/v2"
 	"github.com/casbin/casbin/v2/model"
-
-	"example.com/tessora/examples/procurement"
 )
 
 // Roles come from a locked directory row in the requested domain. Only
@@ -16,7 +16,18 @@ type Access interface {
 }
 type DomainRoles struct{}
 
-var matrix = sync.OnceValues(func() (*casbin.Enforcer, error) {
+var base = sync.OnceValues(func() (Access, error) { return NewDomainRoles(nil) })
+
+func (DomainRoles) Allows(p Principal, domain, resource, action string) bool {
+	access, err := base()
+	return err == nil && access.Allows(p, domain, resource, action)
+}
+
+type domainAccess struct{ matrix *casbin.Enforcer }
+
+// NewDomainRoles snapshots trusted application grants at assembly time.
+// Each row names a role, resource and action. Membership stays request-local.
+func NewDomainRoles(extra [][]string) (Access, error) {
 	m, err := model.NewModelFromString(`[request_definition]
 r = dom, membership, role, resource, action
 [policy_definition]
@@ -32,17 +43,29 @@ m = r.dom == r.membership && r.role == p.role && r.resource == p.resource && r.a
 	if err != nil {
 		return nil, err
 	}
-	_, err = e.AddPolicies(append([][]string{
+	rules := [][]string{
 		{"designer", "draft", "edit"}, {"admin", "draft", "edit"}, {"admin", "package", "manage"},
-	}, procurement.Roles()...))
-	return e, err
-})
+	}
+	for _, rule := range extra {
+		if len(rule) != 3 || slices.Contains(rule, "") {
+			return nil, errors.New("invalid application grant")
+		}
+		rules = append(rules, slices.Clone(rule))
+	}
+	ok, err := e.AddPolicies(rules)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, errors.New("application grants rejected")
+	}
+	return domainAccess{matrix: e}, nil
+}
 
-func (DomainRoles) Allows(p Principal, domain, resource, action string) bool {
-	e, err := matrix()
-	if err != nil || !p.Valid() || p.Pool != "" {
+func (a domainAccess) Allows(p Principal, domain, resource, action string) bool {
+	if !p.Valid() || p.Pool != "" {
 		return false
 	}
-	ok, err := e.Enforce(p.Tenant+"/"+p.Namespace, domain, p.Role, resource, action)
+	ok, err := a.matrix.Enforce(p.Tenant+"/"+p.Namespace, domain, p.Role, resource, action)
 	return err == nil && ok
 }

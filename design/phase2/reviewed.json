@@ -1,6 +1,7 @@
 {
   "cmd/control/main.go": "795dc857d166a1c554d94834bfb32b07fcce2054bae5b86694e88ea34f71b6e4",
-  "cmd/server/main.go": "e521de51932b69930e40ffd584b5ee1d271df023dd9a0119961c81014a9d35b1",
+  "cmd/server/main.go": "e011f70ef5a0fad6fbb3b291a1b1c3e137dafceca3250d3739d27c4106739a22",
+  "cmd/server/newchat.go": "1eb27812502083622fbecab67549827e9940a3b8730dbfd5cd27381bf05c17d1",
   "cmd/server/provision.go": "6f5a524e92a4d7fb23e85b6fd605f85f9caaf4528ed1a40b9b17b007bf259c77",
   "contracts/openapi.json": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",
   "design/phase2/routes.json": "59ac6cded72bf72346f0da866147252933e96bbfd73adf13dd3f9d6b2e3cbf70",
@@ -11,7 +12,7 @@
   "examples/shipment/handler.go": "787d33a82bdfbdba5282bb3079cff8741a9fd336d457980c086eda460400dc7a",
   "internal/registry/wire.go": "205b998fc3ed91a6942f52e094916cd724a8b5effadf372175ef1b67abb18222",
   "internal/store/purchase.go": "bdd518f80c6794a81794b912fcb00ea9b7294015971425086795db161d3438a7",
-  "internal/transport/access.go": "3d2eb33160726b377e79b5037747ae9b81c6cf29254487dd1ee4a6c30a32d0b8",
+  "internal/transport/access.go": "eec485ee77c91978833bf0bb120fdaf970496f98d2bae090f8246685a0702e15",
   "internal/transport/agents.go": "dd99e01bf10db2d0f51a40eaee38aeb829dbd8ed9302d1d1bbb8b5951c971ba1",
   "internal/transport/broker.go": "7c63fe4054a51189c18576ecad6bfe319efaabb30af5a49692f7e099b289631f",
   "internal/transport/fair.go": "49a1a687eecb94d6d17d12721c88155aa14debb739308d5a3cea4c4a49444d8b",

@@ -1,5 +1,7 @@
 # Fixture procurement and ERP recovery
 
+This example requires the procurement domain pack. Set `TESSORA_DOMAIN_PACK=procurement` on the lab server and CLI. See [Domain packs](domain-packs.md) for compatibility and setup.
+
 Apply `migrations/007_effects.sql` after migration 006. The default server has no ERP. For the loopback lab, configure B01 OIDC, B02 storage, B03 signed shipments and `TESSORA_FIXTURE_ERP_DIR` on each scheduler. Use the same private, durable POSIX directory supporting atomic hard links and directory sync for every replica. Mount it separately from PostgreSQL and keep it inaccessible to workers. The server limits this fixture to its scheduler scope. There are no real bank credentials, external ERP endpoints or worker database connections.
 
 ## Case API

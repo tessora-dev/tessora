@@ -1,5 +1,7 @@
 # B05 fixture agents
 
+This example requires the procurement domain pack. Set `TESSORA_DOMAIN_PACK=procurement` on the lab server and CLI. See [Domain packs](domain-packs.md) for compatibility and setup.
+
 Run from the checkout root with Python 3, Go and Docker.
 
 ```sh
