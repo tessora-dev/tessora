@@ -18,6 +18,10 @@ is for disposable fixtures. The server does not install M2 in the workflow datab
 
 ## Release verification
 
+For the [0.6.3 reissued candidate](design/release-gates/ADR-004-fixture-reissue.md),
+use the [policy-aware seven-suite procedure](design/release-gates/Verification.md#063-internal-candidate).
+This checks the internal candidate only. Publication requires separate authorization.
+
 For the [0.6.2 candidate specification](design/release-gates/ADR-003-candidate-edition.md),
 run the [candidate procedure](design/release-gates/Verification.md#062-candidate).
 The original edition remains separately reproducible.

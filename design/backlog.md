@@ -1025,3 +1025,45 @@ Next obtain independent approval for this exact issuer, registry, policy
 and validity interval. Sign through Keychain only after confirmation and
 run verify-internal.sh --edition-063 against a new evidence directory.
 A signer's approval and a release decision remain separate. No publication.
+
+### 2026-12-25 · #18 / #19 · 0.6.3 internal attestation
+
+Tested local commit `f53d038f2da4bf30a4fdb14eda5e4d06e8389a30` on macOS arm64.
+The owner approved the internal candidate and responded affirmatively
+to the independent checks question in Orca. This is an owner record,
+not separate third-party certification. Approval details and custody
+records stay outside the checkout. No public release was authorized.
+
+One Keychain signing request returned a verified detached signature.
+The signed message digest is
+`29f18004e0808d2b9a2b7e5f9d6b9fcf6f3baa061d10f22ca63cca54c92bcc95`.
+OpenSSL independently verified the five-line message. The reviewed
+0.6.3 delta ZIP was rebuilt byte for byte. The signature binds the
+descriptor, direct parent and registry under ADR 004, not the executable
+or subsequent evidence.
+
+The [policy-aware run](release-gates/Verification.md#063-internal-candidate)
+started at 2026-12-24T17:02:22Z and ended at 2026-12-24T17:10:38Z.
+Both policy checks passed and the wrapper exited 0. All seven report
+schemas and evidence hashes matched. The previous unsigned diagnostic
+is preserved. No runtime or interface changed in this documentation update.
+
+| Suite | Result | Evidence SHA-256 |
+|---|---|---|
+| contracts | PASS | `dc30e13964cb88e8d2517b7b55e59f26697944a65f1609399e0a730f5ac845fe` |
+| schemas | PASS | `6f5f8fd76f4b321f28aec7338fae58036701d882b0fa1486f9b9bf0b98e4b0a8` |
+| signatures | PASS | `d19da689fc213bd81eb17b6bdce94dc06046808ae3f55c1ce4ad2dc975270800` |
+| histories | PASS | `b3e13c4d21ab7d7d16ff0857f58cfca4755e3d4cd3d1334899dccbc0c8d3c179` |
+| database | PASS | `e194058e5345737b08373136f8a0b9e9bf0248318905a1a9f09e8cae5908caff` |
+| authority | PASS | `091921fa6ae0d8d7ee532725c9f9e33d61e084915fca2acbda912a59801e3009` |
+| integration | PASS | `53d629560648787d47102af9f08629179cb7d0b76e5af344f845e36c58ae8059` |
+
+The fixture suite verified 52 reissued samples against 23 public
+bindings and rejected 156 mutations. Legacy issuer identity remains
+unverified. The candidate replay matched 19 simulations while preserving
+the parent failure at event 11. Three Bridge observations and two scripted
+projections are separate. The supported API profile matched 43/43.
+The original contract still records 43/44. The integration run included
+TestRouteParity. No hosted CI, production rollout or legacy trust upgrade
+is implied. Next review the delivery separately before any publication
+decision. New policy checks after expiry require renewed authorization.

@@ -2,6 +2,29 @@
 
 Base commit `34ea6e5cf5342f8f80665bfbd6526c29466b3099` preserves [the original decision](../phase6/Operations.md). **Keep deployment closed.** This follow-up changes the local verifier and its test harness. The core, migrations, runtime, routes, application code and external specification are unchanged.
 
+## 0.6.3 internal candidate
+
+[ADR 004](ADR-004-fixture-reissue.md) defines the scope of the signed
+message, the fixture reissue, and rollback to the previous profile.
+Use the [internal issuer inputs](internal-issuer.md) with the separately
+approved **0.6.3** issuer, policy and registry pins, the corresponding
+detached attestation, and the original 0.6.1 spec and archive. The
+0.6.2 legacy registry preflight does not apply to this separate reissue.
+Never treat an archive copy of a policy or registry as its authorization.
+
+```sh
+unset TESSORA_PARENT TESSORA_BASELINE TESSORA_SCHEDULE_CORRECTION
+sh tests/verify-internal.sh --edition-063 "$OUT/new-reports"
+```
+
+Require an unused report directory, exit 0, two verified policy checks
+with the same issuer, message and policy digests, and seven PASS reports
+with matching evidence hashes. The signatures report must state
+`candidateSignatureVerified=true`. Keep `releaseEligible=false`.
+`verify-edition.sh` alone does not check current policy. Rechecking after
+expiry requires current independent approval. A signature has no trusted
+timestamp and cannot prove current authorization.
+
 ## 0.6.2 candidate
 
 For an internal attestation use [the policy-aware gate](internal-issuer.md) via `sh tests/verify-internal.sh NEW_DIRECTORY`. The candidate-only command below does not check current issuer policy.
