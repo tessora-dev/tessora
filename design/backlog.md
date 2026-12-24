@@ -972,3 +972,19 @@ For #18, obtain fresh authenticated deliveries, complete the witnessed
 local control check, obtain independent enrollment approval and then
 perform the approved signing and verification procedure. No merge,
 publication or deployment occurred.
+
+### 2026-12-24 · #18 / #19 · Issuer 01 local control follow-up
+
+The [issuer index](release-gates/issuer-enrollment-0.6.2.md) records the
+completion of the original Keychain request. Its two public audit events
+show the transition from pending to `local_key_match_only` (exit 0).
+The raw public key, OpenSSH fingerprint, provisioning binary and all seven
+original report references matched the existing records. No new key,
+signature or service run was produced. No interface changed.
+
+From the completed evidence directory run `shasum -a 256 -c SHA256SUMS`
+and `python3 -B check_reports.py`. Expect the latter to return 2 with
+six passing suites and signatures blocked. The registry preflight still
+returned 2. Next obtain the original independently maintained 23 public
+bindings and authenticated digest, then finish independent witnessing
+and policy approval before signing. Keep publication closed.

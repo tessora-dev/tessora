@@ -25,6 +25,21 @@ pin or a separately authenticated registry digest. Follow the
 [Keychain procedure](internal-issuer.md) before enrollment. The macOS path
 supersedes the earlier SSH-only provisioning plan for this issuer.
 
+## Completed local control check
+
+The original request at 12:52:46 UTC on 2026-12-24 completed at
+13:04:29 UTC (21:04:29 in Taipei). The provisioning build returned
+`local_key_match_only` with exit 0. The public key derived from the
+Keychain seed matched the expected public key. The creation, readback
+and control records carry the same raw-key digest. The SHA-256 of the
+complete two-record `control.jsonl` is
+`3e447474d4e42aec258d17a608a834e99f206a098935c35ab4b39ae20ac32952`.
+
+The original evidence bundle predates the result. Preserve that snapshot
+and use the completed audit for local control evidence. Independent witness
+and enrollment approval remain pending. This check produced no signature.
+The seven diagnostic reports below still refer to the earlier unsigned run.
+
 ## Authorization index
 
 Use references to the protected approval history outside the checkout.
