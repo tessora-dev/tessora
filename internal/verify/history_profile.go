@@ -83,10 +83,15 @@ func CheckHistoryProfile(args []string, out, stderr io.Writer, apps ...driver.Pr
 	flags.StringVar(&o.historyProfile, "profile", "", "separate history-v1 directory")
 	flags.StringVar(&o.report, "report", "", "new profile report outside both inputs")
 	flags.StringVar(&o.driver, "sandbox", "", "docker-local for isolated service observations")
-	if flags.Parse(args) != nil || flags.NArg() != 0 || o.historyProfile == "" || o.root == "" || !o.resolveReport() {
+	var dest *reportTarget
+	if flags.Parse(args) == nil && flags.NArg() == 0 && o.historyProfile != "" && o.root != "" {
+		dest = o.openReport()
+	}
+	if dest == nil {
 		fmt.Fprintln(stderr, "invalid profile arguments or unsafe report destination")
 		return 3
 	}
+	defer dest.dir.Close()
 	ev := object{"command": "tessora check-history-profile", "version": verifierVersion, "phase": "offline", "clock": "fixture", "seed": 0, "environment": runtime.GOOS + "/" + runtime.GOARCH + " " + runtime.Version()}
 	r := execute("histories", o, ev)
 	if rows, ok := ev["frozenSimulations"]; ok {
@@ -102,7 +107,7 @@ func CheckHistoryProfile(args []string, out, stderr io.Writer, apps ...driver.Pr
 	report := object{"profile": historyProfileID, "outcome": []string{"MATCH", "MISMATCH", "BLOCKED", "BLOCKED"}[r.code], "exit": r.code, "reason": r.reason, "releaseEligible": false, "evidence": ev}
 	data, err := json.Marshal(report)
 	data = append(data, '\n')
-	if err != nil || writeNew(o.report, data) != nil {
+	if err != nil || dest.writeReport(data) != nil {
 		fmt.Fprintln(stderr, "cannot create profile report")
 		return 3
 	}

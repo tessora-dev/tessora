@@ -15,7 +15,7 @@ The verifier authenticates the original edition before reading any replacement a
 | [Independent signing trust](strict/signatures.json) | BLOCKED, exit 2. No trust file or digest supplied. |
 | [Unmodified seven-suite gate](checks.txt) | Five local passes. A mismatch has precedence over missing trust, so the aggregate exits 1. |
 
-The corrected history is identical to the 17 original expected rows, with canonical digest `e41c8ec63ff83a850b34fd4db500f61a74fba4f6b380e17717ef082c00db6727`. Sequence 11 records confirmation version 5. Sequence 12 claims the incident and 13 resolves it. Both orders recorded one provider write, one commit, one lookup, two human commands and one exit. This case is a simulation. The five isolated service observations cover the research and Bridge histories.
+The corrected history is identical to the 17 original expected rows, with canonical digest `e41c8ec63ff83a850b34fd4db500f61a74fba4f6b380e17717ef082c00db6727`. Sequence 11 records confirmation version 5. Sequence 12 claims the incident and 13 resolves it. Both orders recorded one provider write, one commit, one lookup, two human commands and one exit. This case is a simulation. The five isolated service observations cover the research and Bridge histories. Erratum (#19): the 68 histories comprise 63 simulations, three observed Bridge histories and two scripted research projections; the research runs record measured service counters separately. The historical MATCH above is retained as reported and is not upgraded by this note. `releaseEligible=false` and the strict event-11 FAIL are unchanged, and no rerun is claimed.
 
 ## Reproduce
 

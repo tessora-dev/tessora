@@ -214,13 +214,80 @@ func resolvedExternal(path string, o options) string {
 	}
 	return filepath.Join(dir, leaf)
 }
-func (o *options) resolveReport() bool {
-	o.report = resolvedExternal(o.report, *o)
-	return o.report != ""
+
+// Keep the directory open throughout verification. Re-resolving the original
+// argument detects retargeting, while handle-relative I/O closes the gap
+// between that check and each file operation.
+type reportTarget struct {
+	dir      *os.Root
+	identity os.FileInfo
+	path     string
+	opts     options
 }
 
-func writeNew(path string, data []byte) error {
-	f, e := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+func (o options) openReport() *reportTarget {
+	path := resolvedExternal(o.report, o)
+	if path == "" {
+		return nil
+	}
+	dir, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil
+	}
+	info, err := dir.Stat(".")
+	d := &reportTarget{dir, info, path, o}
+	if err != nil || !d.current() {
+		dir.Close()
+		return nil
+	}
+	return d
+}
+
+func (d *reportTarget) current() bool {
+	if resolvedExternal(d.opts.report, d.opts) != d.path {
+		return false
+	}
+	info, err := os.Lstat(filepath.Dir(d.path))
+	return err == nil && os.SameFile(info, d.identity)
+}
+
+func (d *reportTarget) writeReport(data []byte) error {
+	return d.writeNew(filepath.Base(d.path), data)
+}
+
+func (d *reportTarget) writeEvidence(id string, data []byte) error {
+	name := id + ".json"
+	if err := d.writeNew(name, data); !os.IsExist(err) {
+		return err
+	}
+	if !d.current() {
+		return os.ErrInvalid
+	}
+	st, err := d.dir.Lstat(name)
+	if err != nil || !st.Mode().IsRegular() {
+		return os.ErrInvalid
+	}
+	f, err := d.dir.Open(name)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !os.SameFile(st, info) || info.Size() != int64(len(data)) {
+		return os.ErrInvalid
+	}
+	prev, err := io.ReadAll(io.LimitReader(f, int64(len(data))+1))
+	if err != nil || !bytes.Equal(prev, data) {
+		return os.ErrInvalid
+	}
+	return nil
+}
+
+func (d *reportTarget) writeNew(name string, data []byte) error {
+	if !d.current() {
+		return os.ErrInvalid
+	}
+	f, e := d.dir.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if e != nil {
 		return e
 	}
@@ -228,6 +295,9 @@ func writeNew(path string, data []byte) error {
 	closeErr := f.Close()
 	if e != nil {
 		return e
+	}
+	if closeErr == nil && !d.current() {
+		return os.ErrInvalid
 	}
 	return closeErr
 }
@@ -259,10 +329,15 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 		}
 		flags.StringVar(&o.driver, "sandbox", "", "docker-local runs the trusted checkout in isolation")
 	}
-	if flags.Parse(args[1:]) != nil || flags.NArg() != 0 || (o.correction != "" && o.correction != correctionID) || !o.resolveReport() {
+	var dest *reportTarget
+	if flags.Parse(args[1:]) == nil && flags.NArg() == 0 && (o.correction == "" || o.correction == correctionID) {
+		dest = o.openReport()
+	}
+	if dest == nil {
 		fmt.Fprintln(stderr, "invalid options or unsafe report destination")
 		return 3
 	}
+	defer dest.dir.Close()
 	ev := object{"command": "tessora verify " + s, "version": verifierVersion, "environment": runtime.GOOS + "/" + runtime.GOARCH + " " + runtime.Version(), "seed": 0, "clock": "fixture", "phase": "offline", "case": s, "expected": "verified", "pointer": "", "sqlstate": nil, "logs": []string{}}
 	r := execute(s, o, ev)
 	status := []string{"PASS", "FAIL", "BLOCKED", "BLOCKED"}[r.code]
@@ -291,18 +366,10 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 	if e != nil || schema.Validate(parse(report)) != nil {
 		return 3
 	}
-	evidence := filepath.Join(filepath.Dir(o.report), id+".json")
-	if err := writeNew(evidence, data); err != nil {
-		st, x := os.Lstat(evidence)
-		if x != nil || !st.Mode().IsRegular() {
-			return 3
-		}
-		prev, x := os.ReadFile(evidence)
-		if x != nil || !bytes.Equal(prev, data) {
-			return 3
-		}
+	if err := dest.writeEvidence(id, data); err != nil {
+		return 3
 	}
-	if err := writeNew(o.report, append(report, '\n')); err != nil {
+	if err := dest.writeReport(append(report, '\n')); err != nil {
 		fmt.Fprintln(stderr, "cannot create fresh report")
 		return 3
 	}
