@@ -6,7 +6,8 @@
       "type": "string",
       "enum": [
         "0.6.0",
-        "0.6.2"
+        "0.6.2",
+        "0.6.3"
       ]
     },
     "suite": {
@@ -60,7 +61,7 @@
     "evidence",
     "reason"
   ],
-  "if": {"properties": {"edition": {"const": "0.6.2"}}},
+  "if": {"properties": {"edition": {"enum": ["0.6.2", "0.6.3"]}}},
   "then": {
     "required": ["scope", "releaseEligible"],
     "if": {"properties": {"suite": {"const": "signatures"}}},

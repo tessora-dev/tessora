@@ -10,12 +10,12 @@ NAMES = "ISSUER_POLICY ISSUER_POLICY_SHA256 VERIFY_ROOT ARCHIVE TRUST TRUST_SHA2
 
 
 class InternalGate(unittest.TestCase):
-    def run_gate(self, **extra):
+    def run_gate(self, newer=False, **extra):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "tests").mkdir()
             (root / "tests/verify-edition.sh").write_text("""set -eu
-[ "$1" = --candidate ] && [ "$2" = "out dir" ] || exit 3
+[ "$1" = "$EXPECTED" ] && [ "$2" = "out dir" ] || exit 3
 echo candidate
 exit "${SUITE:-0}"
 """)
@@ -33,6 +33,7 @@ set -eu
 [ "$GOPROXY" = off ] && [ "$GOTOOLCHAIN" = local ] || exit 3
 [ "$GOWORK" = off ] && [ "$GOENV" = off ] || exit 3
 [ -z "${GOPRIVATE:-}${GONOPROXY:-}" ] || exit 3
+if [ "$EXPECTED" = --edition-063 ]; then [ "$1" = "$EXPECTED" ] || exit 3; shift; fi
 [ "$1" = verify ] || exit 3
 shift
 while [ "$#" -gt 0 ]; do
@@ -47,7 +48,8 @@ exit "${BEFORE:-0}"
                        GOPRIVATE="*", GONOPROXY="*", GOENV="ambient", GOWORK="ambient")
             env.update({"TESSORA_" + k: "test " + k for k in NAMES})
             env.update(extra)
-            return subprocess.run(["sh", str(SCRIPT), "out dir"], cwd=root,
+            env["EXPECTED"] = "--edition-063" if newer else "--candidate"
+            return subprocess.run(["sh", str(SCRIPT), *(["--edition-063"] if newer else []), "out dir"], cwd=root,
                                   env=env, capture_output=True, text=True, timeout=10)
 
     def test_required(self):
@@ -71,3 +73,15 @@ exit "${BEFORE:-0}"
                 self.assertEqual(r.returncode, int(code), r.stderr)
                 self.assertEqual("candidate\n" in r.stdout, step != "BEFORE")
                 self.assertNotIn("checks passed", r.stderr)
+
+    def test_reissue_policy_both_sides(self):
+        r = self.run_gate(newer=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.count("--candidate=profiles/edition-0.6.3\n"), 2)
+        self.assertNotIn("0.6.2", r.stdout)
+        for stage in ("BEFORE", "AFTER"):
+            r = self.run_gate(newer=True, **{stage: "1"})
+            self.assertEqual(r.returncode, 1)
+            self.assertEqual("candidate\n" in r.stdout, stage == "AFTER")
+            self.assertNotIn("checks passed", r.stderr)
+        self.assertEqual(self.run_gate(newer=True, TESSORA_ATTESTATION="").returncode, 2)

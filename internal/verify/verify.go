@@ -34,6 +34,8 @@ const frozenPin = "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a
 var summary []byte
 
 type options struct {
+	is063                                                       bool
+	delta                                                       files
 	issuerKey, attestation                                      string
 	candidateInputs                                             files
 	apps                                                        []driver.Profile
@@ -117,9 +119,10 @@ func execute(s string, o options, ev object) (r result) {
 	ev["manifest"] = digest(f["SHA256SUMS"])
 	if o.candidate != "" {
 		require(o.historyProfile == "" && o.correction == "" && o.parent == "" && o.baseline == "", "candidate_conflict")
-		o.candidateInputs = candidateSnapshot(f, readTree(o.candidate), ev)
-		ev["edition"] = candidateEdition
-		ev["scope"] = candidateScope(s)
+		o.delta = readTree(o.candidate)
+		o.candidateInputs = o.snapshot(f, ev)
+		ev["edition"] = o.edition()
+		ev["scope"] = o.scope(s)
 		ev["releaseEligible"] = false
 		ev["clientOperations"] = 43
 		if s == "signatures" {
@@ -136,7 +139,7 @@ func execute(s string, o options, ev object) (r result) {
 	case "schemas":
 		schemas(f, ev)
 	case "signatures":
-		signatures(f, o, ev)
+		o.checkSignatures(f, ev)
 		if o.candidate != "" {
 			checkCandidateIssuer(f, o.issuerKey)
 			verifyCandidateSignature(o, ev)
@@ -339,6 +342,13 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 		o.candidate = dir
 		return nil
 	})
+	flags.Func("edition-063", "0.6.3 reissued delta directory", func(dir string) error {
+		if dir == "" || o.candidate != "" {
+			return fmt.Errorf("expected one candidate directory")
+		}
+		o.candidate, o.is063 = dir, true
+		return nil
+	})
 	flags.StringVar(&o.report, "report", "", "new report outside inputs")
 	switch s {
 	case "contracts":
@@ -395,11 +405,11 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 	id := digest(data)
 	edition := "0.6.0"
 	if o.candidate != "" {
-		edition = candidateEdition
+		edition = o.edition()
 	}
 	record := object{"suite": s, "edition": edition, "status": status, "exit": r.code, "reason": r.reason, "evidence": []string{"sha256:" + id}}
 	if o.candidate != "" {
-		record["scope"] = candidateScope(s)
+		record["scope"] = o.scope(s)
 		record["releaseEligible"] = false
 		if s == "signatures" {
 			record["candidateSignatureVerified"] = ev["candidateSignatureVerified"] == true

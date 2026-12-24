@@ -1,4 +1,4 @@
-// Command tessora-issuer prepares, signs and checks 0.6.2 candidate attestations.
+// Command tessora-issuer prepares, signs and checks 0.6.2 and 0.6.3 candidate attestations.
 // Signing requires explicit custody. No private key files or ambient agents.
 package main
 
@@ -47,6 +47,22 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 	if len(args) == 0 {
 		return stop(3, "usage: tessora-issuer keychain-create|keychain-public|keychain-check|enroll|check|sign|verify [flags]")
 	}
+	edition := "0.6.2"
+	parsePolicy, prepare, signKey := issuer.ParsePolicy, verify.PrepareIssuance, issuer.SignKeychain
+	if args[0] == "--edition-063" {
+		edition = "0.6.3"
+		audit["edition"] = edition
+		args = args[1:]
+		if len(args) == 0 {
+			return stop(3, "usage")
+		}
+		switch args[0] {
+		case "enroll", "check", "sign", "verify":
+		default:
+			return stop(3, "unsupported_command")
+		}
+		parsePolicy, prepare, signKey = issuer.ParsePolicy063, verify.PrepareIssuance063, issuer.SignKeychain063
+	}
 	mode := args[0]
 	fs := flag.NewFlagSet(mode, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
@@ -94,7 +110,7 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 		return record(0, "public_metadata_only")
 	case "enroll":
 		action = mode
-		code := enroll(fs, args[1:], in, out, now())
+		code := enroll(fs, args[1:], in, out, now(), edition)
 		switch code {
 		case 0:
 			return record(0, "unapproved_proposal")
@@ -118,14 +134,14 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 	fs.StringVar(&expectTrust, "trust-sha256", "", "independent registry digest")
 	root := fs.String("root", "", "parent spec")
 	archive := fs.String("archive", "", "parent archive")
-	candidate := fs.String("candidate", "", "0.6.2 delta directory")
+	candidate := fs.String("candidate", "", "candidate delta directory")
 	trust := fs.String("trust", "", "independent public bindings")
 	policy := fs.String("policy", "", "issuer policy")
 	pin := fs.String("policy-sha256", "", "authenticated current policy digest")
 	if fs.Parse(args[1:]) != nil || fs.NArg() != 0 {
 		return stop(3, "invalid issuer options")
 	}
-	if useKeychain && socket != "" {
+	if (useKeychain || edition == "0.6.3") && socket != "" {
 		return stop(3, "conflicting_custody")
 	}
 	if *root == "" || *archive == "" || *candidate == "" || *trust == "" || *policy == "" || *pin == "" ||
@@ -141,7 +157,7 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 		if code != 0 {
 			return issuer.Policy{}, stop(code, reason)
 		}
-		p, err := issuer.ParsePolicy(b, *pin, now())
+		p, err := parsePolicy(b, *pin, now())
 		if err != nil {
 			return issuer.Policy{}, stop(1, "invalid_or_inactive_policy")
 		}
@@ -156,7 +172,7 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 	if expectKey != p.IssuerKey || expectTrust != p.TrustSHA256 {
 		return stop(1, "policy_binding_mismatch")
 	}
-	msg, code, reason := verify.PrepareIssuance(*root, *archive, *candidate, *trust, p.TrustSHA256, p.IssuerKey)
+	msg, code, reason := prepare(*root, *archive, *candidate, *trust, p.TrustSHA256, p.IssuerKey)
 	if code != 0 {
 		return stop(code, reason)
 	}
@@ -172,7 +188,7 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 		var err error
 		if useKeychain {
 			audit["keychainContact"] = "attempted"
-			sig, err = issuer.SignKeychain(p.IssuerKey, msg)
+			sig, err = signKey(p.IssuerKey, msg)
 			if err != nil {
 				return custodyFailure(err)
 			}
@@ -210,7 +226,7 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 
 // Enrollment prepares a public proposal only. Authentication of the resulting
 // document and delivery of its digest happen outside this process.
-func enroll(fs *flag.FlagSet, args []string, in io.Reader, out io.Writer, now time.Time) int {
+func enroll(fs *flag.FlagSet, args []string, in io.Reader, out io.Writer, now time.Time, edition string) int {
 	pin := fs.String("trust-sha256", "", "authenticated public registry digest")
 	start := fs.String("not-before", "", "UTC RFC3339")
 	end := fs.String("not-after", "", "UTC RFC3339")
@@ -236,7 +252,7 @@ func enroll(fs *flag.FlagSet, args []string, in io.Reader, out io.Writer, now ti
 	if !ok {
 		return 1
 	}
-	b, err := json.Marshal(map[string]string{"schema": "tessora/issuer/v1", "edition": "0.6.2", "status": "active", "issuerKey": hex.EncodeToString(raw), "trustSHA256": *pin, "notBefore": *start, "notAfter": *end})
+	b, err := json.Marshal(map[string]string{"schema": "tessora/issuer/v1", "edition": edition, "status": "active", "issuerKey": hex.EncodeToString(raw), "trustSHA256": *pin, "notBefore": *start, "notAfter": *end})
 	if err != nil {
 		return 3
 	}
@@ -246,7 +262,11 @@ func enroll(fs *flag.FlagSet, args []string, in io.Reader, out io.Writer, now ti
 	if t, err := time.Parse(time.RFC3339Nano, *start); err == nil && t.After(now) {
 		now = t
 	}
-	if _, err := issuer.ParsePolicy(b, sum(b), now); err != nil {
+	parsePolicy := issuer.ParsePolicy
+	if edition == "0.6.3" {
+		parsePolicy = issuer.ParsePolicy063
+	}
+	if _, err := parsePolicy(b, sum(b), now); err != nil {
 		return 1
 	}
 	if _, err = out.Write(b); err != nil {

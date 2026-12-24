@@ -988,3 +988,40 @@ six passing suites and signatures blocked. The registry preflight still
 returned 2. Next obtain the original independently maintained 23 public
 bindings and authenticated digest, then finish independent witnessing
 and policy approval before signing. Keep publication closed.
+
+### 2026-12-24 · #18 / #19 · 0.6.3 fixture reissue I66–I71
+
+[ADR 004](release-gates/ADR-004-fixture-reissue.md) records the new
+candidate inputs, signing scope, replay controls, reproduction and rollback.
+The new directory, CLI selection and wrapper flag --edition-063 keep the
+0.6.2 path intact. Two local builds produced identical ZIP bytes. The
+registry originated in the same generation run as the detached fixtures.
+Its independent authorization remains pending.
+
+Local verification on the integration checkout based on dfd587bc:
+
+- go vet ./... and go test -race -count=1 -json ./... exited 0. The latter
+  emitted 221 passing and 109 skipped test events including subtests.
+  With the expanded specification and ZIP supplied, go test -race -count=1
+  -v ./internal/verify -run 'TestReissue|Test.*063|TestCandidate|TestIssuer|TestPrepareIssuance|TestReadIssuer'
+  passed 19 top-level tests without skips before the final offline pin test.
+  Do not add overlapping counts. The offline verifier and 40 Python tests
+  passed. Reproduce with python -B tests/verify.py and python -B -m
+  unittest discover -s tests using tests/requirements.txt.
+- Local seven-suite run with the proposed registry and public key, no
+  attestation, exited 2. Contracts, schemas, histories, database, authority
+  and integration passed, including runtime route parity. Signatures
+  blocked at candidate_signature_required after 52 fixture checks, 23
+  bindings and 156 mutation checks. Legacy identity remains unverified.
+  All seven reports passed schema and evidence digest validation.
+  The internal wrapper stopped before suites with exit 2 as required.
+- The visible Claude session reviewed code and documentation twice.
+  Read-only feedback led to explicit registry provenance, usage text and
+  an always-on signing input digest check on both sides. Agy reviewed the
+  progress brief and OpenCode checked the summary counts. No reviewer
+  granted issuer authority.
+
+Next obtain independent approval for this exact issuer, registry, policy
+and validity interval. Sign through Keychain only after confirmation and
+run verify-internal.sh --edition-063 against a new evidence directory.
+A signer's approval and a release decision remain separate. No publication.

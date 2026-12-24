@@ -26,6 +26,9 @@ func candidateMembers(delta files) {
 
 func candidateSnapshot(parent, delta files, ev object) files {
 	candidateMembers(delta)
+	return overlayCandidate(parent, delta, ev)
+}
+func overlayCandidate(parent, delta files, ev object) files {
 	candidateClient(delta["client.openapi.json"])
 	require(digest(parent["SHA256SUMS"]) == manifestPin && manifest(parent, "") == 1297, "edition_manifest")
 	require(digest(parent[frozen+"SHA256SUMS"]) == frozenPin && manifest(parent, frozen) == 571, "frozen_manifest")

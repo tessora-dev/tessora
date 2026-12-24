@@ -82,17 +82,13 @@ func inheritedKeys(f files) map[string]object {
 	return keys
 }
 
-func signatures(f files, o options, ev object) {
-	keys := fixtureKeys(f)
-	trusted := o.trust != "" || o.pin != ""
-	if trusted {
-		keys = trustedKeys(o, keys)
-	}
-	type sample struct {
-		name, kid string
-		second    int
-	}
-	samples := []sample{
+type fixtureSample struct {
+	name, kid string
+	second    int
+}
+
+func fixtureSamples() []fixtureSample {
+	samples := []fixtureSample{
 		{"fixtures/signed-release", "demo-release-r2", 1}, {"fixtures/signed-assertion", "demo-assertion", 21}, {"fixtures/signed-vote-receipt", "demo-vote-receipt", 21},
 		{"registry/fixtures/signed-bundle", "registry-test", 1}, {"dynamic/fixtures/signed-admission", "admission-test-55", 1},
 		{"integrity/fixtures/signed-child", "admission-test-55", 1}, {"integrity/fixtures/signed-host", "host-test", 1},
@@ -102,7 +98,7 @@ func signatures(f files, o options, ev object) {
 		{eng + "research#/admission", "research60", 1}, {eng + "research#/revisedAdmission", "research60", 1},
 	}
 	for i := range 3 {
-		samples = append(samples, sample{fmt.Sprintf("%sresearch#/branches/%d/admission", eng, i), "research60", 1})
+		samples = append(samples, fixtureSample{fmt.Sprintf("%sresearch#/branches/%d/admission", eng, i), "research60", 1})
 	}
 	// Purposes are selected by the fixture role, never by its JWS header.
 	for _, pair := range [][2]string{
@@ -115,17 +111,57 @@ func signatures(f files, o options, ev object) {
 		{"fork-release", "fixture"}, {"publish-release", "fixture"}, {"signed-runtime-manifest", "test-runtime-manifest"}, {"publish-manifest", "test-runtime-manifest"},
 		{"result", "test-result"}, {"publish-result", "test-result"}, {"failure", "test-result"},
 	} {
-		samples = append(samples, sample{frozen + "examples/" + pair[0], pair[1], 0})
+		samples = append(samples, fixtureSample{frozen + "examples/" + pair[0], pair[1], 0})
 	}
 	for i, op := range []string{"create", "start", "read", "suspend", "resume", "cancel"} {
-		samples = append(samples, sample{frozen + "bridge/requests#/" + op, "issuer1", 3 * i})
+		samples = append(samples, fixtureSample{frozen + "bridge/requests#/" + op, "issuer1", 3 * i})
 	}
 	for _, id := range []string{"fresh", "conflicting", "missingOrigin"} {
-		samples = append(samples, sample{frozen + "bridge/retries#/" + id, "issuer1", 35})
+		samples = append(samples, fixtureSample{frozen + "bridge/retries#/" + id, "issuer1", 35})
 	}
 	for _, app := range []string{"payment", "procurement", "infrastructure"} {
-		samples = append(samples, sample{frozen + "applications/" + app + "/signed-extension", "test-extension", 0})
+		samples = append(samples, fixtureSample{frozen + "applications/" + app + "/signed-extension", "test-extension", 0})
 	}
+
+	return samples
+}
+
+func (trial fixtureSample) original(f files) object {
+	path, ptr, _ := strings.Cut(trial.name, "#")
+	return pointer(f.get(path+".json"), ptr).(object)
+}
+
+func (trial fixtureSample) check(s object, keys map[string]object) {
+	k := keys[trial.kid]
+	clock := time.Date(2026, 12, 19, 0, 0, trial.second, 0, time.UTC)
+	require(detached(s, k, clock), "signature")
+	changed := maps.Clone(s["payload"].(object))
+	changed["mutation"] = true
+	require(!detached(object{"payload": changed, "jws": s["jws"]}, k, clock), "payload_accepted")
+	wrong := maps.Clone(k)
+	wrong["typ"] = "wrong"
+	require(!detached(s, wrong, clock), "purpose_accepted")
+	wrong = maps.Clone(k)
+	other := "research60"
+	if trial.kid == other {
+		other = "release60"
+	}
+	require(keys[other] != nil, "untrusted_key")
+	wrong["x"] = keys[other]["x"]
+	require(!detached(s, wrong, clock), "key_accepted")
+}
+
+// verifyLegacyCorpus checks internal consistency only. Bundled fixture
+// keys cannot establish the identity of any signer.
+func verifyLegacyCorpus(f files, ev object) {
+	legacy := object{}
+	checkLegacySamples(f, fixtureKeys(f), legacy)
+	ev["legacyCorpus"] = legacy
+	ev["legacyIdentityVerified"] = false
+}
+
+func checkLegacySamples(f files, keys map[string]object, ev object) object {
+	samples := fixtureSamples()
 	bindings := object{}
 	// Only report verifier-selected IDs. Never echo untrusted document fields.
 	missing := map[string]bool{}
@@ -147,25 +183,7 @@ func signatures(f files, o options, ev object) {
 	}
 	for _, trial := range samples {
 		ev["case"] = trial.name
-		path, ptr, _ := strings.Cut(trial.name, "#")
-		s := pointer(f.get(path+".json"), ptr).(object)
-		k := keys[trial.kid]
-		clock := time.Date(2026, 12, 19, 0, 0, trial.second, 0, time.UTC)
-		require(detached(s, k, clock), "signature")
-		changed := maps.Clone(s["payload"].(object))
-		changed["mutation"] = true
-		require(!detached(object{"payload": changed, "jws": s["jws"]}, k, clock), "payload_accepted")
-		wrong := maps.Clone(k)
-		wrong["typ"] = "wrong"
-		require(!detached(s, wrong, clock), "purpose_accepted")
-		wrong = maps.Clone(k)
-		other := "research60"
-		if trial.kid == other {
-			other = "release60"
-		}
-		require(keys[other] != nil, "untrusted_key")
-		wrong["x"] = keys[other]["x"]
-		require(!detached(s, wrong, clock), "key_accepted")
+		trial.check(trial.original(f), keys)
 	}
 	ev["signatures"] = len(samples)
 	ev["wrongPurposeControls"] = 2
@@ -173,6 +191,16 @@ func signatures(f files, o options, ev object) {
 	research(f, ev)
 	require(manifest(f, "") == 1297 && digest(f["SHA256SUMS"]) == manifestPin, "edition_manifest")
 	ev["requiredBindings"] = bindings
+	return bindings
+}
+
+func signatures(f files, o options, ev object) {
+	keys := fixtureKeys(f)
+	trusted := o.trust != "" || o.pin != ""
+	if trusted {
+		keys = trustedKeys(o, keys)
+	}
+	bindings := checkLegacySamples(f, keys, ev)
 	if o.parent != "" {
 		parent := checkParentKeys(f, o.parent)
 		ev["parentArchive"] = parentPin

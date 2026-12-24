@@ -5,11 +5,14 @@ umask 077
 : "${TESSORA_VERIFY_ROOT:?authenticated extracted spec directory}"
 overall=0
 candidate=
-if [ "${1:-}" = --candidate ]; then
+flag=--candidate
+if [ "${1:-}" = --candidate ] || [ "${1:-}" = --edition-063 ]; then
+ flag=$1
  shift
  candidate=profiles/edition-0.6.2
+ if [ "$flag" = --edition-063 ]; then candidate=profiles/edition-0.6.3; fi
  if [ -n "${TESSORA_SCHEDULE_CORRECTION:-}${TESSORA_BASELINE:-}${TESSORA_PARENT:-}" ]; then
-   echo "Unset legacy inputs and schedule correction for 0.6.2." >&2
+   echo "Unset legacy inputs and schedule correction for candidate editions." >&2
    exit 3
  fi
 elif [ "${1:-}" = --diagnose ]; then
@@ -24,7 +27,7 @@ else
  : "${TESSORA_ARCHIVE:?authenticated consolidated ZIP}"
 fi
 if [ "$#" -ne 1 ] || [ -z "$1" ]; then
- echo "usage: tests/verify-edition.sh [--diagnose|--candidate] NEW_DIRECTORY" >&2
+ echo "usage: tests/verify-edition.sh [--diagnose|--candidate|--edition-063] NEW_DIRECTORY" >&2
  exit 3
 fi
 out=$1
@@ -65,7 +68,7 @@ for suite in contracts schemas signatures histories database authority integrati
       set -- "$@" --schedule-correction "$TESSORA_SCHEDULE_CORRECTION"
     fi ;;
  esac
- if [ -n "$candidate" ]; then set -- "$@" --candidate "$candidate"; fi
+ if [ -n "$candidate" ]; then set -- "$@" "$flag" "$candidate"; fi
  code=0
  "$dir/tessora" verify "$suite" --root "$TESSORA_VERIFY_ROOT" --report "$out/$suite.json" "$@" || code=$?
  # A corrected comparison must retain the strict failure. Treat a

@@ -41,7 +41,7 @@ func verifyCandidateSignature(o options, ev object) {
 	}
 	key := candidatePublicKey(o.issuerKey)
 	sig := candidateHex(o.attestation, ed25519.SignatureSize)
-	msg := candidateMessage(o.pin)
+	msg := o.message()
 	require(ed25519.Verify(key, msg, sig), invalidCandidateSignature)
 	ev["candidateSignatureVerified"] = true
 	ev["issuerKeySHA256"] = digest(key)

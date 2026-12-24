@@ -6,6 +6,14 @@ import "runtime"
 // verification. The caller must independently authenticate the registry pin
 // and issuer authority. Failures return no bytes and the verifier's exit code.
 func PrepareIssuance(root, archive, candidate, trust, pin, issuerKey string) (message []byte, code int, reason string) {
+	return prepareIssuance(root, archive, candidate, trust, pin, issuerKey, false)
+}
+
+// PrepareIssuance063 requires the reissued registry and the approved public identity.
+func PrepareIssuance063(root, archive, candidate, trust, pin, issuerKey string) ([]byte, int, string) {
+	return prepareIssuance(root, archive, candidate, trust, pin, issuerKey, true)
+}
+func prepareIssuance(root, archive, candidate, trust, pin, issuerKey string, newer bool) (message []byte, code int, reason string) {
 	defer func() {
 		if p := recover(); p != nil {
 			message = nil
@@ -39,11 +47,12 @@ func PrepareIssuance(root, archive, candidate, trust, pin, issuerKey string) (me
 	// comparison consumes the overlaid candidate inputs.
 	f := readTree(root)
 	ev := object{}
-	inputs := candidateSnapshot(f, readTree(candidate), ev)
+	o := options{root: root, candidate: candidate, trust: trust, pin: pin, is063: newer, issuerKey: issuerKey, delta: readTree(candidate)}
+	inputs := o.snapshot(f, ev)
 	candidateContracts(f, archive, ev)
 	candidateControl(f, inputs, ev)
-	signatures(f, options{root: root, candidate: candidate, trust: trust, pin: pin}, ev)
+	o.checkSignatures(f, ev)
 	checkCandidateIssuer(f, issuerKey)
 	candidatePublicKey(issuerKey)
-	return candidateMessage(pin), 0, "verified"
+	return o.message(), 0, "verified"
 }

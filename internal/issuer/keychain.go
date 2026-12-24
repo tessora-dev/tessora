@@ -79,7 +79,7 @@ func checkControl(expected string, item itemStore) error {
 	return nil
 }
 
-// SignKeychain is restricted to the exact candidate protocol. The caller
+// SignKeychain is restricted to the 0.6.2 candidate protocol. The caller
 // checks current authorization and verifies the registry before entry.
 func SignKeychain(publicHex string, message []byte) (string, error) {
 	return signItem(publicHex, message, keychainItem)
@@ -87,7 +87,37 @@ func SignKeychain(publicHex string, message []byte) (string, error) {
 
 func signItem(publicHex string, message []byte, item itemStore) (string, error) {
 	msg := bytes.Clone(message)
-	if len(msg) != len(agentPrefix)+65 || !bytes.HasPrefix(msg, []byte(agentPrefix)) || msg[len(msg)-1] != '\n' || !agentHex32(string(msg[len(agentPrefix):len(msg)-1])) || !validPolicyKey(publicHex) {
+	if len(msg) != len(agentPrefix)+65 || !bytes.HasPrefix(msg, []byte(agentPrefix)) || msg[len(msg)-1] != '\n' || !agentHex32(string(msg[len(agentPrefix):len(msg)-1])) {
+		return "", errors.New("keychain_request_invalid")
+	}
+	return signValidatedItem(publicHex, msg, item)
+}
+
+const manifest063 = "2a8ba9765158c6b3deb7629e85df4f635c1b85fc77e9fbb187da8dac2c8d3e7d"
+const registry063 = "d312fa8d0f77fd744229de0f70e0c259e87162d81ad7ac6d71aabc83b7a283a7"
+
+// Same direct parent as internal/verify.editionArchivePin.
+const editionArchivePin = "a34005fbcaec16fbd0398e0e20495b768b8978c5a597217d565d4125caf4f55a"
+
+// SignKeychain063 uses issuer-01 only for the pinned 0.6.3 candidate.
+// The caller must check independent approval and verify the registry first.
+func SignKeychain063(publicHex string, message []byte) (string, error) {
+	return signItem063(publicHex, message, manifest063, registry063, keychainItem)
+}
+
+func signItem063(publicHex string, message []byte, manifest, registry string, item itemStore) (string, error) {
+	if !agentHex32(manifest) || !agentHex32(registry) {
+		return "", errors.New("keychain_request_invalid")
+	}
+	expected := []byte("tessora/candidate/v1\n0.6.3\n" + manifest + "\n" + editionArchivePin + "\n" + registry + "\n")
+	if !bytes.Equal(message, expected) {
+		return "", errors.New("keychain_request_invalid")
+	}
+	return signValidatedItem(publicHex, expected, item)
+}
+
+func signValidatedItem(publicHex string, msg []byte, item itemStore) (string, error) {
+	if !validPolicyKey(publicHex) {
 		return "", errors.New("keychain_request_invalid")
 	}
 	pub, err := publicItem(false, item)

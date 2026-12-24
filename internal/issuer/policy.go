@@ -14,21 +14,30 @@ import (
 	"filippo.io/edwards25519"
 )
 
-// Policy contains the active issuer and trust binding for edition 0.6.2.
+// Policy contains the active issuer and trust binding for the parsed edition.
 type Policy struct {
 	IssuerKey, TrustSHA256 string
 	NotBefore, NotAfter    time.Time
 }
 
 // ValidAt rechecks the half-open validity interval of a parsed policy.
-// A change to the authenticated policy or pin requires a fresh ParsePolicy.
+// A change to the authenticated policy or pin requires parsing it again.
 func (p Policy) ValidAt(now time.Time) bool {
 	return !now.Before(p.NotBefore) && now.Before(p.NotAfter)
 }
 
-// ParsePolicy requires the independently authenticated SHA-256 of the exact
+// ParsePolicy requires edition 0.6.2 and the authenticated SHA-256 of the exact
 // policy bytes. The trust registry digest inside the policy is a separate pin.
 func ParsePolicy(raw []byte, pin string, now time.Time) (Policy, error) {
+	return parsePolicy(raw, pin, now, "0.6.2")
+}
+
+// ParsePolicy063 requires a separately authenticated policy for edition 0.6.3.
+func ParsePolicy063(raw []byte, pin string, now time.Time) (Policy, error) {
+	return parsePolicy(raw, pin, now, "0.6.3")
+}
+
+func parsePolicy(raw []byte, pin string, now time.Time, edition string) (Policy, error) {
 	sum := sha256.Sum256(raw)
 	if pin != hex.EncodeToString(sum[:]) {
 		return Policy{}, errors.New("issuer policy pin mismatch")
@@ -37,7 +46,7 @@ func ParsePolicy(raw []byte, pin string, now time.Time) (Policy, error) {
 	if err != nil {
 		return Policy{}, err
 	}
-	if fields["schema"] != "tessora/issuer/v1" || fields["edition"] != "0.6.2" {
+	if fields["schema"] != "tessora/issuer/v1" || fields["edition"] != edition {
 		return Policy{}, errors.New("unsupported issuer policy schema or edition")
 	}
 	if fields["status"] != "active" {
@@ -68,7 +77,7 @@ func ParsePolicy(raw []byte, pin string, now time.Time) (Policy, error) {
 }
 
 // Read decoded names before insertion so escaped duplicates cannot overwrite
-// values. All seven names are required by the value checks in ParsePolicy.
+// values. All seven names are required by the value checks in parsePolicy.
 func policyFields(raw []byte) (map[string]string, error) {
 	invalid := errors.New("invalid issuer policy JSON")
 	d := json.NewDecoder(bytes.NewReader(raw))
