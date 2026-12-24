@@ -916,3 +916,59 @@ the custodian and independent approver must establish the current registry,
 key and policy before an authorized signing ceremony. Then repeat the
 internal seven-suite gate on a provisioned host. No real agent, production
 key, service rerun, hosted CI, deployment or release was used for this slice.
+
+### 2026-12-24 · #18 / #19 · Internal issuer provisioning I58–I64
+
+**Issuer 01 provisioned on this Mac. Independent approval and candidate
+signing remain blocked.** See the [public enrollment index](release-gates/issuer-enrollment-0.6.2.md)
+and [custody instructions](release-gates/internal-issuer.md). The owner
+selected local macOS Keychain isolation and retained independent approval.
+I58 and I59 covered public enrollment and legacy trust. I60 and I61 evaluated
+a separate SSH account prototype, superseded before adoption. I62–I64
+covered Keychain custody, documentation and Claude's static cross-review.
+The coordinator recorded those reviews separately from executed checks.
+
+On macOS arm64 a cgo build added one dedicated item to the user's default
+Keychain through an add-only operation with an empty trusted-app list.
+The generated public metadata matched both readbacks. The enrollment
+index records the provisioning executable and public fingerprints.
+A separate `keychain-check` compares the expected key to the local
+metadata and then the derived public key. No secret file was exported.
+This is software custody. Restrict all access prompts to the reviewed
+binary and to one request at a time.
+
+Orca's separate candidate run on 8301c71 returned 2. Contracts, schemas,
+histories, database, authority and integration passed. Signatures returned
+`independent_trust_required`. All seven report references matched the raw
+evidence hashes. This was the unsigned diagnostic run. The policy-aware
+wrapper stopped before suite execution. The missing 23-binding registry,
+its separately authenticated SHA-256 and independent approval for the
+issuer key and current policy remain prerequisites. Retain that run
+separately from any later signed run.
+
+The final Keychain slice passed the module check, vet, formatting, offline
+bundle, 67 Python tests and Go race checks (215 passed and 107 skipped test
+events). The targeted issuer and verifier runs passed 20 and 22 overlapping
+tests with the parent ZIP and spec. Three Keychain tests exercised the CLI
+boundary and an in-memory store, including collisions, refused reads, a
+different valid public key with zero secret reads, seed mismatch and a
+synthetic signature. Linux and Windows CLI cross-builds passed with native
+Keychain access unavailable. No production signature was requested.
+
+Reproduce from the same checkout, with the parent inputs set as in I50–I57.
+Never invoke the create command for an existing issuer.
+
+```sh
+unset SSH_AUTH_SOCK SSH_AGENT_PID GOPRIVATE GONOPROXY
+export GOPROXY=off GOWORK=off GOTOOLCHAIN=local GOENV=off
+go test -race -count=1 -run Keychain -v ./internal/issuer ./cmd/tessora-issuer
+go test -race -count=1 -run 'Issuer|Issuance|Enroll|Agent|Policy|CandidateSignature' ./internal/issuer ./cmd/tessora-issuer ./internal/verify
+go vet ./...
+env -u TESSORA_VERIFY_ROOT -u TESSORA_ARCHIVE go test -race -count=1 ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+```
+
+For #18, obtain fresh authenticated deliveries, complete the witnessed
+local control check, obtain independent enrollment approval and then
+perform the approved signing and verification procedure. No merge,
+publication or deployment occurred.

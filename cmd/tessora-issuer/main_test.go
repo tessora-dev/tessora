@@ -47,3 +47,25 @@ func TestIssuerMissingInputs(t *testing.T) {
 		}
 	}
 }
+
+func TestKeychainPreflight(t *testing.T) {
+	for _, tc := range []struct {
+		args   []string
+		status int
+	}{
+		{[]string{"keychain-create"}, 3}, {[]string{"keychain-create", "--confirm", "wrong"}, 3},
+		{[]string{"keychain-public", "--unexpected"}, 3},
+		{[]string{"keychain-check"}, 3},
+		{[]string{"keychain-check", "--unexpected", "a"}, 3},
+		{[]string{"keychain-check", "--issuer-key", "zz"}, 1},
+		{[]string{"keychain-check", "--issuer-key", strings.Repeat("0", 64)}, 1},
+		{[]string{"sign", "--keychain", "--socket", "/forbidden"}, 3},
+		{[]string{"sign", "--keychain"}, 2},
+		{[]string{"verify", "--keychain"}, 3},
+	} {
+		var out, log bytes.Buffer
+		if run(tc.args, strings.NewReader(""), &out, &log, clock) != tc.status || out.Len() != 0 || strings.Contains(log.String(), "attempted") {
+			t.Fatal(tc.args[0])
+		}
+	}
+}

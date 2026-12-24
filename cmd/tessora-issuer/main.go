@@ -1,5 +1,5 @@
 // Command tessora-issuer prepares, signs and checks 0.6.2 candidate attestations.
-// It never imports a private key or consults an ambient SSH agent.
+// Signing requires explicit custody. No private key files or ambient agents.
 package main
 
 import (
@@ -37,14 +37,61 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 		return code
 	}
 	stop := record
+	custodyFailure := func(err error) int {
+		switch err {
+		case issuer.ErrKeychainExpected, issuer.ErrKeychainMismatch, issuer.ErrKeychainBinding:
+			return stop(1, err.Error())
+		}
+		return stop(3, err.Error())
+	}
 	if len(args) == 0 {
-		return stop(3, "usage: tessora-issuer enroll|check|sign|verify [flags]")
+		return stop(3, "usage: tessora-issuer keychain-create|keychain-public|keychain-check|enroll|check|sign|verify [flags]")
 	}
 	mode := args[0]
 	fs := flag.NewFlagSet(mode, flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	var socket, sig, expectKey, expectTrust string
+	var useKeychain bool
 	switch mode {
+	case "keychain-check":
+		action = mode
+		if len(args) != 3 || args[1] != "--issuer-key" {
+			return stop(3, "invalid_keychain_options")
+		}
+		expected, err := hex.DecodeString(args[2])
+		if err != nil || len(expected) != ed25519.PublicKeySize {
+			return stop(1, "invalid_expected_key")
+		}
+		audit["issuerKeySHA256"] = sum(expected)
+		if record(-1, "checking_control") != -1 {
+			return 3
+		}
+		if err = issuer.CheckKeychainControl(args[2]); err != nil {
+			return custodyFailure(err)
+		}
+		return record(0, "local_key_match_only")
+	case "keychain-create", "keychain-public":
+		action = mode
+		create := mode == "keychain-create"
+		if (create && (len(args) != 3 || args[1] != "--confirm" || args[2] != "issuer-01")) || (!create && len(args) != 1) {
+			return stop(3, "invalid_keychain_options")
+		}
+		if create && record(-1, "provisioning") != -1 {
+			return 3
+		}
+		pub, err := issuer.KeychainPublic(create)
+		if err != nil {
+			return stop(3, err.Error())
+		}
+		audit["issuerKeySHA256"] = sum(pub)
+		key, err := ssh.NewPublicKey(pub)
+		if err != nil {
+			return stop(3, "public_key_invalid")
+		}
+		if _, err = out.Write(ssh.MarshalAuthorizedKey(key)); err != nil {
+			return stop(3, "public_delivery_failed")
+		}
+		return record(0, "public_metadata_only")
 	case "enroll":
 		action = mode
 		code := enroll(fs, args[1:], in, out, now())
@@ -57,6 +104,7 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 			return stop(code, "enrollment_failed")
 		}
 	case "sign":
+		fs.BoolVar(&useKeychain, "keychain", false, "use the designated macOS Keychain item")
 		fs.StringVar(&socket, "socket", "", "dedicated issuer agent socket")
 	case "check", "verify":
 		if mode == "verify" {
@@ -77,8 +125,11 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 	if fs.Parse(args[1:]) != nil || fs.NArg() != 0 {
 		return stop(3, "invalid issuer options")
 	}
+	if useKeychain && socket != "" {
+		return stop(3, "conflicting_custody")
+	}
 	if *root == "" || *archive == "" || *candidate == "" || *trust == "" || *policy == "" || *pin == "" ||
-		(mode == "sign" && socket == "") || (mode == "verify" && sig == "") || expectKey == "" || expectTrust == "" {
+		(mode == "sign" && socket == "" && !useKeychain) || (mode == "verify" && sig == "") || expectKey == "" || expectTrust == "" {
 		return stop(2, "issuer_inputs_required")
 	}
 
@@ -118,13 +169,22 @@ func run(args []string, in io.Reader, out, log io.Writer, now func() time.Time) 
 		if record(-1, "requesting_signature") != -1 {
 			return 3
 		}
-		audit["agentContact"] = "attempted"
 		var err error
-		sig, err = issuer.Sign(socket, p.IssuerKey, msg)
-		if err != nil {
-			return stop(3, "issuer_agent_failed")
+		if useKeychain {
+			audit["keychainContact"] = "attempted"
+			sig, err = issuer.SignKeychain(p.IssuerKey, msg)
+			if err != nil {
+				return custodyFailure(err)
+			}
+			audit["keychainContact"] = "signed"
+		} else {
+			audit["agentContact"] = "attempted"
+			sig, err = issuer.Sign(socket, p.IssuerKey, msg)
+			if err != nil {
+				return stop(3, "issuer_agent_failed")
+			}
+			audit["agentContact"] = "signed"
 		}
-		audit["agentContact"] = "signed"
 	}
 	if mode != "check" {
 		b, err := hex.DecodeString(sig)
