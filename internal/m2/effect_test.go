@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -85,6 +86,7 @@ func (l *lab) inconclusiveEffect(b humanBoundary, g gate, form []byte) {
 	l.effectRace(b, g, form, p.bin)
 	l.expiredSend(b, g, form, p.bin)
 	l.unsentAndLegacy(b, g, form, p.bin)
+	l.refusedAdmissions(b, g, form, p.bin)
 	t.Logf("ambiguous effect after restart: submissions=%d lookups=%d UNKNOWN then MANUAL_REVIEW", p.writes, p.lookups)
 }
 
@@ -289,5 +291,163 @@ func (l *lab) unsentAndLegacy(b humanBoundary, g gate, form []byte, bin string) 
 		if p.writes+p.lookups != 0 {
 			t.Fatal("unexpected provider I/O", want)
 		}
+
+		if want == effectInFlight {
+			// Wait on the durable grace deadline, not the client clock.
+			check(t, l.run("case", func(tx *transaction) error {
+				return tx.exec(`select pg_sleep(greatest(0,extract(epoch from (response->>'sendUntil')::timestamptz-clock_timestamp())))
+				 from receipts where actor='effect' and operation='effect_grace' and target=$1 and command=$2`, i.Key, native.Digest(i))
+			}))
+			for range 2 {
+				s.store = l.client("case")
+				if proof, err := s.recoverEffect(ctx, i); err != effectManualReview || proof != "" || p.lookups != 1 || p.writes != 0 {
+					t.Fatal("legacy recovery", err, p.lookups, p.writes)
+				}
+			}
+			var durable bool
+			check(t, l.run("case", func(tx *transaction) error {
+				return tx.row(`select count(*)=4
+				 and count(*) filter(where operation='effect_intent' and not (response ? 'sendUntil'))=1
+				 and count(*) filter(where operation='effect_grace' and response ? 'sendUntil')=1
+				 and count(*) filter(where operation='effect_lookup')=1
+				 and count(*) filter(where operation='effect_incident' and response->>'state'='MANUAL_REVIEW')=1
+				 from receipts where actor='effect' and target=$1 and command=$2`, i.Key, native.Digest(i)).Scan(&durable)
+			}))
+			if !durable {
+				t.Fatal("legacy disposition missing")
+			}
+		}
 	}
+}
+
+func (l *lab) refusedAdmissions(b humanBoundary, g gate, form []byte, bin string) {
+	t := l.t
+	i := effectIntent{h("refused operation"), h("refused key"), g.Target, h("admission"), form}
+	p := &isolatedProvider{bin: bin, dir: t.TempDir()}
+	logs := vault(t.TempDir())
+	permit, failAudit := false, true
+	var calls atomic.Int32
+	var safetyChecks int
+	s := effects{store: l.clients["case"], human: b, provider: p, verifyReceipt: p.enroll(t, i).verify,
+		permitted: func(v effectIntent) bool { return permit && native.Digest(v) == native.Digest(i) },
+		safety:    func() health { safetyChecks++; return health{Headroom: -1} },
+		audit: func(tx *transaction, v effectIntent, action, outcome, evidence string) error {
+			calls.Add(1)
+			reason := "unknown"
+			if action == "admit" {
+				stage := "service"
+				if permit {
+					stage = "safety"
+				}
+				if v.Payload != nil || outcome != "fence" || evidence != native.Digest([]string{native.Digest(i), stage}) {
+					t.Error("unexpected admission evidence")
+					return conflict
+				}
+			} else if permit && outcome == "allow" && (action == "send" || action == "reconcile") {
+				reason = "authorized"
+			} else {
+				return conflict
+			}
+			c := correlation{h(g.Case), h("run"), h("activation"), v.Operation, h(action), h("trace"), evidence, g.Generation, 1}
+			d := auditDecision{c, g.Policy, action, outcome, reason, []proofRef{{tx.tenant, tx.ns, v.Admission}}}
+			_, err := tx.decision(logs, "effect", d)
+			if err == nil && failAudit {
+				return corrupt
+			}
+			return err
+		}}
+	attempt := func(s effects, want error) {
+		t.Helper()
+		if proof, err := s.deliver(l.ctx, g, form, 3, i); err != want || proof != "" || p.writes+p.lookups != 0 {
+			t.Fatal("refusal", err, p.writes, p.lookups)
+		}
+	}
+	assertRows := func(want int) {
+		t.Helper()
+		var count int
+		check(t, l.run("audit", func(tx *transaction) error {
+			return tx.row(`select count(*) from audit where actor='effect' and target=$1 and action='admit' and outcome='fence'`, i.Operation).Scan(&count)
+		}))
+		if count != want {
+			t.Fatal("admission fences", count, "want", want)
+		}
+		check(t, l.run("case", func(tx *transaction) error {
+			return tx.row("select count(*) from receipts where actor='effect' and target=$1", i.Key).Scan(&count)
+		}))
+		if count != 0 {
+			t.Fatal("refusal committed effect receipts")
+		}
+	}
+	foreign := s
+	foreign.human.ns = "foreign"
+	attempt(foreign, denied)
+	foreign.human = b
+	foreign.human.tenant = "foreign"
+	attempt(foreign, denied)
+	if _, err := s.recoverEffect(l.ctx, i); err != denied || calls.Load() != 0 {
+		t.Fatal("unauthorized audit", err, calls.Load())
+	}
+	attempt(s, corrupt)
+	assertRows(0)
+	failAudit = false
+	for range 2 {
+		attempt(s, denied)
+	}
+	assertRows(1)
+	if safetyChecks != 0 {
+		t.Fatal("health read before permission")
+	}
+	permit = true
+	missing := s
+	missing.safety = nil
+	missing.recoveryAllowed = func(tx *transaction, v effectIntent) bool {
+		return tx.tenant == b.tenant && tx.ns == b.ns && native.Digest(v) == native.Digest(i)
+	}
+	if proof, err := missing.recoverEffect(l.ctx, i); err != denied || proof != "" || calls.Load() != 3 {
+		t.Fatal("recovery without intent", err, calls.Load())
+	}
+	failAudit = true
+	attempt(s, corrupt)
+	assertRows(1)
+	failAudit = false
+
+	// Independent sessions race to record the first safety fence.
+	other := missing
+	other.store = l.client("case")
+	peer := *p
+	other.provider = &peer
+	done := make(chan error, 1)
+	go func() {
+		proof, err := other.deliver(l.ctx, g, form, 3, i)
+		if proof != "" || peer.writes+peer.lookups != 0 {
+			err = conflict
+		}
+		done <- err
+	}()
+	proof, err := missing.deliver(l.ctx, g, form, 3, i)
+	if second := <-done; second != denied || err != denied || proof != "" || p.writes+p.lookups != 0 {
+		t.Fatal("concurrent missing health", err, second)
+	}
+	assertRows(2)
+	for range 2 {
+		attempt(s, denied)
+	}
+	assertRows(2)
+	if safetyChecks != 3 || calls.Load() != 8 {
+		t.Fatal("missing checks", safetyChecks, calls.Load())
+	}
+	s.safety = func() health { return health{Headroom: 1} }
+	// The fixture loses the submission reply. Only lookup can confirm it.
+	if proof, err := s.deliver(l.ctx, g, form, 3, i); err != effectUnknown || proof != "" || p.writes != 1 || p.lookups != 0 {
+		t.Fatal("authorized submission", err, p.writes, p.lookups)
+	}
+	var confirmed string
+	for range 2 {
+		proof, err := s.deliver(l.ctx, g, form, 3, i)
+		if err != nil || proof == "" || (confirmed != "" && proof != confirmed) || p.writes != 1 || p.lookups != 1 {
+			t.Fatal("authorized retry", err, p.writes, p.lookups)
+		}
+		confirmed = proof
+	}
+	t.Logf("admission fences=2 submissions=%d lookups=%d", p.writes, p.lookups)
 }

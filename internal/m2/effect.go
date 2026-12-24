@@ -58,11 +58,22 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 	if s.role != "case" || s.provider == nil || s.verifyReceipt == nil || !json.Valid(i.Payload) || !digestPattern.MatchString(i.Admission) || s.audit == nil || (!recovery && (s.permitted == nil || i.Target != g.Target)) || !digestPattern.MatchString(i.Key) || !digestPattern.MatchString(i.Operation) {
 		return "", denied
 	}
+	if !recovery && (s.human.tenant != s.tenant || s.human.ns != s.ns) {
+		return "", denied
+	}
 	command := native.Digest(i)
 	send, fenced, grace := false, false, false
 	var receipt string
 	var deadline time.Time
 	actor := "effect"
+	// A refused admission has no send attempt. Commit only its scoped
+	// fence, binding the check to the command without exposing health data.
+	refuseAdmission := func(t *transaction, check string) error {
+		fenced = true
+		summary := i
+		summary.Payload = nil
+		return s.audit(t, summary, "admit", "fence", native.Digest([]string{command, check}))
+	}
 	record := func(t *transaction, phase string, response obj) error {
 		return t.exec(`insert into receipts values($1,$2,$3,$4,$5,$6,$7,$8)`, s.tenant, s.ns, actor, phase, i.Key, i.Key[7:], command, response)
 	}
@@ -98,13 +109,16 @@ func (s effects) disposition(ctx context.Context, g gate, form []byte, version i
 				return e
 			}
 			if !s.permitted(i) {
-				return denied
+				return refuseAdmission(t, "service")
 			}
 		}
 		_, e := read(t, "effect_intent")
 		if errors.Is(e, pgx.ErrNoRows) {
-			if recovery || s.safety == nil || !s.safety().dispatchable() {
+			if recovery {
 				return denied
+			}
+			if s.safety == nil || !s.safety().dispatchable() {
+				return refuseAdmission(t, "safety")
 			}
 			if e := s.audit(t, i, "send", "allow", command); e != nil {
 				return e
