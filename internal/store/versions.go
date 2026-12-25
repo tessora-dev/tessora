@@ -61,14 +61,22 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 		if err != nil && err != pgx.ErrNoRows {
 			return nil, err
 		}
-		if head > 0 && (owner != pack || edition != v) {
+		if head == 0 {
+			edition = v
+		}
+		if head > 0 && owner != pack {
 			return nil, ErrHidden
+		}
+		// An upgrade may only consume old snapshots by revalidating the
+		// exact graph and locks. Continue editing in a new, disabled draft.
+		if cmd.Action == "save" && edition != v {
+			return nil, kernel.ErrConflict
 		}
 		switch cmd.Action {
 		case "list":
 			rows, e := tx.Query(ctx, "SELECT "+versionColumns+` FROM wf.workflow_version
  WHERE tenant=$1 AND ns=$2 AND draft_id=$3 AND pack_id=$4 AND pack_version=$5 AND ($6::bigint=0 OR version_no<$6)
- ORDER BY version_no DESC LIMIT 20`, p.Tenant, p.Namespace, id, pack, v, cmd.Before)
+ ORDER BY version_no DESC LIMIT 20`, p.Tenant, p.Namespace, id, pack, edition, cmd.Before)
 			if e != nil {
 				return nil, e
 			}
@@ -76,9 +84,12 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 			if e != nil {
 				return nil, e
 			}
-			return Object{"draftId": id, "head": head, "revision": revision, "versions": history, "pack": pack, "packVersion": v}, nil
+			return Object{"draftId": id, "head": head, "revision": revision, "versions": history, "pack": pack, "packVersion": edition, "restoreOnly": edition != v}, nil
 		case "read":
-			return db.versionSnapshot(ctx, tx, p, id, cmd.Version)
+			if cmd.Version < 1 {
+				return nil, kernel.ErrInput
+			}
+			return db.versionSnapshot(ctx, tx, p, id, cmd.Version, edition)
 		case "save", "restore":
 		default:
 			return nil, kernel.ErrInput
@@ -95,6 +106,13 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 			if previous != digest {
 				return nil, ErrReused
 			}
+			// Restore receipts include the disabled draft. Never return its
+			// graph after the source becomes unreadable or a package is revoked.
+			if cmd.Action == "restore" {
+				if _, err := db.versionSnapshot(ctx, tx, p, id, cmd.Version, edition); err != nil {
+					return nil, err
+				}
+			}
 			return raw, nil
 		}
 		if e != pgx.ErrNoRows {
@@ -105,7 +123,7 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 			if revision != cmd.BaseRevision || cmd.Parent != head {
 				return nil, kernel.ErrConflict
 			}
-			snap, e := db.versionSnapshot(ctx, tx, p, id, 0)
+			snap, e := db.versionSnapshot(ctx, tx, p, id, 0, v)
 			if e != nil {
 				return nil, e
 			}
@@ -124,7 +142,7 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 			if cmd.Version < 1 {
 				return nil, kernel.ErrInput
 			}
-			snap, e := db.versionSnapshot(ctx, tx, p, id, cmd.Version)
+			snap, e := db.versionSnapshot(ctx, tx, p, id, cmd.Version, edition)
 			if e != nil {
 				return nil, e
 			}
@@ -139,14 +157,14 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 	})
 }
 
-// A saved snapshot is never interpreted by a different reader. Recompile and
+// Bind saved content to the original pack ID and version. Recompile and
 // check the dependency set before returning it or creating a working copy.
-func (db Store) versionSnapshot(ctx context.Context, tx pgx.Tx, p Principal, id string, n int64) (Object, error) {
+func (db Store) versionSnapshot(ctx context.Context, tx pgx.Tx, p Principal, id string, n int64, v string) (Object, error) {
 	var graph, layout Object
 	var digest, expected, lockDigest string
 	var lock map[string]string
 	var err error
-	pack, v := db.Pack.ID(), db.Pack.Studio().Version
+	pack := db.Pack.ID()
 	if n == 0 {
 		err = tx.QueryRow(ctx, "SELECT graph,layout,digest FROM wf.draft WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id).Scan(&graph, &layout, &digest)
 	} else {

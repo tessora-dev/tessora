@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	maintenance "example.com/tessora/examples/maintenance/pack"
+	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
@@ -138,6 +139,12 @@ func TestVersionHistory(t *testing.T) {
 	}
 	l.count("draft WHERE ns=$1", 2)
 	l.count("workflow_version WHERE ns=$1", 2)
+	enabled := l.api
+	l.api = AccessHandler(off, l.scope, nil)
+	if l.call("bob", "drafts/"+id, nil, 200)["revision"] != 2.0 {
+		t.Fatal("disabled pilot broke legacy reads")
+	}
+	l.api = enabled
 	for _, table := range []string{"releases", "runs", "tasks", "outbox"} {
 		l.count(table+" WHERE ns=$1", 0)
 	}
@@ -221,4 +228,73 @@ func TestVersionMaintenance(t *testing.T) {
 			t.Fatal("release changed")
 		}
 	}
+}
+
+func TestVersionAuthority(t *testing.T) {
+	l := versionLab(t)
+	l.db.Pack = nil
+	l.api = AccessHandler(l.db, l.scope, nil)
+	_, g := l.forkGraph()
+	id := l.call("bob", "drafts", obj{"graph": g}, 200)["id"].(string)
+	path := "drafts/" + id + "/versions"
+	s := l.sessions["bob"]
+	r := httptest.NewRequest("POST", "/v1/namespaces/"+l.scope.Namespace+"/"+path, strings.NewReader(`{"action":"save","baseRevision":1,"parent":0}`))
+	r.Header.Set("Cookie", "__Host-tessora="+s.Token)
+	r.Header.Set("Idempotency-Key", "csrf")
+	w := httptest.NewRecorder()
+	l.api.ServeHTTP(w, r)
+	if w.Code != 403 {
+		t.Fatal("cookie write without CSRF", w.Code)
+	}
+	l.count("workflow_version WHERE ns=$1", 0)
+	l.call("bob", path, obj{"action": "save", "baseRevision": 1, "parent": 0}, 200)
+	cmd := store.VersionCommand{Action: "restore", Version: 1}
+	restore := func() (any, error) {
+		return l.db.Versions(t.Context(), l.scope, store.Credentials{Token: s.Token}, id, "retry", cmd)
+	}
+	_, e := restore()
+	check(t, e)
+	digest, e := registry.TextDigest()
+	check(t, e)
+	l.call("john", "registry", obj{"action": "revoke", "digest": digest}, 200)
+	if out, e := restore(); e != store.ErrDenied || out != nil {
+		t.Fatal("receipt bypassed revocation", e)
+	}
+	l.call("bob", path, obj{"action": "read", "version": 1}, 403)
+	l.call("bob", path, obj{"action": "restore", "version": 1}, 403)
+	l.count("draft WHERE ns=$1", 2)
+	imported := l.call("bob", "drafts/import", obj{"format": "n8n", "source": `{"nodes":[],"connections":{}}`}, 200)
+	l.call("bob", "drafts/"+imported["id"].(string)+"/versions", obj{"action": "save", "baseRevision": 1, "parent": 0}, 403)
+}
+
+// A compatible reader may revalidate an older version but cannot silently
+// append to that history. Restoring creates an independent lineage.
+func TestVersionPackUpgrade(t *testing.T) {
+	l := versionLab(t)
+	_, g := l.forkGraph()
+	id := l.call("bob", "drafts", obj{"graph": g}, 200)["id"].(string)
+	path := "drafts/" + id + "/versions"
+	cmd := obj{"action": "save", "parent": 0, "baseRevision": 1}
+	old := l.call("bob", path, cmd, 200)
+	decl := l.db.Pack.Studio()
+	decl.Version = "2.0.0"
+	pack, e := domainpack.New(decl, nil, l.db.Pack.Proposal, l.db.Pack.Compile, "")
+	check(t, e)
+	l.db.Pack = pack
+	l.api = AccessHandler(l.db, l.scope, nil)
+	if l.call("bob", path, obj{"action": "list"}, 200)["restoreOnly"] != true {
+		t.Fatal("upgrade not identified")
+	}
+	l.call("bob", path, obj{"action": "save", "parent": 1, "baseRevision": 1}, 409)
+	restored := l.call("bob", path, obj{"action": "restore", "version": 1}, 200)
+	if restored["disabled"] != true || restored["id"] == id {
+		t.Fatal("implicit migration")
+	}
+	next := l.call("bob", "drafts/"+restored["id"].(string)+"/versions", cmd, 200)
+	if next["digest"] != old["digest"] || next["contentDigest"] == old["contentDigest"] {
+		t.Fatal("lost edition binding")
+	}
+	l.exec("UPDATE wf.workflow_version SET lockfile='{}' WHERE ns=$1 AND draft_id=$2", id)
+	l.call("bob", path, obj{"action": "restore", "version": 1}, 409)
+	l.count("draft WHERE ns=$1", 2)
 }

@@ -14,6 +14,22 @@ async function api(path, body, key) {
   const res = await fetch('../'+path, options);
   if (session!==sessionEpoch) throw Error('Session changed');
   if (res.status === 401 || res.status === 403 || res.redirected) {
+    // A registry or inspection refusal need not revoke draft editing.
+    // Re-check both scope and draft with the current session before retaining edits.
+    const current=draft;
+    if (res.status===403 && !res.redirected && current) {
+      clearInspection();
+      panelEpoch++;
+      if(modal.open) modal.close();
+      $('packages').replaceChildren();
+      let authorized=false;
+      try {
+        const check=await fetch('../drafts/'+encodeURIComponent(current.id),{cache:'no-store',redirect:'error'});
+        authorized=check.ok && (await check.json()).id===current.id;
+      } catch {}
+      if(session!==sessionEpoch || current!==draft) throw Error('Session changed');
+      if(authorized) throw Error('Action denied. Your draft edits are still available.');
+    }
     signOut();
     throw Error('Reconnect to load your authorized workspace.');
   }
@@ -226,7 +242,10 @@ $('refresh').onclick=action(palette);
 async function changeDraft(path,body) {
   const epoch=++editorEpoch;
   panelEpoch++;
-  const result=await api(path,body);
+  const request=body && path+print(body);
+  if(request && !pendingKeys.has(request)) pendingKeys.set(request,crypto.randomUUID());
+  const result=await api(path,body,request ? pendingKeys.get(request) : undefined);
+  if(request) pendingKeys.delete(request);
   if(epoch===editorEpoch) load(result);
 }
 $('draft').oninput=()=>{editorEpoch++;};
@@ -323,7 +342,8 @@ $('propose').onclick=action(async()=>{
 // separate operations. Only the first two belong to this designer surface.
 function changes(left,right,path='',lines=[]) {
   if (left===right) return lines;
-  if (left && right && typeof left==='object' && typeof right==='object') {
+  if (left && right && typeof left==='object' && typeof right==='object' &&
+      Array.isArray(left)===Array.isArray(right)) {
     for (const k of new Set([...Object.keys(left),...Object.keys(right)]))
       changes(Object.hasOwn(left,k)?left[k]:undefined,Object.hasOwn(right,k)?right[k]:undefined,
         path+'/'+k,lines);
@@ -350,6 +370,7 @@ async function historyPage(before,notice='') {
   dialog('Version history',false);
   const page=panelEpoch, panel=$('packages');
   const active=()=>page===panelEpoch && modal.open && current===draft;
+  const close=$('close');
   let selection=0, busy=false;
   const info=document.createElement('p'), list=document.createElement('div');
   const diff=document.createElement('pre'), controls=document.createElement('div');
@@ -360,6 +381,8 @@ async function historyPage(before,notice='') {
     if(!active() || busy) return;
     cleanForHistory();
     busy=true; selection++;
+    close.disabled=save.disabled=true;
+    modal.oncancel=e=>e.preventDefault();
     const token=path+print(body);
     if(!pendingKeys.has(token)) pendingKeys.set(token,crypto.randomUUID());
     try {
@@ -373,10 +396,16 @@ async function historyPage(before,notice='') {
         $('status').textContent='Restored v'+body.version+' as a new disabled draft. Original unchanged.';
         $('draft').focus();
       }
-    } finally { busy=false; }
+    } finally {
+      busy=false;
+      close.disabled=false; save.disabled=data.restoreOnly;
+      modal.oncancel=null;
+    }
   }
   const save=button('Save version',()=>mutate({action:'save',parent:data.head,baseRevision:current.revision}));
   save.id='saveVersion';
+  save.disabled=data.restoreOnly;
+  if(data.restoreOnly) info.textContent+=' · Previous pack version. Restore a compatible snapshot to a new draft to continue.';
   panel.append(info,save,list,controls,diff);
   list.className='versionList';
   async function compare(version,against) {
@@ -398,6 +427,18 @@ async function historyPage(before,notice='') {
     restore.id='restoreVersion';
     controls.append(restore);
     if(version!==data.head) controls.append(button('Compare to v'+data.head,()=>compare(version,data.head)));
+    if (data.head>1) {
+      const target=document.createElement('input');
+      target.type='number'; target.min='1'; target.max=String(data.head);
+      target.setAttribute('aria-label','Comparison version number');
+      target.value=String(against || (version===data.head?1:data.head));
+      controls.append(target,button('Compare versions',()=>{
+        const n=target.valueAsNumber;
+        if(!target.checkValidity() || !Number.isInteger(n) || n===version)
+          throw Error('Choose a different saved version.');
+        return compare(version,n);
+      }));
+    }
     diff.focus();
   }
   for(const v of data.versions) {
@@ -407,8 +448,8 @@ async function historyPage(before,notice='') {
     list.append(row);
   }
   const last=data.versions.at(-1);
-  if(last?.version>1) list.append(button('Older versions',()=>historyPage(last.version)));
-  if(before) list.append(button('Latest versions',()=>historyPage()));
+  if(last?.version>1) list.append(button('Older versions',()=>active() && !busy && historyPage(last.version)));
+  if(before) list.append(button('Latest versions',()=>active() && !busy && historyPage()));
   save.focus();
 }
 $('versions').onclick=action(()=>historyPage());

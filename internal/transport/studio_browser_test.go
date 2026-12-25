@@ -31,7 +31,7 @@ func TestStudioBrowser(t *testing.T) {
 			w.Write([]byte(`
 ;(async()=>{
  await document.getElementById('refresh').onclick()
- await document.getElementById('new').onclick()
+ await Promise.all([$('new').onclick(),$('new').onclick()])
  if($('versions').hidden || $('versions').disabled) return
  const sourceID=draft.id
  await $('versions').onclick()
@@ -58,6 +58,17 @@ func TestStudioBrowser(t *testing.T) {
  if(!$('packages').textContent.includes('Execution changed')) return
  await $('restoreVersion').nextElementSibling.onclick()
  if(!$('packages').textContent.includes('v1 → v2')) return
+ // A slow read for v1 must not replace the selected v2.
+ const live=window.fetch
+ let deliver
+ window.fetch=()=>new Promise(resolve=>{deliver=resolve})
+ const stale=document.querySelector('[data-version="1"]').onclick()
+ window.fetch=live
+ await document.querySelector('[data-version="2"]').onclick()
+ deliver({ok:true,json:async()=>({digest:'old',graph:{},layout:{}})})
+ await stale
+ if(!$('restoreVersion').textContent.includes('v2')) return
+ await document.querySelector('[data-version="1"]').onclick()
  window.confirm=()=>false
  await $('restoreVersion').onclick()
  if(!modal.open || draft.id!==sourceID) return
@@ -86,6 +97,12 @@ func TestStudioBrowser(t *testing.T) {
     !document.querySelector('.node').textContent.includes('LATEST')) return
  input.dispatchEvent(new Event('input'))
  if($('timeline').textContent || document.querySelector('.node').textContent.includes('LATEST')) return
+ // Denying registry access must not discard an authorized designer's edits.
+ window.fetch=originalFetch
+ $('ops').value='[{"op":"pending"}]'
+ await $('registry').onclick()
+ if(!draft || !$('ops').value.includes('pending') || !document.querySelector('.node')) return
+ $('ops').value='[]'
  // A response in flight cannot restore an overlay after changing drafts or losing access.
  for (const reason of ['draft','denied']) {
    window.fetch=()=>new Promise(r=>respond=r)

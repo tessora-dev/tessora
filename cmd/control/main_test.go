@@ -55,11 +55,40 @@ func TestUpgrade(t *testing.T) {
 	if _, err = pool.Exec(ctx, "INSERT INTO wf.outbox(tenant,ns,id,subject,envelope) VALUES('acme','staging','old','notify.v1.acme.human','{}')"); err != nil {
 		t.Fatal(err)
 	}
+	if _, err = pool.Exec(ctx, "INSERT INTO wf.draft VALUES('acme','staging','old',7,'{}','legacy','{}',NULL,'author',now())"); err != nil {
+		t.Fatal(err)
+	}
+	// Run the control job with the same non-superuser grants as the staging drill.
+	grants, err := os.ReadFile("../../tests/staging/migration-grants.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = pool.Exec(ctx, "CREATE ROLE migration NOLOGIN NOSUPERUSER NOBYPASSRLS;"+string(grants)); err != nil {
+		t.Fatal(err)
+	}
+	jobCfg := cfg.Copy()
+	jobCfg.ConnConfig.RuntimeParams["role"] = "migration"
+	job, err := pgxpool.NewWithConfig(ctx, jobCfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer job.Close()
 	for range 2 {
-		if err = migrate(ctx, pool, dir); err != nil {
+		if err = migrate(ctx, job, dir); err != nil {
 			t.Fatal(err)
 		}
 		var count int
+		if err = pool.QueryRow(ctx, "SELECT count(*) FROM wf.draft WHERE id='old' AND revision=7 AND digest='legacy' AND NOT EXISTS(SELECT FROM wf.workflow_version)").Scan(&count); err != nil || count != 1 {
+			t.Fatal("changed draft or fabricated history", err)
+		}
+		var safe bool
+		if err = job.QueryRow(ctx, `SELECT current_user='migration' AND relrowsecurity AND relforcerowsecurity
+ AND has_table_privilege('tessora_runtime',oid,'SELECT')
+ AND has_table_privilege('tessora_runtime',oid,'INSERT')
+ AND NOT has_table_privilege('tessora_runtime',oid,'UPDATE,DELETE,TRUNCATE')
+ FROM pg_class WHERE oid='wf.workflow_version'::regclass`).Scan(&safe); err != nil || !safe {
+			t.Fatal("version permissions", err)
+		}
 		if err = pool.QueryRow(ctx, "SELECT count(*) FROM wf.outbox WHERE id='old' AND traceparent='' AND tracestate='' AND published_at IS NULL").Scan(&count); err != nil || count != 1 {
 			t.Fatal("lost old publication", err)
 		}

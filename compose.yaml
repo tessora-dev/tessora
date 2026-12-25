@@ -76,10 +76,10 @@ services:
     volumes: [broker:/broker:ro, jetstream:/data]
   scheduler:
     <<: *server
-    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", TESSORA_S3_ENDPOINT: "objects:8333", M1_FAILURES: "${M1_FAILURES:-0}"}
+    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", TESSORA_S3_ENDPOINT: "objects:8333", TESSORA_WORKFLOW_VERSIONS: "${TESSORA_WORKFLOW_VERSIONS:-0}", M1_FAILURES: "${M1_FAILURES:-0}"}
   scheduler2:
     <<: *server
-    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", TESSORA_S3_ENDPOINT: "objects:8333", PORT: "8081", M1_FAILURES: "${M1_FAILURES:-0}"}
+    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", TESSORA_S3_ENDPOINT: "objects:8333", TESSORA_WORKFLOW_VERSIONS: "${TESSORA_WORKFLOW_VERSIONS:-0}", PORT: "8081", M1_FAILURES: "${M1_FAILURES:-0}"}
   echo:
     <<: *worker
     environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", POOL: echo, M1_FAILURES: "${M1_FAILURES:-0}"}

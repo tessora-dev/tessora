@@ -403,11 +403,8 @@ def database(zones=False, remote=None, *, standbys=None):
     CREATE ROLE api LOGIN IN ROLE tessora_runtime;
     CREATE ROLE scheduler LOGIN IN ROLE tessora_runtime;
     CREATE ROLE dispatcher LOGIN IN ROLE tessora_runtime;
-    ALTER TABLE wf.outbox OWNER TO migration;
-    ALTER TABLE wf.history OWNER TO migration;
-    GRANT USAGE,CREATE ON SCHEMA wf TO migration;
-    GRANT REFERENCES,SELECT ON wf.releases TO migration;
     """
+        + Path("tests/staging/migration-grants.sql").read_text()
     )
     if standbys is not None:
         standbys(remote)
