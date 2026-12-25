@@ -1067,3 +1067,25 @@ The original contract still records 43/44. The integration run included
 TestRouteParity. No hosted CI, production rollout or legacy trust upgrade
 is implied. Next review the delivery separately before any publication
 decision. New policy checks after expiry require renewed authorization.
+
+## #18 / #19 · 0.6.4 local integration, 2026-12-25
+
+Tested `59fd35e0d826670c1e2ea6a9ce41a0182919f2f6` after the local
+main / PR-stack merge 7cc6702. [Review, migration and full reproduction](stabilization/integration-0.6.4.md)
+cover all 18 first-side commits and the follow-up fixes. No wire route
+changed. Apply migration 012 before the new scheduler. Broken pins
+retire waits atomically. A missing reader leaves an intact wait resumable.
+The simulated ERP rejects mismatched receipt kinds and malformed tokens.
+Studio discards out-of-order inspection results across execution, draft
+and access changes.
+
+Run `sh tests/integration.sh -v` with local Chrome and cached test
+services. The service harness passed 203 top-level tests with 41 skipped
+and no failures. Separate restore, migration, T35 smoke, race, vet,
+Python and offline checks passed within their stated scopes. The archive
+supplement passed 56 and skipped the old signing request without v0.5.5.
+The existing signed 0.6.3 profile passed seven suites and both policy
+checks on this source. No new signature or release. Legacy API 43/44
+and historical event 11 remain strict failures. Hosted CI, sustained
+load and cross-host R03 remain open. Next scope the maintenance version
+pilot separately from publication.
