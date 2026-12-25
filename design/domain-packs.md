@@ -2,6 +2,11 @@
 
 ## Decision
 
+For 0.8.0, see [managed editions](stabilization/packs-0.8.0.md).
+Migration 014 precedes all new binaries. The manual configuration below
+applies to unmanaged namespaces. Managed namespaces also require a recorded
+change before starting a different edition.
+
 One trusted application can be selected per server process. A server without a selection starts with the base profile. The CLI and the server use the same factory list. A client, workflow file or stored draft cannot install code or pick the active application. Studio has one generic suggestions region and gets its contents from the authenticated capabilities response.
 
 | TESSORA_DOMAIN_PACK | Workflow example | Additional behavior |
@@ -9,6 +14,10 @@ One trusted application can be selected per server process. A server without a s
 | unset or empty | examples/fork.yaml | Base text capabilities, no pack suggestions or application grants |
 | procurement | examples/shipment.yaml | Purchase and bid routes, purchase roles, decision locks, human assignments, optional signed shipment input and lab agent data |
 | maintenance | examples/maintenance/pack/inspection.yaml | A Boolean defect decision with locked pass and hold outcomes, a scoped inspection read grant and a checklist suggestion |
+
+The selector `maintenance@1.1.0` adds an overdue check using
+[inspection-v11.yaml](../examples/maintenance/pack/inspection-v11.yaml).
+The bare selector still resolves to 1.0.0.
 
 Unknown names fail startup or CLI validation. The maintenance example demonstrates an independent decision and Studio extension. It does not implement a work-order service or a human technician queue.
 

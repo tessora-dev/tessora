@@ -1136,3 +1136,51 @@ hosted CI, Figma comparison, signing or public release was performed.
 Next under #17 and #14, validate a real pack upgrade and rollback, review
 keyboard and screen-reader behavior, and rehearse handling a permanently
 incompatible reader. Keep cross-host recovery under #15 separate.
+
+## 0.8.0 · #14 and #17 · Managed domain pack editions
+
+Local integration from 7cf9a75 through b71c149. See the
+[operating decision, rollback procedure and reproduction](stabilization/packs-0.8.0.md).
+Migration 014 is required for all updated readers. Management starts disabled.
+The optional managePacks endpoint and Studio panel let a scoped admin inspect,
+schedule and cancel a change. Host startup revalidates the exact edition before
+activation. Workflow releases and native service records use their own digest
+rules. Copy retries recheck the current source and authorization.
+
+Agy proposed acceptance cases in W15. Claude's static review W16 found
+invalid Compose syntax and rejection of legitimate native service records on
+78ea4a3. W17 confirmed both fixes on b71c149 without running the tests.
+The integration checks below were run separately by Commander.
+
+| Local check on b71c149 | Result |
+|---|---|
+| Compose config, build, vet, offline verifier, 1.1 inspection CLI | Passed |
+| Go race without service inputs | 134 passed, 119 skipped, 0 failed |
+| Python discovery in four directories | 40 + 13 + 20 + 2 passed |
+| Service harness with race, PostgreSQL 16, JetStream, SeaweedFS and Chrome | 212 passed, 41 skipped, 0 failed |
+| Isolated restore | 3 passed |
+| Default M1 deployment | Initial run and two restarts preserved one completion and a single expired attempt |
+| Legacy supported / strict API | 43/43 passed / 43/44 failed, resolveIncident absent |
+
+Counts overlap. Skips include M2, signing, archives, load and subprocess
+helpers. No signing or release claim follows from these checks.
+TestUpgrade checked the scoped migration role twice. TestPackLifecycle
+exercised two real compiler editions via the startup function in one test
+process, an intervening publish, a retired release with a simulated incident,
+downgrade, and denial of a copy receipt after revocation. TestPackNativeEffect
+checked the fixture order before any provider submission. TestPinnedReaderHandoff
+kept the wait across five extra retry periods, with one event and one alert.
+The M1 restart drill used the default unmanaged configuration.
+
+TestPackBrowser used an exact 320 CSS pixel test frame because headless Chrome
+clamped its outer window to 500. A separate temporary Go test overlay exercised
+the unmodified Studio page at 320 CSS pixels with Chrome keyboard input, a
+synthetic admin session and PostgreSQL. Tab, Enter, schedule, cancellation,
+Escape, focus return, dialog name and status role passed. The supplementary
+harness is in the local evidence bundle. No screen-reader speech, visual
+Figma comparison, live OIDC, mixed-host deployment or historical customer
+database was checked.
+
+Next under #14 and #17, rehearse the managed switch on separate hosts
+with the actual identity provider and verify VoiceOver announcements.
+Keep cross-host disaster recovery under #15 and release authorization separate.

@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Domain pack management in Studio](design/stabilization/packs-0.8.0.md)
+adds an opt-in schedule and restart workflow for reviewed editions.
+Apply migration 014 before running the updated services, even with the
+feature disabled. Review the rollback limits before enrolling a namespace.
+
 See [Workflow versions in Studio](design/stabilization/workflow-0.7.0.md)
 for the opt-in 0.7.0 design history, comparison, compatible upgrades and
 restore-to-draft procedure.
