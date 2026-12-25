@@ -57,6 +57,12 @@ TestUpgrade exercises migration grants.
    input and focus on Sign in. Inspect exactly five events in revision order
    (adopt, stage, activate, stage, activate), one release and four completions.
 
+On each stale OS a separate probe uses the same build and configuration to
+require Store.Start and Store.Tick to return ErrConflict. No browser endpoint
+exposes these probes. All four runs finish synchronously. For a deferred
+timer handoff see TestPinnedReaderHandoff in the integration suite. That test
+runs in a single process.
+
 ## VoiceOver on macOS
 
 Run `python3 -B tests/managed/voice.py`. Open its printed loopback URL in

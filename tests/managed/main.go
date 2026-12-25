@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"example.com/tessora/examples/packs"
+	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -41,6 +43,16 @@ func main() {
 	}
 	p := store.Principal{Tenant: "acme", Namespace: "lab", Actor: "host-" + runtime.GOOS}
 	db := store.Store{Pool: pool, ID: rand.Text, Pack: pack, PackCatalog: catalog, WorkflowVersions: true}
+	if len(os.Args) == 3 && os.Args[1] == "probe-stale" {
+		// Separate test process with the stale host's exact executable and
+		// configuration. There is no privileged test endpoint on the server.
+		_, startErr := db.Start(ctx, p, rand.Text(), os.Args[2], rand.Text(), store.Object{"defect": false})
+		tickErr := db.Tick(ctx, p)
+		if !errors.Is(startErr, kernel.ErrConflict) || !errors.Is(tickErr, kernel.ErrConflict) {
+			log.Fatal("stale Start or Tick was not fenced")
+		}
+		return
+	}
 	ca, e := os.ReadFile("issuer.pem")
 	roots := x509.NewCertPool()
 	if e != nil || !roots.AppendCertsFromPEM(ca) {
@@ -81,7 +93,7 @@ func main() {
 	if db.AdoptPack(ctx, p) != nil {
 		log.Fatal("adoption refused")
 	}
-	// Run the same immutable workflow before, during and after the switch.
+	// Run the same immutable workflow at each startup.
 	rel := os.Getenv("TEST_RELEASE")
 	if rel == "" {
 		raw, err := os.ReadFile("inspection.yaml")

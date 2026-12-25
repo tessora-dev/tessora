@@ -39,10 +39,15 @@ class Studio(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != PREFIX + "registry/packs":
             return self.send_error(404)
-        size = int(self.headers.get("Content-Length", 0))
-        if not 0 < size < 1024:
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 < size < 1024:
+                return self.send_error(400)
+            op = json.loads(self.rfile.read(size))["action"]
+            if op not in ("status", "preview", "stage", "cancel"):
+                return self.send_error(400)
+        except (ValueError, KeyError, TypeError):
             return self.send_error(400)
-        op = json.loads(self.rfile.read(size))["action"]
         if op == "preview":
             return self.reply("application/json", b'{"checked":1,"unsupported":0,"broken":0}')
         if op == "stage":
