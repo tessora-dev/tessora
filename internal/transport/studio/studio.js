@@ -5,12 +5,20 @@ const namespace = decodeURIComponent(location.pathname.split('/')[3]);
 const print = x => JSON.stringify(x, null, 2);
 $('scope').textContent = namespace;
 let draft, selected, manifests = [], overlay = [], preview;
-async function api(path, body) {
+let editorEpoch=0, sessionEpoch=0, panelEpoch=0, savedDraft, cleanLayout;
+const pendingKeys=new Map();
+async function api(path, body, key) {
+  const session=sessionEpoch;
   const options = body ? {method:'POST', headers:{'Content-Type':'application/json',
-    'Idempotency-Key':crypto.randomUUID(), 'X-CSRF-Token':$('csrf').value}, body:JSON.stringify(body)} : {};
+    'Idempotency-Key':key || crypto.randomUUID(), 'X-CSRF-Token':$('csrf').value}, body:JSON.stringify(body)} : {};
   const res = await fetch('../'+path, options);
-  if (res.status === 401 || res.status === 403 || res.redirected) clearPack();
+  if (session!==sessionEpoch) throw Error('Session changed');
+  if (res.status === 401 || res.status === 403 || res.redirected) {
+    signOut();
+    throw Error('Reconnect to load your authorized workspace.');
+  }
   const data = await res.json();
+  if (session!==sessionEpoch) throw Error("Session changed");
   if (!res.ok) throw Error(res.status+' '+(data.code || print(data.diagnostics)));
   return data;
 }
@@ -114,6 +122,10 @@ function draw() {
   else { $('fields').replaceChildren(); $('details').textContent=''; selected=null; }
 }
 function load(d) {
+  editorEpoch++; panelEpoch++;
+  if(modal.open) modal.close();
+  savedDraft=structuredClone(d);
+  $('versions').disabled=!!d.evidence;
   clearInspection();
   draft=d; overlay=[]; selected=null; resetPreview();
   $('draft').value=d.id; $('ops').value='[]'; $('zoom').value=d.layout.zoom||1;
@@ -123,6 +135,7 @@ function load(d) {
   $('proposal').textContent='';
   $('report').textContent=d.evidence?print(d.evidence.diagnostics):'';
   draw();
+  cleanLayout=print(d.layout);
 }
 let packGeneration = 0, insertedInstruction;
 let inspectionGeneration = 0;
@@ -135,7 +148,19 @@ function clearInspection() {
   }
 }
 $('run').oninput = clearInspection;
+function signOut() {
+  sessionEpoch++; editorEpoch++; panelEpoch++;
+  draft=savedDraft=selected=undefined; overlay=[]; manifests=[];
+  clearPack(); resetPreview(); pendingKeys.clear();
+  if (modal.open) modal.close();
+  for (const id of ['canvas','palette','packages','fields']) $(id).replaceChildren();
+  for (const id of ['title','details','proposal','heading','error','status']) $(id).textContent='';
+  for (const id of ['draft','run','json','instruction']) $(id).value='';
+  $('ops').value='[]';
+  $('versions').disabled=true;
+}
 function clearPack() {
+  $('versions').hidden=true;
   clearInspection();
   packGeneration++;
   $('domainPack').hidden = true;
@@ -145,9 +170,9 @@ function clearPack() {
   insertedInstruction = undefined;
 }
 $('instruction').oninput = () => { insertedInstruction = undefined; };
-$('csrf').oninput = clearPack;
-$('signin').onclick = clearPack;
-window.addEventListener('pagehide', clearPack);
+$('csrf').oninput = signOut;
+$('signin').onclick = signOut;
+window.addEventListener('pagehide', signOut);
 
 function showPack(pack) {
   const text = value => typeof value === 'string' && value.trim().length > 0;
@@ -193,11 +218,19 @@ async function palette() {
     });
     $('palette').append(b);
   }
+  $('versions').hidden=data.workflowVersions!==true;
   showPack(data.domainPack);
   $('status').textContent=manifests.length+' capabilities installed';
 }
 $('refresh').onclick=action(palette);
-$('open').onclick=action(async()=>load(await api('drafts/'+encodeURIComponent($('draft').value))));
+async function changeDraft(path,body) {
+  const epoch=++editorEpoch;
+  panelEpoch++;
+  const result=await api(path,body);
+  if(epoch===editorEpoch) load(result);
+}
+$('draft').oninput=()=>{editorEpoch++;};
+$('open').onclick=action(()=>changeDraft('drafts/'+encodeURIComponent($('draft').value)));
 $('new').onclick=action(async()=>{
   const graph={apiVersion:'wf/v1',kind:'Workflow',namespace,name:'untitled',version:'1.0.0',start:'split',
     nodes:[{id:'split',kind:'fork',pair:'join',edges:{left:'echo',right:'count'}},
@@ -206,7 +239,7 @@ $('new').onclick=action(async()=>{
       {id:'join',kind:'join',pair:'split',edges:{ok:'done'}},
       {id:'done',kind:'end',edges:{},outcome:'COMPLETED',bind:{text:'$nodes.echo.output.text',length:'$nodes.count.output.length'}}]};
   const positions={split:[150,0],echo:[0,140],count:[300,140],join:[150,280],done:[150,420]};
-  load(await api('drafts',{graph,layout:{positions}}));
+  await changeDraft('drafts',{graph,layout:{positions}});
 });
 $('zoom').oninput=()=>{if(draft){draft.layout.zoom=Number($('zoom').value);resetPreview();draw();}};
 $('ops').oninput=resetPreview;
@@ -224,7 +257,7 @@ $('preview').onclick=action(async()=>{
 $('apply').onclick=action(async()=>{
   if(!preview || preview!==print(patch())) return;
   $('apply').disabled=true;
-  load(await api('drafts/'+draft.id+'/patch',patch()));
+  await changeDraft('drafts/'+draft.id+'/patch',patch());
 });
 $('inspect').onclick=action(async()=>{
   clearInspection();
@@ -234,14 +267,17 @@ $('inspect').onclick=action(async()=>{
   $('timeline').textContent=print(run);
   if(draft){overlay=run.digest===draft.digest?run.visits:[];draw();}
 });
-$('close').onclick=()=>modal.close();
+$('close').onclick=()=>{panelEpoch++;modal.close();};
 function dialog(title,source) {
+  panelEpoch++;
   $('heading').textContent=title;
   $('source').hidden=!source; $('packages').replaceChildren();
-  modal.showModal();
+  if (!modal.open) modal.showModal();
 }
 $('registry').onclick=action(async()=>{
+  const epoch=++panelEpoch;
   const data=await api('registry');
+  if(epoch!==panelEpoch) return;
   dialog('Signed packages',false);
   for(const item of data.items){
     const info=document.createElement('pre');
@@ -264,8 +300,7 @@ $('registry').onclick=action(async()=>{
 $('import').onclick=()=>dialog('Import for review',true);
 $('submit').onclick=action(async()=>{
   const source=$('json').value; $('json').value='';
-  const result=await api('drafts/import',{format:$('format').value,source});
-  modal.close();load(result);
+  await changeDraft('drafts/import',{format:$('format').value,source});
 });
 
 $('propose').onclick=action(async()=>{
@@ -283,3 +318,97 @@ $('propose').onclick=action(async()=>{
   $('proposal').textContent=print({status:result.status,rule:result.rule,diagnostics:result.diagnostics,
     simulated:result.simulation?.status,costMicroUSD:result.costMicroUSD,diff:result.diff});
 });
+
+// Editing a draft, saving an immutable snapshot and publishing a release are
+// separate operations. Only the first two belong to this designer surface.
+function changes(left,right,path='',lines=[]) {
+  if (left===right) return lines;
+  if (left && right && typeof left==='object' && typeof right==='object') {
+    for (const k of new Set([...Object.keys(left),...Object.keys(right)]))
+      changes(Object.hasOwn(left,k)?left[k]:undefined,Object.hasOwn(right,k)?right[k]:undefined,
+        path+'/'+k,lines);
+  } else {
+    const value=v=>v===undefined?'(absent)':JSON.stringify(v);
+    lines.push(path+'\n− '+value(left)+'\n+ '+value(right));
+  }
+  return lines;
+}
+function cleanForHistory() {
+  if (!draft || draft.evidence || $('versions').hidden) throw Error('Open a native draft first.');
+  const staged=JSON.parse($('ops').value);
+  if (!Array.isArray(staged) || staged.length || cleanLayout!==print(draft.layout))
+    throw Error('Apply or discard staged changes before opening history.');
+}
+async function historyPage(before,notice='') {
+  cleanForHistory();
+  const current=draft, path='drafts/'+encodeURIComponent(current.id)+'/versions';
+  const epoch=++panelEpoch;
+  const data=await api(path,{action:'list',before});
+  if(epoch!==panelEpoch || current!==draft) return;
+  cleanForHistory();
+  if(data.revision!==current.revision) throw Error('Draft changed. Reopen it before comparing.');
+  dialog('Version history',false);
+  const page=panelEpoch, panel=$('packages');
+  const active=()=>page===panelEpoch && modal.open && current===draft;
+  let selection=0, busy=false;
+  const info=document.createElement('p'), list=document.createElement('div');
+  const diff=document.createElement('pre'), controls=document.createElement('div');
+  info.setAttribute('role','status'); diff.tabIndex=0; diff.setAttribute('aria-label','Version differences');
+  info.textContent=notice+' Draft r'+current.revision+' · '+(data.head?'Latest v'+data.head:'No saved versions')+
+    ' · '+(data.pack||'Core')+' '+data.packVersion;
+  async function mutate(body) {
+    if(!active() || busy) return;
+    cleanForHistory();
+    busy=true; selection++;
+    const token=path+print(body);
+    if(!pendingKeys.has(token)) pendingKeys.set(token,crypto.randomUUID());
+    try {
+      const result=await api(path,body,pendingKeys.get(token));
+      pendingKeys.delete(token);
+      if(!active()) return;
+      if(body.action==='save') {
+        await historyPage(undefined,(result.created?'Saved v':'Already saved as v')+result.version+'.');
+      } else {
+        load(result);
+        $('status').textContent='Restored v'+body.version+' as a new disabled draft. Original unchanged.';
+        $('draft').focus();
+      }
+    } finally { busy=false; }
+  }
+  const save=button('Save version',()=>mutate({action:'save',parent:data.head,baseRevision:current.revision}));
+  save.id='saveVersion';
+  panel.append(info,save,list,controls,diff);
+  list.className='versionList';
+  async function compare(version,against) {
+    if(!active() || busy) return;
+    const ticket=++selection;
+    controls.replaceChildren(); diff.textContent='Loading…';
+    const read=version=>api(path,{action:'read',version});
+    const [a,b]=await Promise.all([read(version),against?read(against):savedDraft]);
+    if(!active() || selection!==ticket) return;
+    const delta=changes({graph:a.graph,layout:a.layout},{graph:b.graph,layout:b.layout});
+    const caption='v'+version+' → '+(against?'v'+against:'draft r'+current.revision);
+    diff.textContent=[caption,a.digest===b.digest?'Execution unchanged':'Execution changed',
+      'Execution digest · '+a.digest+' → '+b.digest,'Lock · '+a.lockDigest,
+      ...(against?changes(a.lock,b.lock,'/dependencies'):[]),...(delta.length?delta:['No design changes'])].join('\n');
+    const restore=button('Restore v'+version+' to new draft',()=>{
+      if(active() && ticket===selection && window.confirm('Create a new disabled draft from v'+version+'? The original and all runs stay unchanged.'))
+        return mutate({action:'restore',version});
+    });
+    restore.id='restoreVersion';
+    controls.append(restore);
+    if(version!==data.head) controls.append(button('Compare to v'+data.head,()=>compare(version,data.head)));
+    diff.focus();
+  }
+  for(const v of data.versions) {
+    const row=button('v'+v.version+' · r'+v.revision+' · '+v.author+'\n'+
+      new Date(v.savedAt).toISOString()+' · '+v.digest.slice(0,10),()=>compare(v.version));
+    row.dataset.version=v.version;
+    list.append(row);
+  }
+  const last=data.versions.at(-1);
+  if(last?.version>1) list.append(button('Older versions',()=>historyPage(last.version)));
+  if(before) list.append(button('Latest versions',()=>historyPage()));
+  save.focus();
+}
+$('versions').onclick=action(()=>historyPage());

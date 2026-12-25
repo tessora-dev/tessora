@@ -35,3 +35,8 @@ dialog{width:min(600px,92vw);border:0;border-radius:12px;padding:24px}
 dialog::backdrop{background:#11263680}
 #close{float:right}
 @media(max-width:900px){main{display:flex;flex-direction:column;height:auto}section{height:540px;order:-1}}
+.versionList{display:grid;gap:6px;margin:16px 0;max-height:32vh;overflow:auto}
+.versionList button{text-align:left;white-space:pre-line;overflow-wrap:anywhere}
+#saveVersion{background:#116251;color:white;border-color:#116251}
+#restoreVersion{margin-right:8px}
+dialog :focus-visible{outline:2px solid #087b69;outline-offset:-2px}

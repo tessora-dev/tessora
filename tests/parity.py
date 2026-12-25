@@ -96,6 +96,12 @@ def inventory():
                     re.search(r"WriteHeader\((\d+)\)", text)[1],
                 )
             )
+    # This opt-in extension has a separate wire contract. Require exactly
+    # one registration before checking the immutable legacy inventory.
+    versions = ("POST", PREFIX + "drafts/{id}/versions", "workflowVersions", "identity", "200")
+    if routes.count(versions) != 1:
+        raise ValueError("workflowVersions registration drift")
+    routes.remove(versions)
     rows = []
     for path, item in sorted(api["paths"].items()):
         for method, op in sorted(item.items()):
@@ -143,6 +149,7 @@ def inventory():
         "examples/procurement/purchase.go",
         "examples/procurement/recommend.go",
         "internal/registry/wire.go",
+        "contracts/workflow-versions.schema.json",
         "internal/store/purchase.go",
         "examples/procurement/storage/adapter.go",
         "examples/procurement/storage/agent_case.go",

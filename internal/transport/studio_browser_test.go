@@ -8,8 +8,6 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
-
-	"example.com/tessora/internal/registry"
 )
 
 // Optional browser gate. Only the local test handler supplies the synthetic
@@ -19,10 +17,7 @@ func TestStudioBrowser(t *testing.T) {
 	if chrome == "" {
 		t.Skip("set TESSORA_TEST_CHROME to a local Chrome executable")
 	}
-	l := studioLab(t)
-	d, err := registry.TextDigest()
-	check(t, err)
-	l.call("john", "registry", obj{"action": "install", "digest": d}, 200)
+	l := versionLab(t)
 	base := "/v1/namespaces/" + l.scope.Namespace + "/studio/"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == base+"studio.js" {
@@ -37,6 +32,12 @@ func TestStudioBrowser(t *testing.T) {
 ;(async()=>{
  await document.getElementById('refresh').onclick()
  await document.getElementById('new').onclick()
+ if($('versions').hidden || $('versions').disabled) return
+ const sourceID=draft.id
+ await $('versions').onclick()
+ await $('saveVersion').onclick()
+ if(!document.querySelector('[data-version="1"]')) return
+ $('close').onclick()
  const node=document.querySelector('.node')
  node.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'}))
  await document.getElementById('preview').onclick()
@@ -48,6 +49,26 @@ func TestStudioBrowser(t *testing.T) {
     !document.getElementById('title').textContent.includes('v2')) return
  await document.getElementById('preview').onclick()
  await document.getElementById('apply').onclick()
+ if(document.querySelectorAll('.node').length!==6 ||
+    !$('title').textContent.includes('v3') ||
+    document.querySelectorAll('#palette button').length!==2) return
+ await $('versions').onclick()
+ await $('saveVersion').onclick()
+ await document.querySelector('[data-version="1"]').onclick()
+ if(!$('packages').textContent.includes('Execution changed')) return
+ await $('restoreVersion').nextElementSibling.onclick()
+ if(!$('packages').textContent.includes('v1 → v2')) return
+ window.confirm=()=>false
+ await $('restoreVersion').onclick()
+ if(!modal.open || draft.id!==sourceID) return
+ window.confirm=()=>true
+ const restore=$('restoreVersion')
+ await Promise.all([restore.onclick(),restore.onclick()])
+ if(modal.open || draft.id===sourceID || !draft.disabled || draft.revision!==1 ||
+    document.querySelectorAll('.node').length!==5) return
+ $('draft').value=sourceID
+ await $('open').onclick()
+ if(draft.id!==sourceID || draft.revision!==3 || document.querySelectorAll('.node').length!==6) return
  // Drive the real DOM with controlled, reversed responses for the same graph.
  const originalFetch=window.fetch, inspect=$('inspect'), input=$('run')
  let respond
@@ -68,20 +89,21 @@ func TestStudioBrowser(t *testing.T) {
  // A response in flight cannot restore an overlay after changing drafts or losing access.
  for (const reason of ['draft','denied']) {
    window.fetch=()=>new Promise(r=>respond=r)
+   const previous=draft
    const old=inspect.onclick()
    if(reason==='draft') load({...draft, id:'replacement'})
    else {
      window.fetch=async()=>({ok:false,status:403,json:async()=>({code:'DENIED'})})
      await $('registry').onclick()
    }
-   respond(reply('STALE'))
+   respond({ok:true,json:async()=>({digest:previous.digest,release:'STALE',visits:[]})})
    await old
-   if($('timeline').textContent || document.querySelector('.node').textContent.includes('STALE')) return
+   if($('timeline').textContent || document.querySelector('.node')?.textContent.includes('STALE')) return
  }
  window.fetch=originalFetch
- if(document.querySelectorAll('.node').length===6 &&
- document.getElementById('title').textContent.includes('v3') &&
- document.querySelectorAll('#palette button').length===2) document.body.dataset.success='yes'
+ if(!draft && !modal.open && !document.querySelector('.node') && !$('packages').textContent &&
+    !$('title').textContent && !$('palette').textContent && $('versions').hidden)
+    document.body.dataset.success='yes'
 })()
 `))
 			return
@@ -97,4 +119,6 @@ func TestStudioBrowser(t *testing.T) {
 		t.Fatal("Studio browser check failed", strings.TrimSpace(string(out)))
 	}
 	l.count("draft WHERE ns=$1 AND revision=3", 1)
+	l.count("draft WHERE ns=$1", 2)
+	l.count("workflow_version WHERE ns=$1", 2)
 }

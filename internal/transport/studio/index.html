@@ -10,6 +10,7 @@
 <button id="refresh">Connect</button></header>
 <nav><input aria-label="Draft ID" id="draft" placeholder="Draft ID"><button id="open">Open</button>
 <button id="new">New draft</button><button id="import">Import</button><button id="registry">Registry</button>
+<button id="versions" hidden disabled>Version history</button>
 <output id="status" role="status">Sign in and connect to load the palette.</output></nav>
 <main>
 <aside>
@@ -42,7 +43,7 @@
 <pre id="report" role="alert"></pre>
 </aside>
 </main>
-<dialog><button id="close">Close</button><h2 id="heading"></h2>
+<dialog aria-labelledby="heading"><button id="close">Close</button><h2 id="heading"></h2>
 <div id="packages"></div>
 <div id="source"><label>Format <select id="format"><option>n8n</option><option>bpmn</option></select></label>
 <textarea id="json" rows="16" spellcheck="false" aria-label="Source document"></textarea>

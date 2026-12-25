@@ -237,6 +237,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"010_operations.sql", "SELECT to_regclass('wf.recovery_fence') IS NOT NULL"},
 		{"011_links.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.history'::regclass AND attname='traceparent' AND NOT attisdropped)"},
 		{"012_reader_retry.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.timers'::regclass AND attname='reader_retry_at' AND NOT attisdropped)"},
+		{"013_workflow_versions.sql", "SELECT to_regclass('wf.workflow_version') IS NOT NULL"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
@@ -253,6 +254,6 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 			return e
 		}
 	}
-	_, err = conn.Exec(ctx, "SELECT h.traceparent,o.traceparent,o.tracestate,f.epoch,r.release_id FROM wf.history h,wf.outbox o,wf.recovery_fence f,wf.retirement r LIMIT 0")
+	_, err = conn.Exec(ctx, "SELECT h.traceparent,o.traceparent,o.tracestate,f.epoch,r.release_id,v.content_digest FROM wf.workflow_version v, wf.history h,wf.outbox o,wf.recovery_fence f,wf.retirement r LIMIT 0")
 	return err
 }

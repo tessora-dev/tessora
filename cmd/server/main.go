@@ -127,7 +127,7 @@ func main() {
 		log.Fatal("database unavailable")
 	}
 	defer pool.Close()
-	db := store.Store{Pack: pack, Pool: pool, ID: rand.Text}
+	db := store.Store{WorkflowVersions: os.Getenv("TESSORA_WORKFLOW_VERSIONS") == "1", Pack: pack, Pool: pool, ID: rand.Text}
 	if endpoint := os.Getenv("TESSORA_S3_ENDPOINT"); endpoint != "" {
 		db.Objects, err = blob.Open(ctx, endpoint, "tessora", secret("s3"), endpoint != "objects:8333")
 		if err != nil {

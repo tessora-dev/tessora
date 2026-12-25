@@ -47,6 +47,9 @@ func (db Store) Studio(ctx context.Context, p Principal, c Credentials, op, id, 
 			if err == nil && db.Pack != nil {
 				out["domainPack"] = db.Pack.Studio()
 			}
+			if err == nil && db.WorkflowVersions {
+				out["workflowVersions"] = true
+			}
 			return out, err
 		case "getDraft":
 			return readDraft(ctx, tx, i.Principal, id)

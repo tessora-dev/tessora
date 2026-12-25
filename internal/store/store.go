@@ -22,13 +22,14 @@ import (
 type Object = map[string]any
 type Principal = policy.Principal
 type Store struct {
-	Pack        *domainpack.Pack
-	Agents      bool
-	Pool        *pgxpool.Pool
-	ID          func() string
-	Now         func() time.Time
-	Objects     *blob.Bucket
-	Application EffectApplication
+	Pack             *domainpack.Pack
+	Agents           bool
+	WorkflowVersions bool
+	Pool             *pgxpool.Pool
+	ID               func() string
+	Now              func() time.Time
+	Objects          *blob.Bucket
+	Application      EffectApplication
 }
 
 var (

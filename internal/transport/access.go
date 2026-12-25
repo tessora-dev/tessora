@@ -48,11 +48,14 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			}
 			key := r.Header.Get("Idempotency-Key")
 			var studio store.StudioCommand
+			var version store.VersionCommand
 			var cmd store.HumanCommand
 			var evidence store.EvidenceCommand
 			var purchase store.PurchaseCommand
 			var dst any = &cmd
 			switch op {
+			case "workflowVersions":
+				dst = &version
 			case "changePackage", "comparePackage", "createDraft", "patchDraft", "importDraft", "designDraft", "simulateDraft":
 				dst = &studio
 			case "changePurchase":
@@ -71,6 +74,8 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			var err error
 			id := r.PathValue("id")
 			switch op {
+			case "workflowVersions":
+				out, err = db.Versions(r.Context(), scope, c, id, key, version)
 			case "registry", "capabilities", "changePackage", "comparePackage", "createDraft", "importDraft", "patchDraft", "getDraft", "inspectRun", "designDraft", "simulateDraft":
 				if op == "capabilities" {
 					studio.Text = r.URL.Query().Get("text")
@@ -178,6 +183,9 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 	route("POST", "registry", "changePackage")
 	route("POST", "drafts", "createDraft")
 	route("GET", "drafts/{id}", "getDraft")
+	if db.WorkflowVersions {
+		route("POST", "drafts/{id}/versions", "workflowVersions")
+	}
 	route("POST", "drafts/import", "importDraft")
 	route("POST", "drafts/{id}/patch", "patchDraft")
 	mux.HandleFunc("GET /v1/namespaces/{namespace}/studio/{$}", studioAssets(scope.Namespace))
