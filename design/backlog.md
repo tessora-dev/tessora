@@ -1184,3 +1184,46 @@ database was checked.
 Next under #14 and #17, rehearse the managed switch on separate hosts
 with the actual identity provider and verify VoiceOver announcements.
 Keep cross-host disaster recovery under #15 and release authorization separate.
+
+### #14 / #17 · Managed switch, OIDC and assistive technology · 2026-12-26
+
+**Partial acceptance** on local b7cb32494af853e577ae8d0e71ea2b2a0e2c54e9.
+[Reproduction and boundaries](stabilization/managed-rollout.md).
+Studio now exposes a skip link, clears CSRF on sign-out and moves focus to
+a visible control after denial. There is no new production API or migration.
+
+With the Chrome executable configured, python3 -Bu tests/managed/run.py
+passed with Dex over HTTPS, PostgreSQL 16 and a native Mac plus one Linux
+VM on the same computer. The first login trial stalled at Dex. The test
+now sets bcrypt cost 11 explicitly. Designer 403, role-change 401, fresh
+admin session, callback replay 401, bad CSRF 403, wrong namespace path 404
+and revocation 401 were exercised. The wrong path checks routing only.
+The maintenance 1.0.0 to 1.1.0 to 1.0.0 cycle recorded five events and
+four completed runs against one release. Each stale instance failed
+readiness (503) and management status and staging (409). Separate processes
+using the stale builds and configuration returned conflicts for Start and
+Tick. No in-flight timer, worker fleet or full cmd/server deployment was
+exercised across the switch.
+
+go vet ./..., tests/verify.py and legacy-supported-v2 43/43 passed.
+The historical strict check remains 43/44, exit 1 on resolveIncident.
+sh tests/integration.sh -timeout 4m -v ran with race detection, PostgreSQL,
+JetStream, SeaweedFS and Chrome. Top-level tests counted 212 passes,
+41 skips and zero failures. TestUpgrade, TestOIDC, TestPackBrowser,
+TestStudioBrowser, TestPackLifecycle, TestPackNativeEffect, TestRouteParity
+and TestPinnedReaderHandoff passed. Dedicated suites and missing archive
+inputs remain separate. Local logs (SHA-256) follow.
+
+- Managed switch: 97f178598dae5db3c6e0cf9d4246c5d3c38e7ab044ef5c9b76f95405d42681db
+- Service run: 42bb63e2b86b6472e7b8a2953539d2bb573d58dddeab2a98894d600c9c17d199
+
+Agy identified acceptance risks. Claude reviewed 4c819ea, d9b377f and
+b7cb324 statically. W19 led to real release executions, a designer check
+and current-revision fence probes. W20 led to stale Start and Tick probes.
+W21 found no blocking issue in those changes. No reviewer ran the tests.
+
+Next for #14 and #17, complete Safari VoiceOver speech checks with the
+isolated fixture and repeat on independent physical hosts once SSH access
+is available. Seven fixture HTTP checks passed. No speech was captured.
+Keep #15 fault isolation, external identity deployment and release approval
+separate.
