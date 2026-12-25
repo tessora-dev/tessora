@@ -360,7 +360,7 @@ async function packPage(message='') {
       const inspect=button('Check '+target,()=>perform({action:'preview',revision,target,pin},report=>{
         const summary=document.createElement('p');
         summary.tabIndex=-1;
-        summary.textContent=report.checked+' releases checked · '+report.unsupported+' unsupported · '+report.broken+' damaged';
+        summary.textContent=report.checked+(report.checked===1?' release':' releases')+' checked · '+report.unsupported+' unsupported · '+report.broken+' damaged';
         result.replaceChildren(summary);
         if(!report.unsupported && !report.broken) {
           result.append(button('Schedule '+target,()=>perform({action:'stage',revision,target,pin},

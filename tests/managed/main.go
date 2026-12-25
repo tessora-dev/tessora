@@ -81,7 +81,28 @@ func main() {
 	if db.AdoptPack(ctx, p) != nil {
 		log.Fatal("adoption refused")
 	}
-	api := transport.AccessHandler(db, p, login)
+	// Run the same immutable workflow before, during and after the switch.
+	rel := os.Getenv("TEST_RELEASE")
+	if rel == "" {
+		raw, err := os.ReadFile("inspection.yaml")
+		if err != nil {
+			log.Fatal("fixture missing")
+		}
+		plan, err := pack.Compile(raw)
+		if err != nil {
+			log.Fatal("fixture invalid")
+		}
+		published, err := db.Publish(ctx, p, rand.Text(), raw, plan.LockDigest())
+		if err != nil {
+			log.Fatal("fixture publish failed")
+		}
+		rel = published.ID
+	}
+	result, err := db.Start(ctx, p, rand.Text(), rel, rand.Text(), store.Object{"defect": false})
+	if err != nil || result.Status != "COMPLETED" {
+		log.Fatal("pinned workflow did not complete")
+	}
+	api := transport.MountAPI(http.NotFoundHandler(), nil, transport.AccessHandler(db, p, login), nil)
 	mux := http.NewServeMux()
 	mux.Handle("/", api)
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {

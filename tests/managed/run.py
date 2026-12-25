@@ -8,6 +8,7 @@ import platform
 from pathlib import Path
 import secrets
 import shutil
+import signal
 import socket
 import ssl
 import subprocess as sp
@@ -69,6 +70,9 @@ def stop(proc):
 def drill(tmp,stack,voice):
     if platform.system()!="Darwin" or os.environ.get("DOCKER_HOST"):
         raise RuntimeError("requires local Mac with OrbStack")
+    endpoint=run("docker","context","inspect","--format","{{.Endpoints.docker.Host}}").decode().strip()
+    if not endpoint.startswith("unix:///"):
+        raise RuntimeError("expected local Docker socket")
     if run("docker","info","--format","{{.OperatingSystem}}").strip()!=b"OrbStack":
         raise RuntimeError("expected local OrbStack")
     if shutil.disk_usage(tmp).free < 2*1024**3:
@@ -91,7 +95,7 @@ def drill(tmp,stack,voice):
     tls=cert(root,"studio")
     ca=cert(idp,"issuer")
     (root/"issuer.pem").write_bytes(ca.read_bytes())
-    hashed=run("htpasswd","-niB","test",data=(passwd+"\n").encode()).decode().strip().split(":",1)[1]
+    hashed=run("htpasswd","-niB","-C","11","test",data=(passwd+"\n").encode()).decode().strip().split(":",1)[1]
     config={"issuer":issuer,"storage":{"type":"memory"},
             "web":{"https":"0.0.0.0:5556","tlsCert":"/data/issuer.pem","tlsKey":"/data/issuer.key"},
             "oauth2":{"skipApprovalScreen":True},
@@ -117,7 +121,7 @@ def drill(tmp,stack,voice):
     if not host.startswith("127.0.0.1:"):
         raise RuntimeError("database not local")
     uid=f"{os.getuid()}:{os.getgid()}"
-    launch("dex","--user",uid,"--read-only","--cap-drop=ALL","-p",f"127.0.0.1:{i}:5556",
+    dex=launch("dex","--user",uid,"--read-only","--cap-drop=ALL","-p",f"127.0.0.1:{i}:5556",
            "-v",str(idp)+":/data:ro","--entrypoint","/usr/local/bin/dex",DEX,"serve","/data/config.yaml")
     wait(issuer+"/.well-known/openid-configuration",ca)
     print("Dex TLS discovery ready",flush=True)
@@ -136,11 +140,11 @@ def drill(tmp,stack,voice):
     subject=base64.urlsafe_b64encode(b"\x0a\x02u1\x12\x05local").decode().rstrip("=")
     sql(f"""CREATE ROLE runner LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '{runtime}' IN ROLE tessora_runtime;
         INSERT INTO wf.member(tenant,ns,actor,issuer,subject,role,unit)
-        VALUES('acme','lab','pilot','{issuer}','{subject}','admin','test');""")
+        VALUES('acme','lab','pilot','{issuer}','{subject}','designer','test');""")
 
     def settings(addr,edition):
         return dict(TESSORA_MANAGED_DRILL="ephemeral",TEST_ISSUER_ADDR="127.0.0.1:"+str(i),
-                    TEST_CLIENT=client,TEST_CALLBACK=vm+"/auth/callback",TEST_EDITION="maintenance@"+edition,
+                    TEST_RELEASE=release,TEST_CLIENT=client,TEST_CALLBACK=vm+"/auth/callback",TEST_EDITION="maintenance@"+edition,
                     TEST_PORT=str(a),TEST_DSN=f"postgres://runner:{runtime}@{addr}/postgres?sslmode=disable")
 
     def host_a(edition):
@@ -162,7 +166,12 @@ def drill(tmp,stack,voice):
             raise
         return name
 
+    (root/"inspection.yaml").write_bytes(Path("examples/maintenance/pack/inspection.yaml").read_bytes())
+    release=""
     old_a=host_a("1.0.0")
+    release=sql("SELECT id FROM wf.releases WHERE tenant='acme' AND ns='lab'")
+    if not release or len(release.splitlines())!=1:
+        raise RuntimeError("expected one pinned release")
     old_b=host_b("before","1.0.0")
     print("darwin + linux 1.0.0 ready",flush=True)
 
@@ -193,8 +202,14 @@ def drill(tmp,stack,voice):
                 print("continue",file=ui.stdin,flush=True)
             else:
                 print(line.strip(),flush=True)
+        logs=sp.run(["docker","logs",dex],capture_output=True)
+        for word in ("bcrypt","cost","connector failed","login failed","invalid","authenticated","csrf","password","scope","mismatch","denied","not found","failed to get","cookie","pkce"):
+            if word.encode() in (logs.stdout+logs.stderr).lower():
+                print("Dex diagnostic:",word)
         raise RuntimeError("missing "+expected)
 
+    step(passwd,"designer refused")
+    sql("UPDATE wf.member SET role='admin' WHERE tenant='acme' AND ns='lab' AND actor='pilot'")
     step(passwd,"stage upgrade")
     run("docker","rm","-f",old_b)
     host_b("after","1.1.0")
@@ -204,20 +219,28 @@ def drill(tmp,stack,voice):
     stop(old_a)
     host_a("1.0.0")
     wait(vm+"/ready",tls,status=503)
-    sql("UPDATE wf.member SET active=false,revision=revision+1 WHERE actor='pilot'")
+    step("continue","active rollback")
+    sql("UPDATE wf.member SET active=false WHERE tenant='acme' AND ns='lab' AND actor='pilot'")
     step("continue","revoked")
     if ui.wait(10)!=0:
         raise RuntimeError("browser failed")
     history=sql("SELECT revision,action,actor FROM wf.pack_event ORDER BY revision").splitlines()
     if history!=["1|adopt|host-darwin","2|stage|pilot","3|activate|host-linux","4|stage|pilot","5|activate|host-darwin"]:
         raise RuntimeError("unexpected rollout history")
-    print("PASS",history)
+    if sql("SELECT count(*) FROM wf.releases")!="1":
+        raise RuntimeError("rollout changed release count")
+    if sql("SELECT count(*) FROM wf.runs r JOIN wf.releases l ON (l.tenant,l.ns,l.id)=(r.tenant,r.ns,r.release_id) WHERE r.state='COMPLETED'")!="4":
+        raise RuntimeError("missing pinned workflow result")
+    print("PASS four executions, one release",history)
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--voice",action="store_true")
     args=parser.parse_args()
+    def terminate(*_):
+        raise SystemExit(143)
+    signal.signal(signal.SIGTERM, terminate)
     os.umask(0o077)
     with tempfile.TemporaryDirectory() as folder,contextlib.ExitStack() as stack:
         drill(Path(folder),stack,args.voice)

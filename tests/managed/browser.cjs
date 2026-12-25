@@ -36,7 +36,8 @@ async function until(expression){
   if(await read(expression)) return
   await sleep(35)
  }
- console.log(await read("[document.readyState,document.body.innerText.includes('Invalid'),document.body.innerText.includes('Unauthorized'),document.body.innerText.includes('Grant Access'),document.querySelector('form')?.checkValidity()]"))
+ // Never print a provider response, redirect URL or CDP session data.
+ console.log('Page state:',await read("document.readyState"))
  throw Error('Timed out waiting for '+expression)
 }
 async function key(key){
@@ -60,8 +61,7 @@ async function visit(url) {
  await send('Page.navigate',{url})
  await until('location.origin==='+JSON.stringify(new URL(url).origin)+" && document.readyState==='complete'")
 }
-async function login(){
- const password=await next()
+async function login(password){
  await send('Page.navigate',{url:mac+'/auth/login'})
  await until('location.origin==='+JSON.stringify(issuer)+" && document.querySelector('input[type=password]')")
  assert(await read("document.querySelector('input[name=login]').value='manager@example.invalid';document.querySelector('input[type=password]').value="+JSON.stringify(password)+";true"))
@@ -71,7 +71,10 @@ async function login(){
  if(!csrf) throw Error('callback rejected')
  assert.equal(await read('fetch(location.href).then(r=>r.status)'),401)
  assert.equal(await read('document.cookie.includes("tessora")'),false)
- console.log('Dex login Mac to Linux, callback replay rejected, cookie HTTP-only')
+ const {cookies}=await send('Network.getCookies',{urls:[mac,vm]})
+ const valid=cookies.filter(c=>c.name==='__Host-tessora' && c.path==='/' && c.secure && c.httpOnly && c.sameSite==='Strict')
+ if(valid.length!==1) throw Error('invalid host session cookie attributes')
+ console.log('Dex login Mac to Linux, callback replay rejected, secure HttpOnly Strict session')
 }
 async function studio(origin) {
  await visit(origin+prefix+'studio/')
@@ -94,7 +97,7 @@ async function schedule(target){
  await until("document.querySelector('dialog').open && document.activeElement.getAttribute('role')==='status'")
  if(voice) { console.log('observe dialog'); await next() }
  await choose('Check maintenance@'+target)
- await until("document.activeElement.textContent.includes('0 unsupported')")
+ await until("document.activeElement.textContent==='1 release checked · 0 unsupported · 0 damaged'")
  if(voice) { console.log('observe preview'); await next() }
  await choose('Schedule maintenance@'+target)
  await until("document.activeElement.textContent.startsWith('Scheduled maintenance')")
@@ -108,23 +111,43 @@ async function run() {
  const page=list.targetInfos.find(p=>p.type==='page')
  sessionId=(await send('Target.attachToTarget',{targetId:page.targetId,flatten:true})).sessionId
  await send('Page.bringToFront')
- await login()
+ await login(await next())
+ await studio(mac)
+ assert.equal(await command({action:'status'}),403)
+ await choose('Connect')
+ await until("document.querySelector('#status').textContent.includes('capabilities installed')")
+ assert(await read("document.querySelector('#packs').hidden"))
+ console.log('designer refused')
+ const password=await next()
+ assert.equal(await command({action:'status'}),401)
+ await login(password)
  await studio(mac)
  assert.equal(await command({action:'status'},'wrong'),403)
  assert.equal(await command({action:'status'},csrf,'/v1/namespaces/other/'),404)
  assert.equal(await command({action:'status'}),200)
- console.log('Session returned to Mac, wrong CSRF and cross-namespace refused')
+ console.log('Session returned to Mac, wrong CSRF and wrong namespace path refused')
+ const editions=await read("fetch('../registry/packs',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID(),'X-CSRF-Token':document.querySelector('#csrf').value},body:JSON.stringify({action:'status'})}).then(r=>r.json()).then(r=>r.editions)")
+ const stage=(revision,target)=>({action:'stage',revision,target,pin:editions.find(e=>e.selector===target).digest})
  await schedule('1.1.0')
  console.log('stage upgrade')
  await next()
- assert.equal(await command({action:'cancel',revision:2}),409)
+ assert.equal(await command({action:'status'}),409)
+ assert.equal(await command(stage(3,'maintenance@1.0.0')),409)
+ console.log('Mac stale reader status and current-revision stage refused')
  await studio(vm)
  assert.equal(await command({action:'status'}),200)
  await schedule('1.0.0')
  console.log('stage rollback')
  await next()
- assert.equal(await command({action:'cancel',revision:4}),409)
+ assert.equal(await command({action:'status'}),409)
+ assert.equal(await command(stage(5,'maintenance@1.1.0')),409)
+ console.log('Linux stale reader status and current-revision stage refused')
  await studio(mac)
+ assert.equal(await command({action:'status'}),200)
+ const check=stage(5,'maintenance@1.1.0')
+ assert.equal(await command({...check,action:'preview'}),200)
+ console.log('active rollback')
+ await next()
  assert.equal(await command({action:'status'}),401)
  await choose('Connect')
  await until("document.activeElement.id==='signin' && !document.querySelector('#csrf').value && document.querySelector('#packs').hidden")
