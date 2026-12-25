@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"errors"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -16,6 +17,12 @@ import (
 
 func managedLab(t *testing.T) *lab {
 	l := versionLab(t)
+	r := httptest.NewRequest("POST", "/v1/namespaces/"+l.scope.Namespace+"/registry/packs", nil)
+	w := httptest.NewRecorder()
+	l.api.ServeHTTP(w, r)
+	if w.Code != 404 {
+		t.Fatal("registration enabled by default", w.Code)
+	}
 	var e error
 	l.db.PackCatalog, e = packs.Catalog()
 	check(t, e)
@@ -148,10 +155,45 @@ func TestPackLifecycle(t *testing.T) {
 	admin := p
 	admin.Role = "release-admin"
 	check(t, l.db.Retire(ctx, admin, latest, rand.Text()))
+	// Retirement alone cannot strand a run that still needs the new reader.
+	l.exec("UPDATE wf.runs SET state='INCIDENT' WHERE ns=$1 AND id=$2", run.ID)
+	if !errors.Is(before.AdoptPack(ctx, p), kernel.ErrConflict) {
+		t.Fatal("stranded incident")
+	}
+	l.exec("UPDATE wf.runs SET state='REJECTED' WHERE ns=$1 AND id=$2", run.ID)
 	check(t, before.AdoptPack(ctx, p))
 	l.count("pack_event WHERE ns=$1", 7)
 	if upgraded.CheckPack(ctx, p) == nil {
 		t.Fatal("stale host after rollback")
 	}
 	check(t, before.CheckPack(ctx, p))
+}
+
+func TestPackNativeEffect(t *testing.T) {
+	l := newPurchase(t)
+	l.act("may", "order", "", 200)
+	db := l.db
+	var err error
+	db.PackCatalog, err = packs.Catalog()
+	check(t, err)
+	l.count("releases WHERE ns=$1 AND graph->>'kind'='NativeService'", 1)
+	ctx := t.Context()
+	wrong := db
+	wrong.Application = nil
+	if !errors.Is(wrong.AdoptPack(ctx, l.scope), kernel.ErrConflict) {
+		t.Fatal("missing native adapter")
+	}
+	wrong.Application = db.Application
+	wrong.Pack, err = packs.Load("maintenance")
+	check(t, err)
+	if !errors.Is(wrong.AdoptPack(ctx, l.scope), kernel.ErrConflict) {
+		t.Fatal("wrong pack")
+	}
+	check(t, db.AdoptPack(ctx, l.scope))
+	check(t, db.AdoptPack(ctx, l.scope))
+	l.exec("UPDATE wf.releases SET lockfile='{}' WHERE ns=$1 AND graph->>'kind'='NativeService'")
+	if !errors.Is(db.AdoptPack(ctx, l.scope), kernel.ErrConflict) {
+		t.Fatal("changed native lock")
+	}
+	l.count("pack_event WHERE ns=$1", 1)
 }

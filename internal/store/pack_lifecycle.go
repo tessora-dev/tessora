@@ -68,7 +68,7 @@ type packReport struct {
 
 // Only terminal runs of retired releases can be excluded. In particular,
 // INCIDENT and unknown states still need their pinned reader.
-func inspectPack(ctx context.Context, tx pgx.Tx, p Principal, target *domainpack.Pack) (packReport, error) {
+func (db Store) inspectPack(ctx context.Context, tx pgx.Tx, p Principal, target *domainpack.Pack) (packReport, error) {
 	var r packReport
 	rows, err := tx.Query(ctx, `SELECT graph,lockfile,digest FROM wf.releases a WHERE tenant=$1 AND ns=$2 AND (
  NOT EXISTS(SELECT FROM wf.retirement b WHERE b.tenant=a.tenant AND b.ns=a.ns AND b.release_id=a.id)
@@ -85,6 +85,18 @@ func inspectPack(ctx context.Context, tx pgx.Tx, p Principal, target *domainpack
 			return r, err
 		}
 		r.Checked++
+		var header struct{ Kind string }
+		if json.Unmarshal(graph, &header) == nil && header.Kind == "NativeService" {
+			// Service tasks use a graph-only digest and a private application
+			// lock. A generic workflow compiler cannot attest to either binding.
+			reader, ok := db.Application.(interface {
+				ValidNativeRelease(*domainpack.Pack, string, []byte, []byte, string) bool
+			})
+			if !ok || !reader.ValidNativeRelease(target, p.Namespace, graph, lock, digest) {
+				r.Unsupported++
+			}
+			continue
+		}
 		if pin, e := registry.Digest(Object{"graph": graph, "lock": lock}); e != nil || pin != digest {
 			r.Broken++
 			continue
@@ -116,22 +128,26 @@ func (db Store) AdoptPack(ctx context.Context, p Principal) error {
 		action := "adopt"
 		if e == nil {
 			if s.Active == m.Selector && s.Pin == m.Digest {
-				return nil
+				action = ""
+			} else {
+				old, err := db.PackCatalog.Load(s.Active)
+				if err != nil || old.ID() != target.ID() || old.Manifest().Digest != s.Pin || s.Pending != m.Selector || s.PendingPin != m.Digest {
+					return kernel.ErrConflict
+				}
+				action = "activate"
 			}
-			old, err := db.PackCatalog.Load(s.Active)
-			if err != nil || old.ID() != target.ID() || old.Manifest().Digest != s.Pin || s.Pending != m.Selector || s.PendingPin != m.Digest {
-				return kernel.ErrConflict
-			}
-			action = "activate"
 		} else if e != pgx.ErrNoRows {
 			return e
 		}
-		report, e := inspectPack(ctx, tx, p, target)
+		report, e := db.inspectPack(ctx, tx, p, target)
 		if e != nil {
 			return e
 		}
 		if report.Broken+report.Unsupported != 0 {
 			return kernel.ErrConflict
+		}
+		if action == "" {
+			return nil
 		}
 		s.Active, s.Pin, s.Pending, s.PendingPin = m.Selector, m.Digest, "", ""
 		return db.recordPack(ctx, tx, p, s, action)
@@ -194,7 +210,7 @@ func (db Store) ManagePacks(ctx context.Context, p Principal, c Credentials, key
 			if cmd.Pin != target.Manifest().Digest || cmd.Target == s.Active {
 				return nil, kernel.ErrConflict
 			}
-			report, e := inspectPack(ctx, tx, p, target)
+			report, e := db.inspectPack(ctx, tx, p, target)
 			if e != nil {
 				return nil, e
 			}

@@ -89,6 +89,13 @@ func TestUpgrade(t *testing.T) {
  FROM pg_class WHERE oid='wf.workflow_version'::regclass`).Scan(&safe); err != nil || !safe {
 			t.Fatal("version permissions", err)
 		}
+		if err = job.QueryRow(ctx, `SELECT current_user='migration' AND relrowsecurity AND relforcerowsecurity
+ AND has_table_privilege('tessora_runtime',oid,'SELECT')
+ AND has_table_privilege('tessora_runtime',oid,'INSERT')
+ AND NOT has_table_privilege('tessora_runtime',oid,'UPDATE,DELETE,TRUNCATE')
+ FROM pg_class WHERE oid='wf.pack_event'::regclass`).Scan(&safe); err != nil || !safe {
+			t.Fatal("pack event permissions", err)
+		}
 		if err = pool.QueryRow(ctx, "SELECT count(*) FROM wf.outbox WHERE id='old' AND traceparent='' AND tracestate='' AND published_at IS NULL").Scan(&count); err != nil || count != 1 {
 			t.Fatal("lost old publication", err)
 		}

@@ -12,7 +12,7 @@ import (
 func (w *purchaseTx) newEffectTask(in procurement.Intent) (string, error) {
 	t, n := w.p.Tenant, w.p.Namespace
 	uses := in.Capability()
-	graph := store.Object{"kind": "NativeService", "namespace": n, "uses": uses, "provider": "fixture"}
+	graph := nativeGraph(n, uses)
 	digest, err := registry.Digest(graph)
 	if err != nil {
 		return "", err
@@ -81,4 +81,8 @@ func (w *purchaseTx) track(key, status, receipt string) error {
 	s.Tasks = map[string]kernel.Task{task: t}
 	s.Visits = map[string]kernel.Visit{v.ID: v}
 	return w.Persist(w.ctx, w.tx, run, r, s)
+}
+
+func nativeGraph(namespace, uses string) store.Object {
+	return store.Object{"kind": "NativeService", "namespace": namespace, "uses": uses, "provider": "fixture"}
 }

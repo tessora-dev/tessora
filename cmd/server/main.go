@@ -157,13 +157,22 @@ func main() {
 	default:
 		log.Fatal("invalid pack management flag")
 	}
-	if db.PackCatalog != nil {
-		if err = db.AdoptPack(ctx, service); err != nil {
-			log.Fatal("pack adoption refused")
+	var scope store.Principal
+	var login http.Handler
+	if issuer := os.Getenv("TESSORA_OIDC_ISSUER"); issuer != "" {
+		scope = store.Principal{Tenant: os.Getenv("TESSORA_TENANT"), Namespace: os.Getenv("TESSORA_NAMESPACE"), Actor: "identity-service"}
+		cfg := transport.OIDCConfig{Issuer: issuer, ClientID: os.Getenv("TESSORA_OIDC_CLIENT_ID"), RedirectURL: os.Getenv("TESSORA_OIDC_REDIRECT_URL")}
+		if file := os.Getenv("TESSORA_OIDC_SECRET_FILE"); file != "" {
+			data, err := os.ReadFile(file)
+			if err != nil {
+				log.Fatal("missing OIDC credential")
+			}
+			cfg.ClientSecret = strings.TrimSpace(string(data))
 		}
-	}
-	if db.CheckPack(ctx, service) != nil {
-		log.Fatal("pack reader unavailable")
+		login, err = transport.Login(ctx, db, scope, cfg)
+		if err != nil {
+			log.Fatal("OIDC initialization failed")
+		}
 	}
 	b := transport.Broker{RedeliverEcho: os.Getenv("M1_FAILURES") == "1", JS: js, DB: db, Service: service, Workers: map[string]store.Principal{}}
 	sessions := map[string]store.Principal{secret("user"): {Tenant: "acme", Namespace: "lab", Actor: "lab-user"}}
@@ -175,6 +184,23 @@ func main() {
 	c, err := b.Setup(ctx)
 	if err != nil {
 		log.Fatal("stream setup failed")
+	}
+	startup := db
+	if dir := erpDir; dir != "" {
+		info, err := os.Stat(dir)
+		if err != nil || !info.IsDir() || db.Objects == nil || scope.Tenant != service.Tenant || scope.Namespace != service.Namespace {
+			log.Fatal("fixture ERP requires shared storage and the lab scheduler scope")
+		}
+
+		startup.Application = storage.Adapter{Provider: &erp.Fixture{Dir: dir}}
+	}
+	if db.PackCatalog != nil {
+		if err = startup.AdoptPack(ctx, service); err != nil {
+			log.Fatal("pack adoption refused")
+		}
+	}
+	if db.CheckPack(ctx, service) != nil {
+		log.Fatal("pack reader unavailable")
 	}
 	consumer, err := c.Consume(func(msg jetstream.Msg) {
 		if err := b.Receive(ctx, msg); err != nil {
@@ -207,20 +233,7 @@ func main() {
 
 	core := transport.Handler(db, sessions)
 	var agentRoutes, access http.Handler
-	if issuer := os.Getenv("TESSORA_OIDC_ISSUER"); issuer != "" {
-		scope := store.Principal{Tenant: os.Getenv("TESSORA_TENANT"), Namespace: os.Getenv("TESSORA_NAMESPACE"), Actor: "identity-service"}
-		cfg := transport.OIDCConfig{Issuer: issuer, ClientID: os.Getenv("TESSORA_OIDC_CLIENT_ID"), RedirectURL: os.Getenv("TESSORA_OIDC_REDIRECT_URL")}
-		if file := os.Getenv("TESSORA_OIDC_SECRET_FILE"); file != "" {
-			data, err := os.ReadFile(file)
-			if err != nil {
-				log.Fatal("missing OIDC credential")
-			}
-			cfg.ClientSecret = strings.TrimSpace(string(data))
-		}
-		login, err := transport.Login(ctx, db, scope, cfg)
-		if err != nil {
-			log.Fatal("OIDC initialization failed")
-		}
+	if login != nil {
 		if db.Objects != nil {
 			go func() {
 				ticker := time.NewTicker(time.Hour)
@@ -235,13 +248,8 @@ func main() {
 		}
 		accessDB := db
 		if dir := erpDir; dir != "" {
-			info, err := os.Stat(dir)
-			if err != nil || !info.IsDir() || db.Objects == nil || scope.Tenant != service.Tenant || scope.Namespace != service.Namespace {
-				log.Fatal("fixture ERP requires shared storage and the lab scheduler scope")
-			}
-			adapter := db
+			adapter := startup
 			adapter.Agents = true
-			adapter.Application = storage.Adapter{Provider: &erp.Fixture{Dir: dir}}
 			agentBroker := b
 			agentBroker.DB = adapter
 			workers, err := agentBroker.AgentHandler(ctx, map[string]string{secret("agent1"): "agent1", secret("agent2"): "agent2"})
