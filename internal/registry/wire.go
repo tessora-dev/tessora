@@ -22,6 +22,11 @@ var wire = sync.OnceValues(func() (map[string]*schema.Schema, error) {
 		return nil, err
 	}
 	schemas["workflowVersions"] = versions
+	packs, err := contract("pack-lifecycle")
+	if err != nil {
+		return nil, err
+	}
+	schemas["managePacks"] = packs
 	b, err := contracts.Schemas.ReadFile("openapi.json")
 	if err != nil {
 		return nil, err

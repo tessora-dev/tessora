@@ -144,6 +144,27 @@ func main() {
 		log.Fatal("JetStream unavailable")
 	}
 	service := store.Principal{Tenant: "acme", Namespace: "lab", Actor: "scheduler-" + rand.Text()}
+	switch os.Getenv("TESSORA_PACK_MANAGEMENT") {
+	case "", "0":
+	case "1":
+		if pack == nil || os.Getenv("TESSORA_OIDC_ISSUER") == "" || os.Getenv("TESSORA_TENANT") != service.Tenant || os.Getenv("TESSORA_NAMESPACE") != service.Namespace {
+			log.Fatal("pack management requires pack and scoped OIDC")
+		}
+		db.PackCatalog, err = packs.Catalog()
+		if err != nil {
+			log.Fatal("invalid pack catalog")
+		}
+	default:
+		log.Fatal("invalid pack management flag")
+	}
+	if db.PackCatalog != nil {
+		if err = db.AdoptPack(ctx, service); err != nil {
+			log.Fatal("pack adoption refused")
+		}
+	}
+	if db.CheckPack(ctx, service) != nil {
+		log.Fatal("pack reader unavailable")
+	}
 	b := transport.Broker{RedeliverEcho: os.Getenv("M1_FAILURES") == "1", JS: js, DB: db, Service: service, Workers: map[string]store.Principal{}}
 	sessions := map[string]store.Principal{secret("user"): {Tenant: "acme", Namespace: "lab", Actor: "lab-user"}}
 	for _, name := range []string{"echo", "length"} {
@@ -256,7 +277,7 @@ func main() {
 	routes.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
 		c, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
-		if _, e := pool.Exec(c, "SELECT traceparent FROM wf.history LIMIT 0"); e != nil || !nc.IsConnected() {
+		if _, e := pool.Exec(c, "SELECT traceparent FROM wf.history LIMIT 0"); e != nil || !nc.IsConnected() || db.CheckPack(c, service) != nil {
 			w.WriteHeader(503)
 			return
 		}

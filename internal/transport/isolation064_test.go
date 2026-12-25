@@ -136,7 +136,13 @@ func TestPinnedReaderHandoff(t *testing.T) {
 	l.count("timers WHERE ns=$1 AND kind='children' AND fired_at IS NOT NULL", 1)
 	l.now = l.now.Add(time.Minute)
 	check(t, bare.Tick(t.Context(), l.scope))
+	for range 5 {
+		l.now = l.now.Add(time.Hour)
+		check(t, bare.Tick(t.Context(), l.scope))
+	}
 	l.count("history WHERE ns=$1 AND event_type='PINNED_READER_REQUIRED'", 1)
+	l.count("outbox WHERE ns=$1 AND envelope->>'kind'='reader_required'", 1)
+	l.count("timers WHERE ns=$1 AND correlation IS NOT NULL AND fired_at IS NULL AND NOT cancelled", 1)
 	check(t, l.db.Tick(t.Context(), l.scope))
 	l.count("runs WHERE ns=$1 AND state='REJECTED'", 1)
 	l.count("timers WHERE ns=$1 AND correlation IS NOT NULL AND fired_at IS NOT NULL", 1)

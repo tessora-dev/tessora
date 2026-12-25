@@ -1,0 +1,16 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"managePacks v1",
+  "type":"object", "additionalProperties":false, "required":["action"],
+  "properties":{
+    "action":{"enum":["status","preview","stage","cancel"]},
+    "target":{"type":"string","minLength":1,"maxLength":160},
+    "pin":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "revision":{"type":"integer","minimum":1,"maximum":9007199254740991}
+  },
+  "oneOf":[
+    {"properties":{"action":{"const":"status"}},"maxProperties":1},
+    {"properties":{"action":{"const":"cancel"}},"required":["revision"],"maxProperties":2},
+    {"properties":{"action":{"enum":["preview","stage"]}},"required":["target","pin","revision"]}
+  ]
+}

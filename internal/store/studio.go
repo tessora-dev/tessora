@@ -47,6 +47,9 @@ func (db Store) Studio(ctx context.Context, p Principal, c Credentials, op, id, 
 			if err == nil && db.Pack != nil {
 				out["domainPack"] = db.Pack.Studio()
 			}
+			if err == nil && db.PackCatalog != nil && i.allows("package", "manage") {
+				out["packManagement"] = true
+			}
 			if err == nil && db.WorkflowVersions {
 				out["workflowVersions"] = true
 			}

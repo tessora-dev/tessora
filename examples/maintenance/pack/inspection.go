@@ -9,7 +9,7 @@ import (
 
 const inspection = "maintenance.inspection@1.0.0"
 
-func compile(src []byte) (*compiler.Plan, error) {
+func profile(current bool) compiler.Profile {
 	contract := compiler.Contract{
 		Inputs:   compiler.Ports{"defect": "boolean"},
 		Outputs:  compiler.Ports{"action": "string"},
@@ -17,7 +17,7 @@ func compile(src []byte) (*compiler.Plan, error) {
 	}
 	// Both evaluation and the lock use the same two exhaustive boolean rows.
 	rows := map[string]string{"false": "pass", "true": "hold"}
-	return compiler.CompileWithProfile(src, compiler.Profile{
+	p := compiler.Profile{
 		Inputs: compiler.Ports{"defect": "boolean"},
 		Decisions: map[string]compiler.Decision{
 			inspection: {
@@ -31,5 +31,20 @@ func compile(src []byte) (*compiler.Plan, error) {
 				},
 			},
 		},
-	})
+	}
+	if current {
+		const name = "maintenance.inspection@1.1.0"
+		ports := compiler.Contract{Inputs: compiler.Ports{"defect": "boolean", "overdue": "boolean"}, Outputs: compiler.Ports{"action": "string"}, Outcomes: []string{"pass", "hold"}}
+		table := map[string]string{"false/false": "pass", "false/true": "hold", "true/false": "hold", "true/true": "hold"}
+		p.Inputs["overdue"] = "boolean"
+		p.Decisions[name] = compiler.Decision{Contract: ports,
+			Lock: func() (string, error) {
+				return registry.Digest(map[string]any{"uses": name, "contract": ports, "rows": table})
+			},
+			Evaluate: func(in map[string]any) (string, map[string]any, error) {
+				action := table[strconv.FormatBool(in["defect"].(bool))+"/"+strconv.FormatBool(in["overdue"].(bool))]
+				return action, map[string]any{"action": action}, nil
+			}}
+	}
+	return p
 }

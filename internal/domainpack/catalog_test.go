@@ -22,7 +22,15 @@ func TestCatalogRejectsInvalidAssembly(t *testing.T) {
 	if _, err := NewCatalog(valid); err != nil {
 		t.Fatal(err)
 	}
+	if c, err := NewEditions(nil, valid); c != nil || err == nil {
+		t.Fatal("missing default")
+	}
+	if c, err := NewEditions([]Factory{valid}, valid); c != nil || err == nil {
+		t.Fatal("duplicate selector")
+	}
 	for name, f := range map[string]Factory{
+		"reader":        broken(func(d *Declaration) { d.ID = "other"; d.Readers = map[string]string{"step": "invalid"} }),
+		"reserved":      broken(func(d *Declaration) { d.ID = "other@1" }),
 		"duplicate":     valid,
 		"nil factory":   nil,
 		"factory error": func() (*Pack, error) { return nil, errors.New("failed") },

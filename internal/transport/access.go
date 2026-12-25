@@ -49,11 +49,14 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			key := r.Header.Get("Idempotency-Key")
 			var studio store.StudioCommand
 			var version store.VersionCommand
+			var rollout store.PackCommand
 			var cmd store.HumanCommand
 			var evidence store.EvidenceCommand
 			var purchase store.PurchaseCommand
 			var dst any = &cmd
 			switch op {
+			case "managePacks":
+				dst = &rollout
 			case "workflowVersions":
 				dst = &version
 			case "changePackage", "comparePackage", "createDraft", "patchDraft", "importDraft", "designDraft", "simulateDraft":
@@ -74,6 +77,8 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			var err error
 			id := r.PathValue("id")
 			switch op {
+			case "managePacks":
+				out, err = db.ManagePacks(r.Context(), scope, c, key, rollout)
 			case "workflowVersions":
 				out, err = db.Versions(r.Context(), scope, c, id, key, version)
 			case "registry", "capabilities", "changePackage", "comparePackage", "createDraft", "importDraft", "patchDraft", "getDraft", "inspectRun", "designDraft", "simulateDraft":
@@ -183,6 +188,9 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 	route("POST", "registry", "changePackage")
 	route("POST", "drafts", "createDraft")
 	route("GET", "drafts/{id}", "getDraft")
+	if db.PackCatalog != nil {
+		route("POST", "registry/packs", "managePacks")
+	}
 	if db.WorkflowVersions {
 		route("POST", "drafts/{id}/versions", "workflowVersions")
 	}

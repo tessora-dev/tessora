@@ -8,8 +8,12 @@ import (
 	"example.com/tessora/internal/domainpack"
 )
 
+func Catalog() (*domainpack.Catalog, error) {
+	return domainpack.NewEditions([]domainpack.Factory{procurement.New, maintenance.New}, maintenance.NewV11)
+}
+
 func Load(name string) (*domainpack.Pack, error) {
-	catalog, err := domainpack.NewCatalog(procurement.New, maintenance.New)
+	catalog, err := Catalog()
 	if err != nil {
 		return nil, err
 	}

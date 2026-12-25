@@ -10,6 +10,7 @@
 <button id="refresh">Connect</button></header>
 <nav><input aria-label="Draft ID" id="draft" placeholder="Draft ID"><button id="open">Open</button>
 <button id="new">New draft</button><button id="import">Import</button><button id="registry">Registry</button>
+<button id="packs" hidden>Domain packs</button>
 <button id="versions" hidden disabled>Version history</button>
 <output id="status" role="status">Sign in and connect to load the palette.</output></nav>
 <main>
@@ -47,5 +48,5 @@
 <div id="packages"></div>
 <div id="source"><label>Format <select id="format"><option>n8n</option><option>bpmn</option></select></label>
 <textarea id="json" rows="16" spellcheck="false" aria-label="Source document"></textarea>
-<button id="submit">Create disabled draft</button></div><pre id="error"></pre></dialog>
+<button id="submit">Create disabled draft</button></div><pre id="error" role="alert"></pre></dialog>
 </html>

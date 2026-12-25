@@ -97,7 +97,7 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		b.Workers[name] = store.Principal{Tenant: service.Tenant, Namespace: service.Namespace, Actor: "worker-" + name, Pool: name}
 	}
 	ready := func(c context.Context) bool {
-		if !nc.IsConnected() {
+		if !nc.IsConnected() || db.CheckPack(c, service) != nil {
 			return false
 		}
 		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence LIMIT 0"); e != nil {
@@ -238,6 +238,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"011_links.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.history'::regclass AND attname='traceparent' AND NOT attisdropped)"},
 		{"012_reader_retry.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.timers'::regclass AND attname='reader_retry_at' AND NOT attisdropped)"},
 		{"013_workflow_versions.sql", "SELECT to_regclass('wf.workflow_version') IS NOT NULL"},
+		{"014_pack_lifecycle.sql", "SELECT to_regclass('wf.pack_event') IS NOT NULL"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
@@ -254,6 +255,6 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 			return e
 		}
 	}
-	_, err = conn.Exec(ctx, "SELECT h.traceparent,o.traceparent,o.tracestate,f.epoch,r.release_id,v.content_digest FROM wf.workflow_version v, wf.history h,wf.outbox o,wf.recovery_fence f,wf.retirement r LIMIT 0")
+	_, err = conn.Exec(ctx, "SELECT h.traceparent,o.traceparent,o.tracestate,f.epoch,r.release_id,pe.pending_pin,v.content_digest FROM wf.pack_event pe,wf.workflow_version v, wf.history h,wf.outbox o,wf.recovery_fence f,wf.retirement r LIMIT 0")
 	return err
 }

@@ -74,6 +74,10 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 			}
 			next := r.state
 			db.event(&next, "PINNED_READER_REQUIRED", Object{"visit": visit})
+			alert := db.ID()
+			if _, e := tx.Exec(ctx, "INSERT INTO wf.outbox(tenant,ns,id,subject,envelope) VALUES($1,$2,$3,$4,$5)", p.Tenant, p.Namespace, alert, "notify.v1."+p.Tenant+".human", Object{"kind": "reader_required", "id": alert, "namespace": p.Namespace, "runId": run, "visit": visit}); e != nil {
+				return e
+			}
 			return db.persist(ctx, tx, p, run, r.state, next)
 		}
 		if errors.Is(err, errBrokenPin) {

@@ -40,3 +40,11 @@ dialog::backdrop{background:#11263680}
 #saveVersion{background:#116251;color:white;border-color:#116251}
 #restoreVersion{margin-right:8px}
 dialog :focus-visible{outline:2px solid #087b69;outline-offset:-2px}
+
+.edition{margin-top:12px;padding:16px;border:1px solid #c8d3dc;border-radius:10px;background:#f6fafb;overflow-wrap:anywhere}
+.edition span{display:inline-block;margin-inline-start:8px;color:#116251;font-weight:600}
+.edition details{margin-bottom:12px;color:#334f63}
+.edition summary{cursor:pointer}
+.edition div button{background:#076b5c;color:white}
+#packages{overflow-wrap:anywhere}
+@media(max-width:480px){dialog{padding:14px}header,nav,.bar{padding:10px}input,button{min-width:0;overflow-wrap:anywhere}main>*{max-width:100%}}

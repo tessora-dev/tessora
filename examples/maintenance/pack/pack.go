@@ -1,10 +1,26 @@
 package pack
 
-import "example.com/tessora/internal/domainpack"
+import (
+	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/domainpack"
+)
 
 func New() (*domainpack.Pack, error) {
-	return domainpack.New(domainpack.Declaration{
-		ID: "maintenance", Version: "1.0.0", Title: "Maintenance",
+	return build("1.0.0", false)
+}
+func NewV11() (*domainpack.Pack, error) { return build("1.1.0", true) }
+func build(version string, current bool) (*domainpack.Pack, error) {
+	readers := map[string]string{}
+	for name, d := range profile(current).Decisions {
+		digest, err := d.Lock()
+		if err != nil {
+			return nil, err
+		}
+		readers[name] = digest
+	}
+	compile := func(src []byte) (*compiler.Plan, error) { return compiler.CompileWithProfile(src, profile(current)) }
+	return domainpack.New(domainpack.Declaration{Readers: readers,
+		ID: "maintenance", Version: version, Title: "Maintenance",
 		Suggestions: []domainpack.Suggestion{{Label: "Inspect equipment", Instruction: "Suggest an equipment inspection checklist."}},
 	}, [][]string{{"technician", "inspection", "read"}}, proposal, compile, "")
 }

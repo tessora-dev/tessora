@@ -3,6 +3,7 @@ package domainpack
 
 import (
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 
@@ -17,10 +18,11 @@ type Suggestion struct {
 
 // Declaration is the entire public Studio projection.
 type Declaration struct {
-	ID          string       `json:"id"`
-	Version     string       `json:"version"`
-	Title       string       `json:"title"`
-	Suggestions []Suggestion `json:"suggestions"`
+	ID          string            `json:"id"`
+	Version     string            `json:"version"`
+	Title       string            `json:"title"`
+	Readers     map[string]string `json:"-"`
+	Suggestions []Suggestion      `json:"suggestions"`
 }
 
 type Planner func(string) (map[string]any, bool)
@@ -52,6 +54,7 @@ func New(d Declaration, grants [][]string, plan Planner, compile Compiler, signa
 	if err != nil {
 		return nil, err
 	}
+	d.Readers = maps.Clone(d.Readers)
 	d.Suggestions = slices.Clone(d.Suggestions)
 	readable := map[string]bool{}
 	for _, g := range grants {
@@ -74,6 +77,7 @@ func (p *Pack) Studio() Declaration {
 		return Declaration{}
 	}
 	d := p.studio
+	d.Readers = maps.Clone(d.Readers)
 	d.Suggestions = slices.Clone(d.Suggestions)
 	return d
 }

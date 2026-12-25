@@ -116,6 +116,14 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 					return nil, err
 				}
 			}
+			if cmd.Action == "copy" {
+				if revision != cmd.BaseRevision || head != cmd.Parent || edition == v {
+					return nil, kernel.ErrConflict
+				}
+				if _, err := db.versionSnapshot(ctx, tx, p, id, 0, v); err != nil {
+					return nil, err
+				}
+			}
 			return raw, nil
 		}
 		if e != pgx.ErrNoRows {

@@ -19,6 +19,7 @@ async function api(path, body, key) {
     const current=draft;
     if (res.status===403 && !res.redirected && current) {
       clearInspection();
+      $('packs').hidden=true;
       panelEpoch++;
       if(modal.open) modal.close();
       $('packages').replaceChildren();
@@ -176,6 +177,7 @@ function signOut() {
   $('versions').disabled=true;
 }
 function clearPack() {
+  $('packs').hidden=true;
   $('versions').hidden=true;
   clearInspection();
   packGeneration++;
@@ -235,6 +237,7 @@ async function palette() {
     $('palette').append(b);
   }
   $('versions').hidden=data.workflowVersions!==true;
+  $('packs').hidden=data.packManagement!==true;
   showPack(data.domainPack);
   $('status').textContent=manifests.length+' capabilities installed';
 }
@@ -289,10 +292,86 @@ $('inspect').onclick=action(async()=>{
 $('close').onclick=()=>{panelEpoch++;modal.close();};
 function dialog(title,source) {
   panelEpoch++;
+  $('packages').removeAttribute?.('aria-busy');
   $('heading').textContent=title;
   $('source').hidden=!source; $('packages').replaceChildren();
   if (!modal.open) modal.showModal();
 }
+// Changes are intents for the next host startup. Browser code never loads a pack.
+async function packPage(message='') {
+  const epoch=++panelEpoch;
+  const path='registry/packs';
+  const {state,editions}=await api(path,{action:'status'});
+  if(epoch!==panelEpoch || $('packs').hidden) return;
+  dialog('Domain packs',false);
+  const page=panelEpoch, panel=$('packages');
+  const current=()=>page===panelEpoch && modal.open;
+  const note=document.createElement('p');
+  note.setAttribute('role','status');
+  note.tabIndex=-1;
+  note.textContent=message || 'Changes take effect only after an operator restarts the host with the selected edition.';
+  panel.append(note);
+  const revision=state.revision;
+  const details=document.createElement('small');
+  details.textContent='Revision '+revision+' · '+state.action+' by '+state.actor+' · '+new Date(state.changedAt).toLocaleString();
+  panel.append(details);
+  let busy=false;
+  async function perform(body, done) {
+    if(busy || !current()) return;
+    const token=path+print(body);
+    if(!pendingKeys.has(token)) pendingKeys.set(token,crypto.randomUUID());
+    busy=true;
+    panel.setAttribute('aria-busy','true');
+    try {
+      const result=await api(path,body,pendingKeys.get(token));
+      pendingKeys.delete(token);
+      if(current()) await done(result);
+    } finally {
+      busy=false;
+      if(page===panelEpoch) panel.removeAttribute('aria-busy');
+    }
+  }
+  for(const edition of editions) {
+    const active=state.active===edition.selector, pending=state.pending===edition.selector;
+    const card=document.createElement('article'), title=document.createElement('strong');
+    card.className='edition';
+    title.textContent=edition.title+' '+edition.version;
+    const badge=document.createElement('span');
+    badge.textContent=active?'Active':pending?'Scheduled':'Available';
+    card.append(title,badge);
+    const readers=document.createElement('p');
+    readers.textContent=Object.keys(edition.readers || {}).join(' · ') || 'Base reader';
+    const pin=document.createElement('details'), label=document.createElement('summary'), value=document.createElement('code');
+    label.textContent='Manifest SHA-256';
+    value.textContent=edition.digest;
+    pin.append(label,value);
+    card.append(readers,pin);
+    panel.append(card);
+    if(active) continue;
+    if(pending) {
+      card.append(button('Cancel scheduled change',()=>perform({action:'cancel',revision},
+        ()=>packPage('Schedule cleared. The active edition is unchanged.'))));
+    } else if(!state.pending) {
+      const target=edition.selector, pin=edition.digest;
+      const result=document.createElement('div');
+      const inspect=button('Check '+target,()=>perform({action:'preview',revision,target,pin},report=>{
+        const summary=document.createElement('p');
+        summary.tabIndex=-1;
+        summary.textContent=report.checked+' releases checked · '+report.unsupported+' unsupported · '+report.broken+' damaged';
+        result.replaceChildren(summary);
+        if(!report.unsupported && !report.broken) {
+          result.append(button('Schedule '+target,()=>perform({action:'stage',revision,target,pin},
+            ()=>packPage('Scheduled '+target+'. Restart the host with this edition to activate it.'))));
+        }
+        summary.focus();
+      }));
+      card.append(inspect,result);
+    }
+  }
+  note.focus();
+}
+$('packs').onclick=action(()=>packPage());
+modal.oncancel=()=>{panelEpoch++;};
 $('registry').onclick=action(async()=>{
   const epoch=++panelEpoch;
   const data=await api('registry');
@@ -408,13 +487,13 @@ async function historyPage(before,notice='') {
     } finally {
       busy=false;
       close.disabled=false; save.disabled=data.restoreOnly;
-      modal.oncancel=null;
+      modal.oncancel=()=>{panelEpoch++;};
     }
   }
   const save=button('Save version',()=>mutate({action:'save',parent:data.head,baseRevision:current.revision}));
   save.id='saveVersion';
   save.disabled=data.restoreOnly;
-  if(data.restoreOnly) info.textContent+=' · Previous pack version. Restore a compatible snapshot to a new draft to continue.';
+  if(data.restoreOnly) info.textContent+=' · Previous pack version. Copy the current draft or restore a compatible snapshot to continue.';
   panel.append(info,save,list,controls,diff);
   if(data.restoreOnly) {
     const copy=button('Copy current draft',()=>{

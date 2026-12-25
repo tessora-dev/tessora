@@ -62,6 +62,7 @@ services:
       - ./migrations/011_links.sql:/docker-entrypoint-initdb.d/011.sql:ro
       - ./migrations/012_reader_retry.sql:/docker-entrypoint-initdb.d/012.sql:ro
       - ./migrations/013_workflow_versions.sql:/docker-entrypoint-initdb.d/013.sql:ro
+      - ./migrations/014_pack_lifecycle.sql:/docker-entrypoint-initdb.d/014.sql:ro
       - ./deploy/local/role.sh:/docker-entrypoint-initdb.d/009.sh:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "scheduler", "-d", "postgres"]
@@ -76,10 +77,10 @@ services:
     volumes: [broker:/broker:ro, jetstream:/data]
   scheduler:
     <<: *server
-    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", TESSORA_S3_ENDPOINT: "objects:8333", TESSORA_WORKFLOW_VERSIONS: "${TESSORA_WORKFLOW_VERSIONS:-0}", M1_FAILURES: "${M1_FAILURES:-0}"}
+    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", TESSORA_S3_ENDPOINT: "objects:8333", TESSORA_PACK_MANAGEMENT: "${TESSORA_PACK_MANAGEMENT:-0}", TESSORA_DOMAIN_PACK: "${TESSORA_DOMAIN_PACK:-}", TESSORA_WORKFLOW_VERSIONS: "${TESSORA_PACK_MANAGEMENT: "${TESSORA_PACK_MANAGEMENT:-0}", TESSORA_DOMAIN_PACK: "${TESSORA_DOMAIN_PACK:-}", TESSORA_WORKFLOW_VERSIONS:-0}", M1_FAILURES: "${M1_FAILURES:-0}"}
   scheduler2:
     <<: *server
-    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", TESSORA_S3_ENDPOINT: "objects:8333", TESSORA_WORKFLOW_VERSIONS: "${TESSORA_WORKFLOW_VERSIONS:-0}", PORT: "8081", M1_FAILURES: "${M1_FAILURES:-0}"}
+    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", TESSORA_S3_ENDPOINT: "objects:8333", TESSORA_PACK_MANAGEMENT: "${TESSORA_PACK_MANAGEMENT:-0}", TESSORA_DOMAIN_PACK: "${TESSORA_DOMAIN_PACK:-}", TESSORA_WORKFLOW_VERSIONS: "${TESSORA_PACK_MANAGEMENT: "${TESSORA_PACK_MANAGEMENT:-0}", TESSORA_DOMAIN_PACK: "${TESSORA_DOMAIN_PACK:-}", TESSORA_WORKFLOW_VERSIONS:-0}", PORT: "8081", M1_FAILURES: "${M1_FAILURES:-0}"}
   echo:
     <<: *worker
     environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", POOL: echo, M1_FAILURES: "${M1_FAILURES:-0}"}

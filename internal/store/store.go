@@ -23,6 +23,7 @@ type Object = map[string]any
 type Principal = policy.Principal
 type Store struct {
 	Pack             *domainpack.Pack
+	PackCatalog      *domainpack.Catalog
 	Agents           bool
 	WorkflowVersions bool
 	Pool             *pgxpool.Pool
@@ -62,6 +63,10 @@ func (db Store) scoped(ctx context.Context, p Principal, fn func(pgx.Tx) error) 
 // transaction applies RLS. Normal operations must use scoped, which also
 // serializes them against a regional recovery fence.
 func (db Store) transaction(ctx context.Context, p Principal, fn func(pgx.Tx) error) error {
+	return db.packTransaction(ctx, p, false, fn)
+}
+
+func (db Store) packTransaction(ctx context.Context, p Principal, adopting bool, fn func(pgx.Tx) error) error {
 	if !p.Valid() {
 		return ErrDenied
 	}
@@ -70,6 +75,14 @@ func (db Store) transaction(ctx context.Context, p Principal, fn func(pgx.Tx) er
 		err = pgx.BeginFunc(ctx, db.Pool, func(tx pgx.Tx) error {
 			if _, err := tx.Exec(ctx, "SELECT set_config('wf.tenant',$1,true),set_config('wf.ns',$2,true)", p.Tenant, p.Namespace); err != nil {
 				return err
+			}
+			if err := lockOps(ctx, tx, p, "pack-reader", adopting); err != nil {
+				return err
+			}
+			if !adopting {
+				if err := db.checkReader(ctx, tx, p); err != nil {
+					return err
+				}
 			}
 			return fn(tx)
 		})

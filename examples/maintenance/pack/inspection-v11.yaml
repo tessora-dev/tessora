@@ -1,0 +1,22 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: inspection
+version: 1.1.0
+start: inspect
+nodes:
+  - id: inspect
+    kind: decision
+    uses: maintenance.inspection@1.1.0
+    bind: {defect: $input.defect, overdue: $input.overdue}
+    edges: {pass: cleared, hold: repair}
+  - id: cleared
+    kind: end
+    outcome: COMPLETED
+    bind: {action: $nodes.inspect.output.action}
+    edges: {}
+  - id: repair
+    kind: end
+    outcome: REJECTED
+    bind: {action: $nodes.inspect.output.action}
+    edges: {}
