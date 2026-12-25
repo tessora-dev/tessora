@@ -173,20 +173,27 @@ func (db Store) Publish(ctx context.Context, p Principal, key string, src []byte
 }
 
 func (db Store) loadPlan(ctx context.Context, tx pgx.Tx, p Principal, id string) (*compiler.Plan, error) {
+	plan, _, err := db.readPlan(ctx, tx, p, id)
+	return plan, err
+}
+
+// The second result distinguishes a rejected stored release from a database
+// failure. Only the former can become a durable incident during a sweep.
+func (db Store) readPlan(ctx context.Context, tx pgx.Tx, p Principal, id string) (*compiler.Plan, bool, error) {
 	var graph []byte
 	var digest string
 	err := tx.QueryRow(ctx, "SELECT graph,digest FROM wf.releases WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id).Scan(&graph, &digest)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	plan, err := db.Pack.Compile(graph)
 	if err != nil {
-		return nil, err
+		return nil, true, err
 	}
 	if plan.Digest() != digest || plan.Namespace() != p.Namespace {
-		return nil, kernel.ErrConflict
+		return nil, true, kernel.ErrConflict
 	}
-	return plan, nil
+	return plan, false, nil
 }
 
 func (db Store) Start(ctx context.Context, p Principal, key, release, business string, input Object) (Run, error) {

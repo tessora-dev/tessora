@@ -114,6 +114,7 @@ function draw() {
   else { $('fields').replaceChildren(); $('details').textContent=''; selected=null; }
 }
 function load(d) {
+  clearInspection();
   draft=d; overlay=[]; selected=null; resetPreview();
   $('draft').value=d.id; $('ops').value='[]'; $('zoom').value=d.layout.zoom||1;
   $('title').textContent=(d.graph.name||'Import')+' · v'+d.revision+' · Disabled';
@@ -124,7 +125,18 @@ function load(d) {
   draw();
 }
 let packGeneration = 0, insertedInstruction;
+let inspectionGeneration = 0;
+function clearInspection() {
+  inspectionGeneration++;
+  $('timeline').textContent='';
+  if (overlay.length) {
+    overlay=[];
+    if (draft) draw();
+  }
+}
+$('run').oninput = clearInspection;
 function clearPack() {
+  clearInspection();
   packGeneration++;
   $('domainPack').hidden = true;
   $('packTitle').textContent = '';
@@ -215,7 +227,10 @@ $('apply').onclick=action(async()=>{
   load(await api('drafts/'+draft.id+'/patch',patch()));
 });
 $('inspect').onclick=action(async()=>{
-  const run=await api('studio/runs/'+encodeURIComponent($('run').value));
+  clearInspection();
+  const generation=inspectionGeneration, id=$('run').value, current=draft;
+  const run=await api('studio/runs/'+encodeURIComponent(id));
+  if (generation!==inspectionGeneration || current!==draft || id!==$('run').value) return;
   $('timeline').textContent=print(run);
   if(draft){overlay=run.digest===draft.digest?run.visits:[];draw();}
 });

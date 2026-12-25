@@ -5,7 +5,7 @@
   "cmd/server/provision.go": "6f5a524e92a4d7fb23e85b6fd605f85f9caaf4528ed1a40b9b17b007bf259c77",
   "contracts/openapi.json": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",
   "design/phase2/routes.json": "59ac6cded72bf72346f0da866147252933e96bbfd73adf13dd3f9d6b2e3cbf70",
-  "examples/erp/fixture.go": "ae1407e727040dfe1e995c02fe627b4651616fc0671241b890fceff05d9dd74f",
+  "examples/erp/fixture.go": "b17b8f6d2c6d7a26fa735278689eb91edd888717038a2a56ab979bc823f1e966",
   "examples/newchat/card.go": "dc909de92954fec0f490947ad462b52ffd4026936bd016344afa14180185aed0",
   "examples/procurement/pack/agents.go": "ad7e9d3d8ecef8fa498acbaa26d62035fac4ba662ecd4d33e0d6f99b6cead44b",
   "examples/procurement/purchase.go": "4edfe746e65d0100543213354a1251d04b4359f4f63758cf490ae0237e5b55a6",

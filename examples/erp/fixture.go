@@ -98,6 +98,16 @@ func (f Fixture) Submit(in Intent) (string, error) {
 	}
 	return receipt, nil
 }
+
+// Check the fixture's own receipt shape and operation kind. Authentication
+// of the ledger still depends on the private provider directory.
+func (r Record) matches(in Intent) bool {
+	token, ok := strings.CutPrefix(r.Receipt, in.Kind+"-")
+	return ok && r.Intent == in && receiptToken.MatchString(token)
+}
+
+var receiptToken = regexp.MustCompile("^[A-Z2-7]{26,}$")
+
 func (f Fixture) Lookup(in Intent) (string, error) {
 	if err := f.Prepare(in); err != nil {
 		return "", err
@@ -109,7 +119,7 @@ func (f Fixture) Lookup(in Intent) (string, error) {
 	defer dir.Close()
 	raw, err := os.ReadFile(f.path(in))
 	var record Record
-	if err != nil || dir.Sync() != nil || json.Unmarshal(raw, &record) != nil || record.Intent != in || record.Receipt == "" {
+	if err != nil || dir.Sync() != nil || json.Unmarshal(raw, &record) != nil || !record.matches(in) {
 		return "", Unknown
 	}
 	return record.Receipt, nil
@@ -133,7 +143,7 @@ func (f Fixture) Invoice(order Intent) (Invoice, error) {
 	}
 	raw, err := os.ReadFile(f.path(order))
 	var record Record
-	if err != nil || json.Unmarshal(raw, &record) != nil || record.Intent != order || record.Receipt == "" || record.Invoice.PO != record.Receipt {
+	if err != nil || json.Unmarshal(raw, &record) != nil || !record.matches(order) || record.Invoice.PO != record.Receipt {
 		return Invoice{}, Unknown
 	}
 	return record.Invoice, nil

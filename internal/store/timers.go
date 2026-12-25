@@ -55,7 +55,11 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		if r.state.Pending != visit || r.state.Status != "WAITING" {
 			return nil
 		}
-		plan, err := db.loadPlan(ctx, tx, p, r.release)
+		plan, rejected, err := db.readPlan(ctx, tx, p, r.release)
+		if rejected || (err == nil && plan.Digest() != r.state.Digest) {
+			next := (kernel.Reducer{ID: db.ID}).Block(r.state, "PINNED_PLAN_UNAVAILABLE")
+			return db.persist(ctx, tx, p, run, r.state, next)
+		}
 		if err != nil {
 			return err
 		}

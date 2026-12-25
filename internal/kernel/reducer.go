@@ -135,6 +135,17 @@ func (r Reducer) Fail(prev State, id, code string) (State, error) {
 	return s, nil
 }
 
+// ExhaustedWithoutPlan fences a final expired lease without consulting
+// missing code or advancing a successor under a replacement release.
+func (r Reducer) ExhaustedWithoutPlan(prev State, id string) (State, error) {
+	if (prev.Status != "RUNNING" && prev.Status != "PAUSING") || prev.Tasks[id].State != "QUEUED" {
+		return prev, ErrConflict
+	}
+	s := prev.clone()
+	r.incident(&s, id, "PINNED_PLAN_UNAVAILABLE")
+	return s, nil
+}
+
 func (r Reducer) incident(s *State, id, code string) {
 	s.Status = "INCIDENT"
 	for k, t := range s.Tasks {

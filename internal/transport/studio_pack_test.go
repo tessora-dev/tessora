@@ -104,6 +104,23 @@ const second = {id:'b',version:'2',title:'Other',suggestions:[{label:'Try',instr
   get('csrf').oninput();
   empty();
   await refresh(response(second));
+  // Equal graph digests do not identify a particular execution.
+  const inspect = (id,data) => {
+    get('run').value=id;
+    reply=data;
+    return get('inspect').onclick();
+  };
+  const run = release => ({ok:true,json:async()=>({release,digest:'same',visits:[]})});
+  const previous=inspect('a',new Promise(r=>resolve=r));
+  await inspect('b',run('latest'));
+  resolve(run('stale'));
+  await previous;
+  assert.equal(JSON.parse(get('timeline').textContent).release,'latest');
+  const pending=inspect('a',new Promise(r=>resolve=r));
+  get('csrf').oninput();
+  resolve(run('stale'));
+  await pending;
+  assert.equal(get('timeline').textContent,'');
   await refresh(Promise.reject(Error('offline')));
   empty();
 })().catch(e=>{console.error(e); process.exitCode=1});

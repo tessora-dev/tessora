@@ -2,8 +2,10 @@ package transport
 
 import (
 	"crypto/rand"
+	"encoding/json"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -167,6 +169,24 @@ func TestT23(t *testing.T) {
 	p.act("carol", "pay", "", 409)
 	p.act("may", "recommend", "C", 409)
 	p.act("carol", "resolve", "", 403)
+	// An unrelated type of receipt cannot settle the original payment.
+	files, err := filepath.Glob(filepath.Join(p.dir, "pay-*"))
+	check(t, err)
+	if len(files) != 1 {
+		t.Fatal("expected one provider write")
+	}
+	original, err := os.ReadFile(files[0])
+	check(t, err)
+	var record erp.Record
+	check(t, json.Unmarshal(original, &record))
+	record.Receipt = "order-wrong"
+	damaged, err := json.Marshal(record)
+	check(t, err)
+	check(t, os.WriteFile(files[0], damaged, 0600))
+	p.act("audit", "resolve", "", 200)
+	p.refresh("UNKNOWN_OUTCOME")
+	p.count("effects WHERE ns=$1 AND state='CONFIRMED' AND kind='pay'", 0)
+	check(t, os.WriteFile(files[0], original, 0600))
 	p.act("audit", "resolve", "", 200)
 	p.refresh("PAID")
 	p.act("bob", "withdraw", "", 409)
@@ -238,4 +258,33 @@ func TestProviderCommitCrash(t *testing.T) {
 	if n, err := p.db.Application.(storage.Adapter).Provider.(*erp.Fixture).Count("order"); err != nil || n != 1 {
 		t.Fatal(n, err)
 	}
+}
+
+// A missing fixture record is not evidence that a send never occurred.
+type uncertainOrder struct {
+	*erp.Fixture
+	sends, lookups int
+}
+
+func (u *uncertainOrder) Submit(erp.Intent) (string, error) { u.sends++; return "", erp.Unknown }
+func (u *uncertainOrder) Lookup(in erp.Intent) (string, error) {
+	u.lookups++
+	return u.Fixture.Lookup(in)
+}
+
+func TestUnknownOrderNoResend(t *testing.T) {
+	p := newPurchase(t)
+	u := &uncertainOrder{Fixture: &erp.Fixture{Dir: p.dir}}
+	p.db.Application = storage.Adapter{Provider: u}
+	p.api = AccessHandler(p.db, p.scope, nil)
+	p.act("may", "order", "", 200)
+	p.step("UNKNOWN_OUTCOME")
+	p.act("ops", "resolve", "", 200)
+	p.step("UNKNOWN_OUTCOME")
+	p.step("UNKNOWN_OUTCOME")
+	if u.sends != 1 || u.lookups != 1 {
+		t.Fatalf("sends=%d lookups=%d", u.sends, u.lookups)
+	}
+	p.count("incident WHERE ns=$1 AND state='OPEN'", 1)
+	p.count("effects WHERE ns=$1 AND state='CONFIRMED'", 0)
 }

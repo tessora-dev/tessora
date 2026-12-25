@@ -105,11 +105,19 @@ func (db Store) Expire(ctx context.Context, p Principal) error {
 		s := r.state
 		db.event(&s, "TASK_EXPIRED", Object{"taskId": id, "epoch": epoch})
 		if epoch >= 3 {
-			plan, err := db.loadPlan(ctx, tx, p, r.release)
-			if err != nil {
-				return err
+			plan, rejected, readErr := db.readPlan(ctx, tx, p, r.release)
+			if readErr != nil && !rejected {
+				return readErr
 			}
-			s, err = (kernel.Reducer{Plan: plan, Now: r.now, ID: db.ID}).Fail(s, id, "ATTEMPTS_EXHAUSTED")
+			if rejected || plan.Digest() != s.Digest {
+				s, err = (kernel.Reducer{ID: db.ID}).ExhaustedWithoutPlan(s, id)
+			} else {
+				// The last active attempt can expire while a pause drains.
+				if s.Status == "PAUSING" {
+					s.Status = "RUNNING"
+				}
+				s, err = (kernel.Reducer{Plan: plan, Now: r.now, ID: db.ID}).Fail(s, id, "ATTEMPTS_EXHAUSTED")
+			}
 			if err != nil {
 				return err
 			}

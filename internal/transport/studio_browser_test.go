@@ -48,6 +48,24 @@ func TestStudioBrowser(t *testing.T) {
     !document.getElementById('title').textContent.includes('v2')) return
  await document.getElementById('preview').onclick()
  await document.getElementById('apply').onclick()
+ // Drive the real DOM with controlled, reversed responses for the same graph.
+ const originalFetch=window.fetch, inspect=$('inspect'), input=$('run')
+ let respond
+ const reply=name=>({ok:true,json:async()=>({digest:draft.digest,release:name,
+   visits:[{node:draft.graph.nodes[0].id,state:name}]})})
+ window.fetch=()=>new Promise(r=>respond=r)
+ input.value='a'
+ const late=inspect.onclick()
+ window.fetch=async()=>reply('LATEST')
+ input.value='b'
+ await inspect.onclick()
+ respond(reply('STALE'))
+ await late
+ if(JSON.parse($('timeline').textContent).release!=='LATEST' ||
+    !document.querySelector('.node').textContent.includes('LATEST')) return
+ input.dispatchEvent(new Event('input'))
+ if($('timeline').textContent || document.querySelector('.node').textContent.includes('LATEST')) return
+ window.fetch=originalFetch
  if(document.querySelectorAll('.node').length===6 &&
  document.getElementById('title').textContent.includes('v3') &&
  document.querySelectorAll('#palette button').length===2) document.body.dataset.success='yes'
