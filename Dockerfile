@@ -18,7 +18,7 @@ FROM scratch AS control
 COPY --from=build /bin/control /control
 COPY --from=build /bin/demo /demo
 COPY examples/fork.yaml /fork.yaml
-COPY migrations/010_operations.sql migrations/011_links.sql /migrations/
+COPY migrations/010_operations.sql migrations/011_links.sql migrations/012_reader_retry.sql /migrations/
 USER 65532
 ENTRYPOINT ["/control"]
 

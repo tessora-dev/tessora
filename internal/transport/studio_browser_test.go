@@ -65,6 +65,19 @@ func TestStudioBrowser(t *testing.T) {
     !document.querySelector('.node').textContent.includes('LATEST')) return
  input.dispatchEvent(new Event('input'))
  if($('timeline').textContent || document.querySelector('.node').textContent.includes('LATEST')) return
+ // A response in flight cannot restore an overlay after changing drafts or losing access.
+ for (const reason of ['draft','denied']) {
+   window.fetch=()=>new Promise(r=>respond=r)
+   const old=inspect.onclick()
+   if(reason==='draft') load({...draft, id:'replacement'})
+   else {
+     window.fetch=async()=>({ok:false,status:403,json:async()=>({code:'DENIED'})})
+     await $('registry').onclick()
+   }
+   respond(reply('STALE'))
+   await old
+   if($('timeline').textContent || document.querySelector('.node').textContent.includes('STALE')) return
+ }
  window.fetch=originalFetch
  if(document.querySelectorAll('.node').length===6 &&
  document.getElementById('title').textContent.includes('v3') &&

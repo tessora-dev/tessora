@@ -105,20 +105,21 @@ func (db Store) Expire(ctx context.Context, p Principal) error {
 		s := r.state
 		db.event(&s, "TASK_EXPIRED", Object{"taskId": id, "epoch": epoch})
 		if epoch >= 3 {
-			plan, rejected, readErr := db.readPlan(ctx, tx, p, r.release)
-			if readErr != nil && !rejected {
+			_, readErr := db.readPlan(ctx, tx, p, r.release, s.Digest)
+			// No successor or application code runs on terminal expiry.
+			// The same attempt limit applies even if this local reader is absent.
+			broken := errors.Is(readErr, errBrokenPin)
+			if readErr != nil && !broken && !errors.Is(readErr, errReaderMissing) {
 				return readErr
 			}
-			if rejected || plan.Digest() != s.Digest {
-				s, err = (kernel.Reducer{ID: db.ID}).ExhaustedWithoutPlan(s, id)
-			} else {
-				// The last active attempt can expire while a pause drains.
-				if s.Status == "PAUSING" {
-					s.Status = "RUNNING"
-				}
-				s, err = (kernel.Reducer{Plan: plan, Now: r.now, ID: db.ID}).Fail(s, id, "ATTEMPTS_EXHAUSTED")
-			}
+			s, err = (kernel.Reducer{ID: db.ID}).ExhaustedWithoutPlan(s, id, broken)
 			if err != nil {
+				return err
+			}
+			// The reducer cancels unfinished siblings. Fence their open
+			// leases under the same run lock as the expired attempt.
+			if _, err = tx.Exec(ctx, `UPDATE wf.attempts a SET disposition='CANCELLED' FROM wf.tasks t
+ WHERE (a.tenant,a.ns,a.task_id)=(t.tenant,t.ns,t.id) AND t.tenant=$1 AND t.ns=$2 AND t.run_id=$3 AND a.disposition IS NULL`, p.Tenant, p.Namespace, run); err != nil {
 				return err
 			}
 		} else {

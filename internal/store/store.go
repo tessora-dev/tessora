@@ -173,27 +173,36 @@ func (db Store) Publish(ctx context.Context, p Principal, key string, src []byte
 }
 
 func (db Store) loadPlan(ctx context.Context, tx pgx.Tx, p Principal, id string) (*compiler.Plan, error) {
-	plan, _, err := db.readPlan(ctx, tx, p, id)
+	plan, err := db.readPlan(ctx, tx, p, id, "")
+	if errors.Is(err, errReaderMissing) || errors.Is(err, errBrokenPin) {
+		return nil, kernel.ErrConflict
+	}
 	return plan, err
 }
 
-// The second result distinguishes a rejected stored release from a database
-// failure. Only the former can become a durable incident during a sweep.
-func (db Store) readPlan(ctx context.Context, tx pgx.Tx, p Principal, id string) (*compiler.Plan, bool, error) {
-	var graph []byte
+var errBrokenPin = errors.New("PINNED_PLAN_UNAVAILABLE")
+var errReaderMissing = errors.New("PINNED_READER_REQUIRED")
+
+// A local compiler error alone cannot establish corruption. Compare the
+// stored graph and lock against their original digest without a compiler.
+func (db Store) readPlan(ctx context.Context, tx pgx.Tx, p Principal, id, expected string) (*compiler.Plan, error) {
+	var graph, lock json.RawMessage
 	var digest string
-	err := tx.QueryRow(ctx, "SELECT graph,digest FROM wf.releases WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id).Scan(&graph, &digest)
+	if err := tx.QueryRow(ctx, "SELECT graph,lockfile,digest FROM wf.releases WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id).Scan(&graph, &lock, &digest); err != nil {
+		return nil, err
+	}
+	actual, err := registry.Digest(Object{"graph": graph, "lock": lock})
 	if err != nil {
-		return nil, false, err
+		return nil, err
+	}
+	if actual != digest || (expected != "" && expected != digest) {
+		return nil, errBrokenPin
 	}
 	plan, err := db.Pack.Compile(graph)
-	if err != nil {
-		return nil, true, err
+	if err != nil || plan.Digest() != digest || plan.Namespace() != p.Namespace {
+		return nil, errReaderMissing
 	}
-	if plan.Digest() != digest || plan.Namespace() != p.Namespace {
-		return nil, true, kernel.ErrConflict
-	}
-	return plan, false, nil
+	return plan, nil
 }
 
 func (db Store) Start(ctx context.Context, p Principal, key, release, business string, input Object) (Run, error) {

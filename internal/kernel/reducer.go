@@ -137,12 +137,16 @@ func (r Reducer) Fail(prev State, id, code string) (State, error) {
 
 // ExhaustedWithoutPlan fences a final expired lease without consulting
 // missing code or advancing a successor under a replacement release.
-func (r Reducer) ExhaustedWithoutPlan(prev State, id string) (State, error) {
+func (r Reducer) ExhaustedWithoutPlan(prev State, id string, brokenPin bool) (State, error) {
 	if (prev.Status != "RUNNING" && prev.Status != "PAUSING") || prev.Tasks[id].State != "QUEUED" {
 		return prev, ErrConflict
 	}
 	s := prev.clone()
-	r.incident(&s, id, "PINNED_PLAN_UNAVAILABLE")
+	code := "ATTEMPTS_EXHAUSTED"
+	if brokenPin {
+		code = "PINNED_PLAN_UNAVAILABLE"
+	}
+	r.incident(&s, id, code)
 	return s, nil
 }
 

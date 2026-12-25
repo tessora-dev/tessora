@@ -179,13 +179,15 @@ func TestT23(t *testing.T) {
 	check(t, err)
 	var record erp.Record
 	check(t, json.Unmarshal(original, &record))
-	record.Receipt = "order-wrong"
-	damaged, err := json.Marshal(record)
-	check(t, err)
-	check(t, os.WriteFile(files[0], damaged, 0600))
-	p.act("audit", "resolve", "", 200)
-	p.refresh("UNKNOWN_OUTCOME")
-	p.count("effects WHERE ns=$1 AND state='CONFIRMED' AND kind='pay'", 0)
+	for _, invalid := range []string{"order-" + rand.Text(), "pay-wrong"} {
+		record.Receipt = invalid
+		damaged, err := json.Marshal(record)
+		check(t, err)
+		check(t, os.WriteFile(files[0], damaged, 0600))
+		p.act("audit", "resolve", "", 200)
+		p.refresh("UNKNOWN_OUTCOME")
+		p.count("effects WHERE ns=$1 AND state='CONFIRMED' AND kind='pay'", 0)
+	}
 	check(t, os.WriteFile(files[0], original, 0600))
 	p.act("audit", "resolve", "", 200)
 	p.refresh("PAID")

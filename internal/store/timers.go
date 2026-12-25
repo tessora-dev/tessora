@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -16,16 +17,19 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		return ErrDenied
 	}
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		// This is a scheduling hint, never an authorization or plan binding.
+		reader := hash(db.Pack.ID() + "\x00" + db.Pack.Studio().Version)
 		var id, run, visit, kind string
 		var due time.Time
 		now := db.now()
 		err := tx.QueryRow(ctx, `SELECT t.id,t.run_id,t.visit_id,t.kind,t.due_at FROM wf.timers t JOIN wf.runs r
  ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
  WHERE t.tenant=$1 AND t.ns=$2 AND t.fired_at IS NULL AND NOT t.cancelled AND r.state='WAITING' AND r.snapshot->>'Pending'=t.visit_id
+ AND (t.deferred_reader IS DISTINCT FROM $4 OR t.reader_retry_at<=$3)
  AND (t.due_at<=$3 OR (t.kind='children' AND NOT EXISTS(
  SELECT 1 FROM wf.children c JOIN wf.runs child ON (c.tenant,c.ns,c.child_id)=(child.tenant,child.ns,child.id)
  WHERE (c.tenant,c.ns,c.run_id,c.visit_id)=(t.tenant,t.ns,t.run_id,t.visit_id) AND child.state='RUNNING')))
- ORDER BY t.due_at LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, now).Scan(&id, &run, &visit, &kind, &due)
+ ORDER BY GREATEST(t.due_at,t.reader_retry_at),t.due_at,t.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, now, reader).Scan(&id, &run, &visit, &kind, &due)
 		if err == pgx.ErrNoRows {
 			// Surface aged unmatched facts once without disclosing payloads.
 			source := db.Pack.SignalSource()
@@ -55,8 +59,39 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		if r.state.Pending != visit || r.state.Status != "WAITING" {
 			return nil
 		}
-		plan, rejected, err := db.readPlan(ctx, tx, p, r.release)
-		if rejected || (err == nil && plan.Digest() != r.state.Digest) {
+		plan, err := db.readPlan(ctx, tx, p, r.release, r.state.Digest)
+		if errors.Is(err, errReaderMissing) {
+			// Leave the wait and its original deadline intact. Another pack
+			// can handle it immediately. Retry the same reader after backoff.
+			if _, e := tx.Exec(ctx, `UPDATE wf.timers SET deferred_reader=$5,reader_retry_at=$6
+ WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND fired_at IS NULL AND NOT cancelled`, p.Tenant, p.Namespace, run, visit, reader, now.Add(30*time.Second)); e != nil {
+				return e
+			}
+			for _, e := range r.state.Events {
+				if e.Type == "PINNED_READER_REQUIRED" && e.Data["visit"] == visit {
+					return nil
+				}
+			}
+			next := r.state
+			db.event(&next, "PINNED_READER_REQUIRED", Object{"visit": visit})
+			return db.persist(ctx, tx, p, run, r.state, next)
+		}
+		if errors.Is(err, errBrokenPin) {
+			// Retire this visit atomically with the incident. A stranded
+			// timer would keep the unique signal correlation occupied.
+			if _, err := tx.Exec(ctx, `UPDATE wf.timers SET cancelled=true
+ WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND fired_at IS NULL AND NOT cancelled`, p.Tenant, p.Namespace, run, visit); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE wf.human_task SET status='INCIDENT',revision=revision+1
+ WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND status IN ('PENDING','CLAIMED')`, p.Tenant, p.Namespace, run, visit); err != nil {
+				return err
+			}
+			if kind == "children" {
+				if err := db.transition(ctx, tx, p, run, nil).cancelChildren(visit); err != nil {
+					return err
+				}
+			}
 			next := (kernel.Reducer{ID: db.ID}).Block(r.state, "PINNED_PLAN_UNAVAILABLE")
 			return db.persist(ctx, tx, p, run, r.state, next)
 		}

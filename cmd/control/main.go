@@ -236,6 +236,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 	for _, m := range []struct{ file, check string }{
 		{"010_operations.sql", "SELECT to_regclass('wf.recovery_fence') IS NOT NULL"},
 		{"011_links.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.history'::regclass AND attname='traceparent' AND NOT attisdropped)"},
+		{"012_reader_retry.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.timers'::regclass AND attname='reader_retry_at' AND NOT attisdropped)"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
