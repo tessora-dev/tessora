@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+
+	"example.com/tessora/internal/domainpack"
 )
 
 // Optional browser gate. Only the local test handler supplies the synthetic
@@ -18,6 +20,13 @@ func TestStudioBrowser(t *testing.T) {
 		t.Skip("set TESSORA_TEST_CHROME to a local Chrome executable")
 	}
 	l := versionLab(t)
+	upgraded := l.db
+	declaration := upgraded.Pack.Studio()
+	declaration.Version = "2.0.0"
+	nextPack, err := domainpack.New(declaration, nil, upgraded.Pack.Proposal, upgraded.Pack.Compile, "")
+	check(t, err)
+	upgraded.Pack = nextPack
+	nextAPI := AccessHandler(upgraded, l.scope, nil)
 	base := "/v1/namespaces/" + l.scope.Namespace + "/studio/"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == base+"studio.js" {
@@ -80,6 +89,22 @@ func TestStudioBrowser(t *testing.T) {
  $('draft').value=sourceID
  await $('open').onclick()
  if(draft.id!==sourceID || draft.revision!==3 || document.querySelectorAll('.node').length!==6) return
+ // Switch the test server to a compatible pack after an applied but unsaved edit.
+ $('zoom').value='1.5'
+ $('zoom').oninput()
+ await $('preview').onclick()
+ await $('apply').onclick()
+ if(draft.revision!==4) return
+ const firstAPI=window.fetch
+ window.fetch=(url,options={})=>firstAPI(url,{...options,headers:{...options.headers,'X-Test-Upgraded':'1'}})
+ await $('versions').onclick()
+ if(!$('saveVersion').disabled || $('saveVersion').previousElementSibling.textContent!=='Copy current draft') return
+ await $('saveVersion').previousElementSibling.onclick()
+ if(modal.open || draft.id===sourceID || draft.revision!==1 || draft.layout.zoom!==1.5 || !draft.disabled) return
+ await $('versions').onclick()
+ await $('saveVersion').onclick()
+ if(!document.querySelector('[data-version="1"]')) return
+ $('close').onclick()
  // Drive the real DOM with controlled, reversed responses for the same graph.
  const originalFetch=window.fetch, inspect=$('inspect'), input=$('run')
  let respond
@@ -126,6 +151,10 @@ func TestStudioBrowser(t *testing.T) {
 			return
 		}
 		r.Header.Set("Authorization", "Bearer "+l.sessions["bob"].Token)
+		if r.Header.Get("X-Test-Upgraded") == "1" {
+			nextAPI.ServeHTTP(w, r)
+			return
+		}
 		l.api.ServeHTTP(w, r)
 	}))
 	defer srv.Close()
@@ -135,7 +164,7 @@ func TestStudioBrowser(t *testing.T) {
 	if !bytes.Contains(out, []byte(`data-success="yes"`)) {
 		t.Fatal("Studio browser check failed", strings.TrimSpace(string(out)))
 	}
-	l.count("draft WHERE ns=$1 AND revision=3", 1)
-	l.count("draft WHERE ns=$1", 2)
-	l.count("workflow_version WHERE ns=$1", 2)
+	l.count("draft WHERE ns=$1 AND revision=4", 1)
+	l.count("draft WHERE ns=$1", 3)
+	l.count("workflow_version WHERE ns=$1", 3)
 }

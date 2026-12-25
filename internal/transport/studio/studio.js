@@ -387,8 +387,17 @@ async function historyPage(before,notice='') {
     if(!pendingKeys.has(token)) pendingKeys.set(token,crypto.randomUUID());
     try {
       const result=await api(path,body,pendingKeys.get(token));
-      pendingKeys.delete(token);
       if(!active()) return;
+      if(body.action==='copy') {
+        const copy=await api('drafts/'+encodeURIComponent(result.id));
+        if(!active()) return;
+        pendingKeys.delete(token);
+        load(copy);
+        $('status').textContent='Copied the applied revision. Save a version in this new disabled draft.';
+        $('draft').focus();
+        return;
+      }
+      pendingKeys.delete(token);
       if(body.action==='save') {
         await historyPage(undefined,(result.created?'Saved v':'Already saved as v')+result.version+'.');
       } else {
@@ -407,6 +416,13 @@ async function historyPage(before,notice='') {
   save.disabled=data.restoreOnly;
   if(data.restoreOnly) info.textContent+=' · Previous pack version. Restore a compatible snapshot to a new draft to continue.';
   panel.append(info,save,list,controls,diff);
+  if(data.restoreOnly) {
+    const copy=button('Copy current draft',()=>{
+      if(active() && window.confirm('Copy applied revision '+current.revision+' into a new disabled draft? The original history stays unchanged.'))
+        return mutate({action:'copy',baseRevision:current.revision,parent:data.head});
+    });
+    info.after(copy);
+  }
   list.className='versionList';
   async function compare(version,against) {
     if(!active() || busy) return;
@@ -450,6 +466,6 @@ async function historyPage(before,notice='') {
   const last=data.versions.at(-1);
   if(last?.version>1) list.append(button('Older versions',()=>active() && !busy && historyPage(last.version)));
   if(before) list.append(button('Latest versions',()=>active() && !busy && historyPage()));
-  save.focus();
+  (data.restoreOnly?info.nextElementSibling:save).focus();
 }
 $('versions').onclick=action(()=>historyPage());

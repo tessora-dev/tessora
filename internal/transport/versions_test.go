@@ -285,7 +285,31 @@ func TestVersionPackUpgrade(t *testing.T) {
 	if l.call("bob", path, obj{"action": "list"}, 200)["restoreOnly"] != true {
 		t.Fatal("upgrade not identified")
 	}
-	l.call("bob", path, obj{"action": "save", "parent": 1, "baseRevision": 1}, 409)
+	conflict := l.call("bob", path, obj{"action": "save", "parent": 1, "baseRevision": 1}, 409)
+	if conflict["code"] != "VERSION_REQUIRES_NEW_DRAFT" {
+		t.Fatal(conflict)
+	}
+	l.call("bob", "drafts/"+id+"/patch", obj{"baseRevision": 1, "operations": []obj{}, "layout": obj{"zoom": 1.7}}, 200)
+	l.call("bob", path, obj{"action": "copy", "baseRevision": 1, "parent": 1}, 409)
+	c := store.Credentials{Token: l.sessions["bob"].Token}
+	copyCurrent := func() string {
+		result, e := l.db.Versions(t.Context(), l.scope, c, id, "copy", store.VersionCommand{Action: "copy", BaseRevision: 2, Parent: 1})
+		check(t, e)
+		b, e := json.Marshal(result)
+		check(t, e)
+		var receipt obj
+		check(t, json.Unmarshal(b, &receipt))
+		return receipt["id"].(string)
+	}
+	clone := copyCurrent()
+	if clone == id || clone != copyCurrent() {
+		t.Fatal("copy retry")
+	}
+	copied := l.call("bob", "drafts/"+clone, nil, 200)
+	if copied["layout"].(obj)["zoom"] != 1.7 || copied["disabled"] != true {
+		t.Fatal("lost edits")
+	}
+	l.call("bob", "drafts/"+clone+"/versions", cmd, 200)
 	restored := l.call("bob", path, obj{"action": "restore", "version": 1}, 200)
 	if restored["disabled"] != true || restored["id"] == id {
 		t.Fatal("implicit migration")
@@ -296,5 +320,5 @@ func TestVersionPackUpgrade(t *testing.T) {
 	}
 	l.exec("UPDATE wf.workflow_version SET lockfile='{}' WHERE ns=$1 AND draft_id=$2", id)
 	l.call("bob", path, obj{"action": "restore", "version": 1}, 409)
-	l.count("draft WHERE ns=$1", 2)
+	l.count("draft WHERE ns=$1", 3)
 }

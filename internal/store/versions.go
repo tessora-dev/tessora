@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"time"
 
@@ -10,6 +11,8 @@ import (
 	"example.com/tessora/internal/registry"
 	"github.com/jackc/pgx/v5"
 )
+
+var ErrVersionReader = errors.New("VERSION_REQUIRES_NEW_DRAFT")
 
 // VersionCommand is separate from StudioCommand to preserve existing receipt digests.
 type VersionCommand struct {
@@ -70,7 +73,7 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 		// An upgrade may only consume old snapshots by revalidating the
 		// exact graph and locks. Continue editing in a new, disabled draft.
 		if cmd.Action == "save" && edition != v {
-			return nil, kernel.ErrConflict
+			return nil, ErrVersionReader
 		}
 		switch cmd.Action {
 		case "list":
@@ -90,7 +93,7 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 				return nil, kernel.ErrInput
 			}
 			return db.versionSnapshot(ctx, tx, p, id, cmd.Version, edition)
-		case "save", "restore":
+		case "save", "restore", "copy":
 		default:
 			return nil, kernel.ErrInput
 		}
@@ -119,13 +122,27 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 			return nil, e
 		}
 		var out Object
-		if cmd.Action == "save" {
+		switch cmd.Action {
+		case "save", "copy":
 			if revision != cmd.BaseRevision || cmd.Parent != head {
 				return nil, kernel.ErrConflict
 			}
 			snap, e := db.versionSnapshot(ctx, tx, p, id, 0, v)
 			if e != nil {
 				return nil, e
+			}
+			// Copy the latest applied revision even if it is newer than the last
+			// snapshot. Keep the old lineage and return only the new draft ID.
+			if cmd.Action == "copy" {
+				if edition == v {
+					return nil, kernel.ErrConflict
+				}
+				clone, e := db.writeDraft(ctx, tx, p, "createDraft", "", StudioCommand{Graph: snap["graph"].(Object), Layout: snap["layout"].(Object)})
+				if e != nil {
+					return nil, e
+				}
+				out = Object{"id": clone["id"], "disabled": true, "copiedFrom": Object{"draftId": id, "revision": revision, "parent": head, "contentDigest": snap["contentDigest"]}}
+				break
 			}
 			if snap["contentDigest"] != old {
 				_, e = tx.Exec(ctx, `INSERT INTO wf.workflow_version
@@ -138,7 +155,7 @@ func (db Store) Versions(ctx context.Context, p Principal, c Credentials, id, ke
 				head++
 			}
 			out = Object{"draftId": id, "version": head, "revision": revision, "contentDigest": snap["contentDigest"], "digest": snap["digest"], "created": snap["contentDigest"] != old}
-		} else {
+		case "restore":
 			if cmd.Version < 1 {
 				return nil, kernel.ErrInput
 			}

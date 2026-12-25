@@ -124,7 +124,7 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 					reject(w, 403, err.Error())
 				case store.ErrHidden:
 					reject(w, 404, err.Error())
-				case kernel.ErrConflict, store.ErrReused, store.ErrEvidence:
+				case kernel.ErrConflict, store.ErrReused, store.ErrEvidence, store.ErrVersionReader:
 					reject(w, 409, err.Error())
 				case kernel.ErrInput:
 					reject(w, 422, err.Error())
