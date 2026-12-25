@@ -1089,3 +1089,50 @@ checks on this source. No new signature or release. Legacy API 43/44
 and historical event 11 remain strict failures. Hosted CI, sustained
 load and cross-host R03 remain open. Next scope the maintenance version
 pilot separately from publication.
+
+## #13 / #16 · Workflow versions 0.7.0 · 2026-12-25
+
+Local pilot on 715c7bd. The tested source is
+`800a70c37812fd600208d64cd5fb5004dd5e1661`. See the
+[decision, commands, upgrade and rollback](stabilization/workflow-0.7.0.md).
+Migration 013 adds append-only scoped snapshots. The optional
+`workflowVersions` operation serves list, read, save, restore and copy.
+The existing publisher still resolves locks. No run is repointed.
+
+Before implementation, TestVersionWire rejected the save command.
+TestUpgrade reproduced SQLSTATE 42501 on 012 with the original rehearsal
+role. The staging fixture now supplies timer ownership and scoped draft
+references. The non-superuser job passed twice on the same database,
+preserving the preexisting draft and outbox record without inventing history.
+This does not establish privileges on a managed deployment.
+
+Claude reviewed 47b184f, 9310b62 and 800a70c in the same Orca session.
+The reviews were static. The follow-ups retain authorized edits on a
+registry refusal, recheck restore receipts, and let a compatible pack
+copy newer applied edits or restore a selected snapshot. Cross-pack
+history stays hidden. The maintenance test kept an earlier run active
+while publishing another definition, checked both release IDs, and
+observed the added step only in the new run. Chrome exercised comparison,
+reversed responses, cancel, double submit, upgrade copy and loss of access.
+
+| Check on 800a70c | Observed result |
+|---|---|
+| Compose config, build, vet, offline verifier | Passed |
+| Go race without service inputs | 133 passed, 116 skipped |
+| Python discovery across four directories | 75 passed |
+| Service harness with race, PostgreSQL 16, JetStream, SeaweedFS and Chrome | 208 passed, 41 skipped, 0 failed |
+| Separate isolated restore | 3 passed |
+| Supported API / original strict API | 43/43 passed / 43/44 failed as before, resolveIncident absent |
+
+Counts are top-level tests per run and overlap. The final service command
+included `-timeout 3m`. On intermediate 9310b62, 30 tests returned 503
+during fixture uploads. All 30 passed on 800a70c in a new environment.
+The cause of the earlier failures remains unconfirmed. The archive,
+signing, M2, load and helper skips provide no new release evidence.
+The pack-upgrade fixture uses the same compiler under another version.
+No live identity provider, real pack downgrade, production deploy,
+hosted CI, Figma comparison, signing or public release was performed.
+
+Next under #17 and #14, validate a real pack upgrade and rollback, review
+keyboard and screen-reader behavior, and rehearse handling a permanently
+incompatible reader. Keep cross-host recovery under #15 separate.

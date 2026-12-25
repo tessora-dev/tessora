@@ -10,6 +10,10 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+See [Workflow versions in Studio](design/stabilization/workflow-0.7.0.md)
+for the opt-in 0.7.0 design history, comparison, compatible upgrades and
+restore-to-draft procedure.
+
 The [Wave B reader and recovery harness](design/phase2/W09.md) exercise the domain-neutral kernel foundation. [Example applications](examples/README.md) supply the ERP simulator, procurement policies, shipment integration and NewChat cards. Their actors, routes and business thresholds belong to the examples. The server starts without a domain pack. Choose `TESSORA_DOMAIN_PACK=procurement` or `TESSORA_DOMAIN_PACK=maintenance` to load an application and its Studio suggestions. See [Domain packs](design/domain-packs.md) for setup, compatibility, optional NewChat and rollback.
 
 M2 has a separate [PostgreSQL 16 migration and rollback guide](tests/f7/README.md).
