@@ -5,7 +5,8 @@
 <title>Tessora Studio</title>
 <link rel="stylesheet" href="studio.css">
 <script defer src="studio.js"></script>
-<header><b><span>◈</span> Tessora Studio</b><code id="scope"></code><a id="signin" href="/auth/login" target="_blank" rel="noopener">Sign in ↗</a>
+<a class="skip" href="#workflow">Skip to workflow canvas</a>
+<header><b><span aria-hidden="true">◈</span> Tessora Studio</b><code id="scope"></code><a id="signin" href="/auth/login" target="_blank" rel="noopener">Sign in ↗</a>
 <input id="csrf" type="password" autocomplete="off" aria-label="CSRF token from sign-in" placeholder="CSRF token from sign-in">
 <button id="refresh">Connect</button></header>
 <nav><input aria-label="Draft ID" id="draft" placeholder="Draft ID"><button id="open">Open</button>
@@ -30,7 +31,7 @@
 <input aria-label="Run ID" id="run" placeholder="Run ID"><button id="inspect">Inspect</button>
 <pre id="timeline"></pre>
 </aside>
-<section>
+<section id="workflow" tabindex="-1" aria-labelledby="title">
 <div class="bar"><strong id="title">Workflow canvas</strong><small>— Control &nbsp; ⋯ Data</small>
 <label>Zoom <input type="range" id="zoom" min=".25" max="4" step=".25" value="1"></label></div>
 <div id="viewport"><div id="canvas"></div></div>

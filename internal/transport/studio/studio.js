@@ -22,6 +22,7 @@ async function api(path, body, key) {
       $('packs').hidden=true;
       panelEpoch++;
       if(modal.open) modal.close();
+      $('refresh').focus();
       $('packages').replaceChildren();
       let authorized=false;
       try {
@@ -32,6 +33,7 @@ async function api(path, body, key) {
       if(authorized) throw Error('Action denied. Your draft edits are still available.');
     }
     signOut();
+    $('signin').focus();
     throw Error('Reconnect to load your authorized workspace.');
   }
   const data = await res.json();
@@ -165,7 +167,8 @@ function clearInspection() {
   }
 }
 $('run').oninput = clearInspection;
-function signOut() {
+function signOut(keepInput=false) {
+  if (keepInput!==true) $('csrf').value='';
   sessionEpoch++; editorEpoch++; panelEpoch++;
   draft=savedDraft=selected=undefined; overlay=[]; manifests=[];
   clearPack(); resetPreview(); pendingKeys.clear();
@@ -188,7 +191,7 @@ function clearPack() {
   insertedInstruction = undefined;
 }
 $('instruction').oninput = () => { insertedInstruction = undefined; };
-$('csrf').oninput = signOut;
+$('csrf').oninput = () => signOut(true);
 $('signin').onclick = signOut;
 window.addEventListener('pagehide', signOut);
 

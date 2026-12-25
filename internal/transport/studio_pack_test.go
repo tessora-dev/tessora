@@ -97,8 +97,13 @@ const second = {id:'b',version:'2',title:'Other',suggestions:[{label:'Try',instr
   resolve(response(first));
   await late;
   assert.equal(get('packTitle').textContent,'Other');
+  get('csrf').value='new-token';
+  get('csrf').oninput();
+  assert.equal(get('csrf').value,'new-token');
   reply = {ok:false,status:401,json:async()=>{throw Error('signed out')}};
   await get('registry').onclick();
+  assert.equal(get('csrf').value,'');
+  assert.equal(document.activeElement,get('signin'));
   empty();
   await refresh(response(first));
   get('csrf').oninput();
