@@ -1,4 +1,4 @@
-"""A separately supervised js2. No PG endpoint, login or signing key sent."""
+"""A separately supervised js2. Receives broker credentials only, no database login."""
 
 import asyncio
 import ipaddress

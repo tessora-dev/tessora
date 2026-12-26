@@ -43,7 +43,9 @@ def setup(c, job):
     )
     if job.get("partition"):
         c.primary_pg(job, "--label", "tessora.partition=" + job["nonce"])
-        c.sql("CREATE TABLE public.sentinel(id text primary key)")
+        c.sql(
+            "CREATE TABLE public.sentinel(id text primary key); GRANT INSERT ON public.sentinel TO runner"
+        )
     else:
         c.primary_pg(job)
     (root / "js.conf").write_text(

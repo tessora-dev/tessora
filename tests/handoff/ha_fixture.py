@@ -87,17 +87,19 @@ class Cluster:
         finally:
             run(*DOCKER, "network", "rm", self.net)
 
-    def pg_options(self, upstream="primary", port=5432):
+    def pg_options(self, upstream="primary", port=5432, replica=None):
         root = self.root
         (root / "admin").write_text(secrets.token_hex(32))
-        secret = self.replica_secret = secrets.token_hex(32)
-        (root / "pass").write_text(f"{upstream}:{port}:replication:mirror:{secret}\n")
+        secret = self.replica_secret = replica or secrets.token_hex(32)
+        passfile = "upstream.pass" if replica else "pass"
+        (root / passfile).write_text(f"{upstream}:{port}:replication:mirror:{secret}\n")
         (root / "hba").write_text(
             "local all postgres trust\nhostssl handoff runner all scram-sha-256\nhostssl replication mirror all scram-sha-256\n"
         )
         mounts = []
         for f in ("key", "cert", "admin", "hba", "pass"):
-            mounts.extend(["-v", f"{root / f}:/fixture/{f}:ro"])
+            src = passfile if f == "pass" else f
+            mounts.extend(["-v", f"{root / src}:/fixture/{f}:ro"])
         opts = [
             "--tmpfs",
             "/var/lib/postgresql/data:rw,size=384m",

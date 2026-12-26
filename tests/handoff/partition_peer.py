@@ -11,17 +11,14 @@ from host_peer import setup
 
 
 def standby(c, info):
-    opts, copy, start = c.pg_options()
     addr = ipaddress.ip_address(info["addr"])
-    port = info["ports"][0]
+    port = info.get("replication_port", info["ports"][0])
     require(
         addr in TAILNET
-        and all(type(p) is int and 0 < p < 65536 for p in info["ports"]),
+        and all(type(p) is int and 0 < p < 65536 for p in [port, *info["ports"]]),
         "invalid endpoint",
     )
-    (c.root / "pass").write_text(
-        f"{addr}:{port}:replication:mirror:{info['replica']}\n"
-    )
+    opts, copy, start = c.pg_options(addr, port, info["replica"])
     (c.root / "roots").write_text((c.root / "cert").read_text() + info["pem"])
     (c.root / "upstream").write_text(info["pem"])
     clone = """cp /fixture/upstream /tls/roots
@@ -70,6 +67,18 @@ def standby(c, info):
                 k
                 for k in (
                     "authentication",
+                    "password authentication failed",
+                    "authentication timeout",
+                    "no password supplied",
+                    "server signature",
+                    "password retrieved",
+                    "no pg_hba",
+                    "scram",
+                    "password file",
+                    "fe_sendauth",
+                    "error received",
+                    "failed to receive",
+                    "timed out",
                     "ssl",
                     "certificate",
                     "timeout",
@@ -148,7 +157,7 @@ def marker(cid, tag):
             "-v",
             "ON_ERROR_STOP=1",
             "-c",
-            f"SET application_name='cut-probe'; INSERT INTO public.sentinel VALUES ('{tag}')",
+            f"SET ROLE runner; SET application_name='cut-probe'; INSERT INTO public.sentinel VALUES ('{tag}')",
         ],
         stdout=sp.DEVNULL,
         stderr=sp.DEVNULL,
@@ -195,7 +204,8 @@ async def partition(c, job, peer):
             lost += size
             return True
 
-        pg = await links.bind(local[0], drop=drop)
+        pg = await links.bind(local[0])
+        replication_port = await links.bind(local[0], drop=drop)
         client, route = [await links.bind(p) for p in local[1:]]
         third = job["voter"]
         require(
@@ -212,6 +222,7 @@ async def partition(c, job, peer):
             addr=c.addr,
             ports=[pg, client, route],
             probe=probe,
+            replication_port=replication_port,
             third_route=third_route,
             auth=c.auth,
             pem=(c.root / "cert").read_text(),
@@ -241,12 +252,18 @@ async def partition(c, job, peer):
             "missing divergent row",
         )
         branch = c.sql("SELECT pg_current_wal_flush_lsn()")
+        # Both timestamps come from the same receiver. A stale heartbeat
+        # cannot satisfy this even when B's clock is far behind A's.
+        sample = c.sql(
+            "SELECT pid,(extract(epoch from reply_time)*1000000)::bigint FROM pg_stat_replication WHERE application_name='mirror'"
+        ).split("|")
+        pid, previous = int(sample[0]), int(sample[1])
         await asyncio.to_thread(
             eventually,
             lambda: (
                 c.sql(f"""SELECT count(*) FROM pg_stat_replication
             WHERE state='streaming' AND sync_state='sync' AND sent_lsn >= '{branch}'::pg_lsn
-            AND replay_lsn < '{branch}'::pg_lsn AND reply_time > (SELECT max(query_start) FROM pg_stat_activity WHERE application_name='cut-probe')+interval '1 second'""")
+            AND replay_lsn < '{branch}'::pg_lsn AND pid={pid} AND (extract(epoch from reply_time)*1000000)::bigint > {previous}""")
                 == "1"
             ),
             "no reverse heartbeat",
