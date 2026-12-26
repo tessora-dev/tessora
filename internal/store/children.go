@@ -86,9 +86,12 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 }
 
 func (w transition) launch(s kernel.State, n compiler.Node, v kernel.Visit, plan *compiler.Plan, release string, inputs []Object) (kernel.State, error) {
+	return w.launchGeneration(s, n, v, plan, release, inputs, v.Spawned, 0)
+}
+
+func (w transition) launchGeneration(s kernel.State, n compiler.Node, v kernel.Visit, plan *compiler.Plan, release string, inputs []Object, start, generation int) (kernel.State, error) {
 	t, ns := w.p.Tenant, w.p.Namespace
-	start := v.Spawned
-	if n.Kind == "map" && len(inputs) > n.Window {
+	if generation == 0 && n.Kind == "map" && len(inputs) > n.Window {
 		end := min(start+n.Window, len(inputs))
 		inputs = inputs[start:end]
 		v.Spawned = end
@@ -110,7 +113,7 @@ func (w transition) launch(s kernel.State, n compiler.Node, v kernel.Visit, plan
 		if err != nil {
 			return s, err
 		}
-		_, err = w.tx.Exec(w.ctx, "INSERT INTO wf.children VALUES($1,$2,$3,$4,$5,$6)", t, ns, w.run, v.ID, start+i, id)
+		_, err = w.tx.Exec(w.ctx, "INSERT INTO wf.children(tenant,ns,run_id,visit_id,ordinal,child_id,generation) VALUES($1,$2,$3,$4,$5,$6,$7)", t, ns, w.run, v.ID, start+i, id, generation)
 		if err != nil {
 			return s, err
 		}
@@ -154,7 +157,7 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 		}
 	}
 	rows, err := w.tx.Query(w.ctx, `SELECT c.ordinal,r.id,r.state,r.snapshot->'Summary' FROM wf.children c JOIN wf.runs r
- ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.child_id) WHERE c.tenant=$1 AND c.ns=$2 AND c.run_id=$3 AND c.visit_id=$4 AND c.ordinal >= $5 ORDER BY c.ordinal FOR UPDATE OF r`, w.p.Tenant, w.p.Namespace, w.run, s.Pending, offset)
+ ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.child_id) WHERE c.tenant=$1 AND c.ns=$2 AND c.run_id=$3 AND c.visit_id=$4 AND c.ordinal >= $5 AND `+latestChild+` ORDER BY c.ordinal FOR UPDATE OF r`, w.p.Tenant, w.p.Namespace, w.run, s.Pending, offset)
 	if err != nil {
 		return s, err
 	}
@@ -234,7 +237,7 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 }
 
 func (w transition) cancelChildren(visit string) error {
-	rows, err := w.tx.Query(w.ctx, "SELECT child_id FROM wf.children WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 ORDER BY ordinal", w.p.Tenant, w.p.Namespace, w.run, visit)
+	rows, err := w.tx.Query(w.ctx, "SELECT child_id FROM wf.children WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 ORDER BY ordinal,generation", w.p.Tenant, w.p.Namespace, w.run, visit)
 	if err != nil {
 		return err
 	}

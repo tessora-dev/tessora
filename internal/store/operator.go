@@ -1,0 +1,129 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/registry"
+	"github.com/jackc/pgx/v5"
+	"regexp"
+)
+
+type RecoveryCommand struct {
+	Action    string `json:"action"`
+	Target    string `json:"target,omitempty"`
+	Revision  int    `json:"revision,omitempty"`
+	Reason    string `json:"reason,omitempty"`
+	Reference string `json:"reference,omitempty"`
+}
+
+var ticket = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,15}-[0-9]{1,20}$`)
+
+// Only the authenticated operator can act. Never accept an actor, a result,
+// a replacement plan, or a payment receipt from a recovery request.
+func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credentials, run, key string, cmd RecoveryCommand) (any, error) {
+	if !db.WorkflowRecovery {
+		return nil, ErrHidden
+	}
+	return db.access(ctx, scope, c, "recoverWorkflow", run, func(tx pgx.Tx, i identity) (any, error) {
+		p := i.Principal
+		if p.Role != "workflow-operator" || scope.Pool != "" {
+			return nil, ErrDenied
+		}
+		if key == "" || len(key) > 128 {
+			return nil, kernel.ErrInput
+		}
+		r, err := lockRun(ctx, tx, p, run)
+		if err != nil {
+			return nil, err
+		}
+		var owner string
+		var child bool
+		err = tx.QueryRow(ctx, `SELECT actor,EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
+ FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1`, p.Tenant, p.Namespace, run).Scan(&owner, &child)
+		if err != nil {
+			return nil, err
+		}
+		if owner == p.Actor || child || r.state.Service != "" {
+			return nil, ErrDenied
+		}
+		s := r.state
+		if cmd.Action == "status" {
+			out := Object{"revision": r.revision, "status": s.Status}
+			if s.Status == "INCIDENT" && len(s.Undo) > 0 {
+				out["waiverTarget"] = s.Undo[len(s.Undo)-1].Visit
+			}
+			if s.Status == "WAITING" {
+				rows, e := tx.Query(ctx, `SELECT c.child_id FROM wf.children c JOIN wf.timers t USING(tenant,ns,run_id,visit_id)
+ JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.child_id)
+ WHERE c.tenant=$1 AND c.ns=$2 AND c.run_id=$3 AND c.visit_id=$4 AND t.kind='children'
+ AND t.restart_pending AND NOT t.cancelled AND t.fired_at IS NULL AND t.due_at>$5
+ AND r.state='INCIDENT' AND `+latestChild+` ORDER BY c.ordinal`, p.Tenant, p.Namespace, run, s.Pending, db.now())
+				if e != nil {
+					return nil, e
+				}
+				ids, e := pgx.CollectRows(rows, pgx.RowTo[string])
+				if e != nil {
+					return nil, e
+				}
+				out["restartTargets"] = ids
+			}
+			return out, nil
+		}
+		if cmd.Revision < 1 || cmd.Target == "" || !ticket.MatchString(cmd.Reference) {
+			return nil, kernel.ErrInput
+		}
+		src, _ := registry.Digest([]string{"recoverWorkflow", p.Actor, run})
+		digest, err := registry.Digest(cmd)
+		if err != nil {
+			return nil, kernel.ErrInput
+		}
+		var previous string
+		var raw json.RawMessage
+		err = tx.QueryRow(ctx, "SELECT digest,disposition FROM wf.inbox WHERE tenant=$1 AND ns=$2 AND source=$3 AND id=$4", p.Tenant, p.Namespace, src, key).Scan(&previous, &raw)
+		if err == nil {
+			if previous != digest {
+				return nil, ErrReused
+			}
+			return raw, nil
+		}
+		if err != pgx.ErrNoRows {
+			return nil, err
+		}
+		if r.revision != cmd.Revision {
+			return nil, kernel.ErrConflict
+		}
+		data := Object{"target": cmd.Target, "reason": cmd.Reason, "reference": cmd.Reference, "revision": cmd.Revision}
+		out := Object{"revision": r.revision + 1, "action": cmd.Action}
+		switch {
+		case cmd.Action == "restart" && cmd.Reason == "transient_failure":
+			plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
+			if e != nil {
+				return nil, e
+			}
+			db.event(&s, "CHILD_RESTART_AUTHORIZED", data)
+			s, e = db.transition(ctx, tx, p, run, plan).restart(s, cmd.Target)
+			if e != nil {
+				return nil, e
+			}
+			out["child"] = s.Events[len(s.Events)-1].Data["child"]
+		case cmd.Action == "waive" && cmd.Reason == "manual_reconciliation":
+			if s.Status != "INCIDENT" || len(s.Undo) == 0 || s.Undo[len(s.Undo)-1].Visit != cmd.Target {
+				return nil, kernel.ErrConflict
+			}
+			// The incident and the original outcome remain intact. Do not arm
+			// another handler or synthesize COMPENSATION_COMPLETED.
+			s.Undo = s.Undo[:len(s.Undo)-1]
+			db.event(&s, "COMPENSATION_WAIVED", data)
+			out["remaining"] = len(s.Undo)
+		default:
+			return nil, kernel.ErrInput
+		}
+		if err = db.persist(ctx, tx, p, run, r.state, s); err != nil {
+			return nil, err
+		}
+		out["status"] = s.Status
+		_, err = tx.Exec(ctx, "INSERT INTO wf.inbox(tenant,ns,source,id,digest,disposition) VALUES($1,$2,$3,$4,$5,$6)", p.Tenant, p.Namespace, src, key, digest, out)
+		return out, err
+	})
+}

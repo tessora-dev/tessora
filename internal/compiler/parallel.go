@@ -90,6 +90,9 @@ func intersect(old, next map[string]bool) map[string]bool {
 // catalog of pure, permission-free providers. Agents are pure local readers.
 func (p *Plan) CheckCancellation(child bool, startsWork func(string) bool) error {
 	for id, n := range p.nodes {
+		if child && n.Restarts > 0 {
+			return n.invalid("/bind/restarts", "restart requires a root workflow")
+		}
 		if child && n.Compensate != "" {
 			return n.invalid("/bind/compensate", "compensation requires a root workflow")
 		}

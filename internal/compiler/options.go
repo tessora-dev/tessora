@@ -12,6 +12,14 @@ func (p *Plan) options(n *Node, profile Profile) error {
 	if !releaseRef.MatchString(n.Uses) {
 		return nil
 	}
+	if x, exists := n.Bind["restarts"]; exists && (n.Kind == "map" || n.Kind == "call") {
+		v, ok := x.(float64)
+		if !ok || v < 1 || v > 3 || float64(int(v)) != v {
+			return n.invalid("/bind/restarts", "expected an integer from 1 to 3")
+		}
+		n.Restarts = int(v)
+		delete(n.Bind, "restarts")
+	}
 	switch n.Kind {
 	case "map":
 		_, l := n.Bind["limit"]
@@ -49,4 +57,14 @@ func (p *Plan) options(n *Node, profile Profile) error {
 		}
 	}
 	return nil
+}
+
+// RestartTarget restricts opt-in retries to pure leaf workflows at admission.
+func (p *Plan) RestartTarget(digest string) bool {
+	for _, n := range p.nodes {
+		if n.Restarts > 0 && p.lock[n.Uses] == digest {
+			return true
+		}
+	}
+	return false
 }

@@ -97,7 +97,7 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		if !nc.IsConnected() || db.CheckPack(c, service) != nil {
 			return false
 		}
-		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence LIMIT 0"); e != nil {
+		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence,wf.sweep_retry LIMIT 0"); e != nil {
 			return false
 		}
 		return b.Ready(c)
@@ -219,6 +219,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"012_reader_retry.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.timers'::regclass AND attname='reader_retry_at' AND NOT attisdropped)"},
 		{"013_workflow_versions.sql", "SELECT to_regclass('wf.workflow_version') IS NOT NULL"},
 		{"014_pack_lifecycle.sql", "SELECT to_regclass('wf.pack_event') IS NOT NULL"},
+		{"015_reliability.sql", "SELECT to_regclass('wf.sweep_retry') IS NOT NULL AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.children'::regclass AND attname='generation' AND NOT attisdropped) AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.timers'::regclass AND attname='restart_pending' AND NOT attisdropped)"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {

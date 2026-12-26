@@ -68,7 +68,7 @@ func (p *Plan) Dependencies() map[string]int {
 			if n.Kind == "map" {
 				weight *= n.Limit
 			}
-			refs[p.lock[n.Uses]] += weight
+			refs[p.lock[n.Uses]] += weight * (1 + n.Restarts)
 			if n.Compensate != "" {
 				refs[p.lock[n.Compensate]] += weight
 			}
@@ -223,6 +223,9 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 		return err
 	}
 	for id, b := range owner {
+		if p.nodes[id].Restarts > 0 && b.fork != "" {
+			return p.nodes[id].invalid("/bind/restarts", "restart requires a sequential root")
+		}
 		if p.nodes[id].Compensate != "" && b.fork != "" {
 			return p.nodes[id].invalid("/bind/compensate", "compensated calls must be sequential")
 		}

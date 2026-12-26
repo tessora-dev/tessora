@@ -4,4 +4,5 @@ GRANT USAGE,CREATE ON SCHEMA wf TO migration;
 GRANT REFERENCES,SELECT ON wf.releases TO migration;
 -- 012 changes the timer schema. 013 references only a draft's scoped key.
 ALTER TABLE wf.timers OWNER TO migration;
+ALTER TABLE wf.children OWNER TO migration;
 GRANT REFERENCES(tenant,ns,id) ON wf.draft TO migration;

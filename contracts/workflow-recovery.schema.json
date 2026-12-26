@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"recoverWorkflow v1",
+  "type":"object","additionalProperties":false,"required":["action"],
+  "properties":{
+    "action":{"enum":["status","restart","waive"]},
+    "target":{"type":"string","minLength":1,"maxLength":128},
+    "revision":{"type":"integer","minimum":1,"maximum":9007199254740991},
+    "reason":{"enum":["transient_failure","manual_reconciliation"]},
+    "reference":{"type":"string","pattern":"^[A-Z][A-Z0-9]{1,15}-[0-9]{1,20}$"}
+  },
+  "oneOf":[
+    {"properties":{"action":{"const":"status"}},"maxProperties":1},
+    {"properties":{"action":{"const":"restart"},"reason":{"const":"transient_failure"}},"required":["target","revision","reason","reference"]},
+    {"properties":{"action":{"const":"waive"},"reason":{"const":"manual_reconciliation"}},"required":["target","revision","reason","reference"]}
+  ]
+}

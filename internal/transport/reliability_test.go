@@ -382,6 +382,9 @@ func TestReliabilityPoisonTimer(t *testing.T) {
 	l.count("timers WHERE ns=$1 AND fired_at IS NULL AND NOT cancelled", 1)
 	l.count("runs WHERE ns=$1 AND state='WAITING'", 1)
 	l.count("runs WHERE ns=$1 AND state='COMPLETED'", 3)
+	check(t, l.db.Tick(t.Context(), l.scope))
+	l.count("sweep_retry WHERE ns=$1 AND failures=1", 1)
+	l.now = l.now.Add(time.Second)
 	if e = l.db.Tick(t.Context(), l.scope); e == nil {
 		t.Fatal("failed timer was lost")
 	}

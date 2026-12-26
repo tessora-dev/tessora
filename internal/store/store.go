@@ -25,6 +25,7 @@ type Store struct {
 	Pack             *domainpack.Pack
 	PackCatalog      *domainpack.Catalog
 	Agents           bool
+	WorkflowRecovery bool
 	WorkflowVersions bool
 	Pool             *pgxpool.Pool
 	ID               func() string

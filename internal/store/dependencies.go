@@ -85,6 +85,9 @@ func (db Store) admitTree(ctx context.Context, tx pgx.Tx, p Principal, root *com
 				plans[digest] = pinned
 				child = pinned
 			}
+			if plan.RestartTarget(digest) && child.Extended() {
+				return ErrDenied
+			}
 			if err := walk(child, depth+1, weight*count); err != nil {
 				return err
 			}

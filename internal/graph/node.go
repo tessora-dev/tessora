@@ -5,6 +5,7 @@ type Node struct {
 	Assign, Correlate, Deadline   string
 	MaxVisits                     int
 	Window, Limit                 int    `json:"-"`
+	Restarts                      int    `json:"-"`
 	Compensate                    string `json:"-"`
 	Threshold                     int    `json:"-"`
 	ID, Kind, Uses, Pair, Outcome string
