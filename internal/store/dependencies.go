@@ -53,12 +53,21 @@ func (db Store) admitTree(ctx context.Context, tx pgx.Tx, p Principal, root *com
 	plans := map[string]*compiler.Plan{}
 	remaining, visits := 513, 8192
 	text := false
-	var walk func(*compiler.Plan, int, int) error
-	walk = func(plan *compiler.Plan, depth, weight int) error {
-		remaining -= weight
-		visits -= weight * plan.VisitBudget()
+	var walk func(*compiler.Plan, int, int, bool) error
+	walk = func(plan *compiler.Plan, depth, weight int, cancellable bool) error {
+		builtins := plan.BuiltinChildren()
+		// Legacy standalone graphs retain their original visit limit.
+		if depth == 0 && len(plan.Dependencies()) == 0 {
+			builtins = 0
+		}
+		remaining -= weight * (1 + builtins)
+		visits -= weight * (plan.VisitBudget() + 2*builtins)
 		if depth > 8 || remaining < 0 || visits < 0 {
 			return kernel.ErrInput
+		}
+		early, err := plan.CheckCancellation(cancellable, func(assign string) bool { return db.Pack.CompareOnApproval(db.Pack.AssignmentKind(assign)) })
+		if err != nil {
+			return err
 		}
 		text = text || usesText(plan.Lock())
 		for digest, count := range plan.Dependencies() {
@@ -74,13 +83,13 @@ func (db Store) admitTree(ctx context.Context, tx pgx.Tx, p Principal, root *com
 				plans[digest] = pinned
 				child = pinned
 			}
-			if err := walk(child, depth+1, weight*count); err != nil {
+			if err := walk(child, depth+1, weight*count, early[digest]); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
-	if err := walk(root, 0, 1); err != nil {
+	if err := walk(root, 0, 1, false); err != nil {
 		return err
 	}
 	if text {

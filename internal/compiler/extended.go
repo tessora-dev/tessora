@@ -39,6 +39,23 @@ func (p *Plan) VisitBudget() int {
 	return total
 }
 
+// Builtin children are fixed two-node plans, never catalog lookups by ID.
+func (p *Plan) BuiltinChildren() int {
+	total := 0
+	for _, n := range p.nodes {
+		if (n.Kind == "call" || n.Kind == "map") && !releaseRef.MatchString(n.Uses) {
+			count := max(1, n.MaxVisits)
+			if n.Kind == "map" {
+				count *= MapLimit
+			}
+			total += count
+		}
+	}
+	return total
+}
+
+const MapLimit = 16
+
 // Dependencies returns the maximum invocation count per pinned release.
 func (p *Plan) Dependencies() map[string]int {
 	refs := map[string]int{}
@@ -46,7 +63,7 @@ func (p *Plan) Dependencies() map[string]int {
 		if (n.Kind == "call" || n.Kind == "map") && releaseRef.MatchString(n.Uses) {
 			weight := max(1, n.MaxVisits)
 			if n.Kind == "map" {
-				weight *= 16
+				weight *= MapLimit
 			}
 			refs[p.lock[n.Uses]] += weight
 		}
@@ -198,6 +215,17 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 	owner, err := p.scopes()
 	if err != nil {
 		return err
+	}
+	p.early = map[string]bool{}
+	for id, b := range owner {
+		for b.fork != "" {
+			fork := p.nodes[b.fork]
+			if p.nodes[fork.Pair].Threshold < len(fork.Edges) {
+				p.early[id] = true
+				break
+			}
+			b = owner[b.fork]
+		}
 	}
 	avail := p.availability(owner)
 	p.visible = avail

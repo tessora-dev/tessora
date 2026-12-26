@@ -8,7 +8,8 @@ func (s State) Waiting(id string) bool {
 	return (s.Status == "RUNNING" || s.Status == "WAITING") && s.Visits[id].State == "WAITING"
 }
 
-func (s *State) settle() {
+// Settle restores runnable or waiting status after progress or a pause.
+func (s *State) Settle() {
 	if s.Status != "RUNNING" {
 		return
 	}

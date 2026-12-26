@@ -94,7 +94,7 @@ func (r Reducer) Start(input Object) (State, error) {
 	s := State{Digest: r.Plan.Digest(), Status: "RUNNING", Input: maps.Clone(input), Visits: map[string]Visit{}, Tasks: map[string]Task{}, Outputs: map[string]Object{}}
 	r.emit(&s, "RUN_STARTED", Object{})
 	r.advance(&s, "", "start", r.Plan.Start(), Branch{})
-	s.settle()
+	s.Settle()
 	return s, nil
 }
 
@@ -128,7 +128,7 @@ func (r Reducer) Success(prev State, id string, payload Object) (State, error) {
 	s.Outputs[t.Node] = maps.Clone(payload)
 	r.emit(&s, "TASK_SUCCEEDED", Object{"taskId": id, "node": t.Node})
 	r.advance(&s, v.ID, "ok", r.Plan.Step(t.Node).Edges["ok"], v.Scope)
-	s.settle()
+	s.Settle()
 	return s, nil
 }
 
@@ -343,7 +343,7 @@ func (r Reducer) Resume(prev State, visit, edge string, out Object) (State, erro
 	s.Outputs[v.Node] = out
 	r.emit(&s, "WAIT_CLOSED", Object{"visit": visit, "outcome": edge})
 	r.advance(&s, visit, edge, n.Edges[edge], v.Scope)
-	s.settle()
+	s.Settle()
 	return s, nil
 }
 func (r Reducer) Block(prev State, code string) State {

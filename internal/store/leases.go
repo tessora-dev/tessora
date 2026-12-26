@@ -139,7 +139,7 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 				return false, err
 			}
 		}
-		if pausing && next.Status == "RUNNING" {
+		if pausing && (next.Status == "RUNNING" || next.Status == "WAITING") {
 			if err = settle(ctx, tx, p, f.Run, &next); err != nil {
 				return false, err
 			}

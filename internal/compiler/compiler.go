@@ -24,6 +24,7 @@ func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 func (p *Plan) Visible(at, source string) bool { return p.visible[at][source] }
 
 type Plan struct {
+	early                                map[string]bool
 	visible                              map[string]map[string]bool
 	contracts                            map[string]Contract
 	decisions                            map[string]Decision

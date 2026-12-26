@@ -25,7 +25,7 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 	if n.Kind == "map" {
 		var ok bool
 		items, ok = v.Input["items"].([]any)
-		if !ok || len(items) > 16 {
+		if !ok || len(items) > compiler.MapLimit {
 			return w.reducer.Block(s, "MAP_LIMIT"), nil
 		}
 		if len(items) == 0 {

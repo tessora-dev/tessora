@@ -106,6 +106,13 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 				return Run{}, rows.Err()
 			}
 			err = tx.SendBatch(ctx, batch).Close()
+			if err == nil && s.Pending != "" {
+				plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
+				if e != nil {
+					return Run{}, e
+				}
+				s, err = db.transition(ctx, tx, p, id, plan).resumeSignals(s)
+			}
 		case action == "cancel" && (s.Status == "WAITING" || s.Status == "RUNNING" || s.Status == "PAUSING" || s.Status == "PAUSED"):
 			s = kernel.Cancel(s)
 			_, err = tx.Exec(ctx, `UPDATE wf.attempts a SET disposition='CANCELLED' FROM wf.tasks t
@@ -122,10 +129,18 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 }
 
 func settle(ctx context.Context, tx pgx.Tx, p Principal, id string, s *kernel.State) error {
+	// A just-released partial join may have cancelled attempts whose SQL
+	// dispositions will be closed later in this transaction by persist.
+	cancelled := []string{}
+	for id, t := range s.Tasks {
+		if t.State == "CANCELLED" {
+			cancelled = append(cancelled, id)
+		}
+	}
 	var active bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM wf.tasks t JOIN wf.attempts a ON
  (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
- WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=$3 AND a.disposition IS NULL)`, p.Tenant, p.Namespace, id).Scan(&active)
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=$3 AND a.disposition IS NULL AND t.id<>ALL($4::text[]))`, p.Tenant, p.Namespace, id, cancelled).Scan(&active)
 	if active {
 		s.Status = "PAUSING"
 	} else {

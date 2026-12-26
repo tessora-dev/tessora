@@ -86,7 +86,7 @@ func (db Store) Expire(ctx context.Context, p Principal) error {
 		err := tx.QueryRow(ctx, `SELECT r.id,t.id,t.epoch,t.pool FROM wf.tasks t JOIN wf.runs r
  ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
  WHERE t.tenant=$1 AND t.ns=$2 AND t.state='RUNNING' AND t.due_at<=now()
- AND r.state IN ('RUNNING','PAUSING') ORDER BY t.due_at LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace).Scan(&run, &id, &epoch, &pool)
+ AND r.state IN ('RUNNING','PAUSING') AND NOT `+closedWindow("r.id", "$3")+` ORDER BY t.due_at LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, db.now()).Scan(&run, &id, &epoch, &pool)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

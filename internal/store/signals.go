@@ -113,6 +113,32 @@ func (w transition) subscribe(s kernel.State, n compiler.Node, v kernel.Visit, i
 	return w.consume(s, key)
 }
 
+// The run lock serializes this scan with Signal. A fact delivered while
+// draining is eligible by receipt time even if resume follows the deadline.
+func (w transition) resumeSignals(s kernel.State) (kernel.State, error) {
+	rows, err := w.tx.Query(w.ctx, `SELECT visit_id,correlation FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND correlation IS NOT NULL AND fired_at IS NULL AND NOT cancelled ORDER BY visit_id`, w.p.Tenant, w.p.Namespace, w.run)
+	if err != nil {
+		return s, err
+	}
+	type subscription struct{ Visit, Key string }
+	slots, err := pgx.CollectRows(rows, pgx.RowToStructByPos[subscription])
+	if err != nil {
+		return s, err
+	}
+	for _, slot := range slots {
+		if !s.Waiting(slot.Visit) {
+			continue
+		}
+		s.Pending = slot.Visit
+		s, err = w.consume(s, slot.Key)
+		if err != nil {
+			return s, err
+		}
+	}
+	s.Settle()
+	return s, nil
+}
+
 func (w transition) consume(s kernel.State, key string) (kernel.State, error) {
 	source, _, ok := w.Pack.SignalBinding()
 	if !ok {
@@ -122,7 +148,9 @@ func (w transition) consume(s kernel.State, key string) (kernel.State, error) {
 	err := w.tx.QueryRow(w.ctx, `UPDATE wf.signals SET consumed_by=$4 WHERE tenant=$1 AND ns=$2 AND source=$6 AND message_id=(
  SELECT f.message_id FROM wf.signals f JOIN wf.case_record c ON (f.tenant,f.ns,f.case_id,f.revision)=(c.tenant,c.ns,c.id,c.revision)
  WHERE f.tenant=$1 AND f.ns=$2 AND f.source=$6 AND f.correlation=$3 AND f.consumed_by IS NULL AND f.expires_at>$5 AND c.status='ACTIVE'
- ORDER BY f.received_at,f.message_id LIMIT 1 FOR SHARE OF c) RETURNING message_id,payload_ref`, w.p.Tenant, w.p.Namespace, key, s.Pending, w.reducer.Now, source).Scan(&id, &ref)
+ AND EXISTS(SELECT 1 FROM wf.timers t WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=$7 AND t.visit_id=$4
+ AND t.correlation=$3 AND NOT t.cancelled AND t.fired_at IS NULL AND f.received_at<t.due_at)
+ ORDER BY f.received_at,f.message_id LIMIT 1 FOR SHARE OF c) RETURNING message_id,payload_ref`, w.p.Tenant, w.p.Namespace, key, s.Pending, w.reducer.Now, source, w.run).Scan(&id, &ref)
 	if err == pgx.ErrNoRows {
 		return s, nil
 	}

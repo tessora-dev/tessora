@@ -2,11 +2,12 @@ package transport
 
 import (
 	"crypto/rand"
-	"example.com/tessora/internal/kernel"
-	"example.com/tessora/internal/store"
 	"strings"
 	"testing"
 	"time"
+
+	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/store"
 )
 
 const parallelReview = `- {id: first, kind: fork, pair: collect, edges: {a: review, b: evidence, c: echo}}
@@ -24,7 +25,7 @@ func (l *lab) claimEcho(text string) (store.Principal, store.Result) {
 	p.Actor = "worker"
 	p.Pool = "echo"
 	var f store.Result
-	check(t, l.admin.QueryRow(t.Context(), `SELECT t.run_id,t.id,t.dispatch_id FROM wf.tasks t JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id) WHERE t.ns=$1 AND (r.input->>'text'=$2 OR $2='') AND t.state='QUEUED'`, p.Namespace, text).Scan(&f.Run, &f.Task, &f.Dispatch))
+	check(t, l.admin.QueryRow(t.Context(), `SELECT t.run_id,t.id,t.dispatch_id FROM wf.tasks t JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id) WHERE t.ns=$1 AND (r.input->>'text'=$2 OR $2='') AND t.state='QUEUED' AND t.pool='echo'`, p.Namespace, text).Scan(&f.Run, &f.Task, &f.Dispatch))
 	lease, err := l.db.Claim(t.Context(), p, rand.Text(), f.Task, f.Dispatch)
 	check(t, err)
 	f.Epoch = lease.Epoch
@@ -96,6 +97,84 @@ func callRelease(digest string) string {
 - {id: done, kind: end, outcome: COMPLETED, edges: {}, bind: {child: $nodes.first.output.result}}
 `
 }
+func TestOrchestrationPause(t *testing.T) {
+	l := evidenceLab(t)
+	in := l.caseInput()
+	r := l.startFlow(`- {id: first, kind: fork, pair: collect, edges: {x: echo, y: other}}
+- {id: echo, kind: task, uses: text.echo@1.0.0, bind: {text: first}, edges: {ok: evidence}}
+- {id: other, kind: task, uses: text.length@1.0.0, bind: {text: second}, edges: {ok: collect}}
+- {id: evidence, kind: wait, correlate: poId, deadline: 1h, bind: {poId: $input.poId}, edges: {received: collect, timeout: collect}}
+- {id: collect, kind: join, pair: first, uses: any, edges: {ok: done}}
+- {id: done, kind: end, outcome: COMPLETED, edges: {}}
+`, in)
+	p, f := l.claimEcho("")
+	action := func(name, status string) {
+		snapshot, err := l.db.Get(t.Context(), l.scope, r.ID)
+		check(t, err)
+		got, err := l.db.Action(t.Context(), l.scope, rand.Text(), r.ID, name, "drain", snapshot.Revision)
+		check(t, err)
+		if got.Status != status {
+			t.Fatal(got)
+		}
+	}
+	action("pause", "PAUSING")
+	f.Payload = obj{"text": "first"}
+	check(t, l.db.Apply(t.Context(), p, rand.Text(), f))
+	l.count("runs WHERE ns=$1 AND state='PAUSED'", 1)
+	l.sendReceipt(in)
+	l.count("signals WHERE ns=$1 AND consumed_by IS NULL", 1)
+	l.now = l.now.Add(2 * time.Hour)
+	action("resume", "COMPLETED")
+	l.count("history WHERE ns=$1 AND event_type='SIGNAL_CONSUMED'", 1)
+	l.count("tasks WHERE ns=$1 AND state='CANCELLED'", 1)
+}
+
+func TestOrchestrationApprovalBoundary(t *testing.T) {
+	l := accessLab(t)
+	nodes := strings.Replace(parallelReview, "managerOfRequester", "procurementGroup", 1)
+	if _, err := l.publishChild(strings.Replace(nodes, "quorum:2", "all", 1)); err != nil {
+		t.Fatal(err)
+	}
+	refused := func(nodes string) {
+		if _, err := l.publishChild(nodes); err == nil || !strings.Contains(err.Error(), "approval can start") {
+			t.Fatalf("unsafe admission: %v", err)
+		}
+	}
+	refused(nodes)
+	leaf, err := l.publishChild(strings.ReplaceAll(strings.ReplaceAll(reviewNode, "review", "first"), "managerOfRequester", "procurementGroup"))
+	check(t, err)
+	lines := strings.Split(parallelReview, "\n")
+	lines[1] = `- {id: review, kind: call, uses: "release:` + leaf.Digest + `", bind: {input: $input}, edges: {ok: collect}}`
+	refused(strings.Join(lines, "\n"))
+}
+
+func TestOrchestrationCancelSubtree(t *testing.T) {
+	l := evidenceLab(t)
+	leaf, err := l.publishChild(strings.ReplaceAll(reviewNode, "review", "first"))
+	check(t, err)
+	mid, err := l.publishChild(callRelease(leaf.Digest))
+	check(t, err)
+	in := l.caseInput()
+	src := `- {id: first, kind: fork, pair: merge, edges: {review: sub, signal: proof}}
+- {id: sub, kind: call, uses: "release:` + mid.Digest + `", bind: {input: $input}, edges: {ok: merge}}
+- {id: proof, kind: wait, correlate: poId, deadline: 1h, bind: {poId: $input.poId}, edges: {received: merge, timeout: merge}}
+- {id: merge, kind: join, pair: first, uses: any, edges: {ok: done}}
+- {id: done, kind: end, outcome: COMPLETED, edges: {}}
+`
+	l.startFlow(src, in)
+	l.count("runs WHERE ns=$1 AND state='WAITING'", 3)
+	l.sendReceipt(in)
+	l.count("runs WHERE ns=$1 AND state='CANCELLED'", 2)
+	l.count("human_task WHERE ns=$1 AND status='CANCELLED'", 1)
+	l.count("timers WHERE ns=$1 AND NOT cancelled AND fired_at IS NULL", 0)
+	l.now = l.now.Add(72 * time.Hour)
+	for range 3 {
+		check(t, l.db.Tick(t.Context(), l.scope))
+	}
+	l.count("history WHERE ns=$1 AND event_type='JOIN_RELEASED'", 1)
+	l.count("history WHERE ns=$1 AND event_type='TIMER_FIRED'", 0)
+}
+
 func TestOrchestrationTree(t *testing.T) {
 	l := accessLab(t)
 	leaf, err := l.publishChild(`- {id: first, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: done}}
