@@ -53,7 +53,7 @@ func main() {
 	w := sdk.Worker{JS: js, Pool: pool, Tenant: "acme", Namespace: "lab", Session: string(token), API: "http://127.0.0.1:8080",
 		Capacity:  &sdk.Capacity{Free: sdk.Resources{CPUMillis: 1000, MemoryMiB: 128, Slots: 1}},
 		DropFirst: fault && pool == "length", Duplicate: fault && pool == "echo"}
-	if err := w.Run(ctx); err != nil && ctx.Err() == nil {
+	if err := w.RunWhenReady(ctx, w.ControlReady); err != nil && ctx.Err() == nil {
 		log.Fatal("worker unavailable")
 	}
 }

@@ -48,7 +48,11 @@ func check(err error) {
 
 func main() {
 	log.SetFlags(log.Lshortfile)
-	var cfg struct{ DSN, Phase string }
+	if len(os.Args) == 2 && os.Args[1] == "work" && os.Getenv("TESSORA_HANDOFF") == "ephemeral" {
+		runWorker()
+		return
+	}
+	var cfg config
 	require(os.Getenv("TESSORA_HANDOFF") == "ephemeral" && json.NewDecoder(os.Stdin).Decode(&cfg) == nil, "use tests/handoff/run.py")
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
@@ -62,8 +66,10 @@ func main() {
 	require(safe, "unexpected fixture identity")
 	selector, host := old, "A"
 	switch cfg.Phase {
-	case "begin", "stale", "ready-stale", "return":
-	case "adopt", "result", "settle", "restart", "retired":
+	case "publisher-exit", "first-worker", "blocked-pull", "back", "begin", "stale", "ready-stale", "return":
+	case "replay":
+		selector = next
+	case "activate", "redrive", "replacement", "late-result", "commit-exit", "resume", "adopt", "result", "settle", "restart", "retired":
 		selector, host = next, "B"
 	default:
 		log.Fatal("unknown phase")
@@ -84,6 +90,10 @@ func main() {
 		check(err)
 		_, err = db.ManagePacks(ctx, p, store.Credentials{Token: s.Token, CSRF: s.CSRF, CookieWrite: true}, rand.Text(), store.PackCommand{Action: "stage", Revision: revision, Target: m.Selector, Pin: m.Digest})
 		check(err)
+	}
+	if cfg.Bus != "" {
+		brokerPhase(ctx, cfg, db, p, stage)
+		return
 	}
 	plan, err := pack.Compile([]byte(graph))
 	check(err)
@@ -114,7 +124,9 @@ func main() {
 		stage(next, 1)
 		_, err := db.Claim(ctx, worker, rand.Text(), f.Task, f.Dispatch)
 		check(err)
-	case "adopt", "return":
+	case "replay":
+		selector = next
+	case "activate", "redrive", "replacement", "late-result", "commit-exit", "resume", "adopt", "return":
 		check(db.AdoptPack(ctx, p))
 		check(db.CheckPack(ctx, p))
 	case "stale", "ready-stale", "retired":

@@ -1,6 +1,6 @@
 {
   "cmd/control/main.go": "fa22e979a47b9abe769a5f05b8cac812160112aa817ca4a7a668a6c33847b478",
-  "cmd/server/main.go": "1ef2e9ac10c8cef5112b28cdb483d9e061a9c26d3ea268be705d88a62b83e86f",
+  "cmd/server/main.go": "1574898aaf65958cacbe4df857c641efb3fd680fe16d4e12bd6b6560e6970c06",
   "cmd/server/newchat.go": "1eb27812502083622fbecab67549827e9940a3b8730dbfd5cd27381bf05c17d1",
   "cmd/server/provision.go": "6f5a524e92a4d7fb23e85b6fd605f85f9caaf4528ed1a40b9b17b007bf259c77",
   "contracts/openapi.json": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",

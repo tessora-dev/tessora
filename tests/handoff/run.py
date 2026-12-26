@@ -8,6 +8,7 @@ import os
 import shlex
 import subprocess as sp
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -19,7 +20,7 @@ def require(ok, reason):
         raise SystemExit(reason)
 
 
-def exercise(ssh, tmp, binary):
+def exercise(ssh, tmp, binary, broker):
     def receive():
         line = ssh.stdout.readline()
         require(line, "fixture disconnected")
@@ -27,6 +28,7 @@ def exercise(ssh, tmp, binary):
 
     files = [Path("design/kernel.sql"), *sorted(Path("migrations").glob("*.sql"))]
     job = {
+        "broker": broker,
         "binary": base64.b64encode(binary).decode(),
         "schema": "\n".join(f.read_text() for f in files),
     }
@@ -40,6 +42,9 @@ def exercise(ssh, tmp, binary):
         f"host={info['addr']} port={info['port']} user=runner dbname=handoff "
         f"password={info['password']} sslmode=verify-full sslrootcert=cert connect_timeout=5"
     )
+    if broker:
+        exercise_broker(ssh, tmp, dsn, info["broker"], receive)
+        return
     print(
         "host phase pack graph parent child runs attempts successes pending fired taskEvents timerEvents completions incidents quarantined history actions active"
     )
@@ -107,10 +112,134 @@ def exercise(ssh, tmp, binary):
     require(receive() == {"clean": True}, "cleanup not confirmed")
 
 
+def exercise_broker(ssh, tmp, dsn, auth, receive):
+    previous = None
+    first = None
+    for phase, host, revision, epoch, late, won, done in [
+        ("publisher-exit", "A", 2, 0, 0, 0, 0),
+        ("first-worker", "A", 2, 1, 0, 0, 0),
+        ("activate", "B", 3, 1, 0, 0, 0),
+        ("redrive", "B", 3, 1, 0, 0, 0),
+        ("blocked-pull", "A", 3, 1, 0, 0, 0),
+        ("replacement", "B", 3, 2, 0, 0, 0),
+        ("late-result", "B", 3, 2, 1, 0, 0),
+        ("commit-exit", "B", 3, 2, 1, 1, 0),
+        ("replay", "A", 3, 2, 1, 1, 0),
+        ("resume", "B", 4, 2, 1, 1, 1),
+        ("back", "A", 5, 2, 1, 1, 1),
+    ]:
+        if phase == "redrive":
+            # Real database clock. Do not edit expiry, epoch or dispatch.
+            time.sleep(61)
+        if phase == "replay":
+            time.sleep(4)
+        if host == "A":
+            proc = sp.run(
+                ["./driver"],
+                check=False,
+                cwd=tmp,
+                timeout=35,
+                env={"TESSORA_HANDOFF": "ephemeral"},
+                input=json.dumps({**auth, "DSN": dsn, "Phase": phase}).encode(),
+            )
+            require(
+                proc.returncode
+                == {"publisher-exit": 73, "first-worker": 74}.get(phase, 0),
+                f"{phase} exit {proc.returncode}",
+            )
+        print("observe" if host == "A" else phase, file=ssh.stdin, flush=True)
+        reply = receive()
+        state, lease = reply["state"], reply["leases"]
+        require(len(state) == 18 and len(lease) == 14, "fixture cardinality")
+        print(
+            host,
+            phase,
+            "runs",
+            *state[3:5],
+            "task",
+            lease[2],
+            "epoch",
+            lease[3],
+            "expired",
+            lease[4],
+            "outputs",
+            lease[6],
+            "late",
+            lease[10],
+            "history",
+            state[15],
+            "active",
+            state[17],
+        )
+        queued = phase in ("redrive", "blocked-pull")
+        if epoch == 0:
+            first = (state[:3], lease[:2])
+        require(
+            first[0] == state[:3]
+            and first[1][0] == lease[0]
+            and (first[1][1] == lease[1]) == (epoch < 2 and not queued),
+            "identity or dispatch drift",
+        )
+        expected = [
+            "COMPLETED" if done else "WAITING",
+            "COMPLETED" if won else "RUNNING",
+            2,
+            epoch,
+            won,
+            1 - done,
+            done,
+            won,
+            done,
+            won + done,
+            0,
+            0,
+        ]
+        require(
+            state[3:15] == list(map(str, expected)), f"{phase} run counts {state[3:15]}"
+        )
+        require(
+            state[16:]
+            == [
+                ",".join(
+                    ["adopt", "stage", "activate", "stage", "activate"][:revision]
+                ),
+                OLD if revision in (2, 5) else NEW,
+            ],
+            "pack history drift",
+        )
+        expired = int(epoch == 2 or queued)
+        expected = [
+            "SUCCEEDED" if won else ("RUNNING" if epoch and not queued else "QUEUED"),
+            epoch,
+            expired,
+            int(bool(epoch) and not won and not queued),
+            won,
+            won,
+            expired,
+            epoch,
+            late,
+            won,
+            epoch + int(queued),
+            int(epoch == 0),
+        ]
+        require(
+            lease[2:] == list(map(str, expected)), f"{phase} lease counts {lease[2:]}"
+        )
+        if phase in ("activate", "blocked-pull", "late-result", "replay", "back"):
+            require(previous[:16] == state[:16], f"{phase} advanced history")
+        previous = state
+    print("stop", file=ssh.stdin, flush=True)
+    require(receive() == {"clean": True}, "cleanup not confirmed")
+    print(
+        "PASS two active workers and a fenced worker, expired lease rejected, committed result redelivered and ACKed"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
     for arg in ("host", "identity", "hosts"):
         parser.add_argument("--" + arg, required=True)
+    parser.add_argument("--broker", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     with tempfile.TemporaryDirectory() as folder:
@@ -146,11 +275,11 @@ def main():
             [*ssh, "--", args.host, command], stdin=sp.PIPE, stdout=sp.PIPE, text=True
         ) as process:
             try:
-                exercise(process, tmp, (tmp / "driver").read_bytes())
+                exercise(process, tmp, (tmp / "driver").read_bytes(), args.broker)
             finally:
                 process.stdin.close()
             require(process.wait(timeout=15) == 0, "remote exit")
-        print("PASS two-host Store handoff, fixture removed")
+        print("PASS two-host handoff, fixture removed")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import ipaddress
 import json
@@ -27,7 +28,7 @@ def send(**fields):
 
 
 # OrbStack publishes inside its VM. Keep its host port loopback-only and
-# expose just this PostgreSQL TLS service to the initiating tailnet peer.
+# expose only each fixture TLS service to the initiating tailnet peer.
 async def serve(peer, port, reader, writer):
     async def pump(src, dst):
         while chunk := await asyncio.wait_for(src.read(65536), 30):
@@ -103,11 +104,95 @@ def provision(job, cid):
     return sql, port, password
 
 
+@contextlib.asynccontextmanager
+async def jetstream(root, addr, peer, enabled):
+    if not enabled:
+        yield {}, {}
+        return
+    control, echo = secrets.token_hex(32), secrets.token_hex(32)
+    (root / "nats.conf").write_text(
+        f"""
+port: 4222
+jetstream {{store_dir: "/data"}}
+tls {{
+ cert_file: "/secure/cert"
+ key_file: "/secure/key"
+}}
+authorization {{
+ users: [
+  {{user: "control", password: "{control}"}},
+  {{user: "echo", password: "{echo}", permissions: {{
+    publish: ["$JS.API.CONSUMER.INFO.WORK.work-acme-echo","$JS.API.CONSUMER.MSG.NEXT.WORK.work-acme-echo","$JS.ACK.WORK.work-acme-echo.>","evt.v1.acme.echo.result"]
+    subscribe: ["_INBOX.echo.>"]
+  }}}}
+ ]
+}}
+"""
+    )
+    mounts = [
+        item
+        for name in ("nats.conf", "key", "cert")
+        for item in ["-v", f"{root / name}:/secure/{name}:ro"]
+    ]
+    cid = run(
+        *DOCKER,
+        "run",
+        "--pull=never",
+        "--rm",
+        "-d",
+        "-p",
+        "127.0.0.1::4222",
+        "--tmpfs",
+        "/data:rw,size=64m",
+        *mounts,
+        "nats@sha256:c6beb2ccb1910ecaead46588e2f37422c2e3922c7a0cb1930234429579c8443e",
+        "-c",
+        "/secure/nats.conf",
+    )
+    try:
+        bind = run(*DOCKER, "port", cid, "4222")
+        if not bind.startswith("127.0.0.1:"):
+            raise RuntimeError("unexpected broker publication")
+        port = int(bind.split(":")[1])
+        server = await asyncio.start_server(
+            lambda r, w: serve(peer, port, r, w), addr, 0
+        )
+        async with server:
+            auth = {"Control": control, "Echo": echo}
+            yield (
+                {**auth, "Bus": f"tls://{addr}:{server.sockets[0].getsockname()[1]}"},
+                {**auth, "Bus": f"tls://{bind}"},
+            )
+    finally:
+        run(*DOCKER, "stop", "-t", "3", cid)
+
+
+def observe_leases(sql):
+    return sql("""SELECT t.id,t.dispatch_id,t.state,t.epoch,
+     (SELECT count(*) FROM wf.attempts WHERE disposition='EXPIRED'),
+     (SELECT count(*) FROM wf.attempts WHERE disposition IS NULL AND expires_at>clock_timestamp()),
+     (SELECT count(*) FROM wf.outputs),
+     (SELECT count(*) FROM wf.outputs WHERE epoch=2 AND task_id=t.id AND payload->>'text'='abc'),
+     (SELECT count(*) FROM wf.history WHERE event_type='TASK_EXPIRED'),
+     (SELECT count(*) FROM wf.history WHERE event_type='TASK_CLAIMED'),
+     (SELECT count(*) FROM wf.inbox i JOIN wf.attempts a USING(tenant,ns,id)
+       WHERE a.epoch=1 AND i.disposition->>'Stale'='true'),
+     (SELECT count(*) FROM wf.inbox i JOIN wf.attempts a USING(tenant,ns,id)
+       WHERE a.epoch=2 AND i.disposition->>'Value'='true'),
+     (SELECT count(*) FROM wf.outbox WHERE published_at IS NOT NULL),
+     (SELECT count(*) FROM wf.outbox WHERE published_at IS NULL AND owner_id IS NOT NULL)
+     FROM wf.tasks t WHERE t.tenant='acme' AND t.ns='lab'""").split("|")
+
+
 async def exercise(root, job, addr, peer, cid):
     sql, port, password = provision(job, cid)
     server = await asyncio.start_server(lambda r, w: serve(peer, port, r, w), addr, 0)
-    async with server:
+    async with (
+        server,
+        jetstream(root, addr, peer, job.get("broker")) as (remote, local),
+    ):
         send(
+            broker=remote,
             addr=addr,
             port=server.sockets[0].getsockname()[1],
             pem=(root / "cert").read_text(),
@@ -119,21 +204,30 @@ async def exercise(root, job, addr, peer, cid):
         await asyncio.get_running_loop().connect_read_pipe(
             lambda: asyncio.StreamReaderProtocol(stream), sys.stdin.buffer
         )
-        while line := await asyncio.wait_for(stream.readline(), 65):
+        while line := await asyncio.wait_for(stream.readline(), 110):
             phase = line.decode().strip()
             if phase == "stop":
                 return
             report = ""
             if phase != "observe":
                 cfg = {
+                    **local,
                     "Phase": phase,
                     "DSN": f"host=127.0.0.1 port={port} user=runner dbname=handoff password={password} sslmode=verify-full sslrootcert=cert",
                 }
-                report = run(
-                    "./driver",
-                    data=json.dumps(cfg).encode(),
+                proc = await asyncio.to_thread(
+                    sp.run,
+                    ["./driver"],
+                    check=False,
+                    input=json.dumps(cfg).encode(),
+                    capture_output=False,
+                    stdout=sp.PIPE,
                     env={"TESSORA_HANDOFF": "ephemeral"},
+                    timeout=35,
                 )
+                if proc.returncode != (75 if phase == "commit-exit" else 0):
+                    raise RuntimeError(f"{phase} exit {proc.returncode}")
+                report = proc.stdout.decode().strip()
             state = sql("""SELECT r.id,r.release_id,l.digest,r.state,child.state,
              (SELECT count(*) FROM wf.runs),(SELECT count(*) FROM wf.attempts),
              (SELECT count(*) FROM wf.attempts WHERE disposition='success'),
@@ -151,7 +245,11 @@ async def exercise(root, job, addr, peer, cid):
              JOIN wf.children c ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.run_id)
              JOIN wf.runs child ON (c.tenant,c.ns,c.child_id)=(child.tenant,child.ns,child.id)
              WHERE r.tenant='acme' AND r.ns='lab' AND r.business_key='handoff'""")
-            send(report=report, state=state.split("|"))
+            send(
+                report=report,
+                state=state.split("|"),
+                leases=observe_leases(sql) if local else [],
+            )
 
 
 def main():

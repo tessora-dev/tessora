@@ -75,7 +75,7 @@ func staging(pool string) error {
 		ok := ready(c)
 		done()
 		if ok {
-			if err = w.Run(ctx); err != nil && ctx.Err() == nil {
+			if err = w.RunWhenReady(ctx, ready); err != nil && ctx.Err() == nil {
 				return err
 			}
 			return nil

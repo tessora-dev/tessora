@@ -281,6 +281,10 @@ func main() {
 		}
 		if _, e := js.Stream(c, "WORK"); e != nil {
 			w.WriteHeader(503)
+			return
+		}
+		if _, e := js.Consumer(c, "RESULTS", "kernel-"+service.Tenant); e != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
 		}
 	})
 	server := http.Server{Addr: "127.0.0.1:" + port, Handler: routes, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}

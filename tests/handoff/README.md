@@ -42,3 +42,41 @@ is restarted for every phase. This covers database-backed transitions,
 including an in-flight handoff under a real lease. Session provisioning
 and worker result delivery are synthetic. No cmd/server, actual worker,
 JetStream delivery, OIDC, external effects or database failover are exercised.
+
+## Real JetStream and lease expiry
+
+Add `--broker` to run a separate test on a fresh database. Cache the
+nats:2.11-alpine digest pinned in fixture.py on B. The same IP restriction
+applies to the NATS TLS listener. Budget at least two minutes. This mode
+also starts independent Go SDK worker processes. Their stdin carries only
+the local HTTP endpoint and session, broker endpoint and scoped echo login.
+The fixture uses the same logical worker principal on both Macs. Use
+dedicated test hosts. The processes run under the test operator's account
+and are not an OS security boundary.
+
+1. A exits with 73 after WORK PubAck and before marking the outbox.
+   Its replacement retries the same dispatch after the publisher lease.
+   The first echo worker claims via HTTP and publishes a real result.
+   The scheduler exits with 74 before taking that result.
+2. B activates the staged reader and waits for the actual 60-second
+   database lease to expire. The driver never edits deadlines. B requeues
+   the same task under a new dispatch. On A a fenced reader cannot fetch
+   RESULTS. A worker observes two readiness denials and leaves WORK pending.
+3. B claims epoch 2 through the SDK. Its result is on the stream but not
+   yet applied. Renewing epoch 1 must fail and its original result must
+   receive a stale inbox disposition while epoch 2 is RUNNING.
+4. B processes stream sequence 2 and exits with 75 at DoubleAck after the
+   durable commit. Only the test RESULTS AckWait is shortened to 3 seconds.
+   A restarts with the compatible reader, receives sequence 2 delivery 2
+   and acknowledges it. Require a settled ACK floor, no pending messages,
+   one winning output at epoch 2, one successful task and unchanged history.
+5. B resumes the parent, stages a rollback and A switches back. Require
+   one fired timer, two completed runs and no incidents.
+
+This scenario uses production Store, broker, worker SDK and HTTP lease
+handlers in a test harness. It simulates scheduler process loss, not power
+loss. Neither PostgreSQL nor NATS is failed over. No external writes, real
+OIDC credentials or payment providers are involved. An entire stale fleet
+or sustained infrastructure outage can still exhaust the configured
+delivery budget. Monitor the advisory and reconcile under the recovery
+procedure in chapter 25. Never replay an ambiguous external effect.

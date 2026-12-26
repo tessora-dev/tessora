@@ -108,6 +108,32 @@ func (w Worker) call(ctx context.Context, path, key string, body Object, l *leas
 }
 
 func (w Worker) Run(ctx context.Context) error {
+	return w.RunWhenReady(ctx, nil)
+}
+
+// ControlReady probes the lab service without sending a session token.
+// Staging uses its own certificate-bound /worker-ready endpoint.
+func (w Worker) ControlReady(ctx context.Context) bool {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, w.API+"/ready", nil)
+	if err != nil {
+		return false
+	}
+	client := w.Client
+	if client == nil {
+		client = http.DefaultClient
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return false
+	}
+	res.Body.Close()
+	return res.StatusCode == http.StatusOK
+}
+
+// RunWhenReady checks this worker's control endpoint before every pull,
+// including after a claim NAK. A retired host must leave the shared durable
+// available to peers. The server still checks authority at claim time.
+func (w Worker) RunWhenReady(ctx context.Context, ready func(context.Context) bool) error {
 	if w.Pool != "length" && w.Pool != "echo" {
 		return errors.New("unregistered pool")
 	}
@@ -119,6 +145,19 @@ func (w Worker) Run(ctx context.Context) error {
 		return err
 	}
 	for ctx.Err() == nil {
+		if ready != nil {
+			probe, stop := context.WithTimeout(ctx, 2*time.Second)
+			ok := ready(probe)
+			stop()
+			if !ok {
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				case <-time.After(time.Second):
+				}
+				continue
+			}
+		}
 		release, ok := w.Capacity.Reserve(Resources{50, 32, 1})
 		if !ok {
 			return errors.New("NO_CAPACITY")
