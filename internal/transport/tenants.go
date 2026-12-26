@@ -3,8 +3,9 @@ package transport
 import (
 	"context"
 	"errors"
-	"example.com/tessora/internal/store"
 	"time"
+
+	"example.com/tessora/internal/store"
 )
 
 // TenantScheduler grants each explicitly provisioned tenant one bounded
@@ -60,8 +61,10 @@ func (s *TenantScheduler) Round(ctx context.Context) []Turn {
 		p := lane.broker.Service
 		slot, cancel := context.WithTimeout(ctx, 2*time.Second)
 		stats, err := lane.broker.DB.Drain(slot, p, 1)
-		delivery, e := lane.dispatcher.Dispatch(slot)
 		cancel()
+		dispatch, stop := context.WithTimeout(ctx, 2*time.Second)
+		delivery, e := lane.dispatcher.Dispatch(dispatch)
+		stop()
 		turns = append(turns, Turn{p.Tenant, stats, delivery, errors.Join(err, e)})
 	}
 	return turns

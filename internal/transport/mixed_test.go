@@ -3,12 +3,13 @@ package transport
 import (
 	"crypto/rand"
 	"encoding/json"
-	"example.com/tessora/internal/store"
-	"github.com/nats-io/nats.go/jetstream"
 	"os"
 	"strings"
 	"testing"
 	"time"
+
+	"example.com/tessora/internal/store"
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 func TestMixedSoak(t *testing.T) {
@@ -85,7 +86,9 @@ func TestMixedSoak(t *testing.T) {
 			}
 			turns++
 			for _, v := range batch {
-				check(t, v.Err)
+				if v.Err != nil {
+					t.Fatalf("cycle %d round %d tenant %s elapsed %s: %v", cycles, i, v.Tenant, time.Since(begin), v.Err)
+				}
 				l := lanes[v.Tenant]
 				if i == 0 && v.Delivery.ID == "" {
 					t.Fatal("eligible queue missed first turn")
