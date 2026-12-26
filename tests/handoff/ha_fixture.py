@@ -411,7 +411,7 @@ async def exercise(c, peer):
         await read(stream, "stop")
 
 
-def certificate(addr):
+def certificate(addr, role="handoff"):
     sp.run(
         [
             "openssl",
@@ -427,7 +427,7 @@ def certificate(addr):
             "-out",
             "cert",
             "-subj",
-            f"/CN=handoff-{addr}",
+            f"/CN={role}-{addr}",
             "-addext",
             f"subjectAltName=IP:127.0.0.1,IP:{addr},DNS:primary,DNS:js1,DNS:js2,DNS:js3",
         ],

@@ -58,19 +58,27 @@ def pipe(args, *, group=False, **kwargs):
                 p.wait()
 
 
-def remote(args):
+def remote(args, voter=False):
     code = """import tempfile,sys
 from pathlib import Path
 with tempfile.TemporaryDirectory(prefix='tessora-code-',dir='/private/tmp') as folder:
     sys.path.insert(0,folder)
 """
-    for f in ("fixture.py", "ha_fixture.py", "host_peer.py", "partition_peer.py"):
+    module = "voter_peer" if voter else "host_peer"
+    if voter:
+        code = code.replace("/private/tmp", "/tmp")
+    for f in (
+        "fixture.py",
+        "ha_fixture.py",
+        "host_peer.py",
+        "voter_peer.py" if voter else "partition_peer.py",
+    ):
         code += f"    Path(folder,{f!r}).write_text({(HERE / f).read_text()!r})\n"
-    code += "    import host_peer\n    host_peer.main()\n"
+    code += f"    import {module}\n    {module}.main()\n"
     cmd = "export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin; " + shlex.join(
         ["python3", "-I", "-u", "-c", code]
     )
-    return [*ssh_args(args), "--", args.host, cmd]
+    return [*ssh_args(args), "--", args.voter_host if voter else args.host, cmd]
 
 
 def port():
@@ -238,7 +246,10 @@ def main():
     for name in ("host", "identity", "hosts"):
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--partition", action="store_true")
+    parser.add_argument("--voter-host", help="independent Linux SSH target for js2")
     args = parser.parse_args()
+    if args.voter_host and (not args.partition or args.voter_host == args.host):
+        parser.error("a separate voter requires --partition and a distinct target")
     os.umask(0o077)
     files = [
         Path("design/kernel.sql").resolve(),

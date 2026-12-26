@@ -29,9 +29,11 @@ def send(**fields):
 
 # OrbStack publishes inside its VM. Keep its host port loopback-only and
 # expose only each fixture TLS service to the initiating tailnet peer.
-async def serve(peer, port, reader, writer, idle=30):
+async def serve(peer, port, reader, writer, idle=30, drop_outbound=None):
     async def pump(src, dst):
         while chunk := await asyncio.wait_for(src.read(65536), idle):
+            if dst is writer and drop_outbound and drop_outbound(len(chunk)):
+                continue
             dst.write(chunk)
             await dst.drain()
         dst.close()

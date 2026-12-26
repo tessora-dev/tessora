@@ -62,7 +62,7 @@ def fence(target):
             """SELECT count(*) FROM pg_stat_activity WHERE application_name='cut-probe' AND wait_event='SyncRep'
     AND NOT EXISTS(SELECT FROM pg_stat_replication)""",
         )
-        == "1"
+        == "3"
     )
     demand(docker("kill", cid) == cid)
     after = inspect()

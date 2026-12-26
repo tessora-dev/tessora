@@ -1,16 +1,33 @@
 """Safety decisions are separately exercised without a Docker daemon."""
 
 import json
+import shlex
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from host_fence import fence
+from hosts import remote
 from partition import eligible, position
 
 TARGET = {"primary": "b" * 64, "nonce": "c" * 32, "network": "tessora-ha-" + "a" * 16}
 
 
 class Partition(unittest.TestCase):
+    def test_third_host_transport(self):
+        args = SimpleNamespace(
+            identity="key", hosts="hosts", host="primary", voter_host="witness"
+        )
+        cmd = remote(args, True)
+        self.assertEqual(cmd[-3:-1], ["--", "witness"])
+        self.assertIn("StrictHostKeyChecking=yes", cmd)
+        self.assertIn("ForwardAgent=no", cmd)
+        code = shlex.split(cmd[-1])[-1]
+        compile(code, "voter.py", "exec")
+        self.assertIn("voter_peer.main()", code)
+        self.assertNotIn("partition_peer.py", code)
+        self.assertNotIn("host_peer.main()", code)
+
     def test_no_implicit_promotion(self):
         proof = {**TARGET, "removed": True, "exit": 137}
         good = [proof, {"majority": True}, "0/FFFFFFF0", "1/0", "1/8"]
@@ -80,7 +97,7 @@ class Partition(unittest.TestCase):
                 "host_fence.docker",
                 side_effect=[
                     json.dumps([info]),
-                    "1",
+                    "3",
                     TARGET["primary"],
                     json.dumps([info]),
                 ],

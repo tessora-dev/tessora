@@ -38,7 +38,9 @@ def closed(addr, port):
 def setup(c, job):
     certificate(c.addr)
     root = c.root
-    (root / "roots").write_text(job["pem"] + (root / "cert").read_text())
+    (root / "roots").write_text(
+        job["pem"] + job.get("voter_pem", "") + (root / "cert").read_text()
+    )
     if job.get("partition"):
         c.primary_pg(job, "--label", "tessora.partition=" + job["nonce"])
         c.sql("CREATE TABLE public.sentinel(id text primary key)")

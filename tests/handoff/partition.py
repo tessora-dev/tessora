@@ -7,65 +7,51 @@ import json
 import re
 import secrets
 import shlex
+import sys
 import time
 from pathlib import Path
 
-from fixture import DOCKER, TAILNET, run, serve
-from ha_fixture import Cluster, certificate, eventually, require
-from host_peer import jet_config
+from fixture import TAILNET, run, serve
+from ha_fixture import NATS, certificate, eventually, require
 from hosts import pipe, receive, remote, tell
 from partition_peer import inventory, marker, standby, sync_wait
 from run import HERE, ssh_args
-
-# arm64 image ID of the NATS digest used by B. The Linux voter has an
-# independent network namespace, ephemeral filesystem and process tree.
-IMAGE = "sha256:d3cac7412f83a230b6c3b2ff2dc2346315dff708fe2c907e5759ca3d8a4b28c5"
+from voter_peer import launch
 
 
 @contextlib.contextmanager
-def voters(c, info):
-    third = Cluster(c.root, "127.0.0.1")
-    run(*DOCKER, "network", "create", third.net)
-    try:
-        remote_addr = info["addr"]
-        _, client, route = info["ports"]
-        upstream = f"nats://{remote_addr}:{route}"
-        root = c.root
-
-        def launch(owner, name, routes):
-            cfg = name + ".conf"
-            (root / cfg).write_text(
-                jet_config(info["auth"], name, "/secure", 6222, routes)
-            )
-            mounts = [
-                arg
-                for f in ("cert", "key", "roots", cfg)
-                for arg in ("-v", f"{root / f}:/secure/{f}:ro")
-            ]
-            return owner.launch(
-                name,
-                4222,
-                "--tmpfs",
-                "/data:rw,size=96m",
-                *mounts,
-                IMAGE,
-                "-c",
-                "/secure/" + cfg,
-            )
-
-        linux = launch(third, "js2", [upstream, "nats://js1:6222"])
-        run(*DOCKER, "network", "connect", "--alias", "js2", c.net, third.nodes["js2"])
-        home = launch(c, "js1", [upstream, "nats://js2:6222"])
-        time.sleep(3)
-        for cid in (c.nodes["js1"], third.nodes["js2"]):
-            require(
-                run(*DOCKER, "inspect", "-f", "{{.State.Running}}", cid) == "true",
-                "voter startup",
-            )
-        print("js1, js2 independent containers", IMAGE, "js3 remote")
-        yield f"tls://{remote_addr}:{client},tls://127.0.0.1:{home},tls://127.0.0.1:{linux}"
-    finally:
-        third.cleanup()
+def voters(c, info, third, extra):
+    remote_addr = info["addr"]
+    _, client, route = info["ports"]
+    addr = extra["addr"]
+    roots = c.root / "roots"
+    tell(
+        third,
+        json.dumps(
+            {
+                "auth": info["auth"],
+                "pem": roots.read_text(),
+                "route": f"nats://{remote_addr}:{info['third_route']}",
+            }
+        ),
+    )
+    routes = receive(third)
+    (c.root / "pg-roots").write_text(roots.read_text())
+    roots.write_text(roots.read_text() + extra["pem"])
+    home, _ = launch(
+        c,
+        "js1",
+        info["auth"],
+        [f"nats://{remote_addr}:{route}", f"nats://{addr}:{routes['route']}"],
+    )
+    time.sleep(3)
+    print("three voters", NATS)
+    yield f"tls://{remote_addr}:{client},tls://127.0.0.1:{home},tls://{addr}:{routes['client']}"
+    tell(third, "stop")
+    require(
+        receive(third) == {"clean": True} and third.wait(timeout=12) == 0,
+        "voter cleanup",
+    )
 
 
 def manage(args, target):
@@ -98,10 +84,17 @@ def promote(c, peer, driver, args, info, nonce):
     tell(peer, "cut")
     fork = receive(peer)
     require(fork["waiting"] is True, "no SyncRep evidence")
+    require(fork["dropped"] > 0, "no one-way cut")
+    print(
+        "one-way PostgreSQL stall with reverse heartbeat, discarded bytes",
+        fork["dropped"],
+    )
     tell(driver, "gap")
     majority = receive(driver)
     require(majority == {"majority": True}, "quorum not established")
-    print("partition: live minority without ACK, majority ACK, old commit blocked")
+    print(
+        "partition: live minority without ACK, majority ACK, three old commits blocked"
+    )
     target = {
         "nonce": nonce,
         "primary": info["nodes"]["primary"],
@@ -173,7 +166,11 @@ def rebuild(c, peer, driver, info, upstream, tli, before):
         and c.sql("SELECT count(*) FROM wf.runs WHERE state='COMPLETED'") == "4",
         "workflow drift",
     )
-    print("recovered", after)
+    print(
+        "recovered",
+        after,
+        "two workflows, two outputs, 24 history rows, zero incidents",
+    )
     tell(peer, "pause")
     require(receive(peer) == {"paused": True}, "pause failed")
     with marker(c.nodes["mirror"], "sync-proof") as probe:
@@ -219,7 +216,23 @@ def recover(c, args, files):
     require(ipaddress.ip_address(local) in TAILNET, "no tailnet")
     certificate(local)
     nonce = secrets.token_hex(16)
-    with pipe(remote(args)) as peer:
+    command = (
+        remote(args, True)
+        if args.voter_host
+        else [sys.executable, "-B", str(HERE / "voter_peer.py")]
+    )
+    with pipe(command) as third, pipe(remote(args)) as peer:
+        extra = receive(third)
+        require(
+            ipaddress.ip_address(extra["addr"]) in TAILNET
+            and (extra["addr"] != local) == bool(args.voter_host),
+            "unexpected voter placement",
+        )
+        print(
+            "js2 on separate Linux target"
+            if args.voter_host
+            else "js2 collocated with js1 on A"
+        )
         tell(
             peer,
             json.dumps(
@@ -227,12 +240,17 @@ def recover(c, args, files):
                     "partition": True,
                     "nonce": nonce,
                     "pem": Path("cert").read_text(),
+                    "voter_pem": extra["pem"],
+                    "voter": extra["addr"],
                     "schema": "\n".join(f.read_text() for f in files),
                 }
             ),
         )
         info = receive(peer)
-        require(info["nonce"] == nonce and info["addr"] != local, "wrong peer")
+        require(
+            info["nonce"] == nonce and info["addr"] not in (local, extra["addr"]),
+            "wrong peer",
+        )
         standby(c, info)
         tell(peer, "sync")
         require(
@@ -242,14 +260,14 @@ def recover(c, args, files):
             "standby mismatch",
         )
         with (
-            voters(c, info) as bus,
+            voters(c, info, third, extra) as bus,
             pipe(
                 ["./driver"], group=True, env={"TESSORA_HANDOFF": "ephemeral"}
             ) as driver,
         ):
             dsn = (
                 f"host={info['addr']},127.0.0.1 port={info['ports'][0]},{c.standby} user=runner dbname=handoff "
-                f"password={info['password']} target_session_attrs=read-write sslmode=verify-full sslrootcert=roots connect_timeout=2"
+                f"password={info['password']} target_session_attrs=read-write sslmode=verify-full sslrootcert=pg-roots connect_timeout=2"
             )
             tell(
                 driver,
