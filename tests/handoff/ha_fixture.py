@@ -87,11 +87,11 @@ class Cluster:
         finally:
             run(*DOCKER, "network", "rm", self.net)
 
-    def postgres(self, job):
+    def pg_options(self, upstream="primary", port=5432):
         root = self.root
         (root / "admin").write_text(secrets.token_hex(32))
-        secret = secrets.token_hex(32)
-        (root / "pass").write_text(f"primary:5432:replication:mirror:{secret}\n")
+        secret = self.replica_secret = secrets.token_hex(32)
+        (root / "pass").write_text(f"{upstream}:{port}:replication:mirror:{secret}\n")
         (root / "hba").write_text(
             "local all postgres trust\nhostssl handoff runner all scram-sha-256\nhostssl replication mirror all scram-sha-256\n"
         )
@@ -118,13 +118,30 @@ class Cluster:
         chown postgres:postgres /tls/*; chmod 600 /tls/*
         """
         start = """exec docker-entrypoint.sh postgres -c hba_file=/tls/hba -c ssl=on -c ssl_cert_file=/tls/cert -c ssl_key_file=/tls/key -c synchronous_commit=remote_apply"""
-        self.primary = self.launch("primary", 5432, *opts, copy + start)
+        return opts, copy, start
+
+    def primary_pg(self, job):
+        opts, copy, start = self.pg_options()
+        self.primary = self.launch(
+            "primary", 5432, *opts, copy + start + " -c cluster_name=original"
+        )
         self.sql, _, self.password = provision(job, self.nodes["primary"])
-        self.sql(f"CREATE ROLE mirror REPLICATION LOGIN PASSWORD '{secret}';")
+        self.sql(
+            f"CREATE ROLE mirror REPLICATION LOGIN PASSWORD '{self.replica_secret}';"
+        )
+        return opts, copy, start
+
+    def postgres(self, job):
+        opts, copy, start = self.primary_pg(job)
         clone = """chown postgres:postgres "$PGDATA"; chmod 700 "$PGDATA"
         su-exec postgres pg_basebackup --checkpoint=fast -D "$PGDATA" -R -X stream -w -d 'host=primary port=5432 application_name=mirror user=mirror sslmode=verify-full sslrootcert=/tls/cert passfile=/tls/pass'
         """
         self.standby = self.launch("mirror", 5432, *opts, copy + clone + start)
+        self.synchronize()
+        self.other = sql_client(self.nodes["mirror"])
+        require(self.other("SELECT pg_is_in_recovery()") == "t", "not in recovery")
+
+    def synchronize(self):
         eventually(
             lambda: (
                 self.sql(
@@ -147,10 +164,8 @@ class Cluster:
             ),
             "standby not synchronous",
         )
-        self.other = sql_client(self.nodes["mirror"])
         require(
-            self.other("SELECT pg_is_in_recovery()") == "t"
-            and self.sql("SHOW synchronous_commit") == "remote_apply",
+            self.sql("SHOW synchronous_commit") == "remote_apply",
             "replication policy",
         )
 
@@ -396,6 +411,32 @@ async def exercise(c, peer):
         await read(stream, "stop")
 
 
+def certificate(addr):
+    sp.run(
+        [
+            "openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-days",
+            "1",
+            "-keyout",
+            "key",
+            "-out",
+            "cert",
+            "-subj",
+            "/CN=handoff",
+            "-addext",
+            f"subjectAltName=IP:127.0.0.1,IP:{addr},DNS:primary,DNS:js1,DNS:js2,DNS:js3",
+        ],
+        check=True,
+        stderr=sp.DEVNULL,
+        timeout=20,
+    )
+
+
 def main():
     peer, _, addr, _ = os.environ["SSH_CONNECTION"].split()
     require(
@@ -412,29 +453,7 @@ def main():
         os.chdir(root)
         (root / "driver").write_bytes(base64.b64decode(job["binary"], validate=True))
         (root / "driver").chmod(0o700)
-        sp.run(
-            [
-                "openssl",
-                "req",
-                "-x509",
-                "-newkey",
-                "rsa:2048",
-                "-nodes",
-                "-days",
-                "1",
-                "-keyout",
-                "key",
-                "-out",
-                "cert",
-                "-subj",
-                "/CN=handoff",
-                "-addext",
-                f"subjectAltName=IP:127.0.0.1,IP:{addr},DNS:primary,DNS:js1,DNS:js2,DNS:js3",
-            ],
-            check=True,
-            stderr=sp.DEVNULL,
-            timeout=20,
-        )
+        certificate(addr)
         c = Cluster(root, addr)
         run(*DOCKER, "network", "create", c.net)
         try:

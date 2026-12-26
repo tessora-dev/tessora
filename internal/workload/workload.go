@@ -50,7 +50,20 @@ func Identity(role string) (*tls.Config, error) {
 
 func Connect(config *tls.Config) (*nats.Conn, error) {
 	role := strings.TrimPrefix(config.Certificates[0].Leaf.URIs[0].String(), Prefix)
-	return nats.Connect(Broker, nats.CustomInboxPrefix("_INBOX."+role), nats.Secure(config.Clone()), nats.MaxReconnects(-1), nats.RetryOnFailedConnect(true), nats.ReconnectBufSize(0))
+	peers, err := DataPeers(os.Getenv("TESSORA_NATS_PEERS"), "nats", 3)
+	if err != nil {
+		return nil, err
+	}
+	seeds := Broker
+	cfg := config.Clone()
+	if len(peers) > 1 {
+		for i, peer := range peers {
+			peers[i] = "tls://" + peer + ":4222"
+		}
+		seeds = strings.Join(peers, ",")
+		cfg.ServerName = "nats.data.svc"
+	}
+	return ConnectBroker(seeds, nats.CustomInboxPrefix("_INBOX."+role), nats.Secure(cfg), nats.RetryOnFailedConnect(true))
 }
 
 // Probes are private to the pod. An expired identity disables readiness
@@ -112,4 +125,36 @@ func Metrics(h http.Handler) http.Handler {
 		}
 		h.ServeHTTP(w, r)
 	})
+}
+
+// ConnectBroker accepts the deployment's ordered seed list. Never queue
+// publishes during a disconnect. Retry ownership stays with the outbox.
+func ConnectBroker(seeds string, opts ...nats.Option) (*nats.Conn, error) {
+	return nats.Connect(seeds, append(opts, nats.MaxReconnects(-1), nats.ReconnectBufSize(0), nats.ReconnectWait(time.Second), nats.PingInterval(5*time.Second), nats.MaxPingsOutstanding(2))...)
+}
+
+// DataPeers parses optional deployment seeds within the staging cell.
+// These alter routing only. mTLS still verifies the original service name.
+func DataPeers(value, service string, count int) ([]string, error) {
+	if value == "" {
+		return []string{service + ".data.svc"}, nil
+	}
+	peers := strings.Split(value, ",")
+	if len(peers) != count {
+		return nil, ErrIdentity
+	}
+	seen := make(map[string]bool)
+	for _, peer := range peers {
+		label, ok := strings.CutSuffix(peer, ".data.svc")
+		if !ok || !strings.HasPrefix(label, service+"-") || len(label) > 63 || strings.HasSuffix(label, "-") || seen[peer] {
+			return nil, ErrIdentity
+		}
+		for _, r := range label {
+			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
+				return nil, ErrIdentity
+			}
+		}
+		seen[peer] = true
+	}
+	return peers, nil
 }

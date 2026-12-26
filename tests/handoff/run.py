@@ -351,6 +351,27 @@ with tempfile.TemporaryDirectory(prefix='tessora-code-',dir='/private/tmp') as f
 """
 
 
+def ssh_args(args):
+    options = [
+        "BatchMode=yes",
+        "IdentitiesOnly=yes",
+        "StrictHostKeyChecking=yes",
+        "UpdateHostKeys=no",
+        "ForwardAgent=no",
+        "ClearAllForwardings=yes",
+        "ConnectTimeout=8",
+        "ServerAliveInterval=10",
+        "ServerAliveCountMax=3",
+        "PreferredAuthentications=publickey",
+        "GlobalKnownHostsFile=/dev/null",
+        f'UserKnownHostsFile="{Path(args.hosts).resolve()}"',
+    ]
+    ssh = ["ssh", "-4", "-T", "-F", "/dev/null", "-i", args.identity]
+    for opt in options:
+        ssh.extend(["-o", opt])
+    return ssh
+
+
 def main():
     parser = argparse.ArgumentParser()
     for arg in ("host", "identity", "hosts"):
@@ -370,23 +391,7 @@ def main():
             "export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin; "
             + shlex.join(["python3", "-I", "-u", "-c", remote_source(args.ha)])
         )
-        options = [
-            "BatchMode=yes",
-            "IdentitiesOnly=yes",
-            "StrictHostKeyChecking=yes",
-            "UpdateHostKeys=no",
-            "ForwardAgent=no",
-            "ClearAllForwardings=yes",
-            "ConnectTimeout=8",
-            "ServerAliveInterval=10",
-            "ServerAliveCountMax=3",
-            "PreferredAuthentications=publickey",
-            "GlobalKnownHostsFile=/dev/null",
-            f'UserKnownHostsFile="{Path(args.hosts).resolve()}"',
-        ]
-        ssh = ["ssh", "-4", "-T", "-F", "/dev/null", "-i", args.identity]
-        for opt in options:
-            ssh.extend(["-o", opt])
+        ssh = ssh_args(args)
         with sp.Popen(
             [*ssh, "--", args.host, command], stdin=sp.PIPE, stdout=sp.PIPE, text=True
         ) as process:

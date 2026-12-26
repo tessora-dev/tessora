@@ -19,6 +19,7 @@ import (
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
+	"example.com/tessora/internal/workload"
 	sdk "example.com/tessora/sdk/go"
 	"github.com/jackc/pgx/v5"
 	"github.com/nats-io/nats.go"
@@ -29,7 +30,14 @@ type config struct{ DSN, Phase, Bus, Control, Echo string }
 type workerConfig struct{ Bus, Echo, API, Session string }
 
 func connect(url, user, password string) jetstream.JetStream {
-	nc, err := nats.Connect(url, nats.UserInfo(user, password), nats.RootCAs("cert"), nats.CustomInboxPrefix("_INBOX."+user), nats.NoReconnect())
+	var nc *nats.Conn
+	var err error
+	if strings.Contains(url, ",") {
+		nc, err = workload.ConnectBroker(url, nats.UserInfo(user, password), nats.RootCAs("roots"), nats.CustomInboxPrefix("_INBOX."+user), nats.DontRandomize())
+		require(err == nil && nc.ConnectedServerName() == "js3", "not on B at startup")
+	} else {
+		nc, err = nats.Connect(url, nats.UserInfo(user, password), nats.RootCAs("cert"), nats.CustomInboxPrefix("_INBOX."+user), nats.NoReconnect())
+	}
 	require(err == nil, "JetStream connection failed")
 	js, err := jetstream.New(nc)
 	check(err)
@@ -47,9 +55,16 @@ func runWorker() {
 	defer js.Conn().Close()
 	w := sdk.Worker{JS: js, API: c.API, Session: c.Session, Tenant: "acme", Namespace: "lab", Pool: "echo", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}}
 	require(errors.Is(w.RunWhenReady(ctx, w.ControlReady), context.Canceled), "worker stopped unexpectedly")
+	if strings.Contains(c.Bus, ",") {
+		require(survived(js.Conn()), "worker failed to move")
+		fmt.Fprintf(os.Stderr, "worker pid=%d js3 -> %s reconnects=%d\n", os.Getpid(), js.Conn().ConnectedServerName(), js.Conn().Stats().Reconnects)
+	}
 }
 
 func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64) error {
+	return dispatchUntil(ctx, b, c, epoch, nil)
+}
+func dispatchUntil(ctx context.Context, b transport.Broker, c config, epoch uint64, cut func(int)) error {
 	token := rand.Text()
 	var denied, claims atomic.Int32
 	var firstProbe atomic.Bool
@@ -121,6 +136,7 @@ func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64
 	if err != nil {
 		return err
 	}
+	status := time.Now()
 	for ctx.Err() == nil {
 		r, err := results.Info(ctx)
 		if err != nil {
@@ -129,6 +145,10 @@ func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64
 		d, err := work.Info(ctx)
 		if err != nil {
 			return err
+		}
+		if c.Phase == "hosts" && time.Since(status) > 4*time.Second {
+			fmt.Fprintf(os.Stderr, "waiting WORK=%d RESULTS=%d expected=%d\n", d.State.Msgs, r.State.Msgs, epoch)
+			status = time.Now()
 		}
 		if c.Phase == "blocked-pull" || c.Phase == "claim-race" {
 			if denied.Load() < 2 {
@@ -156,6 +176,12 @@ func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64
 			continue
 		}
 
+		if cut != nil {
+			cut(cmd.Process.Pid)
+			cut = nil
+			epoch++
+			continue
+		}
 		if err = cmd.Process.Signal(os.Interrupt); err != nil {
 			return err
 		}
@@ -186,6 +212,10 @@ func brokerPhase(ctx context.Context, c config, db store.Store, p store.Principa
 	js := connect(c.Bus, "control", c.Control)
 	defer js.Conn().Close()
 	b := transport.Broker{DB: db, JS: js, Service: p, Workers: map[string]store.Principal{"echo": worker}}
+	if c.Phase == "hosts" {
+		split(ctx, c, b)
+		return
+	}
 	if strings.HasPrefix(c.Phase, "ha-") {
 		haPhase(ctx, c, b, stage)
 		return

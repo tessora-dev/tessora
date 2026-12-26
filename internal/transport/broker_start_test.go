@@ -110,3 +110,27 @@ func TestPlacementRetry(t *testing.T) {
 		}
 	}
 }
+
+func TestQuorumRequiresCurrentFollower(t *testing.T) {
+	c := &jetstream.ClusterInfo{Leader: "js1", Replicas: []*jetstream.PeerInfo{{Name: "js2", Offline: true, Current: true}, {Name: "js3"}}}
+	if quorum(nil) || quorum(c) {
+		t.Fatal("minority ready")
+	}
+	c.Replicas[1].Current = true
+	if !quorum(c) {
+		t.Fatal("majority unavailable")
+	}
+	c.Leader = ""
+	if quorum(c) {
+		t.Fatal("no leader")
+	}
+	c.Leader = "js3"
+	if quorum(c) {
+		t.Fatal("counted leader twice")
+	}
+	c.Leader = "js1"
+	c.Replicas = c.Replicas[1:]
+	if quorum(c) {
+		t.Fatal("wrong replication")
+	}
+}

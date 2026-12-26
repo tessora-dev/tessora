@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go/jetstream"
 
@@ -56,14 +57,10 @@ func main() {
 func run(parent context.Context, role string, cfg *tls.Config) error {
 	ctx, cancel := context.WithDeadline(parent, cfg.Certificates[0].Leaf.NotAfter)
 	defer cancel()
-	poolCfg, err := pgxpool.ParseConfig("postgres://" + role + "@postgres.data.svc/tessora?sslmode=verify-full&target_session_attrs=read-write")
+	poolCfg, err := writerConfig(role, cfg, os.Getenv("TESSORA_POSTGRES_PEERS"))
 	if err != nil {
 		return err
 	}
-	poolCfg.ConnConfig.TLSConfig = cfg.Clone()
-	poolCfg.ConnConfig.TLSConfig.ServerName = "postgres.data.svc"
-	poolCfg.ConnConfig.Fallbacks = nil
-	poolCfg.MaxConns = 8
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
 		return err
@@ -92,7 +89,7 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 	if err != nil {
 		return err
 	}
-	b := transport.Broker{JS: js, DB: db, Service: service, Workers: map[string]store.Principal{}}
+	b := transport.Broker{StreamReplicas: 3, JS: js, DB: db, Service: service, Workers: map[string]store.Principal{}}
 	for _, name := range []string{"echo", "length"} {
 		b.Workers[name] = store.Principal{Tenant: service.Tenant, Namespace: service.Namespace, Actor: "worker-" + name, Pool: name}
 	}
@@ -103,20 +100,7 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence LIMIT 0"); e != nil {
 			return false
 		}
-		for _, name := range []string{"WORK", "RESULTS"} {
-			stream, e := js.Stream(c, name)
-			if e != nil || stream.CachedInfo().Config.Replicas != 3 || stream.CachedInfo().Config.Storage != jetstream.FileStorage {
-				return false
-			}
-			if name == "WORK" {
-				cfg := stream.CachedInfo().Config
-				if cfg.MaxMsgsPerSubject < 1 || cfg.MaxMsgsPerSubject > 32 || !cfg.DiscardNewPerSubject || cfg.Discard != jetstream.DiscardNew || cfg.Retention != jetstream.WorkQueuePolicy {
-					return false
-				}
-			}
-		}
-		_, e := js.Consumer(c, "RESULTS", "kernel-"+service.Tenant)
-		return e == nil
+		return b.Ready(c)
 	}
 	failed := make(chan error, 3)
 	go func() { failed <- workload.Probes(ctx, cfg, ready) }()
@@ -253,4 +237,27 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 	}
 	_, err = conn.Exec(ctx, "SELECT h.traceparent,o.traceparent,o.tracestate,f.epoch,r.release_id,pe.pending_pin,v.content_digest FROM wf.pack_event pe,wf.workflow_version v, wf.history h,wf.outbox o,wf.recovery_fence f,wf.retirement r LIMIT 0")
 	return err
+}
+
+func writerConfig(role string, cfg *tls.Config, seed string) (*pgxpool.Config, error) {
+	peers, err := workload.DataPeers(seed, "postgres", 2)
+	if err != nil {
+		return nil, err
+	}
+	poolCfg, err := pgxpool.ParseConfig("postgres://" + role + "@postgres.data.svc/tessora?sslmode=verify-full&target_session_attrs=read-write")
+	if err != nil {
+		return nil, err
+	}
+	poolCfg.ConnConfig.TLSConfig = cfg.Clone()
+	poolCfg.ConnConfig.TLSConfig.ServerName = "postgres.data.svc"
+	poolCfg.ConnConfig.Fallbacks = nil
+	poolCfg.MaxConns = 8
+
+	conn := poolCfg.ConnConfig
+	conn.Host = peers[0]
+	conn.ConnectTimeout = 2 * time.Second
+	for _, host := range peers[1:] {
+		conn.Fallbacks = append(conn.Fallbacks, &pgconn.FallbackConfig{Host: host, Port: conn.Port, TLSConfig: conn.TLSConfig.Clone()})
+	}
+	return poolCfg, nil
 }

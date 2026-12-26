@@ -229,3 +229,46 @@ func (b Broker) ReconcileDispatch(ctx context.Context, p store.Principal, epoch 
 	}
 	return b.DB.ReconcileDispatch(ctx, p, epoch, meta.Sequence.Stream, store.Delivery{ID: f.ID, Pool: f.Pool, Subject: msg.Subject(), Data: msg.Data()})
 }
+
+// Ready checks the configured data plane, including the result durable.
+// Cluster metadata is a readiness signal only. A write still requires its ACK.
+func (b Broker) Ready(ctx context.Context) bool {
+	if b.StreamReplicas != 3 && b.StreamReplicas != 1 && b.StreamReplicas != 0 {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	for _, name := range []string{"WORK", "RESULTS"} {
+		if name == "RESULTS" && b.StreamReplicas != 3 {
+			break
+		}
+		st, err := b.JS.Stream(ctx, name)
+		if err != nil {
+			return false
+		}
+		if b.StreamReplicas == 3 {
+			info := st.CachedInfo()
+			cfg := info.Config
+			if cfg.Replicas != 3 || cfg.Storage != jetstream.FileStorage || !quorum(info.Cluster) {
+				return false
+			}
+			if name == "WORK" && (cfg.MaxMsgsPerSubject < 1 || cfg.MaxMsgsPerSubject > 32 || !cfg.DiscardNewPerSubject || cfg.Discard != jetstream.DiscardNew || cfg.Retention != jetstream.WorkQueuePolicy) {
+				return false
+			}
+		}
+	}
+	con, err := b.JS.Consumer(ctx, "RESULTS", "kernel-"+b.Service.Tenant)
+	return err == nil && (b.StreamReplicas != 3 || quorum(con.CachedInfo().Cluster))
+}
+
+func quorum(c *jetstream.ClusterInfo) bool {
+	if c == nil || c.Leader == "" || len(c.Replicas) != 2 {
+		return false
+	}
+	for _, peer := range c.Replicas {
+		if peer != nil && peer.Name != "" && peer.Name != c.Leader && !peer.Offline && peer.Current {
+			return true
+		}
+	}
+	return false
+}

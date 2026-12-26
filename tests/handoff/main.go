@@ -54,7 +54,11 @@ func main() {
 	}
 	var cfg config
 	require(os.Getenv("TESSORA_HANDOFF") == "ephemeral" && json.NewDecoder(os.Stdin).Decode(&cfg) == nil, "use tests/handoff/run.py")
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	limit := 25 * time.Second
+	if cfg.Phase == "hosts" {
+		limit = 120 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	pool, err := pgxpool.New(ctx, cfg.DSN)
 	require(err == nil && pool.Ping(ctx) == nil, "fixture connection failed")
@@ -66,7 +70,7 @@ func main() {
 	require(safe, "unexpected fixture identity")
 	selector, host := old, "A"
 	switch cfg.Phase {
-	case "ha-readonly", "ha-standby", "ha-start", "publisher-exit", "first-worker", "blocked-pull", "claim-race", "back", "begin", "stale", "ready-stale", "return":
+	case "hosts", "ha-readonly", "ha-standby", "ha-start", "publisher-exit", "first-worker", "blocked-pull", "claim-race", "back", "begin", "stale", "ready-stale", "return":
 	case "replay", "ha-a":
 		selector = next
 	case "ha-activate", "ha-promoted", "ha-b", "ha-finish", "activate", "redrive", "replacement", "late-result", "commit-exit", "resume", "adopt", "result", "settle", "restart", "retired":

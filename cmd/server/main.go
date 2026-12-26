@@ -29,6 +29,7 @@ import (
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/telemetry"
 	"example.com/tessora/internal/transport"
+	"example.com/tessora/internal/workload"
 )
 
 func secret(name string) string {
@@ -134,7 +135,7 @@ func main() {
 			log.Fatal("object store unavailable")
 		}
 	}
-	nc, err := nats.Connect(nats.DefaultURL, nats.UserInfo("scheduler", secret("broker")))
+	nc, err := workload.ConnectBroker(nats.DefaultURL, nats.UserInfo("scheduler", secret("broker")))
 	if err != nil {
 		log.Fatal("broker unavailable")
 	}
@@ -286,11 +287,7 @@ func main() {
 			w.WriteHeader(503)
 			return
 		}
-		if _, e := js.Stream(c, "WORK"); e != nil {
-			w.WriteHeader(503)
-			return
-		}
-		if _, e := js.Consumer(c, "RESULTS", "kernel-"+service.Tenant); e != nil {
+		if !b.Ready(c) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		}
 	})

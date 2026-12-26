@@ -40,7 +40,7 @@ func main() {
 	if err != nil || len(token) == 0 {
 		log.Fatal("missing session")
 	}
-	nc, err := nats.Connect(nats.DefaultURL, nats.UserInfo(pool, string(token)), nats.CustomInboxPrefix("_INBOX."+pool))
+	nc, err := workload.ConnectBroker(nats.DefaultURL, nats.UserInfo(pool, string(token)), nats.CustomInboxPrefix("_INBOX."+pool))
 	if err != nil {
 		log.Fatal("broker unavailable")
 	}
