@@ -135,8 +135,26 @@ func (w transition) launch(s kernel.State, n compiler.Node, v kernel.Visit, plan
 }
 
 func (w transition) children(s kernel.State, timeout bool) (kernel.State, error) {
+	v := s.Visits[s.Pending]
+	n := compiler.Node(w.reducer.Plan.Step(v.Node))
+	count, offset := 1, 0
+	if n.Kind == "map" {
+		items, ok := v.Input["items"].([]any)
+		if !ok || len(items) == 0 || len(items) > n.Limit || v.Spawned < 0 || v.Spawned > len(items) {
+			return w.reducer.Block(s, "MAP_LIMIT"), nil
+		}
+		count = len(items)
+		// Intermediate checkpoints need only the last batch. Revalidate the
+		// full ordinal sequence and collect all summaries at the final barrier.
+		if v.Spawned > 0 && v.Spawned < count {
+			if n.Window <= 0 || v.Spawned%n.Window != 0 {
+				return w.reducer.Block(s, "MISSING_CHILD"), nil
+			}
+			offset = v.Spawned - n.Window
+		}
+	}
 	rows, err := w.tx.Query(w.ctx, `SELECT c.ordinal,r.id,r.state,r.snapshot->'Summary' FROM wf.children c JOIN wf.runs r
- ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.child_id) WHERE c.tenant=$1 AND c.ns=$2 AND c.run_id=$3 AND c.visit_id=$4 ORDER BY c.ordinal FOR UPDATE OF r`, w.p.Tenant, w.p.Namespace, w.run, s.Pending)
+ ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.child_id) WHERE c.tenant=$1 AND c.ns=$2 AND c.run_id=$3 AND c.visit_id=$4 AND c.ordinal >= $5 ORDER BY c.ordinal FOR UPDATE OF r`, w.p.Tenant, w.p.Namespace, w.run, s.Pending, offset)
 	if err != nil {
 		return s, err
 	}
@@ -149,24 +167,18 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 	if err != nil {
 		return s, err
 	}
-	v := s.Visits[s.Pending]
-	n := compiler.Node(w.reducer.Plan.Step(v.Node))
-	count := 1
-	if n.Kind == "map" {
-		count = len(v.Input["items"].([]any))
-	}
 	expected := count
 	if v.Spawned > 0 {
 		expected = v.Spawned
 	}
-	if len(children) != expected || expected > count {
+	if len(children) != expected-offset || expected > count {
 		return w.reducer.Block(s, "MISSING_CHILD"), nil
 	}
 	results := make([]Object, count)
 	failed := false
 	known := true
 	for i, c := range children {
-		if c.Index != i {
+		if c.Index != offset+i {
 			return w.reducer.Block(s, "MISSING_CHILD"), nil
 		}
 		if c.State != "COMPLETED" {
@@ -177,7 +189,10 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 			if c.State != "REJECTED" && c.State != "FAILED" {
 				known = false
 			}
-			w.event(&s, "CHILD_FAILED", Object{"visit": v.ID, "index": i, "status": c.State})
+			w.event(&s, "CHILD_FAILED", Object{"visit": v.ID, "index": c.Index, "status": c.State})
+			continue
+		}
+		if expected < count {
 			continue
 		}
 		if err = json.Unmarshal(c.Output, &results[i]); err != nil {

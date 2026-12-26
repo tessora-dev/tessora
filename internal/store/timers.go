@@ -14,8 +14,8 @@ import (
 // Tick claims a due generation or a settled child barrier under the run
 // lock. A crash before commit leaves the same generation eligible.
 func (db Store) Tick(ctx context.Context, p Principal) error {
-	var progress bool
-	if err := db.tick(ctx, p, &progress); err != nil || progress {
+	var sweep timerSweep
+	if err := db.tick(ctx, p, &sweep); err != nil || sweep.selected != "" {
 		return err
 	}
 	return db.alertSignal(ctx, p)
@@ -44,12 +44,19 @@ func (db Store) alertSignal(ctx context.Context, p Principal) error {
 	})
 }
 
-func (db Store) tick(ctx context.Context, p Principal, progress *bool) error {
+// Skip a failed row only for the rest of this bounded sweep. Its
+// transaction rolls back and a future poll may retry it.
+type timerSweep struct {
+	selected string
+	skipped  []string
+}
+
+func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error {
 	if p.Pool != "" {
 		return ErrDenied
 	}
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
-		*progress = false
+		sweep.selected = ""
 		// This is a scheduling hint, never an authorization or plan binding.
 		reader := hash(db.Pack.ID() + "\x00" + db.Pack.Studio().Version)
 		var id, run, visit, kind string
@@ -57,28 +64,28 @@ func (db Store) tick(ctx context.Context, p Principal, progress *bool) error {
 		now := db.now()
 		err := tx.QueryRow(ctx, `SELECT t.id,t.run_id,t.visit_id,t.kind,t.due_at FROM wf.timers t JOIN wf.runs r
  ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
- WHERE t.tenant=$1 AND t.ns=$2 AND t.fired_at IS NULL AND NOT t.cancelled AND r.state IN ('RUNNING','WAITING','COMPENSATING')
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.id <> ALL(COALESCE($5::text[], ARRAY[]::text[])) AND t.fired_at IS NULL AND NOT t.cancelled AND r.state IN ('RUNNING','WAITING','COMPENSATING')
  AND EXISTS(SELECT 1 FROM wf.visits v WHERE (v.tenant,v.ns,v.run_id,v.id)=(t.tenant,t.ns,t.run_id,t.visit_id) AND v.state='WAITING')
  AND NOT `+closedWindow("t.run_id", "$3")+`
  AND (t.deferred_reader IS DISTINCT FROM $4 OR t.reader_retry_at<=$3)
  AND (t.due_at<=$3 OR (t.kind='children' AND NOT EXISTS(
  SELECT 1 FROM wf.children c JOIN wf.runs child ON (c.tenant,c.ns,c.child_id)=(child.tenant,child.ns,child.id)
  WHERE (c.tenant,c.ns,c.run_id,c.visit_id)=(t.tenant,t.ns,t.run_id,t.visit_id) AND child.state IN ('RUNNING','WAITING','PAUSING','PAUSED'))))
- ORDER BY GREATEST(t.due_at,t.reader_retry_at),t.due_at,t.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, now, reader).Scan(&id, &run, &visit, &kind, &due)
+ ORDER BY GREATEST(t.due_at,t.reader_retry_at),t.due_at,t.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, now, reader, sweep.skipped).Scan(&id, &run, &visit, &kind, &due)
 		if err == pgx.ErrNoRows {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
+		sweep.selected = id
 		r, err := lockRun(ctx, tx, p, run)
 		if err != nil {
 			return err
 		}
 		if !r.state.Waiting(visit) && !(r.state.Status == "COMPENSATING" && r.state.Pending == visit && r.state.Visits[visit].State == "WAITING") {
-			return nil
+			return ErrEvidence
 		}
-		*progress = true
 		r.state.Pending = visit
 		plan, err := db.readPlan(ctx, tx, p, r.release, r.state.Digest)
 		// A later window or compensation may open a separately pinned

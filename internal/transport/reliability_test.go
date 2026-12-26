@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"context"
 	"crypto/rand"
 	"fmt"
 	"os"
@@ -36,6 +37,11 @@ func TestReliabilityNewScheduler(t *testing.T) {
 	check(t, e)
 	db := store.Store{Pack: pack, Pool: pool, ID: rand.Text, Now: func() time.Time { return now }}
 	p := store.Principal{Tenant: "acme", Namespace: ns, Actor: "kernel"}
+	if run := os.Getenv("TEST_CANCEL_RUN"); run != "" {
+		_, e := db.Action(t.Context(), p, os.Getenv("TEST_CANCEL_KEY"), run, "cancel", "recovery", 1)
+		check(t, e)
+		return
+	}
 	check(t, db.Rebuild(t.Context(), p))
 	check(t, db.Tick(t.Context(), p))
 }
@@ -114,6 +120,7 @@ func TestReliabilityCompensation(t *testing.T) {
 				l.count("children WHERE ns=$1", 2)
 				return
 			}
+			l.count("history h JOIN wf.runs r USING(tenant,ns) WHERE h.ns=$1 AND h.run_id=r.id AND h.event_type='RUN_COMPLETED' AND r.state='COMPENSATING'", 0)
 			if mode == "failure" {
 				l.restartScheduler()
 			} else {
@@ -147,6 +154,9 @@ func TestReliabilityCompensation(t *testing.T) {
 			l.count("history WHERE ns=$1 AND event_type='COMPENSATION_FINISHED'", 1)
 			got, e := l.db.Get(t.Context(), l.scope, r.ID)
 			check(t, e)
+			if want == "REJECTED" || want == "CANCELLED" {
+				l.count("history h JOIN wf.runs r ON h.run_id=r.id AND h.ns=r.ns AND h.tenant=r.tenant WHERE h.ns=$1 AND h.event_type='RUN_COMPLETED' AND r.state IN ('REJECTED','CANCELLED')", 1)
+			}
 			if got.Status != want {
 				t.Fatal(got)
 			}
@@ -260,6 +270,121 @@ func TestReliabilityNestedDrain(t *testing.T) {
 	l.count("outbox WHERE ns=$1 AND envelope->>'kind'='unmatched'", 1)
 	l.count("runs WHERE ns=$1 AND state='COMPLETED'", 67)
 	l.count("runs WHERE ns=$1 AND snapshot#>>'{Summary,list,32,child,text}'='32'", 1)
+}
+
+// Hold a previously completed child across an intermediate checkpoint.
+// The final barrier still rechecks every ordinal.
+func TestReliabilityWindowLocks(t *testing.T) {
+	l := accessLab(t)
+	child, e := l.publishChild(immediateChild)
+	check(t, e)
+	items := make([]any, 25)
+	for i := range items {
+		items[i] = obj{"text": "ok"}
+	}
+	l.startFlow(windowFlow(child.Digest), obj{"items": items})
+	check(t, l.db.Tick(t.Context(), l.scope))
+	tx, e := l.admin.Begin(t.Context())
+	check(t, e)
+	defer tx.Rollback(t.Context())
+	var id string
+	check(t, tx.QueryRow(t.Context(), "SELECT r.id FROM wf.runs r JOIN wf.children c ON r.id=c.child_id AND r.ns=c.ns AND r.tenant=c.tenant WHERE c.ns=$1 AND c.ordinal=0 FOR UPDATE OF r", l.scope.Namespace).Scan(&id))
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	check(t, l.db.Tick(ctx, l.scope))
+	l.count("children WHERE ns=$1", 24)
+	check(t, tx.Rollback(t.Context()))
+	stats, e := l.db.Drain(t.Context(), l.scope, 3)
+	check(t, e)
+	if stats.Timers != 2 {
+		t.Fatal(stats)
+	}
+	l.count("runs WHERE ns=$1 AND state='COMPLETED'", 26)
+}
+
+func TestReliabilityCancelCrash(t *testing.T) {
+	l := accessLab(t)
+	child, e := l.publishChild(undoChild)
+	check(t, e)
+	r := l.startFlow(windowFlow(child.Digest), obj{"items": []any{obj{"text": "one"}, obj{"text": "two"}}})
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	tx, e := l.admin.Begin(ctx)
+	check(t, e)
+	defer tx.Rollback(t.Context())
+	var pid int
+	check(t, tx.QueryRow(ctx, "SELECT pg_backend_pid() FROM wf.runs r JOIN wf.children c ON r.id=c.child_id AND r.ns=c.ns AND r.tenant=c.tenant WHERE c.ns=$1 AND c.ordinal=1 FOR UPDATE OF r", l.scope.Namespace).Scan(&pid))
+	key := rand.Text()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestReliabilityNewScheduler$")
+	cmd.Env = []string{"TEST_CANCEL_RUN=" + r.ID, "TEST_CANCEL_KEY=" + key, "TEST_RESTART_NS=" + l.scope.Namespace, "TEST_RESTART_TIME=" + l.now.Format(time.RFC3339Nano), "TESSORA_TEST_DATABASE=" + os.Getenv("TESSORA_TEST_DATABASE")}
+	check(t, cmd.Start())
+	defer func() {
+		if cmd.ProcessState == nil {
+			cmd.Process.Kill()
+			cmd.Wait()
+		}
+	}()
+	// Ordinal zero is cancelled inside the uncommitted transaction before
+	// the second row blocks. A lost client must roll back both the inbox
+	// and those child transitions.
+	for {
+		var waiting bool
+		check(t, tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM pg_locks WHERE NOT granted AND $1::int=ANY(pg_blocking_pids(pid)))", pid).Scan(&waiting))
+		if waiting {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	check(t, cmd.Process.Kill())
+	if cmd.Wait() == nil {
+		t.Fatal("cancel client survived")
+	}
+	// Confirm that the disconnected transaction has released its parent
+	// lock before checking for rollback. No commit was sent by the client.
+	check(t, tx.Rollback(ctx))
+	var locked string
+	check(t, l.admin.QueryRow(ctx, "SELECT id FROM wf.runs WHERE ns=$1 AND id=$2 FOR UPDATE", l.scope.Namespace, r.ID).Scan(&locked))
+	check(t, l.db.Rebuild(ctx, l.scope))
+	l.count("runs WHERE ns=$1 AND state='RUNNING'", 2)
+	l.count("runs WHERE ns=$1 AND state='WAITING'", 1)
+	l.count("history WHERE ns=$1 AND event_type='RUN_CANCELLED'", 0)
+	for range 2 {
+		got, e := l.db.Action(ctx, l.scope, key, r.ID, "cancel", "recovery", r.Revision)
+		check(t, e)
+		if got.Status != "CANCELLED" {
+			t.Fatal(got)
+		}
+	}
+	l.count("history WHERE ns=$1 AND event_type='RUN_CANCELLED'", 3)
+	l.count("tasks WHERE ns=$1 AND state='CANCELLED'", 2)
+	l.count("timers WHERE ns=$1 AND NOT cancelled", 0)
+}
+
+func TestReliabilityPoisonTimer(t *testing.T) {
+	l := accessLab(t)
+	leaf, e := l.publishChild(immediateChild)
+	check(t, e)
+	flow := windowFlow(leaf.Digest)
+	input := obj{"items": []any{obj{"text": "ok"}}}
+	bad := l.startFlow(flow, input)
+	l.now = l.now.Add(time.Minute)
+	l.startFlow(flow, input)
+	// A damaged snapshot sorts first. It cannot be decoded or committed.
+	l.exec("UPDATE wf.runs SET snapshot='false'::jsonb WHERE ns=$1 AND id=$2", bad.ID)
+	stats, e := l.db.Drain(t.Context(), l.scope, 3)
+	if e == nil || stats.Timers != 1 {
+		t.Fatal(stats, e)
+	}
+	l.count("timers WHERE ns=$1 AND fired_at IS NULL AND NOT cancelled", 1)
+	l.count("runs WHERE ns=$1 AND state='WAITING'", 1)
+	l.count("runs WHERE ns=$1 AND state='COMPLETED'", 3)
+	if e = l.db.Tick(t.Context(), l.scope); e == nil {
+		t.Fatal("failed timer was lost")
+	}
 }
 
 func TestReliabilityBounds(t *testing.T) {

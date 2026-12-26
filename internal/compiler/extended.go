@@ -35,6 +35,9 @@ func (p *Plan) VisitBudget() int {
 	total := 0
 	for _, n := range p.nodes {
 		total += max(1, n.MaxVisits)
+		if n.Compensate != "" {
+			total += max(1, n.MaxVisits)
+		}
 	}
 	return total
 }
@@ -237,7 +240,6 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 	}
 	avail := p.availability(owner)
 	p.visible = avail
-	total := 0
 	for _, id := range ids {
 		n := p.nodes[id]
 		if avail[id] == nil {
@@ -246,7 +248,6 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 		if n.MaxVisits > 100 {
 			return n.invalid("/maxVisits", "maximum 100 visits")
 		}
-		total += max(1, n.MaxVisits)
 		if n.MaxVisits == 0 {
 			seen := map[string]bool{}
 			var cyclic func(string) bool
@@ -323,7 +324,7 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 		}
 		p.nodes[id] = n
 	}
-	if total > 1024 {
+	if p.VisitBudget() > 1024 {
 		return p.nodes[p.start].invalid("/maxVisits", "scope budget exceeds 1024")
 	}
 	return nil

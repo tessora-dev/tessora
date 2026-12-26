@@ -94,6 +94,9 @@ func (w transition) undoComplete(s kernel.State, child string) (kernel.State, er
 		s.Status = s.AfterUndo
 		s.AfterUndo = ""
 		w.event(&s, "COMPENSATION_FINISHED", Object{"outcome": s.Status})
+		if s.Status != "INCIDENT" {
+			w.event(&s, "RUN_COMPLETED", Object{"outcome": s.Status, "output": s.Summary})
+		}
 	}
 	return s, nil
 }

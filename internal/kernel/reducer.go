@@ -292,7 +292,11 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		s.Visits[v.ID] = v
 		s.Status = n.Outcome
 		s.Summary = v.Input
-		r.emit(s, "RUN_COMPLETED", Object{"outcome": s.Status, "output": s.Summary})
+		kind := "RUN_COMPLETED"
+		if s.Status != "COMPLETED" && len(s.Undo) > 0 {
+			kind = "COMPENSATION_REQUIRED"
+		}
+		r.emit(s, kind, Object{"outcome": s.Status, "output": s.Summary})
 	}
 }
 
