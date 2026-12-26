@@ -214,7 +214,7 @@ func main() {
 			log.Printf("result redelivery handled, delivery %d", meta.NumDelivered)
 		}
 	})
-	if err = startScheduling(ctx, b); err != nil {
+	if err = startScheduling(ctx, b, schedulerHost{postgres: "postgres:5432", broker: nats.DefaultURL, credential: secret}); err != nil {
 		log.Fatal("scheduler configuration failed")
 	}
 

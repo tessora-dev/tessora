@@ -1,9 +1,9 @@
 {
   "cmd/control/main.go": "3106903fbe107c01f6596d632c1ea2674db89a45925ecf659d0734c795cd2eba",
-  "cmd/server/main.go": "5f8b0f43b99a700caa8c6711196a026758a30e417e49bdda251dfa644bdff003",
+  "cmd/server/main.go": "0e00e2b5f33b0cde3d88074d847dc1702a00b4d96d77d0ab18b48f73337633ff",
   "cmd/server/newchat.go": "1eb27812502083622fbecab67549827e9940a3b8730dbfd5cd27381bf05c17d1",
   "cmd/server/provision.go": "6f5a524e92a4d7fb23e85b6fd605f85f9caaf4528ed1a40b9b17b007bf259c77",
-  "cmd/server/tenants.go": "8fc0de6526bb9da9c01fba941a4910ce7e994841fa056f98c363a2eaf27c4c40",
+  "cmd/server/tenants.go": "68adfb5db5fd6c38eb59fe8f56d32a656fdcebed52a39d438871cb832c9d8e8e",
   "contracts/openapi.json": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",
   "contracts/pack-lifecycle.schema.json": "ab46dabdd39608c3415c8e095333f6be966d5b6e162604d870c3434f3792bd20",
   "contracts/workflow-recovery.schema.json": "fabe421d4b1be9ace99235915dd9664307fa44aecb0bb6349578525bfc473202",

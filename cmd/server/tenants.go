@@ -40,10 +40,15 @@ func extraTenants(raw, primary string) ([]string, error) {
 	return names, nil
 }
 
+type schedulerHost struct {
+	postgres, broker string
+	credential       func(string) string
+}
+
 // Secondary lanes run only the scheduler and publisher. A lane must
 // already have a reader-compatible database and provisioned streams.
 // Workers, result consumers and identity gateways stay tenant-specific.
-func startScheduling(ctx context.Context, primary transport.Broker) error {
+func startScheduling(ctx context.Context, primary transport.Broker, host schedulerHost) error {
 	names, err := extraTenants(os.Getenv("TESSORA_SCHEDULER_TENANTS"), primary.Service.Tenant)
 	if err != nil {
 		return err
@@ -67,18 +72,18 @@ func startScheduling(ctx context.Context, primary transport.Broker) error {
 	}()
 	for _, name := range names {
 		user := "scheduler_" + name
-		config, e := pgxpool.ParseConfig("postgres://" + user + "@postgres/postgres?sslmode=disable&target_session_attrs=read-write")
+		config, e := pgxpool.ParseConfig("postgres://" + user + "@" + host.postgres + "/postgres?sslmode=disable&target_session_attrs=read-write")
 		if e != nil {
 			return e
 		}
-		config.ConnConfig.Password = secret(user + ".db")
+		config.ConnConfig.Password = host.credential(user + ".db")
 		config.MaxConns = 2
 		pool, e := pgxpool.NewWithConfig(ctx, config)
 		if e != nil {
 			return e
 		}
 		closers = append(closers, pool.Close)
-		nc, e := workload.ConnectBroker(nats.DefaultURL, nats.UserInfo(user, secret(user+".broker")))
+		nc, e := workload.ConnectBroker(host.broker, nats.UserInfo(user, host.credential(user+".broker")))
 		if e != nil {
 			return e
 		}
@@ -154,5 +159,4 @@ func startSingle(ctx context.Context, b transport.Broker) {
 		log.Fatal("dispatcher configuration failed")
 	}
 	go dispatcher.Run(ctx, func(error) { log.Print("relay failed") })
-
 }

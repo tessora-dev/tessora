@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow recovery 0.11.0](design/stabilization/recovery-0.11.0.md)
+adds selective retries for confirmed child failures, audited compensation
+waivers, retry delays and explicit scheduling across tenants. Install
+migration 015 before starting new readers.
+
 [Workflow reliability 0.10.0](design/stabilization/reliability-0.10.0.md)
 adds checkpointed map windows, reverse cleanup for confirmed workflow
 steps and bounded scheduler sweeps. The guide includes restart and replay
