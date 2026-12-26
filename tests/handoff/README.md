@@ -196,3 +196,67 @@ fenced until rebuilt. Never operate this controller on deployed data.
 After a forced kill, inspect only this run's tessora.drill containers,
 tessora-ha-* networks, locally launched NATS processes and tessora-split-*
 and tessora-code-* directories. Do not prune shared Docker resources.
+
+## Fenced partition and automatic standby rebuild
+
+Run from the repository root with the preceding SSH and PostgreSQL
+prerequisites. This controller is for disposable fixtures only. Both
+Macs need the two images pinned by digest in fixture.py and ha_fixture.py
+in OrbStack. The runner never pulls images. No native NATS daemon is
+needed with --partition. Use Python 3.11+ and OpenSSL 3. Keep clocks
+synchronized. Allow direct tailnet connections on temporary TCP ports
+A to B, B to A (rebuild), A to js2 and js2 to B. Keep the management
+SSH sessions available. The peers restrict each TLS relay to its
+designated source. Keep script stdin and peer stdout private.
+
+```sh
+python3 -B tests/handoff/test_partition.py
+GOWORK=off GOPROXY=off GOTOOLCHAIN=local python3 -Bu tests/handoff/hosts.py \
+  --partition --host "$TEST_SSH_TARGET" \
+  --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"
+```
+
+The default places js1 and js2 on A and js3 on B. Each runs in its own
+Linux container, network and tmpfs. To place js2 on an independent
+Linux machine C, append `--voter-host "$TEST_VOTER_TARGET"`. Provision C
+with Python 3.11+, OpenSSL 3, Docker's default local context with the
+same pinned NATS image cached, a temporary directory accessible to
+Docker, and a distinct tailnet IPv4 address. Pin C in the same dedicated
+known-hosts file and authorize the same identity before running. C gets
+the ephemeral broker credentials, public certificates and a route, no
+database credentials. A failed C setup aborts, with no local fallback.
+Different addresses alone cannot prove independent power or placement.
+
+1. Admit a workflow with RESULTS led by js3. Capture the primary flush
+   position, require synchronous replay through it and compare the
+   workflow snapshot before promotion. Drop B-to-A PostgreSQL bytes in
+   the relay while A still sends replication heartbeats. Require three
+   test commits waiting in SyncRep, advancing sender position and lagging
+   replay. Require two increasing reply times on the same WAL sender. The
+   insert probes use a local administrative login with SET ROLE runner.
+   The workflow connections authenticate directly as runner. Then close all ordinary B data relays. The minority client must
+   still get a PONG but no successful publish. Require a majority write.
+2. Open a separate management SSH session. Match the run nonce, container
+   ID, network label, tmpfs, restart policy and blocked writers. Kill
+   and remove only that primary. Require exit 137, no PID, no container
+   and a positive read-only rejection at A. Missing evidence stops the
+   run. A timeout alone can never trigger promotion.
+3. Require the replay point to be at least the baseline and below the
+   divergent flush. Check the new timeline's parent and exact fork.
+   Keep remote_apply and a named synchronous standby required. The
+   controller automatically starts a fresh base backup to B, checks
+   system ID, timeline, streaming and sync state, and exposes B on its
+   old port. Require a read-write connection to B alone to be rejected.
+4. Finish the in-flight and new workflows with the original clients.
+   Pause B replay. Require another commit to wait until resume, then
+   compare snapshots and history/output hashes. Check canary count,
+   both durable ACK floors and current membership on all three voters.
+
+This tests data-plane faults with working management. The controller
+drives the fault and recovery sequence, with no unattended production
+failure detector. It never powers down a host or alters a firewall.
+It discards an isolated test database and seeds an empty one. No old
+disk is reused. No unknown external write is retried. If interrupted,
+inspect only this run's labelled containers and networks on each host
+and its temporary split, code and tessora-voter-* directories. Never
+restart the old primary to repair a failed rebuild.

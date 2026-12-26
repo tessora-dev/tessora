@@ -1566,3 +1566,88 @@ Next under #15 / R03, add a third independent voter, independent writer
 fencing and standby rebuild, then rehearse either host loss and partition
 recovery with the deployed control roles. Do not promote on reachability
 alone or replay unknown external effects.
+
+### #15 / R03 · K04, K05 · W35–W38 · 2026-12-26
+
+Component drill passed on two Macs at 5a4877dcbc7f224d5077b3deb7884dec370931da.
+The third voting process and its separate Linux SSH placement option are
+implemented. Only the collocated placement ran. No installed service,
+database schema, production policy or external effect changed.
+
+Reproduce from that commit using the [handoff prerequisites](../tests/handoff/README.md#fenced-partition-and-automatic-standby-rebuild).
+Keep the trusted test identity and host pins outside the checkout.
+
+```sh
+export GOPROXY=off GOWORK=off GOTOOLCHAIN=local GOENV=off
+unset GOPRIVATE GONOPROXY
+git diff 45fd789 --check
+uvx --offline ruff check --no-cache tests/handoff
+python3 -B tests/handoff/test_hosts.py
+python3 -B tests/handoff/test_partition.py
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py --known
+python3 -B tests/parity.py || test "$?" = 1
+go vet ./...
+go test -race -count=1 ./...
+sh tests/integration.sh -timeout 5m -v
+set -- --host "$TEST_SSH_TARGET" --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"
+python3 -Bu tests/handoff/hosts.py --partition "$@"
+python3 -Bu tests/handoff/hosts.py --partition "$@"
+python3 -Bu tests/handoff/hosts.py "$@"
+python3 -Bu tests/handoff/run.py --ha "$@"
+```
+
+Both partition runs used driver SHA-256
+8d318c63e4648814bd178802dffcf7cdf250e03ef4527bb6a042e454db3e6b4a.
+Each dropped 804 bytes on the replication relay while replies advanced
+on the same WAL sender. Three local probes under SET ROLE runner waited
+in SyncRep. The isolated broker still responded but gave no publish ACK.
+The majority acknowledged a write. A separate SSH session verified the
+exact old writer stopped and removed before promotion. On both runs
+baseline, replay and timeline 1 to 2 fork were 0/3013810, below the
+unacknowledged branch flush at 0/3013A98. The controller rebuilt B,
+verified read-only rejection on B alone, and confirmed a paused replay
+blocked a commit until resumed. Workflow history and output digests
+matched. Both original clients reconnected. Each run finished two
+workflows with two outputs, 24 history rows, zero incidents, ACK floor
+2 and all voters current. The cut request through rejoin and checks
+took 18.725 and 27.824 seconds. These are observations, not an SLA.
+
+Earlier attempts exposed broker placement and acknowledgement stalls,
+an invalid MVCC visibility assumption and intermittent base backup TLS
+and authentication failures. They did not count as passes. The final
+fixture pins broker images, uses separate upstream credentials and CA
+files, checks WAL rather than immediate row visibility and compares
+receiver heartbeats without comparing host clocks. Historical strict
+parity still exits 1 on resolveIncident (43/44). Known mode reports that
+failure with exit 0. Supported parity passed 43/43. Vet, race, offline
+verification, Ruff, four Python tests, default split-host failover and
+the two-scheduler HA replay passed. Service tests had 216 top-level
+passes, 44 skips, no failures. Skips included child-only cases,
+TESSORA_VERIFY_ROOT, TESSORA_ARCHIVE, TESSORA_PARENT, TESSORA_TEST_CHROME
+and separate restore, matrix, shadow, M2 and load runners. Independent
+cleanup checks on A and B found zero drill containers, HA networks,
+temporary directories or drivers at 14:44:47–48 UTC.
+
+Local evidence SHA-256 values
+
+    f22b60ff18a31a4fccb553b10412bc160c29885bac689c7f558fae67215dc38c  w38-checks.log
+    f16ba6563d37e26daf941687c6f98c51dba5b8251f0b3cecb12d3ed6ab6321d2  w38-clean.log
+    46fd6e99bc7504d75974437d5b9748bc40c2ae914d5df274cc71a327aa871ebc  w38-default.log
+    28b66d3917d78740aa3304056fb4aade1bdf095c9a024cd301140c99a42a7e54  w38-ha.log
+    d2d075c608de741b73c719135cbc0c3865a673a9a38e4f88a13520b5e622f0b6  w38-partition.log
+    3e17313e0233e850eb9b1a116fbd3c140475d6d6c96e3e2dc10cb585901a4cf5  w38-race.log
+    b1d69cce61497794b989790830f53cf241b6a584a5055c6d59bdefa7b50400cc  w38-repeat.log
+    ba3e3cef51505af33c74df8e9d4ebb3fc20e9a2fae1dda1614f6043ea604e42e  w38-service.log
+
+The original Claude tab reviewed the baseline and all three diffs,
+including the final heartbeat change. No static blocker remained. The
+Commander ran the tests. Standby rebuild is automatic within this
+controller only. This exercised relay faults with SSH available and
+fresh storage. No packet-filter change, whole-host loss, power fencing,
+cancelled synchronous waits or old-volume recovery was tested.
+Next under #15 / R03, run --voter-host on independent Linux hardware,
+qualify loss of either side with a separately managed writer fence and
+rehearse the deployed control roles. Losing A still loses quorum in the
+measured placement. No production or release approval is implied.

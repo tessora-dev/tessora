@@ -443,3 +443,21 @@ external write on the strength of a recovered connection.
 See [the split-host exercise](../tests/handoff/README.md#split-data-hosts-and-persistent-clients)
 for a two-host component test. The private DNS, certificates and routing
 of an installed staging cell need their own rehearsal.
+
+### Partition and reseed qualification
+
+The [partition controller](../tests/handoff/README.md#fenced-partition-and-automatic-standby-rebuild)
+exercises a live minority, a one-way replication stall, a separate
+management connection and a fresh synchronous standby. It requires
+positive evidence from the Docker service on the affected host. When
+that management path is lost, there is no safe promotion in this model.
+Only the test controller can remove its own labelled ephemeral writer.
+
+Keep old writers out of service discovery. A returning endpoint must
+reject a direct read-write connection even when it appears first in a
+client's seed list. Keep synchronous replication required across promotion.
+Writes wait for the replica to be rebuilt. Verify the system identifier,
+timeline fork, replay position, named synchronous peer and actual
+remote-apply commit behaviour before resuming work. Preserve unknown
+external outcomes for reconciliation. The fixture does not provide a
+deployed watchdog, independent power fence or durable-volume repair.
