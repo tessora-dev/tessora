@@ -121,6 +121,7 @@ def exercise_broker(ssh, tmp, dsn, auth, receive):
         ("activate", "B", 3, 1, 0, 0, 0),
         ("redrive", "B", 3, 1, 0, 0, 0),
         ("blocked-pull", "A", 3, 1, 0, 0, 0),
+        ("claim-race", "A", 3, 1, 0, 0, 0),
         ("replacement", "B", 3, 2, 0, 0, 0),
         ("late-result", "B", 3, 2, 1, 0, 0),
         ("commit-exit", "B", 3, 2, 1, 1, 0),
@@ -171,7 +172,7 @@ def exercise_broker(ssh, tmp, dsn, auth, receive):
             "active",
             state[17],
         )
-        queued = phase in ("redrive", "blocked-pull")
+        queued = phase in ("redrive", "blocked-pull", "claim-race")
         if epoch == 0:
             first = (state[:3], lease[:2])
         require(
@@ -225,7 +226,14 @@ def exercise_broker(ssh, tmp, dsn, auth, receive):
         require(
             lease[2:] == list(map(str, expected)), f"{phase} lease counts {lease[2:]}"
         )
-        if phase in ("activate", "blocked-pull", "late-result", "replay", "back"):
+        if phase in (
+            "activate",
+            "blocked-pull",
+            "claim-race",
+            "late-result",
+            "replay",
+            "back",
+        ):
             require(previous[:16] == state[:16], f"{phase} advanced history")
         previous = state
     print("stop", file=ssh.stdin, flush=True)

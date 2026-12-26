@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
 	sdk "example.com/tessora/sdk/go"
+	"github.com/jackc/pgx/v5"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -49,14 +51,42 @@ func runWorker() {
 
 func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64) error {
 	token := rand.Text()
-	var denied atomic.Int32
+	var denied, claims atomic.Int32
+	var firstProbe atomic.Bool
+	current := b.DB
+	if c.Phase == "claim-race" {
+		active, err := b.DB.PackCatalog.Load(next)
+		if err != nil {
+			return err
+		}
+		current.Pack = active
+		firstProbe.Store(true)
+	}
 	handler := transport.Handler(b.DB, map[string]store.Principal{token: b.Workers["echo"]})
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c.Phase == "claim-race" && strings.HasSuffix(r.URL.Path, "/claim") {
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, r)
+			if rec.Code == http.StatusServiceUnavailable && rec.Header().Get("Retry-After") != "" {
+				claims.Add(1)
+			}
+			for k, v := range rec.Header() {
+				w.Header()[k] = v
+			}
+			w.WriteHeader(rec.Code)
+			_, _ = w.Write(rec.Body.Bytes())
+			return
+		}
 		if r.URL.Path != "/ready" {
 			handler.ServeHTTP(w, r)
 			return
 		}
-		if err := b.DB.CheckPack(r.Context(), b.Service); err != nil {
+		// Route one probe to the active reader, then the claim to the retired one.
+		reader := b.DB
+		if firstProbe.Swap(false) {
+			reader = current
+		}
+		if err := reader.CheckPack(r.Context(), b.Service); err != nil {
 			if errors.Is(err, kernel.ErrConflict) {
 				denied.Add(1)
 			}
@@ -100,7 +130,7 @@ func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64
 		if err != nil {
 			return err
 		}
-		if c.Phase == "blocked-pull" {
+		if c.Phase == "blocked-pull" || c.Phase == "claim-race" {
 			if denied.Load() < 2 {
 				time.Sleep(100 * time.Millisecond)
 				continue
@@ -113,7 +143,12 @@ func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64
 			if err != nil {
 				return err
 			}
-			if info.NumPending != 1 || info.NumAckPending != 0 || info.Delivered.Consumer != 1 {
+			if c.Phase == "claim-race" {
+				if claims.Load() != 1 || info.Delivered.Consumer != 2 || info.NumAckPending != 1 || d.State.Msgs != 1 || r.State.Msgs != 1 {
+					return errors.New("expected one retryable 503 and one unacknowledged dispatch")
+				}
+				fmt.Println("claim 503 after readiness, dispatch outstanding")
+			} else if info.NumPending != 1 || info.NumAckPending != 0 || info.Delivered.Consumer != 1 {
 				return errors.New("stale worker consumed a delivery")
 			}
 		} else if r.State.Msgs != epoch || d.State.Msgs != 0 {
@@ -151,7 +186,7 @@ func brokerPhase(ctx context.Context, c config, db store.Store, p store.Principa
 	js := connect(c.Bus, "control", c.Control)
 	defer js.Conn().Close()
 	b := transport.Broker{DB: db, JS: js, Service: p, Workers: map[string]store.Principal{"echo": worker}}
-	if c.Phase == "blocked-pull" {
+	if c.Phase == "blocked-pull" || c.Phase == "claim-race" {
 		consumer, err := js.Consumer(ctx, "RESULTS", "kernel-acme")
 		check(err)
 		_, err = b.NextResult(ctx, consumer)
@@ -174,6 +209,29 @@ func brokerPhase(ctx context.Context, c config, db store.Store, p store.Principa
 		check(b.Relay(ctx, func() { os.Exit(73) }))
 		require(false, "missing PubAck")
 	case "first-worker":
+		work, err := js.Stream(ctx, "WORK")
+		check(err)
+		msg, err := work.GetMsg(ctx, 1)
+		check(err)
+		var envelope struct{ ID, DispatchID string }
+		check(json.Unmarshal(msg.Data, &envelope))
+		require(envelope.ID != "" && envelope.DispatchID == envelope.ID && msg.Header.Get("Nats-Msg-Id") == envelope.ID, "wrong dispatch after relay exit")
+		check(pgx.BeginFunc(ctx, db.Pool, func(tx pgx.Tx) error {
+			if _, e := tx.Exec(ctx, "SELECT set_config('wf.tenant',$1,true),set_config('wf.ns',$2,true)", p.Tenant, p.Namespace); e != nil {
+				return e
+			}
+			var ok bool
+			e := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM wf.outbox WHERE tenant=$1 AND ns=$2 AND id=$3
+ AND subject=$4 AND published_at IS NULL AND envelope=$5::jsonb AND owner_id IS NOT NULL)`, p.Tenant, p.Namespace, envelope.ID, msg.Subject, string(msg.Data)).Scan(&ok)
+			if e != nil {
+				return e
+			}
+			if !ok {
+				return errors.New("no matching unmarked relay row")
+			}
+			return nil
+		}))
+		fmt.Println("WORK sequence 1 matches owned unmarked outbox")
 		// Retry the exact dispatch after the dead relay's outbox lease.
 		published := false
 		for !published {
@@ -193,6 +251,11 @@ func brokerPhase(ctx context.Context, c config, db store.Store, p store.Principa
 	case "replacement":
 		check(b.Relay(ctx, nil))
 		check(runDispatch(ctx, b, c, 2))
+		work, err := js.Consumer(ctx, "WORK", "work-acme-echo")
+		check(err)
+		info, err := work.Info(ctx)
+		check(err)
+		require(info.Delivered.Stream == 2 && info.Delivered.Consumer == 3 && info.NumAckPending == 0 && info.NumPending == 0, "lost or replaced dispatch after claim 503")
 	case "late-result":
 		m, err := b.NextResult(ctx, consumer)
 		check(err)

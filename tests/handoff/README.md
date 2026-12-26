@@ -55,13 +55,19 @@ dedicated test hosts. The processes run under the test operator's account
 and are not an OS security boundary.
 
 1. A exits with 73 after WORK PubAck and before marking the outbox.
-   Its replacement retries the same dispatch after the publisher lease.
+   Its replacement matches WORK sequence 1 against the still-owned,
+   unmarked SQL outbox row before it retries the same dispatch after the publisher lease.
    The first echo worker claims via HTTP and publishes a real result.
    The scheduler exits with 74 before taking that result.
 2. B activates the staged reader and waits for the actual 60-second
    database lease to expire. The driver never edits deadlines. B requeues
    the same task under a new dispatch. On A a fenced reader cannot fetch
    RESULTS. A worker observes two readiness denials and leaves WORK pending.
+   Then route one readiness check to the compatible reader on A and the
+   claim to the retired one. Require 503 with Retry-After, no new attempt,
+   and a pending ACK. B must receive the same WORK sequence 2 as the third
+   delivery within the 25-second driver timeout, well before the ordinary
+   90-second ACK deadline. This forces a routing change at the HTTP boundary.
 3. B claims epoch 2 through the SDK. Its result is on the stream but not
    yet applied. Renewing epoch 1 must fail and its original result must
    receive a stale inbox disposition while epoch 2 is RUNNING.

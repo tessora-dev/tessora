@@ -66,7 +66,7 @@ func main() {
 	require(safe, "unexpected fixture identity")
 	selector, host := old, "A"
 	switch cfg.Phase {
-	case "publisher-exit", "first-worker", "blocked-pull", "back", "begin", "stale", "ready-stale", "return":
+	case "publisher-exit", "first-worker", "blocked-pull", "claim-race", "back", "begin", "stale", "ready-stale", "return":
 	case "replay":
 		selector = next
 	case "activate", "redrive", "replacement", "late-result", "commit-exit", "resume", "adopt", "result", "settle", "restart", "retired":
