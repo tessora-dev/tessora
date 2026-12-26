@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow reliability 0.10.0](design/stabilization/reliability-0.10.0.md)
+adds checkpointed map windows, reverse cleanup for confirmed workflow
+steps and bounded scheduler sweeps. The guide includes restart and replay
+tests, deployment order and limits on external effects.
+
 [Workflow orchestration 0.9.0](design/stabilization/orchestration-0.9.0.md)
 supports concurrent human, signal and worker waits, partial joins, pinned
 subworkflows, ordered maps and bounded returns. See the guide for reader

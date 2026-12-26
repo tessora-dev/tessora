@@ -1811,3 +1811,84 @@ No live model, payment, production load or physical host failure test.
 No release decision. Next backend work is to qualify larger nested trees
 under sustained load, including replay during concurrent human decisions
 and scheduler restarts.
+
+## 2026-12-27 · B03 / B04 and T35 · 0.10.0 reliability (W47–W50)
+
+Integration branch `codex/managed-rollout`, baseline 8cc3554, tested
+commit `389e497cf2d5bb6d2cae7a73078bea309c75a786`. See the
+[operator guide](stabilization/reliability-0.10.0.md) for contract
+examples and reader rollout. Physical R03 acceptance remains deferred.
+
+The wf/v1 reader supports pinned map limits and windows, and a separately
+pinned compensating workflow on a sequential root call. SQL persists the
+window offset, original deadline and reverse cleanup stack. Server and
+control use Store.Drain to bound each sweep. No public endpoint, new
+migration or change to the external effect ledger. Agy supplied load and
+replay counterexamples in the existing tab. Claude reviewed 8cc3554,
+3e5b3d5 and 389e497 statically. The last revision limits intermediate
+batch locks, counts cleanup visits, delays terminal completion and skips
+failed timer claims within a sweep. No outstanding blocking review finding.
+
+Reproduce in a clean checkout with the local toolchain, cached dependencies,
+Docker images, nats-server and Python dependencies available.
+
+```sh
+export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS=-p=6
+unset GOPRIVATE GONOPROXY TESSORA_LOAD TESSORA_TEST_DATABASE TESSORA_TEST_ADMIN TESSORA_TEST_S3 TESSORA_TEST_CHROME
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py --known
+python3 -B tests/parity.py || test "$?" = 1
+go vet ./...
+go test -race -count=1 ./...
+sh tests/integration.sh -timeout 5m -v
+sh tests/load.sh smoke
+sh tests/integration.sh -timeout 5m -v -count=3 -run '^TestReliability(Scale|CancelCrash|Replay|NestedDrain|WindowLocks|PoisonTimer)$'
+```
+
+CLI validation, offline verification, vet, race, formatting, all 34 reviewed
+hashes and supported API parity 43/43 passed. Historical strict API parity
+still exited 1 for the unmounted resolveIncident (43/44). The local service
+race run counted 236 top-level passes and 46 skips. The skip list includes
+external editions, separately invoked child programs, browser suites and
+T35. All nine new reliability integration cases and TestRecoveryBudget ran.
+
+- PostgreSQL 16, JetStream and SeaweedFS. Four scheduler goroutines drained
+  eight roots with 128 immediate children each in windows of eight. All
+  1,024 children completed in order of output, 20.563 s including restart.
+  A separate nested run completed 33 calls and their 33 children. An aged
+  unmatched fact was reported once despite the active barriers.
+- A 365-day injected clock wait survived two fresh scheduler processes and
+  closed once at its deadline. An interrupted cancellation was rolled back,
+  then retried with the same key. The replay test exited 76 before ACK
+  after committing output. Stream sequence 1 was delivered twice. Two
+  writers were blocked, one output and one join persisted, ACK floor 1.
+- Cleanup tests checked two steps in reverse, replay, cancellation, explicit
+  rejection, expiry, unknown outcome and handler ambiguity. No external
+  receipt was generated. A damaged timer did not block a healthy peer.
+- T35 smoke separately ran for 20 s with 100 outstanding slots and two
+  dispatchers, without race instrumentation. It completed 1,577 tasks in
+  the window (78.85/s), accepted 1,677 including drain and measured
+  1,330.89 ms p95 ready-to-dispatch. Failed, duplicate accepted and pending
+  after drain were all zero.
+- Three repeat rounds passed all six selected checks (18/18). The
+  1,024-child elapsed times were 17.896, 16.923, 13.322 s, including restart.
+
+Evidence in the local Commander bundle, SHA-256
+
+```text
+cd7ee04870de203507b3fb3b006450d6e24b250be08f1b218ccee8cfb627ee7c  w50-checks.log
+722127272be0a7702b7cbd78dc1e7e5160306594b1bee6d88efb5e792a28dbd1  w50-race.log
+a81a7de80be06eacafadf0a95c42e3733a6f86286b9106e1aec73622b26b22a3  w50-service.log
+b49ad73d71dda52f7af56e5ca8a33308b1abb819f46aa0698b4fd3ef4177d863  w50-load.log
+8d599ad78d8fc6029c1276004229e5b4c8a8fc31ed4509d3cd800496d8297918  w50-repeat.log
+```
+
+Limits. A sweep full of failing timers can still starve later work. The
+scheduler does not retry arbitrary failed children or resolve a retained
+compensation stack after an ambiguous incident. No 30-minute sustained
+qualification, production load, real financial writes, physical failover
+or release approval. Next backend work is a durable retry delay for
+persistent scheduler faults and an audited operator recovery path for
+ambiguous compensation.
