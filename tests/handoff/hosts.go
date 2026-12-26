@@ -38,7 +38,9 @@ func place(ctx context.Context, b transport.Broker) {
 	end, cancel := context.WithTimeout(ctx, 22*time.Second)
 	defer cancel()
 	waitFor(end, func() bool {
-		st, err := b.JS.Stream(end, "RESULTS")
+		probe, stop := context.WithTimeout(end, time.Second)
+		defer stop()
+		st, err := b.JS.Stream(probe, "RESULTS")
 		if err != nil || !current(st.CachedInfo().Cluster, 2) || !b.Ready(end) {
 			return false
 		}
@@ -49,7 +51,7 @@ func place(ctx context.Context, b transport.Broker) {
 		check(err)
 		time.Sleep(850 * time.Millisecond)
 		return false
-	}, "RESULTS not on B")
+	}, "RESULTS not on js3")
 }
 
 func split(ctx context.Context, c config, b transport.Broker) {
@@ -70,7 +72,7 @@ func split(ctx context.Context, c config, b transport.Broker) {
 	bootstrap(ctx, b)
 	con, err := b.SetupHost(ctx)
 	check(err)
-	require(primary("original"), "not on B primary")
+	require(primary("original"), "not on original primary")
 	place(ctx, b)
 	fmt.Fprintln(os.Stderr, "R3 leader placed")
 	plan, err := db.Pack.Compile([]byte(graph))

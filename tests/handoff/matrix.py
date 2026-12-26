@@ -17,10 +17,11 @@ import tempfile
 import time
 from pathlib import Path
 
-from fixture import run
+from fixture import DOCKER, run
 from ha_fixture import Cluster, eventually, require
 from host_peer import jet_config
 from hosts import pipe, receive, tell
+from machine import IMAGE
 from partition_peer import inventory, sync_wait
 from run import HERE, ssh_args
 
@@ -70,7 +71,14 @@ class Machine:
         self.nonce = secrets.token_hex(16)
         tell(
             self.proc,
-            json.dumps({"nonce": self.nonce, "slot": slot, "access": addresses}),
+            json.dumps(
+                {
+                    "nonce": self.nonce,
+                    "slot": slot,
+                    "access": addresses,
+                    "image": args.image,
+                }
+            ),
         )
         self.info = receive(self.proc)
         self.addr = self.info["addr"]
@@ -170,7 +178,7 @@ def start(stack, args, order, schema, victim):
     ]
     require(addresses[0] != addresses[1], "same host")
     guests = [Machine(stack, args, name, addresses) for name in order]
-    require(len({g.info["image"] for g in guests}) == 1, "image mismatch")
+    require(all(g.info["image"] == args.image for g in guests), "image mismatch")
     Path("roots").write_text("".join(Path(g.cert).read_text() for g in guests))
     auth = {"Control": secrets.token_hex(32), "Echo": secrets.token_hex(32)}
     admin, runner, mirror = [secrets.token_hex(32) for _ in range(3)]
@@ -237,6 +245,15 @@ def loss(guests, victim, ids, driver):
     before, lsn = sync_position(writer)
     sid = writer.sql("SELECT system_identifier FROM pg_control_system()")
     require(standby.snapshot() == before, "pre-fault standby drift")
+    require(
+        writer.sql("SHOW cluster_name") == "original"
+        and standby.sql("SHOW cluster_name") == "survivor"
+        and not reserve.call("ready"),
+        "wrong roles",
+    )
+    print(
+        "roles before loss", writer.slot, standby.slot, reserve.slot, "target", old.slot
+    )
     print("confirmed replay", lsn, "WAITING", before[8:18])
     require(before[8] == "WAITING" and before[11] == "0", "result already applied")
     started = time.monotonic()
@@ -381,7 +398,7 @@ def loss(guests, victim, ids, driver):
     print(
         "rejoined broker only", returned[1], "three current, commit paused and resumed"
     )
-    return proof["boots"][0]
+    return proof["guest"], victim, proof["boots"][0]
 
 
 CASES = {
@@ -462,6 +479,7 @@ def main():
     args.identity = str(Path(args.identity).resolve())
     args.hosts = str(Path(args.hosts).resolve())
     os.umask(0o077)
+    args.image = run(*DOCKER, "image", "inspect", "-f", "{{.Id}}", IMAGE)
     schema = "\n".join(
         p.read_text()
         for p in [Path("design/kernel.sql"), *sorted(Path("migrations").glob("*.sql"))]
@@ -484,7 +502,12 @@ def main():
         finally:
             os.chdir("/")
         if not args.case:
-            require(len(set(proofs)) == len(CASES), "incomplete guest matrix")
+            require(
+                {(slot, role) for slot, role, _ in proofs}
+                == {("A", 0), ("B", 0), ("C", 0), ("B", 1), ("C", 2)}
+                and len({boot for _, _, boot in proofs}) == 5,
+                "incomplete guest matrix",
+            )
             print("PASS all three guest failures on two physical hosts")
 
 

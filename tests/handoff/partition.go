@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"os"
 	"strings"
 	"time"
 
@@ -44,13 +45,16 @@ func majorityWrite(ctx context.Context, b transport.Broker) {
 		if !survived(b.JS.Conn()) || !b.Ready(ctx) {
 			return false
 		}
-		st, err := b.JS.Stream(ctx, "HOSTCHECK")
+		probe, cancel := context.WithTimeout(ctx, time.Second)
+		defer cancel()
+		st, err := b.JS.Stream(probe, "HOSTCHECK")
 		if err != nil {
 			return false
 		}
 		cluster := st.CachedInfo().Cluster
 		return current(cluster, 1) && (cluster.Leader == "js1" || cluster.Leader == "js2")
 	}, "no majority")
+	fmt.Fprintln(os.Stderr, "canary quorum ready")
 	leader := resultsLeader(ctx, b, 1)
 	require(leader == "js1" || leader == "js2", "wrong leader")
 	ack, err := b.JS.Publish(ctx, "fixture.probe", []byte("majority"), jetstream.WithMsgID(rand.Text()))

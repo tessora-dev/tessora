@@ -183,8 +183,11 @@ def execute(cid, nonce, slot, job):
         logs = sp.run(
             [*DOCKER, "logs", cid], capture_output=True, check=True, timeout=6
         )
-        leaders = re.findall(rb"new metadata leader: (js[123])/drill", logs.stdout)
-        return leaders[-1].decode() if leaders else None
+        events = re.findall(
+            rb"new metadata leader: (js[123])/drill|(Self is new JetStream cluster metadata leader)",
+            logs.stdout,
+        )
+        return (events[-1][0].decode() or "self") if events else None
     elif action == "diagnosis":
         r = sp.run([*DOCKER, "logs", cid], capture_output=True, timeout=5, check=True)
         t = (r.stdout + r.stderr).decode(errors="replace").lower()
@@ -232,6 +235,8 @@ async def host():
     demand(re.fullmatch("[a-f0-9]{32}", nonce) and slot in ("A", "B", "C"))
     allow = set(initial["access"])
     demand(all(ipaddress.ip_address(x) in TAILNET for x in allow))
+    image = initial["image"]
+    demand(re.fullmatch(r"sha256:[0-9a-f]{64}", image))
     cid = run(
         *DOCKER,
         "run",
@@ -252,7 +257,7 @@ async def host():
         "127.0.0.1::6222",
         "-p",
         "127.0.0.1::5432",
-        IMAGE,
+        image,
     )
     servers = []
 
