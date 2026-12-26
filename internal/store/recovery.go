@@ -79,7 +79,15 @@ func (db Store) Rebuild(ctx context.Context, p Principal) error {
 // Expire fences one attempt under the run lock and replaces only the
 // dispatch. The visit, branch and logical task identity survive retries.
 func (db Store) Expire(ctx context.Context, p Principal) error {
+	var progress bool
+	return db.expire(ctx, p, &progress)
+}
+func (db Store) expire(ctx context.Context, p Principal, progress *bool) error {
+	if p.Pool != "" {
+		return ErrDenied
+	}
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		*progress = false
 		var run, id string
 		var epoch int
 		var pool string
@@ -103,6 +111,7 @@ func (db Store) Expire(ctx context.Context, p Principal) error {
 			return err
 		}
 		s := r.state
+		*progress = true
 		db.event(&s, "TASK_EXPIRED", Object{"taskId": id, "epoch": epoch})
 		if epoch >= 3 {
 			_, readErr := db.readPlan(ctx, tx, p, r.release, s.Digest)

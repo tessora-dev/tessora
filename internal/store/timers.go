@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,10 +14,42 @@ import (
 // Tick claims a due generation or a settled child barrier under the run
 // lock. A crash before commit leaves the same generation eligible.
 func (db Store) Tick(ctx context.Context, p Principal) error {
+	var progress bool
+	if err := db.tick(ctx, p, &progress); err != nil || progress {
+		return err
+	}
+	return db.alertSignal(ctx, p)
+}
+
+func (db Store) alertSignal(ctx context.Context, p Principal) error {
+	if db.Pack.SignalSource() == "" {
+		return nil
+	}
+	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		now := db.now()
+		// Surface aged unmatched facts once without disclosing payloads.
+		source := db.Pack.SignalSource()
+		var event string
+		err := tx.QueryRow(ctx, `UPDATE wf.signals SET alerted_at=$3 WHERE tenant=$1 AND ns=$2 AND source=$5 AND message_id=(
+ SELECT message_id FROM wf.signals WHERE tenant=$1 AND ns=$2 AND source=$5 AND consumed_by IS NULL AND alerted_at IS NULL AND received_at<=$4 ORDER BY received_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING message_id`, p.Tenant, p.Namespace, now, now.Add(-24*time.Hour), source).Scan(&event)
+		if err == pgx.ErrNoRows {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		alert := db.ID()
+		_, err = tx.Exec(ctx, "INSERT INTO wf.outbox(tenant,ns,id,subject,envelope) VALUES($1,$2,$3,$4,$5)", p.Tenant, p.Namespace, alert, "notify.v1."+p.Tenant+".human", Object{"kind": "unmatched", "id": alert, "namespace": p.Namespace, "eventId": event})
+		return err
+	})
+}
+
+func (db Store) tick(ctx context.Context, p Principal, progress *bool) error {
 	if p.Pool != "" {
 		return ErrDenied
 	}
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		*progress = false
 		// This is a scheduling hint, never an authorization or plan binding.
 		reader := hash(db.Pack.ID() + "\x00" + db.Pack.Studio().Version)
 		var id, run, visit, kind string
@@ -24,7 +57,8 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		now := db.now()
 		err := tx.QueryRow(ctx, `SELECT t.id,t.run_id,t.visit_id,t.kind,t.due_at FROM wf.timers t JOIN wf.runs r
  ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
- WHERE t.tenant=$1 AND t.ns=$2 AND t.fired_at IS NULL AND NOT t.cancelled AND r.state IN ('RUNNING','WAITING') AND r.snapshot->'Visits'->t.visit_id->>'State'='WAITING'
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.fired_at IS NULL AND NOT t.cancelled AND r.state IN ('RUNNING','WAITING','COMPENSATING')
+ AND EXISTS(SELECT 1 FROM wf.visits v WHERE (v.tenant,v.ns,v.run_id,v.id)=(t.tenant,t.ns,t.run_id,t.visit_id) AND v.state='WAITING')
  AND NOT `+closedWindow("t.run_id", "$3")+`
  AND (t.deferred_reader IS DISTINCT FROM $4 OR t.reader_retry_at<=$3)
  AND (t.due_at<=$3 OR (t.kind='children' AND NOT EXISTS(
@@ -32,23 +66,7 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
  WHERE (c.tenant,c.ns,c.run_id,c.visit_id)=(t.tenant,t.ns,t.run_id,t.visit_id) AND child.state IN ('RUNNING','WAITING','PAUSING','PAUSED'))))
  ORDER BY GREATEST(t.due_at,t.reader_retry_at),t.due_at,t.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, now, reader).Scan(&id, &run, &visit, &kind, &due)
 		if err == pgx.ErrNoRows {
-			// Surface aged unmatched facts once without disclosing payloads.
-			source := db.Pack.SignalSource()
-			if source == "" {
-				return nil
-			}
-			var event string
-			err = tx.QueryRow(ctx, `UPDATE wf.signals SET alerted_at=$3 WHERE tenant=$1 AND ns=$2 AND source=$5 AND message_id=(
- SELECT message_id FROM wf.signals WHERE tenant=$1 AND ns=$2 AND source=$5 AND consumed_by IS NULL AND alerted_at IS NULL AND received_at<=$4 ORDER BY received_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING message_id`, p.Tenant, p.Namespace, now, now.Add(-24*time.Hour), source).Scan(&event)
-			if err == pgx.ErrNoRows {
-				return nil
-			}
-			if err != nil {
-				return err
-			}
-			alert := db.ID()
-			_, err = tx.Exec(ctx, "INSERT INTO wf.outbox(tenant,ns,id,subject,envelope) VALUES($1,$2,$3,$4,$5)", p.Tenant, p.Namespace, alert, "notify.v1."+p.Tenant+".human", Object{"kind": "unmatched", "id": alert, "namespace": p.Namespace, "eventId": event})
-			return err
+			return nil
 		}
 		if err != nil {
 			return err
@@ -57,11 +75,30 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		if err != nil {
 			return err
 		}
-		if !r.state.Waiting(visit) {
+		if !r.state.Waiting(visit) && !(r.state.Status == "COMPENSATING" && r.state.Pending == visit && r.state.Visits[visit].State == "WAITING") {
 			return nil
 		}
+		*progress = true
 		r.state.Pending = visit
 		plan, err := db.readPlan(ctx, tx, p, r.release, r.state.Digest)
+		// A later window or compensation may open a separately pinned
+		// release after restart. Apply the same reader retry policy to it.
+		if err == nil {
+			v := r.state.Visits[visit]
+			ref := ""
+			if kind == "undo" && len(r.state.Undo) > 0 {
+				top := r.state.Undo[len(r.state.Undo)-1]
+				ref = plan.Step(r.state.Visits[top.Visit].Node).Compensate
+			} else if items, ok := v.Input["items"].([]any); kind == "children" && ok && v.Spawned > 0 && v.Spawned < len(items) && now.Before(due) {
+				ref = plan.Step(v.Node).Uses
+			}
+			if digest, ok := strings.CutPrefix(ref, "release:"); ok {
+				_, _, err = db.pinnedChild(ctx, tx, p, digest)
+				if errors.Is(err, ErrHidden) {
+					err = errBrokenPin
+				}
+			}
+		}
 		if errors.Is(err, errReaderMissing) {
 			// Leave the wait and its original deadline intact. Another pack
 			// can handle it immediately. Retry the same reader after backoff.
@@ -105,6 +142,17 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 			return err
 		}
 		w := db.transition(ctx, tx, p, run, plan)
+		// A window is a checkpoint, not a new parent deadline. Keep the
+		// original timer until the last window settles.
+		if v := r.state.Visits[visit]; kind == "children" && v.Spawned > 0 && now.Before(due) {
+			if items, ok := v.Input["items"].([]any); ok && v.Spawned < len(items) {
+				next, e := w.children(r.state, false)
+				if e != nil {
+					return e
+				}
+				return db.persist(ctx, tx, p, run, r.state, next)
+			}
+		}
 		tag, err := tx.Exec(ctx, "UPDATE wf.timers SET fired_at=$4 WHERE tenant=$1 AND ns=$2 AND id=$3 AND fired_at IS NULL AND NOT cancelled", p.Tenant, p.Namespace, id, now)
 		if err != nil || tag.RowsAffected() != 1 {
 			return err
@@ -112,6 +160,8 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		s := r.state
 		db.event(&s, "TIMER_FIRED", Object{"visit": visit, "kind": kind})
 		switch kind {
+		case "undo":
+			s, err = w.startUndo(s, due)
 		case "timeout":
 			s, err = w.resume(s, "timeout", Object{})
 		case "children":

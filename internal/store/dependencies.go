@@ -29,6 +29,14 @@ func closedWindow(run, now string) string {
 }
 
 func (db Store) dependency(ctx context.Context, tx pgx.Tx, p Principal, digest string) (string, *compiler.Plan, error) {
+	id, plan, err := db.pinnedChild(ctx, tx, p, digest)
+	if err == errReaderMissing || err == errBrokenPin {
+		return "", nil, kernel.ErrConflict
+	}
+	return id, plan, err
+}
+
+func (db Store) pinnedChild(ctx context.Context, tx pgx.Tx, p Principal, digest string) (string, *compiler.Plan, error) {
 	var id string
 	err := tx.QueryRow(ctx, `SELECT id FROM wf.releases WHERE tenant=$1 AND ns=$2 AND digest=$3 AND graph->>'kind'='Workflow'`, p.Tenant, p.Namespace, digest).Scan(&id)
 	if err == pgx.ErrNoRows {
@@ -37,14 +45,8 @@ func (db Store) dependency(ctx context.Context, tx pgx.Tx, p Principal, digest s
 	if err != nil {
 		return "", nil, err
 	}
-	plan, err := db.loadPlan(ctx, tx, p, id)
-	if err != nil {
-		return "", nil, err
-	}
-	if plan.Digest() != digest {
-		return "", nil, kernel.ErrConflict
-	}
-	return id, plan, nil
+	plan, err := db.readPlan(ctx, tx, p, id, digest)
+	return id, plan, err
 }
 
 // Charge every possible child, including loop iterations and repeated edges

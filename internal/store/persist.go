@@ -3,6 +3,8 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,6 +16,9 @@ import (
 // The run snapshot is the reducer's restart image. Append only the delta
 // to constrained relational tables in the same transaction.
 func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string, old, s kernel.State) error {
+	if err := db.armUndo(ctx, tx, p, run, &s); err != nil {
+		return err
+	}
 	b := &pgx.Batch{}
 	tenant, ns := p.Tenant, p.Namespace
 	// Reconnect branch completions and long waits from durable history.
@@ -48,7 +53,9 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 	if old.Digest != "" {
 		b.Queue("UPDATE wf.runs SET snapshot=$4,state=$5,revision=revision+1 WHERE tenant=$1 AND ns=$2 AND id=$3", tenant, ns, run, s, s.Status)
 	}
-	for id, v := range s.Visits {
+	// Use a stable parent visit order before taking descendant locks.
+	for _, id := range slices.Sorted(maps.Keys(s.Visits)) {
+		v := s.Visits[id]
 		prev, exists := old.Visits[id]
 		if (!exists || prev.State == "WAITING") && (v.State == "CANCELLED" || v.State == "FAILED") {
 			if err := db.transition(ctx, tx, p, run, nil).cancelChildren(id); err != nil {

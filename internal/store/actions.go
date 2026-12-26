@@ -130,8 +130,12 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 		if err != nil {
 			return Run{}, err
 		}
-		db.event(&s, "RUN_"+s.Status, Object{"action": action})
-		return Run{id, s.Status, r.revision + 1}, db.persist(ctx, tx, p, id, r.state, s)
+		status := s.Status
+		if needsUndo(s) {
+			status = "COMPENSATING"
+		}
+		db.event(&s, "RUN_"+status, Object{"action": action})
+		return Run{id, status, r.revision + 1}, db.persist(ctx, tx, p, id, r.state, s)
 	})
 }
 

@@ -37,6 +37,7 @@ type Reducer struct {
 type Branch struct{ ForkVisit, Label string }
 type Visit struct {
 	Ordinal         int
+	Spawned         int `json:",omitempty"`
 	ID, Node, State string
 	Scope           Branch
 	Expected        []string
@@ -53,9 +54,19 @@ type Event struct {
 	Sequence int    `json:"sequence"`
 	Data     Object `json:"data"`
 }
+
+// Undo records a settled forward visit and its frozen summary, never a
+// request to repeat an external write.
+type Undo struct {
+	Visit, Handler string
+	Input          Object
+}
+
 type State struct {
-	Service string `json:",omitempty"`
-	Pending string
+	Service   string `json:",omitempty"`
+	Pending   string
+	Undo      []Undo `json:",omitempty"`
+	AfterUndo string `json:",omitempty"`
 	// Opened is the transition delta to register before the SQL commit.
 	Opened         []string `json:"-"`
 	Digest, Status string
@@ -74,6 +85,7 @@ var ErrInput = errors.New("INVALID_SCHEMA")
 // Share immutable values, copying only the collections changed on a step.
 func (s State) clone() State {
 	s.Opened = nil
+	s.Undo = slices.Clip(s.Undo)
 	s.Visits = maps.Clone(s.Visits)
 	s.Tasks = maps.Clone(s.Tasks)
 	s.Outputs = maps.Clone(s.Outputs)

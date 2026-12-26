@@ -170,7 +170,7 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 				case <-ctx.Done():
 					return
 				case <-tick.C:
-					if db.Tick(ctx, service) != nil || db.Expire(ctx, service) != nil {
+					if _, err := db.Drain(ctx, service, 32); err != nil {
 						slog.Warn("timer sweep delayed")
 					}
 				}

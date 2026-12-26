@@ -215,11 +215,8 @@ func main() {
 		tick := time.NewTicker(250 * time.Millisecond)
 		defer tick.Stop()
 		for range tick.C {
-			if err := db.Tick(ctx, service); err != nil {
-				log.Print("workflow timer failed")
-			}
-			if err := db.Expire(ctx, service); err != nil {
-				log.Print("lease sweep failed")
+			if _, err := db.Drain(ctx, service, 32); err != nil {
+				log.Print("workflow sweep failed")
 			}
 		}
 	}()

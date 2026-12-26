@@ -63,9 +63,12 @@ func (p *Plan) Dependencies() map[string]int {
 		if (n.Kind == "call" || n.Kind == "map") && releaseRef.MatchString(n.Uses) {
 			weight := max(1, n.MaxVisits)
 			if n.Kind == "map" {
-				weight *= MapLimit
+				weight *= n.Limit
 			}
 			refs[p.lock[n.Uses]] += weight
+			if n.Compensate != "" {
+				refs[p.lock[n.Compensate]] += weight
+			}
 		}
 	}
 	return refs
@@ -215,6 +218,11 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 	owner, err := p.scopes()
 	if err != nil {
 		return err
+	}
+	for id, b := range owner {
+		if p.nodes[id].Compensate != "" && b.fork != "" {
+			return p.nodes[id].invalid("/bind/compensate", "compensated calls must be sequential")
+		}
 	}
 	p.early = map[string]bool{}
 	for id, b := range owner {

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -11,7 +12,7 @@ import (
 	"example.com/tessora/internal/kernel"
 )
 
-// The child receives only text, never parent bindings or sibling outputs.
+// Only the legacy lab aliases project an item to text.
 func (w transition) childText(kind string, item any) string {
 	if obj, ok := item.(Object); ok && kind == "map" {
 		return w.Pack.MapText(obj)
@@ -25,7 +26,7 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 	if n.Kind == "map" {
 		var ok bool
 		items, ok = v.Input["items"].([]any)
-		if !ok || len(items) > compiler.MapLimit {
+		if !ok || len(items) > n.Limit {
 			return w.reducer.Block(s, "MAP_LIMIT"), nil
 		}
 		if len(items) == 0 {
@@ -76,8 +77,24 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 	if plan.Digest() != w.reducer.Plan.Lock()[n.Uses] {
 		return s, kernel.ErrConflict
 	}
-	if err = w.timer(v, "children", n.Timeout(), ""); err != nil {
-		return s, err
+	if v.Spawned == 0 {
+		if err = w.timer(v, "children", n.Timeout(), ""); err != nil {
+			return s, err
+		}
+	}
+	return w.launch(s, n, v, plan, release, inputs)
+}
+
+func (w transition) launch(s kernel.State, n compiler.Node, v kernel.Visit, plan *compiler.Plan, release string, inputs []Object) (kernel.State, error) {
+	t, ns := w.p.Tenant, w.p.Namespace
+	start := v.Spawned
+	if n.Kind == "map" && len(inputs) > n.Window {
+		end := min(start+n.Window, len(inputs))
+		inputs = inputs[start:end]
+		v.Spawned = end
+		s.Visits = maps.Clone(s.Visits)
+		s.Visits[v.ID] = v
+		w.event(&s, "MAP_WINDOW_OPENED", Object{"visit": v.ID, "offset": start, "count": len(inputs)})
 	}
 	// A locked parent may still call its retired dependency. Its
 	// digest was pinned when the parent was admitted.
@@ -93,7 +110,7 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 		if err != nil {
 			return s, err
 		}
-		_, err = w.tx.Exec(w.ctx, "INSERT INTO wf.children VALUES($1,$2,$3,$4,$5,$6)", t, ns, w.run, v.ID, i, id)
+		_, err = w.tx.Exec(w.ctx, "INSERT INTO wf.children VALUES($1,$2,$3,$4,$5,$6)", t, ns, w.run, v.ID, start+i, id)
 		if err != nil {
 			return s, err
 		}
@@ -112,7 +129,7 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 		if err = w.persist(w.ctx, w.tx, w.p, id, kernel.State{}, state); err != nil {
 			return s, err
 		}
-		w.event(&s, "CHILD_STARTED", Object{"visit": v.ID, "index": i, "child": id})
+		w.event(&s, "CHILD_STARTED", Object{"visit": v.ID, "index": start + i, "child": id})
 	}
 	return s, nil
 }
@@ -138,11 +155,16 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 	if n.Kind == "map" {
 		count = len(v.Input["items"].([]any))
 	}
-	if len(children) != count {
+	expected := count
+	if v.Spawned > 0 {
+		expected = v.Spawned
+	}
+	if len(children) != expected || expected > count {
 		return w.reducer.Block(s, "MISSING_CHILD"), nil
 	}
 	results := make([]Object, count)
 	failed := false
+	known := true
 	for i, c := range children {
 		if c.Index != i {
 			return w.reducer.Block(s, "MISSING_CHILD"), nil
@@ -152,6 +174,9 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 				return s, kernel.ErrConflict
 			}
 			failed = true
+			if c.State != "REJECTED" && c.State != "FAILED" {
+				known = false
+			}
 			w.event(&s, "CHILD_FAILED", Object{"visit": v.ID, "index": i, "status": c.State})
 			continue
 		}
@@ -163,9 +188,28 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 		if err = w.cancelChildren(v.ID); err != nil {
 			return s, err
 		}
+		if s.Status == "COMPENSATING" {
+			return w.reducer.Block(s, "COMPENSATION_FAILED"), nil
+		}
+		if known && len(s.Undo) > 0 {
+			return w.reducer.Block(s, "CHILD_REJECTED"), nil
+		}
 		return w.reducer.Block(s, "CHILD_FAILED"), nil
 	}
+	if expected < count {
+		if timeout {
+			return w.reducer.Block(s, "MAP_DEADLINE"), nil
+		}
+		return w.spawn(s, n, v)
+	}
+	if s.Status == "COMPENSATING" {
+		return w.undoComplete(s, children[0].ID)
+	}
 	if n.Kind == "call" {
+		if n.Compensate != "" {
+			s.Undo = append(s.Undo, kernel.Undo{Visit: v.ID, Handler: n.Compensate, Input: results[0]})
+			w.event(&s, "COMPENSATION_REGISTERED", Object{"visit": v.ID, "child": children[0].ID, "handler": n.Compensate})
+		}
 		if strings.HasPrefix(n.Uses, "release:") {
 			return w.resume(s, "ok", Object{"result": results[0]})
 		}

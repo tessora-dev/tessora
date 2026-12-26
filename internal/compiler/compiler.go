@@ -99,6 +99,9 @@ func CompileWithProfile(src []byte, profile Profile) (*Plan, error) {
 		switch n.Kind {
 		case "agent", "decision", "human", "wait", "map", "call":
 			p.extended = true
+			if err := p.options(&n, profile); err != nil {
+				return nil, err
+			}
 			extra, err := p.extension(n, profile)
 			if err != nil {
 				return nil, err
