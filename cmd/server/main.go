@@ -181,10 +181,6 @@ func main() {
 		sessions[secret(name)] = p
 		b.Workers[name] = p
 	}
-	c, err := b.Setup(ctx)
-	if err != nil {
-		log.Fatal("stream setup failed")
-	}
 	startup := db
 	if dir := erpDir; dir != "" {
 		info, err := os.Stat(dir)
@@ -194,25 +190,19 @@ func main() {
 
 		startup.Application = storage.Adapter{Provider: &erp.Fixture{Dir: dir}}
 	}
-	if db.PackCatalog != nil {
-		if err = startup.AdoptPack(ctx, service); err != nil {
-			log.Fatal("pack adoption refused")
-		}
+	host := b
+	host.DB = startup
+	c, err := host.SetupHost(ctx)
+	if err != nil {
+		log.Fatal("broker or reader startup failed")
 	}
-	if db.CheckPack(ctx, service) != nil {
-		log.Fatal("pack reader unavailable")
-	}
-	consumer, err := c.Consume(func(msg jetstream.Msg) {
-		if err := b.Receive(ctx, msg); err != nil {
-			log.Print("result acknowledgement failed")
-		} else if meta, err := msg.Metadata(); err == nil && meta.NumDelivered > 1 {
+	go b.RunResults(ctx, c, func(msg jetstream.Msg, err error) {
+		if err != nil {
+			log.Print("result consumption delayed")
+		} else if meta, e := msg.Metadata(); e == nil && meta.NumDelivered > 1 {
 			log.Printf("result redelivery handled, delivery %d", meta.NumDelivered)
 		}
 	})
-	if err != nil {
-		log.Fatal("consumer unavailable")
-	}
-	defer consumer.Stop()
 	go func() {
 		tick := time.NewTicker(250 * time.Millisecond)
 		defer tick.Stop()

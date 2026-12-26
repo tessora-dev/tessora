@@ -173,15 +173,11 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		if e != nil {
 			return e
 		}
-		sub, e := consumer.Consume(func(m jetstream.Msg) {
-			if b.Receive(ctx, m) != nil {
-				slog.Warn("result acknowledgement failed")
+		go b.RunResults(ctx, consumer, func(_ jetstream.Msg, err error) {
+			if err != nil {
+				slog.Warn("result consumption delayed")
 			}
 		})
-		if e != nil {
-			return e
-		}
-		defer sub.Stop()
 		go func() {
 			tick := time.NewTicker(250 * time.Millisecond)
 			defer tick.Stop()

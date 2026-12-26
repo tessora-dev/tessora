@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"sync"
 	"time"
@@ -92,6 +93,14 @@ func (w Worker) call(ctx context.Context, path, key string, body Object, l *leas
 		return 0, err
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusConflict {
+		// Old servers also returned 409 when their pack reader was fenced.
+		// Only a definitive lease or key rejection disposes of the dispatch.
+		var body struct{ Code string }
+		if json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&body) != nil || (body.Code != "STALE_LEASE" && body.Code != "KEY_REUSED") {
+			return 0, errors.New("indeterminate lease conflict")
+		}
+	}
 	if res.StatusCode != 200 {
 		return res.StatusCode, errors.New("lease denied")
 	}

@@ -23,6 +23,16 @@ type Broker struct {
 }
 
 func (b Broker) Setup(ctx context.Context) (jetstream.Consumer, error) {
+	return b.setup(ctx, false)
+}
+
+// SetupHost is an explicit startup operation. Provision JetStream before
+// activating a staged reader. Rebuild requires the new reader fence.
+func (b Broker) SetupHost(ctx context.Context) (jetstream.Consumer, error) {
+	return b.setup(ctx, true)
+}
+
+func (b Broker) setup(ctx context.Context, host bool) (jetstream.Consumer, error) {
 	for _, cfg := range []jetstream.StreamConfig{
 		{Name: "AGENTS", Subjects: []string{"agent.v1.*.*"}, Retention: jetstream.WorkQueuePolicy, MaxMsgSize: 65536},
 		{Name: "NOTIFICATIONS", Subjects: []string{"notify.v1.*.human"}, MaxAge: 7 * 24 * time.Hour},
@@ -43,7 +53,15 @@ func (b Broker) Setup(ctx context.Context) (jetstream.Consumer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c, b.DB.Rebuild(ctx, b.Service)
+	if host && b.DB.PackCatalog != nil {
+		if err := b.DB.AdoptPack(ctx, b.Service); err != nil {
+			return nil, err
+		}
+	}
+	if err := b.DB.Rebuild(ctx, b.Service); err != nil {
+		return nil, err
+	}
+	return c, nil
 }
 
 func (b Broker) Relay(ctx context.Context, afterAck func()) error {
@@ -89,6 +107,40 @@ type result struct {
 	Payload                                                                               store.Object
 }
 
+// NextResult keeps retired readers from draining a shared durable consumer's
+// delivery budget. Apply still checks under the database lock after the pull.
+func (b Broker) NextResult(ctx context.Context, c jetstream.Consumer) (jetstream.Msg, error) {
+	if err := b.DB.CheckPack(ctx, b.Service); err != nil {
+		return nil, err
+	}
+	return c.Next(jetstream.FetchMaxWait(time.Second))
+}
+
+// RunResults bounds the number of deliveries held across a reader switch
+// to one. Report only acknowledged results as handled.
+func (b Broker) RunResults(ctx context.Context, c jetstream.Consumer, report func(jetstream.Msg, error)) {
+	for ctx.Err() == nil {
+		m, err := b.NextResult(ctx, c)
+		if errors.Is(err, jetstream.ErrNoMessages) || errors.Is(err, nats.ErrTimeout) {
+			continue
+		}
+		if err == nil {
+			err = b.Receive(ctx, m)
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		report(m, err)
+		if err != nil {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(time.Second):
+			}
+		}
+	}
+}
+
 func (b Broker) Receive(ctx context.Context, msg jetstream.Msg) error {
 	ctx, span := telemetry.Receive(ctx, http.Header(msg.Headers()), "result.commit")
 	defer span.End()
@@ -102,7 +154,7 @@ func (b Broker) Receive(ctx context.Context, msg jetstream.Msg) error {
 	}
 	err := b.DB.Apply(ctx, p, f.ID, store.Result{Run: f.ExecutionID, Task: f.TaskID, Dispatch: f.DispatchID, Attempt: f.AttemptID, Epoch: f.Epoch, Status: f.Status, Payload: f.Payload})
 	if err != nil && !errors.Is(err, store.ErrStale) && !errors.Is(err, store.ErrReused) && !errors.Is(err, store.ErrHidden) {
-		return msg.NakWithDelay(time.Second)
+		return errors.Join(err, msg.NakWithDelay(time.Second))
 	}
 	// Exercise inbox idempotency independently of publisher deduplication.
 	if b.RedeliverEcho && f.Pool == "echo" && err == nil {

@@ -103,6 +103,10 @@ func executionHandler(db store.Store, identity func(*http.Request) (store.Princi
 					reject(w, 404, err.Error())
 				case errors.Is(err, store.ErrDenied):
 					reject(w, 403, err.Error())
+				case (op == "claimWorkerTask" || op == "renewWorkerTask") && errors.Is(err, kernel.ErrConflict):
+					// A reader fence is local to this host. Older SDKs ACK any 409.
+					w.Header().Set("Retry-After", "1")
+					reject(w, http.StatusServiceUnavailable, "UNAVAILABLE")
 				case errors.Is(err, store.ErrStale), errors.Is(err, store.ErrReused), errors.Is(err, kernel.ErrConflict):
 					reject(w, 409, err.Error())
 				case errors.Is(err, kernel.ErrInput), errors.Is(err, store.ErrLimit):
