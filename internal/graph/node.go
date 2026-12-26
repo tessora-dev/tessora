@@ -4,6 +4,7 @@ package graph
 type Node struct {
 	Assign, Correlate, Deadline   string
 	MaxVisits                     int
+	Threshold                     int `json:"-"`
 	ID, Kind, Uses, Pair, Outcome string
 	Edges                         map[string]string
 	Bind                          map[string]any

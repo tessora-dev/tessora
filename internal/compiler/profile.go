@@ -12,6 +12,8 @@ type Profile struct {
 	Inputs                    Ports
 	Assignments, Correlations map[string]Contract
 	Decisions                 map[string]Decision
+	// Agents are trusted pure, bounded local plans. Never perform I/O in a reducer.
+	Agents map[string]Decision
 }
 
 type Ports map[string]string
@@ -31,6 +33,8 @@ func (c Contract) snapshot() Contract {
 
 func matches(typ string, v any) bool {
 	switch value := v.(type) {
+	case map[string]any:
+		return typ == "object" && value != nil
 	case string:
 		return typ == "string" && value != ""
 	case bool:
