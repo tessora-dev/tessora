@@ -56,7 +56,7 @@ func main() {
 func run(parent context.Context, role string, cfg *tls.Config) error {
 	ctx, cancel := context.WithDeadline(parent, cfg.Certificates[0].Leaf.NotAfter)
 	defer cancel()
-	poolCfg, err := pgxpool.ParseConfig("postgres://" + role + "@postgres.data.svc/tessora?sslmode=verify-full")
+	poolCfg, err := pgxpool.ParseConfig("postgres://" + role + "@postgres.data.svc/tessora?sslmode=verify-full&target_session_attrs=read-write")
 	if err != nil {
 		return err
 	}

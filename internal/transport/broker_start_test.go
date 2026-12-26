@@ -13,6 +13,14 @@ import (
 	"example.com/tessora/internal/store"
 )
 
+func TestInvalidStreamReplication(t *testing.T) {
+	for _, n := range []int{-1, 2, 4} {
+		if _, err := (Broker{StreamReplicas: n}).SetupHost(t.Context()); err == nil {
+			t.Fatal("accepted invalid replica count", n)
+		}
+	}
+}
+
 func TestManagedBrokerStartup(t *testing.T) {
 	if os.Getenv("TESSORA_TEST_DATABASE") == "" {
 		t.Skip("requires ephemeral PostgreSQL and JetStream")
@@ -44,6 +52,16 @@ func TestManagedBrokerStartup(t *testing.T) {
 	check(t, err)
 	if testSQL(t, b, "SELECT count(*) FROM wf.pack_event") != 1 {
 		t.Fatal("duplicate adoption")
+	}
+	mismatch := b
+	mismatch.StreamReplicas = 3
+	if _, err := mismatch.SetupHost(ctx); err == nil {
+		t.Fatal("changed live stream replication")
+	}
+	stream, err := b.JS.Stream(ctx, "RESULTS")
+	check(t, err)
+	if stream.CachedInfo().Config.Replicas != 1 {
+		t.Fatal("replication drift")
 	}
 	other := b
 	other.DB.Pack, err = b.DB.PackCatalog.Load("maintenance@1.1.0")

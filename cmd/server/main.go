@@ -122,7 +122,7 @@ func main() {
 	if _, err := registry.Development(); err != nil {
 		log.Fatal("catalog verification failed")
 	}
-	pool, err := pgxpool.New(ctx, "postgres://scheduler:"+secret("db")+"@postgres/postgres?sslmode=disable")
+	pool, err := pgxpool.New(ctx, "postgres://scheduler:"+secret("db")+"@postgres/postgres?sslmode=disable&target_session_attrs=read-write")
 	if err != nil || pool.Ping(ctx) != nil {
 		log.Fatal("database unavailable")
 	}
@@ -189,6 +189,13 @@ func main() {
 		}
 
 		startup.Application = storage.Adapter{Provider: &erp.Fixture{Dir: dir}}
+	}
+	switch os.Getenv("TESSORA_JETSTREAM_REPLICAS") {
+	case "", "1":
+	case "3":
+		b.StreamReplicas = 3
+	default:
+		log.Fatal("unsupported JetStream replication")
 	}
 	host := b
 	host.DB = startup

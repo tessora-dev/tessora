@@ -20,6 +20,8 @@ type Broker struct {
 	Service       store.Principal
 	Workers       map[string]store.Principal
 	RedeliverEcho bool
+	// StreamReplicas selects single-node lab streams (zero or one) or R3.
+	StreamReplicas int
 }
 
 func (b Broker) Setup(ctx context.Context) (jetstream.Consumer, error) {
@@ -33,13 +35,27 @@ func (b Broker) SetupHost(ctx context.Context) (jetstream.Consumer, error) {
 }
 
 func (b Broker) setup(ctx context.Context, host bool) (jetstream.Consumer, error) {
+	replicas := b.StreamReplicas
+	if replicas == 0 {
+		replicas = 1
+	}
+	if replicas != 1 && replicas != 3 {
+		return nil, errors.New("unsupported stream replication")
+	}
 	for _, cfg := range []jetstream.StreamConfig{
 		{Name: "AGENTS", Subjects: []string{"agent.v1.*.*"}, Retention: jetstream.WorkQueuePolicy, MaxMsgSize: 65536},
 		{Name: "NOTIFICATIONS", Subjects: []string{"notify.v1.*.human"}, MaxAge: 7 * 24 * time.Hour},
 		{Name: "WORK", MaxMsgsPerSubject: 32, Discard: jetstream.DiscardNew, DiscardNewPerSubject: true, Subjects: []string{"cmd.v1.*.*.pure"}, Retention: jetstream.WorkQueuePolicy, MaxMsgSize: 65536},
 		{Name: "RESULTS", Subjects: []string{"evt.v1.*.*.result"}, Retention: jetstream.LimitsPolicy, MaxAge: 24 * time.Hour, MaxMsgSize: 65536},
 	} {
-		if _, err := b.JS.CreateOrUpdateStream(ctx, cfg); err != nil {
+		// Create is idempotent for matching streams. Setup must never
+		// reconfigure an existing quorum or lower its replication factor.
+		cfg.Replicas = replicas
+		stream, err := b.JS.CreateStream(ctx, cfg)
+		if err == nil && stream.CachedInfo().Config.Replicas != replicas {
+			return nil, errors.New("stream replication mismatch")
+		}
+		if err != nil {
 			return nil, err
 		}
 	}
