@@ -86,3 +86,52 @@ OIDC credentials or payment providers are involved. An entire stale fleet
 or sustained infrastructure outage can still exhaust the configured
 delivery budget. Monitor the advisory and reconcile under the recovery
 procedure in chapter 25. Never replay an ambiguous external effect.
+
+## Concurrent schedulers with database and broker failover
+
+Use the same two-host prerequisites as --broker, including the two cached
+image digests. This is a separate run with a fresh environment.
+
+```sh
+GOWORK=off GOPROXY=off GOTOOLCHAIN=local python3 -Bu tests/handoff/run.py \
+  --ha --host "$TEST_SSH_TARGET" --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"
+```
+
+A runs one scheduler and a separate echo SDK process. B runs another
+scheduler, a PostgreSQL primary and physical standby, and three clustered
+NATS servers. A reaches only B's temporary TLS listeners. B uses a fresh
+Docker network and per-run credentials. All five data processes are
+containers on B with temporary storage. Only these containers are targeted
+by the failure injector. The controller owns the container IDs and confirms
+the old primary has stopped before promoting its only eligible standby.
+
+1. Require synchronous streaming replication with remote_apply, full
+   RESULTS and consumer replication, and refusal to downgrade R3 to R1.
+   A publishes under maintenance 1.0.0. A real SDK worker claims epoch 1
+   and publishes a pending result. An intentionally read-only scheduler
+   must fail both readiness and pre-pull admission on the standby.
+2. B activates 1.1.0. Check unchanged run, release, graph, child, task,
+   dispatch and attempt. Capture a WAL flush position and require replay
+   on the standby both before and after killing the primary. Promote and
+   require writable state. Kill the measured RESULTS leader. Wait for a
+   different leader, a current follower and a consumer quorum. Report
+   elapsed time from the WAL check through this combined recovery check.
+3. A test-only SQL row lock holds the child. B reserves the incoming
+   result and blocks on this row. A must receive delivery 2 of the same
+   stream sequence after the four-second test ACK deadline. Require
+   pg_blocking_pids to prove A waits on B's inbox insert while B waits
+   on the test lock. Only then release the lock. Both deliveries must
+   complete the ACK path. The worker lease keeps its normal 60 seconds.
+4. Require ACK floor 1, no pending results, one successful receipt for the
+   original attempt, one output at epoch 1, one task success, one timer,
+   two completed runs and zero incidents. Check 6, 8 and 12 history rows.
+
+Normal B connections select a writable endpoint from the same pair of
+addresses before and after promotion. The harness redirects A's listeners
+and chooses a surviving NATS endpoint. Drivers start afresh at phase
+boundaries. This measures database promotion and a real JetStream election
+during a workflow, without testing long-lived client reconnection, losing
+B, a network partition, or production orchestration. The disposable
+controller must never promote an external database. After abnormal
+termination inspect containers labelled tessora.drill, the matching
+tessora-ha-* network and owned test directories before retrying.

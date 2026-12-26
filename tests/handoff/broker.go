@@ -186,6 +186,10 @@ func brokerPhase(ctx context.Context, c config, db store.Store, p store.Principa
 	js := connect(c.Bus, "control", c.Control)
 	defer js.Conn().Close()
 	b := transport.Broker{DB: db, JS: js, Service: p, Workers: map[string]store.Principal{"echo": worker}}
+	if strings.HasPrefix(c.Phase, "ha-") {
+		haPhase(ctx, c, b, stage)
+		return
+	}
 	if c.Phase == "blocked-pull" || c.Phase == "claim-race" {
 		consumer, err := js.Consumer(ctx, "RESULTS", "kernel-acme")
 		check(err)

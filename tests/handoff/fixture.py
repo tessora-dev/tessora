@@ -50,7 +50,7 @@ async def serve(peer, port, reader, writer):
         writer.close()
 
 
-def provision(job, cid):
+def sql_client(cid):
     def sql(text):
         return run(
             *DOCKER,
@@ -68,6 +68,11 @@ def provision(job, cid):
             data=text.encode(),
         )
 
+    return sql
+
+
+def provision(job, cid):
+    sql = sql_client(cid)
     bind = run(*DOCKER, "port", cid, "5432")
     if not bind.startswith("127.0.0.1:"):
         raise RuntimeError("unexpected port publication")
@@ -104,14 +109,8 @@ def provision(job, cid):
     return sql, port, password
 
 
-@contextlib.asynccontextmanager
-async def jetstream(root, addr, peer, enabled):
-    if not enabled:
-        yield {}, {}
-        return
-    control, echo = secrets.token_hex(32), secrets.token_hex(32)
-    (root / "nats.conf").write_text(
-        f"""
+def broker_config(control, echo):
+    return f"""
 port: 4222
 jetstream {{store_dir: "/data"}}
 tls {{
@@ -128,7 +127,15 @@ authorization {{
  ]
 }}
 """
-    )
+
+
+@contextlib.asynccontextmanager
+async def jetstream(root, addr, peer, enabled):
+    if not enabled:
+        yield {}, {}
+        return
+    control, echo = secrets.token_hex(32), secrets.token_hex(32)
+    (root / "nats.conf").write_text(broker_config(control, echo))
     mounts = [
         item
         for name in ("nats.conf", "key", "cert")

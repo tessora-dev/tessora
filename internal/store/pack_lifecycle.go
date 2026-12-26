@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"example.com/tessora/internal/domainpack"
@@ -56,8 +57,21 @@ func (db Store) checkReader(ctx context.Context, tx pgx.Tx, p Principal) error {
 	return nil
 }
 
+var ErrReadOnly = errors.New("READ_ONLY_DATABASE")
+
+// CheckPack guards readiness and pre-pull admission. Connections can become
+// read-only after acquisition. Test the same scoped transaction as the reader.
 func (db Store) CheckPack(ctx context.Context, p Principal) error {
-	return db.transaction(ctx, p, func(pgx.Tx) error { return nil })
+	return db.transaction(ctx, p, func(tx pgx.Tx) error {
+		var writable bool
+		if err := tx.QueryRow(ctx, "SELECT NOT pg_is_in_recovery() AND NOT current_setting('transaction_read_only')::boolean").Scan(&writable); err != nil {
+			return err
+		}
+		if !writable {
+			return ErrReadOnly
+		}
+		return nil
+	})
 }
 
 type packReport struct {

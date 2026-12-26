@@ -20,7 +20,7 @@ def require(ok, reason):
         raise SystemExit(reason)
 
 
-def exercise(ssh, tmp, binary, broker):
+def exercise(ssh, tmp, binary, broker, ha):
     def receive():
         line = ssh.stdout.readline()
         require(line, "fixture disconnected")
@@ -42,6 +42,9 @@ def exercise(ssh, tmp, binary, broker):
         f"host={info['addr']} port={info['port']} user=runner dbname=handoff "
         f"password={info['password']} sslmode=verify-full sslrootcert=cert connect_timeout=5"
     )
+    if ha:
+        exercise_ha(ssh, tmp, dsn, info["broker"], receive)
+        return
     if broker:
         exercise_broker(ssh, tmp, dsn, info["broker"], receive)
         return
@@ -243,11 +246,118 @@ def exercise_broker(ssh, tmp, dsn, auth, receive):
     )
 
 
+def exercise_ha(ssh, tmp, dsn, auth, receive):
+    def invoke(phase):
+        cfg = dict(
+            auth,
+            Phase=phase,
+            DSN=dsn + f" target_session_attrs=read-write application_name={phase}",
+        )
+        return (
+            sp.check_output(
+                ["./driver"],
+                input=json.dumps(cfg).encode(),
+                cwd=tmp,
+                env={"TESSORA_HANDOFF": "ephemeral"},
+                timeout=35,
+            )
+            .decode()
+            .strip()
+        )
+
+    require(invoke("ha-start") in ("js1", "js2", "js3"), "no initial quorum")
+    print("activate", file=ssh.stdin, flush=True)
+    report = receive()
+    s = report["state"]
+    require(
+        len(s) == 20
+        and s[7:]
+        == [
+            "1",
+            "WAITING",
+            "RUNNING",
+            "1",
+            "0",
+            "6",
+            "0",
+            "0",
+            "0",
+            "0",
+            "0",
+            "t",
+            OLD,
+        ],
+        "unexpected initial state",
+    )
+    print(
+        "R3 downgrade and standby pull refused, live epoch 1 preserved, primary fenced, promoted at WAL lower bound",
+        report["wal"],
+        "RESULTS",
+        report["old"],
+        "->",
+        report["new"],
+        "elapsed seconds",
+        report["seconds"],
+    )
+    require(receive() == {"first": "B"}, "first delivery did not block")
+    require(invoke("ha-a") == "ha-a acked 2", "redelivery failed")
+    print("finish", file=ssh.stdin, flush=True)
+    final = receive()
+    a, d = final["applied"], final["done"]
+    require(s[:8] == a[:8] == d[:8], "identity drift")
+    require(
+        a[8:]
+        == ["WAITING", "COMPLETED", "1", "1", "8", "1", "0", "0", "1", "1", "t", NEW],
+        "unexpected result disposition",
+    )
+    require(
+        d[8:]
+        == [
+            "COMPLETED",
+            "COMPLETED",
+            "1",
+            "1",
+            "12",
+            "1",
+            "1",
+            "0",
+            "1",
+            "1",
+            "t",
+            NEW,
+        ],
+        "unexpected final disposition",
+    )
+    print(
+        "PASS B held receipt, A blocked on B, sequence 1 delivered twice, ACK floor 1, one success, one output, one timer, history 6/8/12, zero incidents"
+    )
+    print("stop", file=ssh.stdin, flush=True)
+    require(receive() == {"clean": True}, "cleanup")
+
+
+def remote_source(ha):
+    source = (HERE / "fixture.py").read_text()
+    if not ha:
+        return source
+    # Transfer exactly the two reviewed helper modules alongside the driver.
+    return f"""import tempfile,sys
+from pathlib import Path
+with tempfile.TemporaryDirectory(prefix='tessora-code-',dir='/private/tmp') as folder:
+    Path(folder,'fixture.py').write_text({source!r})
+    Path(folder,'ha_fixture.py').write_text({(HERE / "ha_fixture.py").read_text()!r})
+    sys.path.insert(0,folder)
+    import ha_fixture
+    ha_fixture.main()
+"""
+
+
 def main():
     parser = argparse.ArgumentParser()
     for arg in ("host", "identity", "hosts"):
         parser.add_argument("--" + arg, required=True)
-    parser.add_argument("--broker", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--broker", action="store_true")
+    mode.add_argument("--ha", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     with tempfile.TemporaryDirectory() as folder:
@@ -258,9 +368,7 @@ def main():
         )
         command = (
             "export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin; "
-            + shlex.join(
-                ["python3", "-I", "-u", "-c", (HERE / "fixture.py").read_text()]
-            )
+            + shlex.join(["python3", "-I", "-u", "-c", remote_source(args.ha)])
         )
         options = [
             "BatchMode=yes",
@@ -283,7 +391,9 @@ def main():
             [*ssh, "--", args.host, command], stdin=sp.PIPE, stdout=sp.PIPE, text=True
         ) as process:
             try:
-                exercise(process, tmp, (tmp / "driver").read_bytes(), args.broker)
+                exercise(
+                    process, tmp, (tmp / "driver").read_bytes(), args.broker, args.ha
+                )
             finally:
                 process.stdin.close()
             require(process.wait(timeout=15) == 0, "remote exit")
