@@ -1372,3 +1372,96 @@ No release approval.
 Next under #14 / #17, race two schedulers for RESULTS during a cutover
 and accept an unexpired lease through the new host with real workers.
 Keep database failover under #15.
+
+### #14 / #17 / #15 · K04, K05 and R03 · W28–W31 · 2026-12-26
+
+Tested local 9a5c8bd96f20559e3b19c3e7ed1691c115e92b86. Server and
+control now require a writable PostgreSQL connection. Store.CheckPack
+rechecks server recovery and session read-only state inside its scoped
+transaction, which gates readiness and NextResult. Broker.StreamReplicas
+and the lab TESSORA_JETSTREAM_REPLICAS option allow R1 or R3. Provisioning
+refuses incompatible streams. Review the [existing WORK volume instructions](stabilization/packs-0.8.0.md#scheduler-and-storage-cutover)
+before upgrading. No wire, database schema or external effect changes.
+
+During development the default base backup checkpoint missed the fixture
+deadline. The physical backup now requests a fast checkpoint. A single
+status request could consume the full election window. Quorum probes now
+have individual timeouts. On c46122e, a cold three-node startup returned
+JetStream placement error 10005. The final broker retries only R3 stream
+creation on this code for at most eight seconds per stream. TestPlacementRetry
+injects the API error and checks cancellation, single-replica refusal and
+stopping on an incompatible stream. No application operation is retried
+by this change. Other cluster errors can still stop startup.
+
+Follow the [HA reproduction](../tests/handoff/README.md#concurrent-schedulers-with-database-and-broker-failover)
+on two dedicated Macs. Run the following three times, once with --ha,
+once replacing it with --broker and once omitting the mode flag.
+
+```sh
+GOWORK=off GOPROXY=off GOTOOLCHAIN=local python3 -Bu tests/handoff/run.py \
+  --ha --host "$TEST_SSH_TARGET" --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"
+```
+
+The HA run used a native SDK echo worker on A and two scheduler drivers
+on A and B. B hosted PostgreSQL 16.16 physical streaming replication and
+three JetStream nodes on an isolated Docker network. All worker sessions
+were ephemeral. The fixture administrator held the test row lock and
+observed SQL. Application operations used a non-superuser without RLS bypass.
+
+- Existing R3 streams rejected setup with one replica. Both the physical
+  standby and a read-only primary session rejected readiness and result
+  consumption. The pending result survived a reader switch from maintenance
+  1.0.0 to 1.1.0 without changing the run, release, digest or attempt.
+- After remote_apply synchronization, the controller verified replay
+  through 0/3013E98, killed the old primary, confirmed it stopped, checked
+  replay again and promoted the standby. It killed RESULTS leader js2
+  and observed js1 with a current stream and durable consumer quorum.
+  The measured combined interval was 5.455 s through renewal and state
+  checks. This timing applies only to this drill.
+- Under the new reader, Store.Renew extended epoch 1. A same-key retry
+  returned the same expiry. Both renewal and application finished within
+  the original 60 seconds. The renewal was a Store call. It did not
+  exercise the SDK renewal loop or require the extension to finish.
+- A fixture row lock held B after it reserved the inbox. On the shared
+  durable, A received the same sequence 1 on delivery 2 after the four-second
+  test ACK deadline. PostgreSQL pg_blocking_pids confirmed A waited on B's
+  inbox insert while B waited on the gate. Both handlers acknowledged the
+  result. ACK floor 1, no pending delivery, one attempt, one successful
+  receipt, one epoch-1 output, one timer and zero incidents. History went
+  from 6 to 8 to 12 rows. Both runs completed.
+
+Measured 08:28:19–08:30:28 UTC on 2026-12-26, all three commands
+exited 0. The separate expired lease drill again finished with 15 history
+rows, one late receipt and one winning epoch-2 output. The synthetic
+Store handoff ended with 12 history rows. An independent SSH check on B
+at 08:30:39 UTC found zero matching containers, drill networks or owned
+temporary directories.
+
+`go vet ./...`, `go test -race -count=1 ./...`, `uvx --offline ruff check --no-cache tests/handoff`
+and `uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py`
+passed. `python3 -B tests/parity.py --profile legacy-supported-v2` passed
+43/43. Historical 1.0.0 remains 43/44 with resolveIncident absent, exit 1
+or exit 0 with --known per ADR 002. With TESSORA_TEST_CHROME unset,
+`GOFLAGS=-p=5 sh tests/integration.sh -timeout 4m -v` ran PostgreSQL,
+JetStream and SeaweedFS locally under race detection. 213 top-level tests
+passed, 44 skipped and none failed. Skips include child entry points,
+browsers, other service profiles and missing edition inputs.
+
+- Driver SHA-256 `217a98634c995005d838165d781338baa808398e61791c6d06411493f3e180a2`
+- HA SHA-256 `4b60d98986ef06ebc762850aef8a8b8a76c3e444b76e4fad7dbcaaf086d7db6e`
+- Broker SHA-256 `befbc79d501998db21963955a94bdde7a4bb562a9e0b0ff52ea9a37637f60fd8`
+- Store SHA-256 `8791fb0c9df3707c5c94662bd4843a1454de4c6ff01f8f0de675482672b6abbe`
+- Service SHA-256 `7e8a0f59c88244242301b98d4f6c85873234d3dc765a343f9f78e94a8ac11f06`
+
+Orca W28 lost its worker process association. Commander completed the
+scenario design and implementation. Claude completed three static reviews
+on the original tab at 8d9f108, c46122e and 9a5c8bd with no blocking
+findings. The tests used new driver processes across phases and a
+controller-directed endpoint change. These are real database and broker
+process failures on one data host. Independent data-host loss, network
+partition fencing, long-lived service reconnection and production
+orchestration remain unverified. No release approval.
+
+Next under #15 / R03, exercise separate data failure domains, sustained
+clients during promotion, and the no-eligible-primary case. Keep ambiguous
+external writes fenced throughout.
