@@ -86,24 +86,18 @@ func intersect(old, next map[string]bool) map[string]bool {
 }
 
 // CheckCancellation excludes application hooks that can start external work
-// from losing branches, even inside calls. Tasks come exclusively from the
+// from losing branches and all children subject to a parent deadline. Tasks come exclusively from the
 // catalog of pure, permission-free providers. Agents are pure local readers.
-func (p *Plan) CheckCancellation(inherited bool, startsWork func(string) bool) (map[string]bool, error) {
-	children := map[string]bool{}
+func (p *Plan) CheckCancellation(child bool, startsWork func(string) bool) error {
 	for id, n := range p.nodes {
-		if !inherited && !p.early[id] {
+		if !child && !p.early[id] {
 			continue
 		}
-		switch n.Kind {
-		case "human":
-			if startsWork(n.Assign) {
-				return nil, n.invalid("/assign", "approval can start work outside a cancellable branch")
-			}
-		case "map", "call":
-			children[p.lock[n.Uses]] = true
+		if n.Kind == "human" && startsWork(n.Assign) {
+			return n.invalid("/assign", "approval can start work outside a cancellable branch")
 		}
 	}
-	return children, nil
+	return nil
 }
 
 // At a partial join no specific branch is guaranteed to win. Only expose

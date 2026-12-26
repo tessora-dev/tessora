@@ -34,14 +34,15 @@ func (l *lab) claimEcho(text string) (store.Principal, store.Result) {
 	f.Payload = obj{"text": text}
 	return p, f
 }
-func (l *lab) sendReceipt(in obj) {
+func (l *lab) sendReceipt(in obj) { check(l.t, l.receipt(in)) }
+func (l *lab) receipt(in obj) error {
 	p := l.scope
 	p.Actor = "shipment"
 	p.Role = "signal"
 	f := store.Signal{CaseID: in["caseId"].(string), EventID: rand.Text(), Revision: 1, Correlation: "poId", Reference: "order"}
 	f.Payload.Receipt = "sealed"
 	_, err := l.db.Signal(l.t.Context(), p, f)
-	check(l.t, err)
+	return err
 }
 
 func TestOrchestrationJoins(t *testing.T) {
@@ -125,6 +126,7 @@ func TestOrchestrationPause(t *testing.T) {
 	l.count("signals WHERE ns=$1 AND consumed_by IS NULL", 1)
 	l.now = l.now.Add(2 * time.Hour)
 	action("resume", "COMPLETED")
+	l.count("outbox WHERE ns=$1 AND subject LIKE 'cmd.v1.%'", 2)
 	l.count("history WHERE ns=$1 AND event_type='SIGNAL_CONSUMED'", 1)
 	l.count("tasks WHERE ns=$1 AND state='CANCELLED'", 1)
 }
@@ -146,6 +148,7 @@ func TestOrchestrationApprovalBoundary(t *testing.T) {
 	lines := strings.Split(parallelReview, "\n")
 	lines[1] = `- {id: review, kind: call, uses: "release:` + leaf.Digest + `", bind: {input: $input}, edges: {ok: collect}}`
 	refused(strings.Join(lines, "\n"))
+	refused(callRelease(leaf.Digest))
 }
 
 func TestOrchestrationCancelSubtree(t *testing.T) {

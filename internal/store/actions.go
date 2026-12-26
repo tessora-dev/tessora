@@ -81,6 +81,16 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 			}
 		case action == "resume" && s.Status == "PAUSED":
 			s.Status = "RUNNING"
+			if s.Pending != "" {
+				plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
+				if e != nil {
+					return Run{}, e
+				}
+				s, err = db.transition(ctx, tx, p, id, plan).resumeSignals(s)
+				if err != nil {
+					return Run{}, err
+				}
+			}
 			// A worker may have ACKed a paused delivery. Rotate its ID
 			// so JetStream deduplication cannot suppress resumed work.
 			rows, e := tx.Query(ctx, "SELECT id,pool FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND state='QUEUED' ORDER BY id", p.Tenant, p.Namespace, id)
@@ -94,8 +104,11 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 					rows.Close()
 					return Run{}, e
 				}
-				dispatch := db.ID()
 				task := s.Tasks[taskID]
+				if task.State != "QUEUED" {
+					continue
+				}
+				dispatch := db.ID()
 				batch.Queue("UPDATE wf.tasks SET dispatch_id=$4 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, taskID, dispatch)
 				if e = queue(ctx, batch, p, id, taskID, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); e != nil {
 					rows.Close()
@@ -106,13 +119,7 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 				return Run{}, rows.Err()
 			}
 			err = tx.SendBatch(ctx, batch).Close()
-			if err == nil && s.Pending != "" {
-				plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
-				if e != nil {
-					return Run{}, e
-				}
-				s, err = db.transition(ctx, tx, p, id, plan).resumeSignals(s)
-			}
+
 		case action == "cancel" && (s.Status == "WAITING" || s.Status == "RUNNING" || s.Status == "PAUSING" || s.Status == "PAUSED"):
 			s = kernel.Cancel(s)
 			_, err = tx.Exec(ctx, `UPDATE wf.attempts a SET disposition='CANCELLED' FROM wf.tasks t
