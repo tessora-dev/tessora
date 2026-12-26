@@ -56,7 +56,7 @@ func main() {
 	require(os.Getenv("TESSORA_HANDOFF") == "ephemeral" && json.NewDecoder(os.Stdin).Decode(&cfg) == nil, "use tests/handoff/run.py")
 	limit := 25 * time.Second
 	if cfg.Phase == "hosts" {
-		limit = 120 * time.Second
+		limit = 180 * time.Second
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()

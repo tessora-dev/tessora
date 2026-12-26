@@ -6,13 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jackc/pgx/v5/pgconn"
 	"os"
 	"strings"
 	"time"
 
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -99,10 +99,21 @@ func split(ctx context.Context, c config, b transport.Broker) {
 		check(db.Tick(ctx, p))
 		check(db.Tick(ctx, p))
 	}
+	var minority jetstream.JetStream
+	expected := uint64(1)
+	if c.Probe != "" {
+		minority = minorityProbe(ctx, c)
+		defer minority.Conn().Close()
+		expected = 3
+	}
 	start("handoff")
 	check(dispatchUntil(ctx, b, c, 1, func(pid int) {
 		require(resultsLeader(ctx, b, 2) == "js3" && nc.ConnectedServerName() == "js3" && nc.Stats().Reconnects == 0, "initial leader or connection moved")
 		signal(map[string]any{"prepared": os.Getpid(), "worker": pid, "postgres": "original", "leader": "js3"}, "gap")
+		if minority != nil {
+			majorityOnly(ctx, b, minority)
+			signal(map[string]bool{"majority": true}, "fenced")
+		}
 		// Flush stale sockets, then require an actual read-only rejection from
 		// pgx. A timeout or an unreachable database cannot pass this check.
 		gap, stop := context.WithTimeout(ctx, 9*time.Second)
@@ -117,6 +128,9 @@ func split(ctx context.Context, c config, b transport.Broker) {
 		waitFor(ctx, func() bool { return survived(nc) && primary("survivor") && b.Ready(ctx) }, "service unavailable after promotion")
 		leader := resultsLeader(ctx, b, 1)
 		require(leader == "js1" || leader == "js2", "election failed")
+		if minority != nil {
+			rebuiltEndpoint(ctx, c.DSN)
+		}
 		apply(1)
 		start("after")
 	}))
@@ -128,8 +142,12 @@ func split(ctx context.Context, c config, b transport.Broker) {
 	check(err)
 	positive, e := b.JS.Publish(ctx, "fixture.probe", []byte("quorum probe"), jetstream.WithMsgID(rand.Text()))
 	check(e)
-	require(positive.Stream == "HOSTCHECK" && positive.Sequence == 1, "missing probe ACK")
+	require(positive.Stream == "HOSTCHECK" && positive.Sequence == expected, "missing probe ACK")
 	signal(map[string]any{"recovered": os.Getpid(), "broker": nc.ConnectedServerName(), "leader": st.CachedInfo().Cluster.Leader, "reconnects": nc.Stats().Reconnects, "ack": info.AckFloor.Stream}, "minority")
+	if minority != nil {
+		waitFor(ctx, func() bool { return restored(ctx, b) }, "incomplete rejoin")
+		return
+	}
 	waitFor(ctx, func() bool { return nc.ConnectedServerName() == "js1" && !b.Ready(ctx) }, "minority ready")
 	probe, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()

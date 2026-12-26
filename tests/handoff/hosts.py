@@ -3,7 +3,6 @@
 import argparse
 import contextlib
 import hashlib
-import ipaddress
 import json
 import os
 import re
@@ -17,9 +16,10 @@ import tempfile
 import time
 from pathlib import Path
 
-from fixture import DOCKER, TAILNET, run, sql_client
-from ha_fixture import Cluster, certificate, eventually, require
+from fixture import DOCKER, run
+from ha_fixture import Cluster, certificate, require
 from host_peer import jet_config
+from partition_peer import standby
 from run import HERE, ssh_args
 
 
@@ -47,8 +47,8 @@ def pipe(args, *, group=False, **kwargs):
         try:
             yield p
         finally:
-            if group and p.returncode != 0:
-                with contextlib.suppress(ProcessLookupError):
+            if group and p.poll() != 0:
+                with contextlib.suppress(ProcessLookupError, PermissionError):
                     os.killpg(p.pid, signal.SIGKILL)
             p.stdin.close()
             try:
@@ -64,62 +64,13 @@ from pathlib import Path
 with tempfile.TemporaryDirectory(prefix='tessora-code-',dir='/private/tmp') as folder:
     sys.path.insert(0,folder)
 """
-    for f in ("fixture.py", "ha_fixture.py", "host_peer.py"):
+    for f in ("fixture.py", "ha_fixture.py", "host_peer.py", "partition_peer.py"):
         code += f"    Path(folder,{f!r}).write_text({(HERE / f).read_text()!r})\n"
     code += "    import host_peer\n    host_peer.main()\n"
     cmd = "export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin; " + shlex.join(
         ["python3", "-I", "-u", "-c", code]
     )
     return [*ssh_args(args), "--", args.host, cmd]
-
-
-def standby(c, info):
-    opts, copy, start = c.pg_options()
-    addr = ipaddress.ip_address(info["addr"])
-    port = info["ports"][0]
-    require(
-        addr in TAILNET
-        and all(type(p) is int and 0 < p < 65536 for p in info["ports"]),
-        "invalid endpoint",
-    )
-    (c.root / "pass").write_text(
-        f"{addr}:{port}:replication:mirror:{info['replica']}\n"
-    )
-    (c.root / "roots").write_text((c.root / "cert").read_text() + info["pem"])
-    clone = """cp /fixture/roots /tls/roots
-    chown postgres:postgres /tls/roots "$PGDATA"; chmod 700 "$PGDATA"
-    su-exec postgres pg_basebackup --checkpoint=fast -D "$PGDATA" -R -X stream -w -d "$1"
-    """
-    conn = f"host={addr} port={port} application_name=mirror user=mirror sslmode=verify-full sslrootcert=/tls/roots passfile=/tls/pass connect_timeout=5"
-    c.standby = c.launch(
-        "mirror",
-        5432,
-        "-v",
-        f"{c.root}/roots:/fixture/roots:ro",
-        *opts,
-        copy + clone + start + " -c cluster_name=survivor",
-        "sh",
-        conn,
-    )
-    cid = c.nodes["mirror"]
-    c.sql = sql_client(cid)
-
-    def started():
-        if (
-            sp.call(
-                [*DOCKER, "exec", cid, "pg_isready", "-U", "postgres", "-d", "handoff"],
-                stdout=sp.DEVNULL,
-                stderr=sp.DEVNULL,
-            )
-            == 0
-        ):
-            return True
-        if run(*DOCKER, "inspect", "-f", "{{.State.Running}}", cid) != "true":
-            raise RuntimeError("standby bootstrap failed")
-        return False
-
-    eventually(started, "standby unavailable", 28)
-    require(c.sql("SELECT pg_is_in_recovery()") == "t", "not standby")
 
 
 def port():
@@ -286,6 +237,7 @@ def main():
     parser = argparse.ArgumentParser()
     for name in ("host", "identity", "hosts"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--partition", action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     files = [
@@ -301,12 +253,18 @@ def main():
             check=True,
         )
         os.chdir(root)
-        print("local", run("nats-server", "-v"))
+        if not args.partition:
+            print("local", run("nats-server", "-v"))
         print("driver", hashlib.sha256(Path("driver").read_bytes()).hexdigest())
         c = Cluster(root, "127.0.0.1")
         run(*DOCKER, "network", "create", c.net)
         try:
-            exercise(c, args, files)
+            if args.partition:
+                from partition import recover
+
+                recover(c, args, files)
+            else:
+                exercise(c, args, files)
         finally:
             c.cleanup()
             os.chdir("/")

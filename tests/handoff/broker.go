@@ -26,7 +26,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-type config struct{ DSN, Phase, Bus, Control, Echo string }
+type config struct{ DSN, Phase, Bus, Control, Echo, Probe string }
 type workerConfig struct{ Bus, Echo, API, Session string }
 
 func connect(url, user, password string) jetstream.JetStream {
@@ -148,6 +148,11 @@ func dispatchUntil(ctx context.Context, b transport.Broker, c config, epoch uint
 		}
 		if c.Phase == "hosts" && time.Since(status) > 4*time.Second {
 			fmt.Fprintf(os.Stderr, "waiting WORK=%d RESULTS=%d expected=%d\n", d.State.Msgs, r.State.Msgs, epoch)
+			con, e := b.JS.Consumer(ctx, "WORK", "work-acme-echo")
+			if e == nil && d.Cluster != nil && con.CachedInfo().Cluster != nil {
+				i := con.CachedInfo()
+				fmt.Fprintf(os.Stderr, "work leader=%s durable=%s pending=%d floor=%d\n", d.Cluster.Leader, i.Cluster.Leader, i.NumAckPending, i.AckFloor.Stream)
+			}
 			status = time.Now()
 		}
 		if c.Phase == "blocked-pull" || c.Phase == "claim-race" {

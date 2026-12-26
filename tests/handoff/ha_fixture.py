@@ -120,10 +120,10 @@ class Cluster:
         start = """exec docker-entrypoint.sh postgres -c hba_file=/tls/hba -c ssl=on -c ssl_cert_file=/tls/cert -c ssl_key_file=/tls/key -c synchronous_commit=remote_apply"""
         return opts, copy, start
 
-    def primary_pg(self, job):
+    def primary_pg(self, job, *labels):
         opts, copy, start = self.pg_options()
         self.primary = self.launch(
-            "primary", 5432, *opts, copy + start + " -c cluster_name=original"
+            "primary", 5432, *labels, *opts, copy + start + " -c cluster_name=original"
         )
         self.sql, _, self.password = provision(job, self.nodes["primary"])
         self.sql(
@@ -427,7 +427,7 @@ def certificate(addr):
             "-out",
             "cert",
             "-subj",
-            "/CN=handoff",
+            f"/CN=handoff-{addr}",
             "-addext",
             f"subjectAltName=IP:127.0.0.1,IP:{addr},DNS:primary,DNS:js1,DNS:js2,DNS:js3",
         ],

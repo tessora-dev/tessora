@@ -39,7 +39,11 @@ def setup(c, job):
     certificate(c.addr)
     root = c.root
     (root / "roots").write_text(job["pem"] + (root / "cert").read_text())
-    c.primary_pg(job)
+    if job.get("partition"):
+        c.primary_pg(job, "--label", "tessora.partition=" + job["nonce"])
+        c.sql("CREATE TABLE public.sentinel(id text primary key)")
+    else:
+        c.primary_pg(job)
     (root / "js.conf").write_text(
         jet_config(c.auth, "js3", "/secure", 6222, ["nats://127.0.0.1:6222"])
     )
@@ -144,7 +148,12 @@ def main():
         c = Cluster(Path(folder), addr)
         run(*DOCKER, "network", "create", c.net)
         try:
-            asyncio.run(exercise(c, job, peer))
+            if job.get("partition"):
+                from partition_peer import partition
+
+                asyncio.run(partition(c, job, peer))
+            else:
+                asyncio.run(exercise(c, job, peer))
         finally:
             c.cleanup()
             os.chdir("/")
