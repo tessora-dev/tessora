@@ -66,7 +66,7 @@ func main() {
 	require(safe, "unexpected fixture identity")
 	selector, host := old, "A"
 	switch cfg.Phase {
-	case "ha-standby", "ha-start", "publisher-exit", "first-worker", "blocked-pull", "claim-race", "back", "begin", "stale", "ready-stale", "return":
+	case "ha-readonly", "ha-standby", "ha-start", "publisher-exit", "first-worker", "blocked-pull", "claim-race", "back", "begin", "stale", "ready-stale", "return":
 	case "replay", "ha-a":
 		selector = next
 	case "ha-activate", "ha-promoted", "ha-b", "ha-finish", "activate", "redrive", "replacement", "late-result", "commit-exit", "resume", "adopt", "result", "settle", "restart", "retired":

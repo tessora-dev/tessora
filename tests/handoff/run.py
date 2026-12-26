@@ -290,7 +290,7 @@ def exercise_ha(ssh, tmp, dsn, auth, receive):
         "unexpected initial state",
     )
     print(
-        "R3 downgrade and standby pull refused, live epoch 1 preserved, primary fenced, promoted at WAL lower bound",
+        "R3 downgrade and read-only pulls refused, live epoch 1 renewed, primary stopped, promoted at WAL lower bound",
         report["wal"],
         "RESULTS",
         report["old"],

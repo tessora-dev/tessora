@@ -25,7 +25,7 @@
   "internal/store/purchase.go": "5e159ecc08f8d8e7b53f9cd805a5af253593e9211605edc5b4f0ff0af94580c1",
   "internal/transport/access.go": "ecd6efc52213e6336f3149aa6f3382236efa1eae4c0ce21de61b8853f2484bc9",
   "internal/transport/agents.go": "3dbd653f427525c498faf00b3dc464d0bd1b87fbbaad918d69cebc6ae20b2894",
-  "internal/transport/broker.go": "0bdec8a099d90e9cde191631a5fd6388bd533e66d58155da72dda5b40792ee82",
+  "internal/transport/broker.go": "9b8fd719f46c1a669b7928503d6e5ea0fa4adb80b70b9dfbba07a5c0c84e01d7",
   "internal/transport/fair.go": "49a1a687eecb94d6d17d12721c88155aa14debb739308d5a3cea4c4a49444d8b",
   "internal/transport/http.go": "dba4a63cf8b3d6c3861f039f3654569f9cc1e96dad0796a3c2ad31029a4c0f3a",
   "internal/transport/mounts.go": "908fd56d33293ff4488dad2fa88e933632b792a1a202c5528c70eb895c23574f",

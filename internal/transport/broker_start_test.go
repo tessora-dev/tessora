@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 	"example.com/tessora/examples/packs"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 func TestInvalidStreamReplication(t *testing.T) {
@@ -75,4 +77,36 @@ func TestManagedBrokerStartup(t *testing.T) {
 		t.Fatal("fenced reader pulled", err)
 	}
 	check(t, b.DB.CheckPack(ctx, b.Service))
+}
+
+// Force just the startup API errors. The HA drill exercises real R3 placement.
+type placementErrors struct {
+	jetstream.JetStream
+	calls int
+}
+
+func (p *placementErrors) CreateStream(context.Context, jetstream.StreamConfig) (jetstream.Stream, error) {
+	p.calls++
+	if p.calls == 1 {
+		return nil, &jetstream.APIError{Code: 400, ErrorCode: 10005}
+	}
+	return nil, jetstream.ErrStreamNameAlreadyInUse
+}
+
+func TestPlacementRetry(t *testing.T) {
+	for _, tc := range []struct {
+		replicas, want int
+		cancel         bool
+	}{{1, 1, false}, {3, 2, false}, {3, 1, true}} {
+		js := new(placementErrors)
+		ctx, cancel := context.WithCancel(t.Context())
+		if tc.cancel {
+			cancel()
+		}
+		err := (Broker{JS: js}).createStream(ctx, jetstream.StreamConfig{Replicas: tc.replicas})
+		cancel()
+		if err == nil || js.calls != tc.want || errors.Is(err, context.Canceled) != tc.cancel || errors.Is(err, jetstream.ErrStreamNameAlreadyInUse) != (tc.want == 2) {
+			t.Fatalf("%+v calls=%d err=%v", tc, js.calls, err)
+		}
+	}
 }

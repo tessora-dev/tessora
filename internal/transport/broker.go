@@ -51,11 +51,7 @@ func (b Broker) setup(ctx context.Context, host bool) (jetstream.Consumer, error
 		// Create is idempotent for matching streams. Setup must never
 		// reconfigure an existing quorum or lower its replication factor.
 		cfg.Replicas = replicas
-		stream, err := b.JS.CreateStream(ctx, cfg)
-		if err == nil && stream.CachedInfo().Config.Replicas != replicas {
-			return nil, errors.New("stream replication mismatch")
-		}
-		if err != nil {
+		if err := b.createStream(ctx, cfg); err != nil {
 			return nil, err
 		}
 	}
@@ -78,6 +74,35 @@ func (b Broker) setup(ctx context.Context, host bool) (jetstream.Consumer, error
 		return nil, err
 	}
 	return c, nil
+}
+
+// Creating an R3 stream can race cluster formation. Retry only the
+// idempotent stream create, never adoption, dispatches or effects.
+func (b Broker) createStream(ctx context.Context, cfg jetstream.StreamConfig) error {
+	if cfg.Replicas == 3 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 8*time.Second)
+		defer cancel()
+	}
+	for {
+		stream, err := b.JS.CreateStream(ctx, cfg)
+		if err == nil {
+			if stream.CachedInfo().Config.Replicas != cfg.Replicas {
+				return errors.New("stream replication mismatch")
+			}
+			return nil
+		}
+		var api *jetstream.APIError
+		// JetStream 10005: no suitable peers yet for placement.
+		if cfg.Replicas != 3 || !errors.As(err, &api) || api.ErrorCode != 10005 {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return errors.Join(err, ctx.Err())
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
 }
 
 func (b Broker) Relay(ctx context.Context, afterAck func()) error {

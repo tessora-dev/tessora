@@ -243,6 +243,8 @@ cluster {{
         address = f"host=127.0.0.1,127.0.0.1 port={self.standby},{self.primary} target_session_attrs=read-write"
         if phase == "ha-standby":
             address = f"host=127.0.0.1 port={self.standby} target_session_attrs=any"
+        if phase == "ha-readonly":
+            address = f"host=127.0.0.1 port={self.primary} target_session_attrs=any default_transaction_read_only=on"
         config = dict(
             self.auth,
             Phase=phase,
@@ -346,6 +348,11 @@ async def exercise(c, peer):
         require(
             c.driver("ha-standby", ports[1]) == "read-only blocked", "standby admitted"
         )
+        require(
+            c.driver("ha-readonly", ports[1]) == "read-only blocked",
+            "read-only primary session admitted",
+        )
+        expiry = c.sql("SELECT extract(epoch from expires_at) FROM wf.attempts")
         leader = c.driver("ha-activate", ports[1])
         require(leader in NODES, "unknown leader")
         active = c.snapshot()
@@ -363,6 +370,13 @@ async def exercise(c, peer):
             new in NODES and new != leader and c.snapshot() == active,
             "failover lost state",
         )
+        require(
+            c.sql(
+                f"SELECT expires_at > to_timestamp({expiry}) AND clock_timestamp() < to_timestamp({expiry}) FROM wf.attempts"
+            )
+            == "t",
+            "late renewal or unchanged deadline",
+        )
         send(
             old=leader,
             new=new,
@@ -373,6 +387,10 @@ async def exercise(c, peer):
         await race(c, ports[1])
         await read(stream, "finish")
         applied = c.snapshot()
+        require(
+            c.sql(f"SELECT clock_timestamp() < to_timestamp({expiry})") == "t",
+            "original lease would have expired",
+        )
         require(c.driver("ha-finish", ports[1]) == "settled", "final ACK")
         send(applied=applied, done=c.snapshot())
         await read(stream, "stop")

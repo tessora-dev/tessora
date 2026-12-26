@@ -109,13 +109,17 @@ the old primary has stopped before promoting its only eligible standby.
    RESULTS and consumer replication, and refusal to downgrade R3 to R1.
    A publishes under maintenance 1.0.0. A real SDK worker claims epoch 1
    and publishes a pending result. An intentionally read-only scheduler
-   must fail both readiness and pre-pull admission on the standby.
+   must fail both readiness and pre-pull admission on the standby and
+   in a read-only session on the primary.
 2. B activates 1.1.0. Check unchanged run, release, graph, child, task,
    dispatch and attempt. Capture a WAL flush position and require replay
    on the standby both before and after killing the primary. Promote and
    require writable state. Kill the measured RESULTS leader. Wait for a
    different leader, a current follower and a consumer quorum. Report
-   elapsed time from the WAL check through this combined recovery check.
+   elapsed time from the WAL check through this combined recovery check,
+   including a Store renewal of the original worker lease under 1.1.0.
+   Retry the renewal with the same key and require the same deadline.
+   The result must still commit before the original deadline.
 3. A test-only SQL row lock holds the child. B reserves the incoming
    result and blocks on this row. A must receive delivery 2 of the same
    stream sequence after the four-second test ACK deadline. Require

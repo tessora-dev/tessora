@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -82,7 +83,7 @@ func haPhase(ctx context.Context, c config, b transport.Broker, stage func(strin
 		check(b.Relay(ctx, nil))
 		check(runDispatch(ctx, b, c, 1))
 		fmt.Println(resultsLeader(ctx, b, 2))
-	case "ha-standby":
+	case "ha-standby", "ha-readonly":
 		require(errors.Is(db.CheckPack(ctx, p), store.ErrReadOnly), "read-only scheduler ready")
 		con, e := b.JS.Consumer(ctx, "RESULTS", "kernel-acme")
 		check(e)
@@ -95,7 +96,28 @@ func haPhase(ctx context.Context, c config, b transport.Broker, stage func(strin
 		fmt.Println(resultsLeader(ctx, b, 2))
 	case "ha-promoted":
 		check(db.CheckPack(ctx, p))
-		fmt.Println(resultsLeader(ctx, b, 1))
+		leader := resultsLeader(ctx, b, 1)
+		st, err := b.JS.Stream(ctx, "RESULTS")
+		check(err)
+		raw, err := st.GetMsg(ctx, 1)
+		check(err)
+		var fact struct {
+			TaskID, AttemptID string
+			Epoch             int
+		}
+		check(json.Unmarshal(raw.Data, &fact))
+		require(fact.Epoch == 1 && fact.AttemptID != "" && fact.TaskID != "", "missing original attempt")
+		// Act as the original worker under the upgraded reader. Retry
+		// the same renewal to check the durable receipt after promotion.
+		key := rand.Text()
+		renew := func() time.Time {
+			until, e := db.Renew(ctx, b.Workers["echo"], key, fact.TaskID, fact.AttemptID, fact.Epoch)
+			check(e)
+			return until
+		}
+		until := renew()
+		require(!until.IsZero() && until.Equal(renew()), "renewal receipt drift")
+		fmt.Println(leader)
 	case "ha-a", "ha-b":
 		consumer, err := b.JS.Consumer(ctx, "RESULTS", "kernel-acme")
 		check(err)

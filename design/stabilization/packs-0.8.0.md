@@ -119,6 +119,41 @@ especially if every eligible host is offline. Separate delivery limits
 from the three-attempt application budget. This procedure grants no
 authority to retry external writes or promote a second database.
 
+## Scheduler and storage cutover
+
+Run the [two-scheduler drill](../../tests/handoff/README.md#concurrent-schedulers-with-database-and-broker-failover)
+before changing a managed cell. Both schedulers must be compatible with
+the active reader. A valid worker lease belongs to its attempt, principal
+and epoch, and can be renewed under the new compatible reader. Reuse the
+same renewal key only for the same request. A duplicate delivery can wait
+behind the original inbox reservation. Require one durable disposition
+before treating the result as handled.
+
+The lab server accepts TESSORA_JETSTREAM_REPLICAS=1 (default) or 3.
+Supply a real three-node cluster for 3. The staging control process still
+uses provisioned R3 streams. Stream creation on an existing name requires
+compatible configuration. Retry of a three-replica placement refusal
+(10005) is bounded to eight seconds per stream and covers creation only.
+
+Before upgrading an existing volume, compare the stream configuration
+against Broker.setup. Old WORK installations from before bd0217a may lack
+the per-subject cap. Drain publishers and claims, reconcile outstanding
+messages with their database rows, export the configuration and take a
+verified stream snapshot. Have the broker administrator apply the reviewed
+changes in place. For WORK these include MaxMsgsPerSubject 32, DiscardNew
+and DiscardNewPerSubject enabled. Preserve existing subjects, messages,
+durables and their ACK positions. Verify quorum, configuration and counts
+before resuming. If safe in-place migration cannot be verified, keep the
+previous deployment paused and restore the prior reviewed configuration.
+Startup does not resize or delete an incompatible stream.
+
+Server and control database connections require a writable target.
+Readiness and the result pull guard recheck this in a scoped transaction.
+They cannot establish that a writable node is the unique primary. Use
+an independently fenced writer endpoint. Follow [R03](../r03-operations.md)
+for placement, controlled promotion, replication lag and reconciliation.
+Never use the disposable fixture as a production failover controller.
+
 ## API and evidence
 
 The opt-in extension is `POST /v1/namespaces/{namespace}/registry/packs`.
