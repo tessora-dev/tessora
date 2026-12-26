@@ -1227,3 +1227,58 @@ isolated fixture and repeat on independent physical hosts once SSH access
 is available. Seven fixture HTTP checks passed. No speech was captured.
 Keep #15 fault isolation, external identity deployment and release approval
 separate.
+
+### #14 / #17 · W23 · In-flight workflow handoff · 2026-12-26
+
+Backend workflow continuity takes priority. The earlier browser and speech
+follow-ups are deferred. The SSH login issue above was resolved and retested.
+This is a test-only addition with no new platform API or migration.
+
+Tested local commit 0248e00772ad999c3a5e3241d6621c44427cc03f. Follow the
+[reproduction instructions](../tests/handoff/README.md) and run
+`python3 -Bu tests/handoff/run.py --host "$TEST_SSH_TARGET" --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"`.
+The two physical Macs identified themselves separately as Mac16,8
+(macOS 27.2.1) and Mac14,3 (macOS 15.6.1). SSH authenticated by public key
+with a pinned host key. A and B ran matching native test executables
+against one temporary PostgreSQL 16.16 on B over verified TLS. The runtime
+role had neither superuser privileges nor RLS bypass. Fixture administration
+used a separate local database administrator.
+
+Observed 03:52:34–03:52:52 UTC, exit 0. A started a parent on maintenance
+1.0.0 and claimed the child task. B activated 1.1.0 before result delivery.
+Start, Apply, Tick, Expire and CheckPack on A returned conflicts both before
+and after the child completed. The latter probe had a ready child barrier.
+B accepted the result, replayed the receipt, quarantined one changed payload
+under the same key and rejected a fresh key after completion. Two Tick calls
+on B produced one parent timer event. Replaying in a new process and
+returning to 1.0.0 on A left 12 history rows, two completed runs, one
+successful attempt and zero incidents. B then failed the same five probes.
+The parent, release and digest remained stable across all nine observations.
+A separate SSH check at 03:54:53 UTC counted zero matching containers and
+zero owned tessora-* temporary directories on B.
+
+- Driver SHA-256 `a42f5537e58217c9e827d45b945019892e0db39055956c20befb8e4fc1437eb1`
+- Nine-phase log SHA-256 `1930920d42f6e5556e5245533d68902361262f15bff691df19390539f3daeabe`
+- Service log SHA-256 `1e15403049dfe1b4865dfa292aff08f075538505525e95dcbece8f26ae1363f4`
+
+`go vet ./...`, `go test -race -count=1 ./...`, `uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py`
+and Ruff on tests/handoff passed. Separately, `sh tests/integration.sh -timeout 4m -v`
+with TESSORA_TEST_CHROME unset ran locally with PostgreSQL, JetStream and
+SeaweedFS under race detection. Top-level counts were 209 passed, 44 skipped
+and zero failed. TestPackLifecycle, TestPinnedReaderHandoff, TestProviderCommitCrash,
+TestLateDispatchAfterRecoveryFence, TestOIDC and TestRouteParity passed.
+Skips include child-only entries, browser checks, separate service suites and
+missing edition inputs. They do not count as passes.
+
+Claude independently reviewed the diff and Store call paths in the existing
+Orca tab and found no blocking issue. This was a static review. As noted by
+the reviewer, STALE_LEASE here follows a terminal child, so it does not test
+the stale attempt check on a running child. The phases are serialized across
+hosts. Overlap of the two local Tick calls is not established. A forced
+termination may require manual cleanup. Sessions and worker results were
+synthetic. The two-host run did not exercise live workers, JetStream, external
+effects, OIDC, cmd/server or database failover. No release approval.
+
+Next under #14 and #17, expire a live lease during cutover and reject a
+late result while the replacement attempt is running. Exercise real worker
+and broker redelivery across hosts. Keep database failover under #15.
