@@ -1892,3 +1892,84 @@ qualification, production load, real financial writes, physical failover
 or release approval. Next backend work is a durable retry delay for
 persistent scheduler faults and an audited operator recovery path for
 ambiguous compensation.
+
+## 2026-12-27 · B03 / B04, T35 and T38 · 0.11.0 workflow recovery (W51–W56)
+
+Local integration branch `codex/managed-rollout` from `1e7f621`.
+See the [operator and migration guide](stabilization/recovery-0.11.0.md).
+Code and service regression revision `7d28868c41daedad30363dc1166b5a07231eca32`.
+The separate 30-minute mixed run used `5771cb50aec1ce80b32d02653d37e59525b0e2cb`.
+The later commits wired the scheduler host, gated restart admission, checked
+additional scopes, and added upgrade and integration coverage.
+
+- Agy supplied starvation and load counterexamples. Claude reviewed the
+  baseline and four implementation deltas in the existing Orca tab. The
+  first review of d8c83f8 blocked acceptance on missing tests. The tests
+  in 5771cb5 cleared that finding. Subsequent reviews of eec7014 and
+  7d28868 reported no blocker. All reviews were static.
+- Migration 015 preserves earlier child rows and the timer deadline. A
+  disposable PostgreSQL 16 upgrade exercised a migration role, an existing
+  child and timer, generation one insertion, runtime grants and denial of
+  foreign tenant reads and writes.
+- The new opt-in recovery endpoint requires current directory membership,
+  a different actor from the initiator and a scoped root. Tests covered
+  concurrent receipt replay, evidence mismatch, cancellation, late results,
+  expiration, two successive call replacements, selective map restart and
+  exhaustion. A failed or unknown cleanup outcome can be waived one entry
+  at a time with a ticket reference. The incident and the original attempt
+  survive. No inferred success or new provider command.
+- After 32 damaged timer claims, a fresh process completed the next healthy
+  run. A failed lease claim allowed a healthy lease to expire. A fenced
+  tenant left its peer's dispatch intact. The server startup test used a
+  temporary secondary database login and a restricted NATS account.
+- CLI validation, offline bundle verification, vet, all-package race,
+  Compose parsing, eight Python parity tests, runtime route parity and 37
+  reviewed file hashes passed. Supported API 43/43. The historical strict
+  check retained its expected exit 1 for resolveIncident (43/44).
+- Service regression against PostgreSQL 16, JetStream and SeaweedFS counted
+  245 top-level passes, 47 skips and no failures. Skips include subprocess
+  entry points, opt-in loads, browser tests and separately supplied editions.
+  The service log SHA-256 is
+  `83f257cd0adda8cd3d1f428aed646ad8c9af70dfe3e12ff63eaa6c83d645a64d`.
+- The initial mixed run stopped on a context deadline after 59 seconds.
+  Separate sweep and dispatch contexts were introduced and the sustained
+  run was repeated serially. With race instrumentation, 600 paced batches
+  took 1,800.072 seconds. The two tenants completed 4,800 root executions
+  over 3,000 scheduler rounds. All 3,600 result messages were each delivered
+  twice, with 3,600 task outputs and 1,200 compensation completions.
+  The slowest batch took 3.458 seconds. Mixed log SHA-256
+  `fbca013f9eefc7823ee9bd9f5c92c34bb85640f50bcc0c7ef4c12109c5ee735c`.
+- At 7d28868 the same mixed test ran for 30.028 seconds with 10 batches,
+  80 roots, 60 results and 60 redeliveries. Separately the T35 smoke
+  measured 1,577 completions in 20.010 seconds at concurrency 100,
+  78.81 tasks/s, p95 dispatch latency 1.329 seconds, zero failures,
+  zero duplicate deliveries and no remaining work after drain.
+
+Reproduce from the integration root using the cached dependencies and
+disposable service prerequisites in the guide.
+
+```sh
+export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS=-p=2
+unset GOPRIVATE GONOPROXY TESSORA_LOAD TESSORA_TEST_DATABASE TESSORA_TEST_ADMIN TESSORA_TEST_PG_CONTAINER TESSORA_TEST_S3 TESSORA_TEST_CHROME
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py --known
+python3 -B tests/parity.py || test "$?" = 1
+python3 -B -m unittest discover -s tests -p test_parity.py
+docker compose config --quiet
+go vet ./...
+go test -race -count=1 ./...
+sh tests/upgrade_015.sh
+GOFLAGS=-p=4 sh tests/integration.sh -timeout 6m -v
+TESSORA_LOAD=mixed TESSORA_MIXED_DURATION=30s sh tests/integration.sh -race -timeout 3m -v -run '^TestMixedSoak$'
+sh tests/load.sh smoke
+# For the measured sustained run use 5771cb5 and the following command.
+TESSORA_LOAD=mixed TESSORA_MIXED_DURATION=30m sh tests/integration.sh -race -timeout 36m -v -run '^TestMixedSoak$'
+```
+
+Next backend work is per-tenant failure monitoring, bounded cleanup of
+obsolete retry records and deployment-specific database principal isolation.
+The paced mixed test does not certify T35 sustained throughput. No rolling
+mixed-reader upgrade, physical R03 acceptance, provider reconciliation,
+production installation or public release was performed.

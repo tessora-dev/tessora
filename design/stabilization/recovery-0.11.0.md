@@ -127,9 +127,17 @@ information, scoped publication subjects and reply inboxes. Pre-provision
 the consumers, workers, result processors and their authentication outside
 this publisher. The lab provisioner creates only the default account.
 An invalid secondary configuration can prevent the process from starting.
+Each scheduler login uses the shared tessora_runtime grants. Row security
+uses the trusted service's transaction-local scope. Separate login names
+alone cannot isolate a compromised scheduler that changes that scope.
 The application readiness check covers the primary scope. Monitor the
 secondary connections and queue ages independently. Production credentials,
 automatic tenant discovery and cross-region fairness are outside this lab.
+
+## Verification record
+
+The [0.11.0 backlog entry](../backlog.md#2026-12-27--b03--b04-t35-and-t38--0110-workflow-recovery-w51w56)
+records test revisions, observed results, log digests and exclusions.
 
 ## Reproduce
 
