@@ -260,3 +260,91 @@ disk is reused. No unknown external write is retried. If interrupted,
 inspect only this run's labelled containers and networks on each host
 and its temporary split, code and tessora-voter-* directories. Never
 restart the old primary to repair a failed rebuild.
+
+## Three Linux guests on two Macs (R03)
+
+Run only on the two authorized Apple Silicon test hosts. The driver and
+controller run on the first Mac. OrbStack there runs A. A second Mac
+runs B and C. Each outer container runs one QEMU ARM64 machine with its
+own kernel, boot ID, 1 GiB RAM and a temporary ext4 broker disk. Budget
+at least 1.6 GiB per container plus room for the build. No privileged
+container, host reboot, host firewall change or production data is
+required. Use the SSH, private tailnet, Python 3.11+, OpenSSL 3 and Go
+prerequisites above. Both Macs need their local orbstack context and
+must be able to reach each other's temporary TLS relay ports and their
+own tailnet addresses. Do not forward SSH agents.
+
+Build once at the repository root. The build needs the pinned base
+images and Alpine package repository. Packages are installed at build
+time, so transfer the **same image**. The test resolves the local tag
+once and runs that immutable image ID on both sides without pulling.
+Use fresh test hosts or check that the fixture tag is available first.
+
+```sh
+set -eo pipefail
+image=tessora-r03-vm:w39
+docker --context orbstack build -t "$image" -f tests/handoff/guests/Containerfile tests/handoff/guests
+docker --context orbstack image save "$image" | gzip -1 |
+  ssh -4 -T -F /dev/null -i "$TEST_IDENTITY_FILE" -o IdentitiesOnly=yes \
+    -o ForwardAgent=no -o BatchMode=yes -o StrictHostKeyChecking=yes \
+    -o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=\"$TEST_KNOWN_HOSTS\"" \
+    -- "$TEST_SSH_TARGET" 'export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin; docker --context orbstack image load -q'
+python3 -B tests/handoff/test_matrix.py
+GOWORK=off GOPROXY=off GOTOOLCHAIN=local python3 -Bu tests/handoff/matrix.py \
+  --host "$TEST_SSH_TARGET" --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"
+```
+
+Each case starts a fresh cluster. A single `--case` is diagnostic.
+Only the full command checks coverage across all five cases.
+
+| Case | Initial writer / synchronous peer | Guest stopped | Writer / synchronous peer after recovery |
+|---|---|---|---|
+| A | A / B | A | B / C |
+| B | B / C | B | C / A |
+| C | C / A | C | A / B |
+| standby | A / B | B | A / C |
+| reserve | A / B | C | A / B |
+
+The controller assigns js3 and moves the empty RESULTS stream's
+leadership to the guest to be stopped. It records WORK and durable
+placements. Metadata observations come from each server's last matching
+log line. They may be stale or absent and are diagnostic only.
+
+1. Record three boot IDs and match each to its supervisor, nonce,
+   container and QEMU PID. Confirm the writer and standby roles,
+   synchronous replay through the flush position, a waiting workflow,
+   and the first worker result in JetStream before it is applied.
+2. Kill the selected QEMU process only. Its supervisor must observe
+   exit 137 and that the process is gone before any promotion. Require
+   a majority write. On primary loss require a positive read-only
+   refusal through the original pool, no live WAL receiver, and replay
+   through the baseline before promotion. Check the timeline fork.
+   On other losses require the original writer.
+3. On database node loss the controller enables a fresh base backup on
+   the surviving reserve. Require the expected system ID, timeline,
+   streaming, named synchronous peer and remote_apply. On reserve loss
+   the original pair stays in place.
+4. Before the failed guest returns, finish both the existing workflow
+   and a new one. Check client reconnection, first deliveries, ACKs,
+   history and outputs on both databases. Pause replay and require a
+   real commit to block in SyncRep until resume. Boot the failed slot
+   with a new kernel and its retained broker disk, running NATS only.
+   Require the two surviving boot identities to be unchanged, three
+   current replicas, three canaries and both durable ACK floors at two.
+
+Durations start just before requesting the guest kill. The first sample
+ends after synchronous checks. The second includes workflow and replica
+checks, before the pause probe and broker rejoin. These are elapsed
+observations on emulated ARM guests, not production recovery objectives.
+
+The guest supervisor, management links and controller must survive.
+Loss of the second physical Mac would take two voters down together.
+This exercises controlled guest failure and scripted recovery. It does
+not cover physical power fencing, production failure detection, network
+partitions, recovery from a stale PostgreSQL disk, or the deployed
+server. The old database lives in guest RAM. Rejoining as a broker
+does not restore a spare database. Normal exit and stdin EOF remove
+the run containers. After an interrupted supervisor check both hosts
+for containers with label tessora.vm and private temporary directories
+with prefix tessora-vm- or tessora-matrix-. Identify the exact run
+before removing anything. Keep the guest image for repeat runs.

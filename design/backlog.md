@@ -1651,3 +1651,90 @@ Next under #15 / R03, run --voter-host on independent Linux hardware,
 qualify loss of either side with a separately managed writer fence and
 rehearse the deployed control roles. Losing A still loses quorum in the
 measured placement. No production or release approval is implied.
+
+### #15 / R03 · W39–W41 · Linux guest recovery matrix · 2026-12-27 Taipei
+
+Measured commit bd126a65a8d4a5e18372ecbadc9226cf4bdd4184 on
+codex/managed-rollout. Partial R03 acceptance. The former third Linux
+host is retired. Used three separately booted QEMU ARM64 kernels on two
+Macs. The first ran A and the controller with the scheduler and Go SDK
+worker. The second ran B and C. See tests/handoff/README.md, Three
+Linux guests, for image build, transfer, five-case reproduction and
+scope. Added the matrix.py and machine.py test controllers and the
+guests image. Only tests/handoff changed before the evidence entry.
+No production interface changed.
+
+The preliminary standby exercise exposed a role index error and a
+placement timeout. A second trial showed that WORK and RESULTS readiness
+does not establish HOSTCHECK leadership. The first full attempt timed
+out awaiting majority ACK evidence. These attempts did not pass.
+Read back stream state after creation and gave election probes separate
+one-second deadlines. The harness did not resubmit workflow results or canary writes.
+Bound each supervisor to the same locally resolved image ID and checked
+the actual guest and role pairs. Claude in the existing Orca tab
+reviewed a76afa1, df54819 and bd126a6 statically with no remaining
+blocker for this scope. The Commander ran the services and drills.
+
+One complete five-case run, with fresh infrastructure for each row.
+Seconds from the stop request to synchronous peer validation and then
+to the two completed workflows plus replica comparison, respectively.
+
+| Guest lost | Writer / sync peer | Sync check | Workflow check |
+|---|---|---:|---:|
+| A primary | B / C | 15.189 | 23.261 |
+| B primary | C / A | 13.984 | 22.814 |
+| C primary | A / B | 14.528 | 19.490 |
+| B standby | A / C | 15.861 | 22.379 |
+| C reserve | A / B | 10.652 | 16.337 |
+
+Each victim led RESULTS. WORK and durable placements were observed.
+Metadata log observations are incomplete and do not gate success.
+Confirmed a matching external guest exit, reconnects in the original
+processes, one first-delivery result per workflow, 24 history rows,
+two outputs and zero incidents per case while the victim was absent.
+Verified SyncRep blocking and resume, broker-only reboot with a new
+boot ID, current replicas and both durable ACK floors. A separate
+hosts.py --partition regression passed with a live minority, 804 bytes
+discarded in the replication relay and three blocked commits. Cut to
+rejoin and validation took 24.78 seconds.
+
+Reproduced from repository root with the offline Go settings in the
+handoff guide, GOFLAGS=-p=3 and preloaded test dependencies.
+
+    uvx --offline ruff check --no-cache tests/handoff
+    python3 -B tests/handoff/test_hosts.py
+    python3 -B tests/handoff/test_partition.py
+    python3 -B tests/handoff/test_matrix.py
+    uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+    python3 -B tests/parity.py --profile legacy-supported-v2
+    python3 -B tests/parity.py --known
+    python3 -B tests/parity.py
+    go vet ./...
+    go test -race -count=1 ./...
+    sh tests/integration.sh -timeout 5m -v
+
+Ruff, eight offline tests, verifier, vet, race and integration passed.
+Supported client 43/43. Historical strict still exits 1 for the unmounted
+resolveIncident (43/44, ADR-002). Known-difference mode exits 0.
+Integration had 216 top-level passes, 44 skips including child-only
+paths, TESSORA_VERIFY_ROOT, TESSORA_ARCHIVE, TESSORA_PARENT,
+TESSORA_TEST_CHROME and separate M2, load, restore, matrix and shadow
+runners. Independent checks on both Macs found no remaining drill
+containers, temporary networks, test directories or driver processes.
+
+Local SHA-256 evidence
+
+    3c4874702c73de766cd3d3cc12233fe45cbdfbd881d74831eb97f3fab8ce2f4d  w41-matrix.log
+    eaa89691f5b1aa73b44f8f04e0d450c12ff7f2ecb9238426ce7ef27ad7c5be8d  w41-partition.log
+    6e65e1cc619ce3356822f1a8578cb7c2e45fcd96ba9c5b41414d560740d5b5bd  w41-clean.log
+    e2f41b9924b86e41540f6caaf0d41654f74a8555d9454371c7846849eea7f5c6  w41-checks.log
+    64604b4d17ba005ae3849c0ea237caf106f6754e1f842ad484267e72c3329fc6  w41-race.log
+    fcf589fd593ee386a791c7789508cde2c29eefc347a5f5cc1925bb255ca181a7  w41-service.log
+
+The surviving controller used an external QEMU exit observation from
+the same physical host. Automatic recovery was scripted. No power
+isolation, arbitrary Mac failure, old-volume recovery or deployed
+control service was tested. Loss of the second Mac still loses two
+votes. Next under #15 / R03, obtain an independent third physical
+failure domain, qualify out-of-band fencing and run the production
+control roles across three domains. No release decision.
