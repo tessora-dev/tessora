@@ -1,0 +1,12 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: triage
+version: 1.0.0
+start: split
+nodes:
+- {id: split, kind: fork, pair: both, edges: {inspection: inspect, triage: classify}}
+- {id: inspect, kind: decision, uses: maintenance.inspection@1.0.0, bind: {defect: $input.defect}, edges: {pass: both, hold: both}}
+- {id: classify, kind: agent, uses: maintenance.triage@1.0.0, bind: {text: $input.text}, edges: {ok: both}}
+- {id: both, kind: join, pair: split, uses: all, edges: {ok: done}}
+- {id: done, kind: end, outcome: COMPLETED, edges: {}, bind: {action: $nodes.inspect.output.action, priority: $nodes.classify.output.priority}}

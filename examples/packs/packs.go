@@ -9,7 +9,7 @@ import (
 )
 
 func Catalog() (*domainpack.Catalog, error) {
-	return domainpack.NewEditions([]domainpack.Factory{procurement.New, maintenance.New}, maintenance.NewV11)
+	return domainpack.NewEditions([]domainpack.Factory{procurement.New, maintenance.New}, maintenance.NewV11, maintenance.NewV12)
 }
 
 func Load(name string) (*domainpack.Pack, error) {

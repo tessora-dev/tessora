@@ -21,7 +21,10 @@ func (p *Plan) Step(id string) graph.Node { return graph.Node(p.Node(id)) }
 
 func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 
+func (p *Plan) Visible(at, source string) bool { return p.visible[at][source] }
+
 type Plan struct {
+	visible                              map[string]map[string]bool
 	contracts                            map[string]Contract
 	decisions                            map[string]Decision
 	required                             Ports
@@ -93,7 +96,7 @@ func CompileWithProfile(src []byte, profile Profile) (*Plan, error) {
 		}
 		allowed := []string{"kind", "id", "edges"}
 		switch n.Kind {
-		case "decision", "human", "wait", "map", "call":
+		case "agent", "decision", "human", "wait", "map", "call":
 			p.extended = true
 			extra, err := p.extension(n, profile)
 			if err != nil {
@@ -119,7 +122,13 @@ func CompileWithProfile(src []byte, profile Profile) (*Plan, error) {
 				return nil, n.invalid("/edges", "end must have no outgoing edges")
 			}
 		case "fork", "join":
-			allowed = append(allowed, "pair")
+			allowed = append(allowed, "pair", "maxVisits")
+			if n.Kind == "join" {
+				allowed = append(allowed, "uses")
+				if n.Uses != "" {
+					p.extended = true
+				}
+			}
 			if n.Kind == "fork" {
 				if len(n.Edges) > 64 {
 					return nil, issue("LIMIT_EXCEEDED", n.ID, n.Path+"/edges", "maximum 64 branches")
@@ -294,7 +303,12 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 			if !available[parts[1]] {
 				return issue("PATH_UNAVAILABLE", n.ID, path, "output unavailable in this branch", slices.Sorted(maps.Keys(available))...)
 			}
-			out := cat.Providers[p.nodes[parts[1]].Uses].Outputs
+			producer := p.nodes[parts[1]]
+			if p.extended && producer.Kind != "task" && len(parts) == 4 && p.contracts[producer.ID].Outputs[parts[3]] == "string" {
+				source = cat.Providers["text.echo@1.0.0"].Inputs.Properties["text"]
+				break
+			}
+			out := cat.Providers[producer.Uses].Outputs
 			if out == nil {
 				return n.invalid("/bind/"+key, "expected typed task output")
 			}

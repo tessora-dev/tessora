@@ -84,10 +84,16 @@ type packReport struct {
 // INCIDENT and unknown states still need their pinned reader.
 func (db Store) inspectPack(ctx context.Context, tx pgx.Tx, p Principal, target *domainpack.Pack) (packReport, error) {
 	var r packReport
-	rows, err := tx.Query(ctx, `SELECT graph,lockfile,digest FROM wf.releases a WHERE tenant=$1 AND ns=$2 AND (
+	rows, err := tx.Query(ctx, `WITH RECURSIVE required(id,lockfile) AS (
+ SELECT id,lockfile FROM wf.releases a WHERE tenant=$1 AND ns=$2 AND (
  NOT EXISTS(SELECT FROM wf.retirement b WHERE b.tenant=a.tenant AND b.ns=a.ns AND b.release_id=a.id)
  OR EXISTS(SELECT FROM wf.runs x WHERE x.tenant=a.tenant AND x.ns=a.ns AND x.release_id=a.id
- AND x.state NOT IN ('COMPLETED','REJECTED','CANCELLED','FAILED')))`, p.Tenant, p.Namespace)
+ AND x.state NOT IN ('COMPLETED','REJECTED','CANCELLED','FAILED')))
+ UNION
+ SELECT child.id,child.lockfile FROM required parent
+ JOIN wf.releases child ON child.tenant=$1 AND child.ns=$2
+ AND parent.lockfile->>('release:'||child.digest)=child.digest)
+ SELECT r.graph,r.lockfile,r.digest FROM required dep JOIN wf.releases r ON r.tenant=$1 AND r.ns=$2 AND r.id=dep.id`, p.Tenant, p.Namespace)
 	if err != nil {
 		return r, err
 	}

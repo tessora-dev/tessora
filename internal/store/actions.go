@@ -74,7 +74,7 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 		}
 		s := r.state
 		switch {
-		case action == "pause" && s.Status == "RUNNING":
+		case action == "pause" && s.Status == "RUNNING" && s.Pending == "":
 			s.Status = "PAUSING"
 			if err = settle(ctx, tx, p, id, &s); err != nil {
 				return Run{}, err
@@ -107,19 +107,6 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 			}
 			err = tx.SendBatch(ctx, batch).Close()
 		case action == "cancel" && (s.Status == "WAITING" || s.Status == "RUNNING" || s.Status == "PAUSING" || s.Status == "PAUSED"):
-			if s.Pending != "" {
-				_, err = tx.Exec(ctx, "UPDATE wf.timers SET cancelled=true WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND fired_at IS NULL", p.Tenant, p.Namespace, id)
-				if err != nil {
-					return Run{}, err
-				}
-				_, err = tx.Exec(ctx, "UPDATE wf.human_task SET status='CANCELLED',revision=revision+1 WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND status IN ('PENDING','CLAIMED')", p.Tenant, p.Namespace, id)
-				if err != nil {
-					return Run{}, err
-				}
-				if err = db.transition(ctx, tx, p, id, nil).cancelChildren(s.Pending); err != nil {
-					return Run{}, err
-				}
-			}
 			s = kernel.Cancel(s)
 			_, err = tx.Exec(ctx, `UPDATE wf.attempts a SET disposition='CANCELLED' FROM wf.tasks t
  WHERE (a.tenant,a.ns,a.task_id)=(t.tenant,t.ns,t.id) AND t.tenant=$1 AND t.ns=$2 AND t.run_id=$3 AND a.disposition IS NULL`, p.Tenant, p.Namespace, id)

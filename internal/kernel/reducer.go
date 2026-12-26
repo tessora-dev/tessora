@@ -24,6 +24,7 @@ type Plan interface {
 	Start() string
 	Lock() map[string]string
 	Step(string) graph.Node
+	Visible(string, string) bool
 	Evaluate(string, Object) (string, Object, error)
 }
 
@@ -53,8 +54,10 @@ type Event struct {
 	Data     Object `json:"data"`
 }
 type State struct {
-	Service        string `json:",omitempty"`
-	Pending        string
+	Service string `json:",omitempty"`
+	Pending string
+	// Opened is the transition delta to register before the SQL commit.
+	Opened         []string `json:"-"`
 	Digest, Status string
 	Input, Summary Object
 	Visits         map[string]Visit
@@ -70,6 +73,7 @@ var ErrInput = errors.New("INVALID_SCHEMA")
 
 // Share immutable values, copying only the collections changed on a step.
 func (s State) clone() State {
+	s.Opened = nil
 	s.Visits = maps.Clone(s.Visits)
 	s.Tasks = maps.Clone(s.Tasks)
 	s.Outputs = maps.Clone(s.Outputs)
@@ -90,6 +94,7 @@ func (r Reducer) Start(input Object) (State, error) {
 	s := State{Digest: r.Plan.Digest(), Status: "RUNNING", Input: maps.Clone(input), Visits: map[string]Visit{}, Tasks: map[string]Task{}, Outputs: map[string]Object{}}
 	r.emit(&s, "RUN_STARTED", Object{})
 	r.advance(&s, "", "start", r.Plan.Start(), Branch{})
+	s.settle()
 	return s, nil
 }
 
@@ -123,6 +128,7 @@ func (r Reducer) Success(prev State, id string, payload Object) (State, error) {
 	s.Outputs[t.Node] = maps.Clone(payload)
 	r.emit(&s, "TASK_SUCCEEDED", Object{"taskId": id, "node": t.Node})
 	r.advance(&s, v.ID, "ok", r.Plan.Step(t.Node).Edges["ok"], v.Scope)
+	s.settle()
 	return s, nil
 }
 
@@ -152,6 +158,7 @@ func (r Reducer) ExhaustedWithoutPlan(prev State, id string, brokenPin bool) (St
 
 func (r Reducer) incident(s *State, id, code string) {
 	s.Status = "INCIDENT"
+	s.Pending = ""
 	for k, t := range s.Tasks {
 		if t.State != "QUEUED" {
 			continue
@@ -166,7 +173,7 @@ func (r Reducer) incident(s *State, id, code string) {
 		s.Visits[v.ID] = v
 	}
 	for k, v := range s.Visits {
-		if v.State == "OPEN" {
+		if v.State == "OPEN" || v.State == "WAITING" {
 			v.State = "CANCELLED"
 			s.Visits[k] = v
 		}
@@ -186,10 +193,19 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 			return
 		}
 		s.Arrivals = append(s.Arrivals, scope)
-		for _, label := range fork.Expected {
-			if !slices.Contains(s.Arrivals, Branch{fork.ID, label}) {
-				return
-			}
+		labels := s.winners(fork)
+		need := n.Threshold
+		if need == 0 {
+			need = len(fork.Expected)
+		}
+		if len(labels) < need {
+			return
+		}
+		if need < len(fork.Expected) {
+			s.closeBranches(fork.ID)
+		}
+		if n.Threshold != 0 {
+			s.Outputs[target] = Object{"branches": labels}
 		}
 		fork.State = "RELEASED"
 		s.Visits[fork.ID] = fork
@@ -214,7 +230,7 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		}
 	}
 	switch n.Kind {
-	case "decision":
+	case "decision", "agent":
 		edge, out, err := r.Plan.Evaluate(n.Uses, v.Input)
 		if err != nil {
 			v.State = "FAILED"
@@ -224,12 +240,15 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		}
 		s.Visits[v.ID] = v
 		s.Outputs[target] = out
-		r.emit(s, "DECISION_EVALUATED", Object{"visit": v.ID, "table": n.Uses, "outcome": edge, "output": out})
+		kind := "DECISION_EVALUATED"
+		if n.Kind == "agent" {
+			kind = "AGENT_COMPLETED"
+		}
+		r.emit(s, kind, Object{"visit": v.ID, "table": n.Uses, "outcome": edge, "output": out})
 		r.advance(s, v.ID, edge, n.Edges[edge], scope)
 	case "wait", "human", "call", "map":
 		v.State = "WAITING"
-		s.Pending = v.ID
-		s.Status = v.State
+		s.Opened = append(s.Opened, v.ID)
 		s.Visits[v.ID] = v
 		r.emit(s, "WAIT_OPENED", Object{"visit": v.ID, "node": target, "kind": n.Kind})
 
@@ -240,7 +259,7 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		r.emit(s, "FORK_OPENED", Object{"forkVisit": v.ID, "branches": v.Expected})
 		for _, label := range v.Expected {
 			r.advance(s, v.ID, label, n.Edges[label], Branch{v.ID, label})
-			if s.Status != "RUNNING" {
+			if s.Status != "RUNNING" || s.Visits[v.ID].State != "OPEN" {
 				return
 			}
 		}
@@ -313,7 +332,7 @@ func Cancel(prev State) State {
 func (r Reducer) Resume(prev State, visit, edge string, out Object) (State, error) {
 	v := prev.Visits[visit]
 	n := r.Plan.Step(v.Node)
-	if prev.Digest != r.Plan.Digest() || prev.Status != "WAITING" || prev.Pending != visit || v.State != "WAITING" || n.Edges[edge] == "" {
+	if prev.Digest != r.Plan.Digest() || !prev.Waiting(visit) || n.Edges[edge] == "" {
 		return prev, ErrConflict
 	}
 	s := prev.clone()
@@ -324,6 +343,7 @@ func (r Reducer) Resume(prev State, visit, edge string, out Object) (State, erro
 	s.Outputs[v.Node] = out
 	r.emit(&s, "WAIT_CLOSED", Object{"visit": visit, "outcome": edge})
 	r.advance(&s, visit, edge, n.Edges[edge], v.Scope)
+	s.settle()
 	return s, nil
 }
 func (r Reducer) Block(prev State, code string) State {

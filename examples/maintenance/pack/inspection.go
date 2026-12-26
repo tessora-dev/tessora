@@ -2,6 +2,7 @@ package pack
 
 import (
 	"strconv"
+	"strings"
 
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/registry"
@@ -9,7 +10,7 @@ import (
 
 const inspection = "maintenance.inspection@1.0.0"
 
-func profile(current bool) compiler.Profile {
+func profile(current, withAgent bool) compiler.Profile {
 	contract := compiler.Contract{
 		Inputs:   compiler.Ports{"defect": "boolean"},
 		Outputs:  compiler.Ports{"action": "string"},
@@ -31,6 +32,25 @@ func profile(current bool) compiler.Profile {
 				},
 			},
 		},
+	}
+	if withAgent {
+		// This local agent proposes a priority only. It cannot invoke tools or approve a case.
+		const triage = "maintenance.triage@1.0.0"
+		const flag = "urgent:"
+		c := compiler.Contract{Inputs: compiler.Ports{"text": "string"}, Outputs: compiler.Ports{"priority": "string"}, Outcomes: []string{"ok"}}
+		p.Agents = map[string]compiler.Decision{triage: {
+			Contract: c,
+			Lock: func() (string, error) {
+				return registry.Digest(map[string]any{"uses": triage, "contract": c, "prefix": flag, "match": "urgent", "default": "routine"})
+			},
+			Evaluate: func(in map[string]any) (string, map[string]any, error) {
+				priority := "routine"
+				if strings.HasPrefix(in["text"].(string), flag) {
+					priority = "urgent"
+				}
+				return "ok", map[string]any{"priority": priority}, nil
+			},
+		}}
 	}
 	if current {
 		const name = "maintenance.inspection@1.1.0"

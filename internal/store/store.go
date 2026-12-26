@@ -172,10 +172,8 @@ func (db Store) Publish(ctx context.Context, p Principal, key string, src []byte
 		return Release{}, kernel.ErrInput
 	}
 	return command(ctx, db, p, "publish", "", key, []any{db.Pack.ID(), db.Pack.Studio().Version, plan.Digest()}, func(tx pgx.Tx) (Release, error) {
-		if usesText(plan.Lock()) {
-			if err := requireText(ctx, tx, p, true, false); err != nil {
-				return Release{}, err
-			}
+		if err := db.admitTree(ctx, tx, p, plan); err != nil {
+			return Release{}, err
 		}
 		r := Release{db.ID(), plan.Digest()}
 		_, err := tx.Exec(ctx, "INSERT INTO wf.releases VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING", p.Tenant, p.Namespace, r.ID, r.Digest, plan.Graph(), plan.Lock())
@@ -234,10 +232,8 @@ func (db Store) Start(ctx context.Context, p Principal, key, release, business s
 		if err != nil {
 			return Run{}, err
 		}
-		if usesText(plan.Lock()) {
-			if err := requireText(ctx, tx, p, true, false); err != nil {
-				return Run{}, err
-			}
+		if err := db.admitTree(ctx, tx, p, plan); err != nil {
+			return Run{}, err
 		}
 		if plan.Extended() {
 			// Only the active owner can start a run linked to a case. The
@@ -277,7 +273,7 @@ func (db Store) Start(ctx context.Context, p Principal, key, release, business s
 		if err != nil {
 			return Run{}, err
 		}
-		if s.Status == "WAITING" {
+		if len(s.Opened) > 0 {
 			s, err = db.transition(ctx, tx, p, run.ID, plan).enter(s)
 			if err != nil {
 				return Run{}, err

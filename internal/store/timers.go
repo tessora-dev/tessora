@@ -24,11 +24,12 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		now := db.now()
 		err := tx.QueryRow(ctx, `SELECT t.id,t.run_id,t.visit_id,t.kind,t.due_at FROM wf.timers t JOIN wf.runs r
  ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
- WHERE t.tenant=$1 AND t.ns=$2 AND t.fired_at IS NULL AND NOT t.cancelled AND r.state='WAITING' AND r.snapshot->>'Pending'=t.visit_id
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.fired_at IS NULL AND NOT t.cancelled AND r.state IN ('RUNNING','WAITING') AND r.snapshot->'Visits'->t.visit_id->>'State'='WAITING'
+ AND NOT `+closedWindow("t.run_id", "$3")+`
  AND (t.deferred_reader IS DISTINCT FROM $4 OR t.reader_retry_at<=$3)
  AND (t.due_at<=$3 OR (t.kind='children' AND NOT EXISTS(
  SELECT 1 FROM wf.children c JOIN wf.runs child ON (c.tenant,c.ns,c.child_id)=(child.tenant,child.ns,child.id)
- WHERE (c.tenant,c.ns,c.run_id,c.visit_id)=(t.tenant,t.ns,t.run_id,t.visit_id) AND child.state='RUNNING')))
+ WHERE (c.tenant,c.ns,c.run_id,c.visit_id)=(t.tenant,t.ns,t.run_id,t.visit_id) AND child.state IN ('RUNNING','WAITING','PAUSING','PAUSED'))))
  ORDER BY GREATEST(t.due_at,t.reader_retry_at),t.due_at,t.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, now, reader).Scan(&id, &run, &visit, &kind, &due)
 		if err == pgx.ErrNoRows {
 			// Surface aged unmatched facts once without disclosing payloads.
@@ -56,9 +57,10 @@ func (db Store) Tick(ctx context.Context, p Principal) error {
 		if err != nil {
 			return err
 		}
-		if r.state.Pending != visit || r.state.Status != "WAITING" {
+		if !r.state.Waiting(visit) {
 			return nil
 		}
+		r.state.Pending = visit
 		plan, err := db.readPlan(ctx, tx, p, r.release, r.state.Digest)
 		if errors.Is(err, errReaderMissing) {
 			// Leave the wait and its original deadline intact. Another pack

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"maps"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,6 +27,31 @@ func Child(ns, uses string) (*Plan, error) {
 		map[string]any{"id": "done", "kind": "end", "bind": map[string]string{port: "$nodes.work.output." + port}, "edges": map[string]string{}, "outcome": "COMPLETED"},
 	}})
 	return Compile(raw)
+}
+
+var releaseRef = regexp.MustCompile("^release:[0-9a-f]{64}$")
+
+func (p *Plan) VisitBudget() int {
+	total := 0
+	for _, n := range p.nodes {
+		total += max(1, n.MaxVisits)
+	}
+	return total
+}
+
+// Dependencies returns the maximum invocation count per pinned release.
+func (p *Plan) Dependencies() map[string]int {
+	refs := map[string]int{}
+	for _, n := range p.nodes {
+		if (n.Kind == "call" || n.Kind == "map") && releaseRef.MatchString(n.Uses) {
+			weight := max(1, n.MaxVisits)
+			if n.Kind == "map" {
+				weight *= 16
+			}
+			refs[p.lock[n.Uses]] += weight
+		}
+	}
+	return refs
 }
 
 func (n Node) Timeout() time.Duration {
@@ -53,8 +79,17 @@ func (p *Plan) extension(n Node, profile Profile) ([]string, error) {
 	var attrs []string
 	var c Contract
 	switch n.Kind {
-	case "decision":
+	case "decision", "agent":
 		d, ok := profile.Decisions[n.Uses]
+		agent, isAgent := profile.Agents[n.Uses]
+		if n.Kind == "agent" {
+			if !isAgent || ok {
+				return nil, n.invalid("/kind", "undeclared or ambiguous agent")
+			}
+			d, ok = agent, true
+		} else if isAgent {
+			return nil, n.invalid("/uses", "ambiguous capability")
+		}
 		_, provider := p.catalog.Providers[n.Uses]
 		if !ok || provider || d.Lock == nil || d.Evaluate == nil || len(d.Optional) != 0 {
 			return nil, n.invalid("/uses", "unresolved decision")
@@ -81,6 +116,22 @@ func (p *Plan) extension(n Node, profile Profile) ([]string, error) {
 		}
 		attrs = []string{"correlate", "deadline"}
 	case "call", "map":
+		if releaseRef.MatchString(n.Uses) {
+			if _, ok := profile.Decisions[n.Uses]; ok {
+				return nil, n.invalid("/uses", "ambiguous child")
+			}
+			if _, ok := profile.Agents[n.Uses]; ok {
+				return nil, n.invalid("/uses", "ambiguous child")
+			}
+			p.lock[n.Uses] = strings.TrimPrefix(n.Uses, "release:")
+			attrs = []string{"uses", "deadline"}
+			c = Contract{Inputs: Ports{"input": "object"}, Outputs: Ports{"result": "object"}, Outcomes: []string{"ok"}}
+			if n.Kind == "map" {
+				c.Inputs = Ports{"items": "array"}
+				c.Outputs = Ports{"results": "array"}
+			}
+			break
+		}
 		child, err := Child(p.namespace, n.Uses)
 		if _, ambiguous := profile.Decisions[n.Uses]; err != nil || ambiguous {
 			return nil, n.invalid("/uses", "unresolved child")
@@ -144,32 +195,12 @@ func taskOutputs(cat *registry.Catalog, n Node) Ports {
 
 // Intersect predecessor exports to a fixed point. A wait timeout has no receipt.
 func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) error {
-	avail := map[string]map[string]bool{p.start: {}}
-	queue := []string{p.start}
-	for len(queue) > 0 {
-		id := queue[0]
-		queue = queue[1:]
-		n := p.nodes[id]
-		if n.Pair != "" {
-			return n.invalid("/kind", "parallel forks require a separate M1 scope")
-		}
-		for edge, to := range n.Edges {
-			next := maps.Clone(avail[id])
-			next[id] = edge != "timeout"
-			if old, ok := avail[to]; ok {
-				for k := range next {
-					if !old[k] || !next[k] {
-						delete(next, k)
-					}
-				}
-				if maps.Equal(next, old) {
-					continue
-				}
-			}
-			avail[to] = next
-			queue = append(queue, to)
-		}
+	owner, err := p.scopes()
+	if err != nil {
+		return err
 	}
+	avail := p.availability(owner)
+	p.visible = avail
 	total := 0
 	for _, id := range ids {
 		n := p.nodes[id]
@@ -218,6 +249,8 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			parts := strings.Split(s, ".")
 			var typ string
 			switch {
+			case s == "$input" && (expected == "object" || n.Kind == "end"):
+				typ = "object"
 			case len(parts) == 2 && parts[0] == "$input":
 				keyName := parts[1]
 				typ = inputs[keyName]

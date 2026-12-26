@@ -47,9 +47,39 @@ func (w transition) resume(s kernel.State, edge string, out Object) (kernel.Stat
 // Register waits and consume already available facts before committing the run.
 // The reducer bounds the chain, including returns through empty maps.
 func (w transition) enter(s kernel.State) (kernel.State, error) {
-	if s.Status != "WAITING" {
-		return s, nil
+	opened := s.Opened
+	s.Opened = nil
+	// A threshold may close a subscription and immediately re-enter the same
+	// correlation on the next loop iteration. Release the old slot first.
+	if len(opened) > 0 {
+		var cancelled []string
+		for id, v := range s.Visits {
+			if v.State == "CANCELLED" {
+				cancelled = append(cancelled, id)
+			}
+		}
+		if len(cancelled) > 0 {
+			if _, err := w.tx.Exec(w.ctx, "UPDATE wf.timers SET cancelled=true WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=ANY($4::text[]) AND NOT cancelled AND fired_at IS NULL", w.p.Tenant, w.p.Namespace, w.run, cancelled); err != nil {
+				return s, err
+			}
+		}
 	}
+	for _, id := range opened {
+		if !s.Waiting(id) {
+			continue
+		}
+		s.Pending = id
+		var err error
+		s, err = w.open(s)
+		if err != nil {
+			return s, err
+		}
+	}
+	s.SelectWait()
+	return s, nil
+}
+
+func (w transition) open(s kernel.State) (kernel.State, error) {
 	v := s.Visits[s.Pending]
 	n := compiler.Node(w.reducer.Plan.Step(v.Node))
 	switch n.Kind {
@@ -76,6 +106,9 @@ func (w transition) enter(s kernel.State) (kernel.State, error) {
 		// digest as the current document. Never project worker payloads.
 		a.Context = Object{}
 		for node, out := range s.Outputs {
+			if !w.reducer.Plan.Visible(v.Node, node) {
+				continue
+			}
 			switch w.reducer.Plan.Step(node).Kind {
 			case "decision", "wait":
 				a.Context[node] = out
@@ -112,9 +145,13 @@ func (db Store) finishHuman(ctx context.Context, tx pgx.Tx, p Principal, h human
 	if err != nil {
 		return err
 	}
-	if r.state.Pending != a.Visit || r.state.Digest != a.Release {
+	if !r.state.Waiting(a.Visit) || r.state.Digest != a.Release {
 		return kernel.ErrConflict
 	}
+	if err = db.checkWindow(ctx, tx, p, a.Run); err != nil {
+		return err
+	}
+	r.state.Pending = a.Visit
 	plan, err := db.loadPlan(ctx, tx, p, r.release)
 	if err != nil {
 		return err

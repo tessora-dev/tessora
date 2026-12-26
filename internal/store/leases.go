@@ -133,7 +133,7 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 				return false, err
 			}
 		}
-		if next.Status == "WAITING" {
+		if len(next.Opened) > 0 {
 			next, err = db.transition(ctx, tx, p, f.Run, plan).enter(next)
 			if err != nil {
 				return false, err

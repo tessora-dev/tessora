@@ -45,7 +45,7 @@ func TestPackLifecycle(t *testing.T) {
 		}
 	}
 	initial := l.call("john", path, status, 200)
-	if len(initial["editions"].([]any)) != 2 {
+	if len(initial["editions"].([]any)) != 3 || initial["editions"].([]any)[2].(map[string]any)["selector"] != "maintenance@1.2.0" {
 		t.Fatal(initial)
 	}
 	l.call("john", path, obj{"action": "stage", "actor": "john"}, 422)

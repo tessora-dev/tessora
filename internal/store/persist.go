@@ -50,6 +50,13 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 	}
 	for id, v := range s.Visits {
 		prev, exists := old.Visits[id]
+		if (!exists || prev.State == "WAITING") && (v.State == "CANCELLED" || v.State == "FAILED") {
+			if err := db.transition(ctx, tx, p, run, nil).cancelChildren(id); err != nil {
+				return err
+			}
+			b.Queue("UPDATE wf.timers SET cancelled=true WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND fired_at IS NULL AND NOT cancelled", tenant, ns, run, id)
+			b.Queue("UPDATE wf.human_task SET status='CANCELLED',revision=revision+1 WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND status IN ('PENDING','CLAIMED')", tenant, ns, run, id)
+		}
 		if !exists {
 			b.Queue("INSERT INTO wf.visits VALUES($1,$2,$3,$4,'root',$5,$8,$6,$7)", tenant, ns, run, id, v.Node, v.State, v, max(v.Ordinal, 1))
 		} else if prev.State != v.State {
@@ -64,6 +71,9 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 	}
 	for id, t := range s.Tasks {
 		prev, exists := old.Tasks[id]
+		if exists && prev.State == "QUEUED" && t.State == "CANCELLED" {
+			b.Queue("UPDATE wf.attempts SET disposition='CANCELLED' WHERE tenant=$1 AND ns=$2 AND task_id=$3 AND disposition IS NULL", tenant, ns, id)
+		}
 		if !exists {
 			pool := "echo"
 			if t.Uses == "text.length@1.0.0" {

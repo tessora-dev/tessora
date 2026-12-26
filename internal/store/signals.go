@@ -67,9 +67,15 @@ func (db Store) Signal(ctx context.Context, p Principal, f Signal) (Object, erro
 		if err != nil {
 			return nil, err
 		}
-		if r.state.Pending != visit || r.state.Status != "WAITING" {
+		if !r.state.Waiting(visit) {
 			return receipt, nil
 		}
+		if err = db.checkWindow(ctx, tx, p, run); err == ErrStale {
+			return receipt, nil
+		} else if err != nil {
+			return nil, err
+		}
+		r.state.Pending = visit
 		plan, err := db.loadPlan(ctx, tx, p, r.release)
 		if err != nil {
 			return nil, err
