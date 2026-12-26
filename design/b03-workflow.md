@@ -1,5 +1,9 @@
 # B03 workflow profile
 
+This page describes the original sequential fixture. See
+[orchestration 0.9.0](stabilization/orchestration-0.9.0.md) for the
+current reader, mixed parallel scopes and published child workflows.
+
 This example requires the procurement domain pack. Set `TESSORA_DOMAIN_PACK=procurement` on the lab server and CLI. See [Domain packs](domain-packs.md) for compatibility and setup.
 
 Apply migration 006 after the evidence migration. The scheduler calls `Store.Tick` for its configured tenant and namespace. Each invocation locks one due run or settled child barrier, or queues one aged signal alert. Restarting the scheduler needs no reconstruction of in-memory timers.

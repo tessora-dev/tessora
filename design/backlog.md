@@ -1738,3 +1738,76 @@ control service was tested. Loss of the second Mac still loses two
 votes. Next under #15 / R03, obtain an independent third physical
 failure domain, qualify out-of-band fencing and run the production
 control roles across three domains. No release decision.
+
+## 2026-12-27 · B03 extension · 0.9.0 workflow orchestration (W42–W46)
+
+Owner scope is the backend. Physical-host qualification for R03 remains
+deferred. Integration baseline b4ad286, tested tree be00b59 on
+`codex/managed-rollout`. Use the complete tree at that commit.
+The [operator guide](stabilization/orchestration-0.9.0.md) covers the
+wf/v1 wire shapes, per-visit waits, bounded return rules and rollout.
+
+The compiler checks nested branch ownership and guaranteed bindings.
+Join `uses` accepts all, any or quorum:N. The reducer tracks arrivals by
+fork visit. The store registers independent waits, persists cancellation
+across descendants and checks ancestor execution windows. Call and map
+accept published release digests and recheck scope, retirement, bounded
+fan-out and text entitlement. The pack catalog adds maintenance@1.2.0
+with a pinned pure local triage agent. No new HTTP routes or tables.
+
+Agy provided counterexamples. Claude reviewed the base and changes through
+e4a43a3, 5c2e429 and be00b59 in the existing Orca tab. Static review exposed
+a pause/receipt race and cancellable approval hooks. Resume now considers
+still-valid signals received before deadline before rotating dispatches.
+Admission rejects hooks that start work under a partial join or inside
+a child release. The final static review reported no remaining blocker.
+
+Reproduce from the root with cached Go modules, Docker images, nats-server,
+openssl and the Python verifier dependencies available locally.
+
+```sh
+unset GOPRIVATE GONOPROXY TESSORA_LOAD TESSORA_TEST_DATABASE TESSORA_TEST_ADMIN TESSORA_TEST_CHROME
+export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS=-p=3
+go run ./cmd/tessora validate examples/fork.yaml
+TESSORA_DOMAIN_PACK=maintenance@1.2.0 go run ./cmd/tessora validate examples/maintenance/pack/triage.yaml
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+go vet ./...
+go test -race -count=1 ./...
+go test -race -count=5 -run 'TestParallelContracts|TestNestedGenerations|TestTriage' ./internal/compiler ./internal/kernel ./examples/maintenance/pack
+sh tests/integration.sh -timeout 5m -v
+```
+
+Measured locally on be00b59. Both CLI examples, the guide's six-node quorum
+example, the offline verifier, vet, Go race suite and repeated focused
+checks passed. Supported API parity passed 43/43. Independently,
+`python3 -B tests/parity.py` still exits 1 for the unmounted legacy
+resolveIncident route, 43/44. The known-exception command returns 0.
+
+The PostgreSQL 16, JetStream and SeaweedFS race run exited 0 with
+226 top-level passes and 44 skips. All seven TestOrchestration tests
+ran, including the SDK worker over HTTP racing a signal under any and
+quorum:2. The test held the run until PostgreSQL reported both waiters.
+Nested cancellation, late approval, replay after pause, output order and
+invalid child identity passed. The service log identifies every skip,
+including edition fixtures, dedicated subprocess entry points, browser
+suites and T35 load. Those skips are excluded from the pass count.
+
+Evidence in the local Commander bundle, SHA-256
+
+```text
+3668fafe87322463a83f8e71402d5ef278aa4c71cf390f49d26f66a5fdcec32a  w46-checks.log
+a3d4e6725ab8c05eb963d2994a7e166e73bfa9c82f036d4a13f188b03a1a7c11  w46-quorum.log
+84e4791cdd5208c368fb6d220e418a10ae322b8b5ec662f519ae1ede4c23a57e  w46-quorum.yaml
+9e3e24da8d2e77eb0313aa2ef985a11adf6a5d6e85154c6086a20a33270dc7a0  w46-race.log
+58823f09f450eb914082beeeac28d008e6753a49ac64a199cd33a53d4395e3ce  w46-service.log
+c9f4dd7ec321dcb9ddd174195c2cfb60b53145a4d665f9de3c6b1b3aa496c4fd  w46-slice.log
+```
+
+Limits. The broker tests prove two blocked database transactions and one
+release per run. The winner depends on database ordering. Both outcomes
+are checked conditionally. They do not establish every possible interleaving.
+No live model, payment, production load or physical host failure test.
+No release decision. Next backend work is to qualify larger nested trees
+under sustained load, including replay during concurrent human decisions
+and scheduler restarts.

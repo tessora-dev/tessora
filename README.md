@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow orchestration 0.9.0](design/stabilization/orchestration-0.9.0.md)
+supports concurrent human, signal and worker waits, partial joins, pinned
+subworkflows, ordered maps and bounded returns. See the guide for reader
+upgrade order and the local maintenance agent example.
+
 [Domain pack management in Studio](design/stabilization/packs-0.8.0.md)
 adds an opt-in schedule and restart workflow for reviewed editions.
 Apply migration 014 before running the updated services, even with the
