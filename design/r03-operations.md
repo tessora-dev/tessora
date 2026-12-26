@@ -414,3 +414,32 @@ The local control uses the same two OrbStack QEMU standbys and a disposable Post
 3. Withhold the witness from recovery using a release label. Check that the recovery lookup refuses to proceed even with broker quorum and a current standby. Require an unsealed stream, unchanged routing, SQLSTATE 25006 from the current database and explicit 503 refusals from both API pods.
 4. Release the original witness and repeat the lookup. Require exactly one record with the pinned identity, immutable data, correct run, ordered journal, matching acknowledgment and database evidence. Compare with live stream creation, positions and retained contents. Reconstruct the local files exclusively from the independent copy. Review twice using fresh Go processes, without reissuing the closing publish. Any mismatch or unavailable evidence stops the drill before promotion.
 5. Keep the original promotion checks and validate the sealed inventory after three-voter rejoin. The label models delayed availability. It carries no operator authorization. This assumes a trusted test coordinator and Kubernetes control plane, and does not cover loss of the independent copy or authorize a production cutover.
+
+### Staging cell endpoint failover
+
+The control roles accept an ordered pair of writer candidates via
+`TESSORA_POSTGRES_PEERS=postgres-east.data.svc,postgres-west.data.svc`.
+For control and staging workers an example seed set is
+`TESSORA_NATS_PEERS=nats-east.data.svc,nats-west.data.svc,nats-third.data.svc`.
+Only the respective lowercase role-prefixed DNS labels in data.svc are
+valid, with distinct entries and no credentials or port overrides.
+Unset values retain the original service addresses. Provision DNS and
+routing before opting in. TLS continues to authenticate postgres.data.svc
+and nats.data.svc respectively. The change does not grant new identities.
+The loopback lab server retains its existing database target.
+
+Read-write connection validation rejects a standby. It does not arbitrate
+between two writers. Keep an independent writer fence in place before
+promoting, exclude a stale primary from routing and rebuild it from the
+new timeline. No promotion follows from a client timeout. Readiness alone
+cannot detect every blocked synchronous commit. Monitor replication
+health, commit progress and voter placement separately. R3 readiness
+checks WORK, RESULTS and the results durable for a leader and a current
+follower. It does not authorize a write. During reconnect the client
+refuses buffered publications. Retain stable message IDs and reconcile
+the outbox after a missing acknowledgement. Never retry an ambiguous
+external write on the strength of a recovered connection.
+
+See [the split-host exercise](../tests/handoff/README.md#split-data-hosts-and-persistent-clients)
+for a two-host component test. The private DNS, certificates and routing
+of an installed staging cell need their own rehearsal.

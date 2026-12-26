@@ -139,3 +139,60 @@ B, a network partition, or production orchestration. The disposable
 controller must never promote an external database. After abnormal
 termination inspect containers labelled tessora.drill, the matching
 tessora-ha-* network and owned test directories before retrying.
+
+## Split data hosts and persistent clients
+
+From the same trusted checkout, use the --ha prerequisites above. A also
+needs the PostgreSQL image cached in its OrbStack context, OpenSSL 3 or
+later and a native nats-server on PATH. The run records its version.
+B uses the pinned NATS image in ha_fixture.py. Both systems require
+temporary disk space and synchronized clocks. Allow TLS connections from
+A to the three random tailnet ports on B for replication, NATS clients
+and cluster routes. The peers exchange public certificates and fresh
+fixture credentials over strict SSH. Do not capture the private pipe.
+
+```sh
+python3 -B tests/handoff/test_hosts.py
+GOWORK=off GOPROXY=off GOTOOLCHAIN=local python3 -Bu tests/handoff/hosts.py \
+  --host "$TEST_SSH_TARGET" --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"
+```
+
+A runs js1 and js2 on loopback, a PostgreSQL physical standby, the
+controller, a scheduler and a separate SDK worker. B runs js3 and the
+original primary. The application uses a single pgx pool with two
+verify-full targets and a read-write requirement. Scheduler and worker
+start on js3 with fixed NATS seed lists. No endpoint edits are allowed
+after startup. The worker receives only its API session and broker login.
+A disposable HOSTCHECK stream tests R3 placement and publish behaviour.
+
+1. Require synchronous remote_apply. Place the empty RESULTS stream
+   leader on B by requesting stepdown when necessary. Verify that the
+   first result is replicated, the original child is leased and the
+   parent is waiting. Keep the scheduler, worker and result consumer alive.
+2. B records a flush LSN, waits for synchronous replay, kills its two
+   containers, checks their state, closes listeners and reports the run
+   nonce, container IDs, database system ID and LSN. Require the matching
+   receipt, cleanup and successful SSH exit. A must see a read-only
+   connection rejection in the same pool. Unreachability or timeout alone
+   cannot pass. Confirm replay and the 20-field snapshot before promotion.
+3. Promote only the temporary A standby. The unchanged scheduler and worker
+   must reconnect and RESULTS must elect a different leader. Complete the
+   first task and a second workflow with two outputs, two timer events, no
+   incident, 24 history rows, ACK floor 2 and no pending results. The timer
+   measures the fence request through both completions and the positive
+   canary publish. It includes witness checks, cleanup and polling.
+4. Stop js2 as well. While connected to js1 alone, require failed readiness
+   and no acknowledgement for a bounded canary publish. Do not infer that
+   an unacknowledged operation can safely be repeated.
+
+This runs application components in a test driver. Only RESULTS leadership
+is forced to change. It exercises controlled service loss on B, with B
+still able to issue a stop receipt. An unresponsive host cannot issue
+that receipt. A partition, arbitrary host loss and host power fencing need
+independent infrastructure. Two voters on A mean losing A loses quorum.
+After promotion PostgreSQL is running without a synchronous replica.
+Restore redundancy before another switchover. A prior primary must remain
+fenced until rebuilt. Never operate this controller on deployed data.
+After a forced kill, inspect only this run's tessora.drill containers,
+tessora-ha-* networks, locally launched NATS processes and tessora-split-*
+and tessora-code-* directories. Do not prune shared Docker resources.

@@ -1465,3 +1465,104 @@ orchestration remain unverified. No release approval.
 Next under #15 / R03, exercise separate data failure domains, sustained
 clients during promotion, and the no-eligible-primary case. Keep ambiguous
 external writes fenced throughout.
+
+### #15 / R03 · K04, K05 · W32–W34 · 2026-12-26
+
+Controlled loss of the minority data host passed twice at
+`f6be8d16c2c061c328f47f2abd82ddbc4f599805` on the local integration
+branch. The first change was 3ffa2a1. The follow-up fixes the NATS
+reconnect buffer and requires an explicit pgx read-only refusal. The
+driver SHA-256 was `0873772ab27f60105898a982446195bb598306cee593964c2744150142e962b2`.
+
+- cmd/control and staging workers support separate broker seeds. Control
+  roles also accept two PostgreSQL candidates with the original mTLS
+  service identity. See [operations](r03-operations.md#staging-cell-endpoint-failover).
+  Broker.Ready checks the WORK, RESULTS and result durable majority in R3.
+  The lab service and worker share the reconnect policy. No schema change.
+- In a disconnected dialer test, nats.go v1.47.0 accepted a publish
+  with ReconnectBufSize(0), which selects its 8 MiB default. At -1 the
+  same counterexample returns ErrReconnectBufExceeded. This is an offline
+  negative test. The real minority test also requires a positive canary
+  ACK before the final voter is stopped.
+- The split exercise uses a single scheduler process and a distinct echo
+  SDK worker on A. PostgreSQL 16 physical streaming and JetStream
+  replication cross the two Macs. B hosts the original writer and js3.
+  A hosts the standby, js1 and js2. No new credentials reach the worker
+  during recovery. The two runs started at 10:03:21 and 10:05:08 UTC.
+  On both, B confirmed both test containers stopped and ports closed.
+  A refused a read-write connection until promotion and matched the
+  original 20-field snapshot at WAL lower bounds 0/3013508 and 0/308B490.
+  RESULTS leadership moved from js3 to js1. Each process reconnected once.
+  Both the pending and the new workflow completed with two epoch-1 outputs,
+  two timers, 24 history records, zero incidents and ACK floor 2. From the
+  stop request through both completions and a confirmed canary publish,
+  elapsed times were 6.763 s and 9.015 s. With js2 also down, js1 alone
+  failed readiness and did not acknowledge the bounded probe.
+- During development a pre-adoption probe, initial R3 timeout and a
+  pre-cutover worker wait failed. The wait left a worker which was stopped.
+  The runner now verifies placement on an isolated stream and cleans up
+  the driver's process group on failure. Only the final runs count.
+- The separate --ha regression passed with a live renewal, RESULTS js2
+  to js3 and 5.568 s through renewal. Two competing schedulers produced
+  one output and one timer for two deliveries. Its data processes all ran
+  on B. This timing is for a different interval.
+
+Reproduce with [the two-host prerequisites](../tests/handoff/README.md#split-data-hosts-and-persistent-clients)
+and these commands. Keep the credential paths and test channels private.
+
+```sh
+export GOWORK=off GOPROXY=off GOTOOLCHAIN=local GOENV=off
+unset GONOPROXY GOPRIVATE TESSORA_TEST_CHROME
+set -- --host "$TEST_SSH_TARGET" --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"
+python3 -B tests/handoff/test_hosts.py
+python3 -Bu tests/handoff/hosts.py "$@"
+python3 -Bu tests/handoff/run.py --ha "$@"
+python3 -Bu tests/handoff/run.py --broker "$@"
+uvx --offline ruff check --no-cache tests/handoff
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+go vet ./...
+go test -race -count=1 ./...
+GOFLAGS=-p=5 sh tests/integration.sh -timeout 4m -v
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py --known
+python3 -B tests/parity.py
+```
+
+Ruff, offline verification, vet, race and supported parity (43/43)
+passed. Historical strict parity still exits 1 at 43/44 for the absent
+resolveIncident. --known reports the same gap and exits 0 under ADR 002.
+The PostgreSQL, JetStream and SeaweedFS run passed 216 top-level tests
+with 44 skipped and zero failures. Skips include browser, other service
+profiles, child entry points and external edition inputs.
+
+The --broker regression recovered an expired epoch, rejected its late
+result and acknowledged the redelivered commit with a single output.
+At 10:06:52 UTC independent checks on both Macs found no labelled
+containers, HA networks or owned split/code/HA directories. No driver
+or local nats-server remained on A.
+
+Local evidence SHA-256 values
+
+    ac202c8bd8d19d0a5581855ad2127020a724130109518371bbc4a9829d868030  w34-hosts.log
+    230bfbd9f618f9b14b34ec08f7fc6d94fffdd68648ecfd63cf133969394147ee  w34-repeat.log
+    e9f4ff7e955edd0b2275366efc7c9fef61f52794f7b29907ea8f3e350170acc0  w34-broker.log
+    5eb38071bc945ada04d2e91e10f426d907f4b79ab7de4392b0ab2ae212784b01  w34-ha.log
+    85a4a332d883896ce7337f44be6c70b944cafcd342ea34b886e039cc5b1a6f1c  w34-service.log
+    3fd81c5531d1cc9a716db5c34048cd52de23a6e6f72b0675edcccfc41944ad62  w34-checks.log
+    a8a6459cac9eacb3da59e77623d5e67308e82febef3ed4fc6f9fda00d90487ab  w34-race.log
+    fc879414c9d991808d6a0a1153e1b8f3a975068982be47987205fa68983c0c51  w34-clean.log
+
+Claude performed the pre-review and both diff reviews on the same Orca
+tab with no blocking finding on the final diff. The review was static.
+No deployed staging DNS/mTLS switch was run. The two-host exercise
+uses a Go test driver with real Store, JetStream and SDK connections.
+It only forces RESULTS leadership to move. A retains two voters while B
+cooperates in fencing its own workload. Neither host was powered off.
+The promoted database has no standby. Losing A loses the majority.
+A failed worker publish can wait for redelivery and a new epoch.
+These measurements confer no production readiness or release approval.
+
+Next under #15 / R03, add a third independent voter, independent writer
+fencing and standby rebuild, then rehearse either host loss and partition
+recovery with the deployed control roles. Do not promote on reachability
+alone or replay unknown external effects.
