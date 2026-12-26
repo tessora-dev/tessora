@@ -1,0 +1,16 @@
+FROM alpine:3.22 AS kernel
+RUN apk add --no-cache linux-virt
+FROM nats@sha256:c6beb2ccb1910ecaead46588e2f37422c2e3922c7a0cb1930234429579c8443e AS broker
+FROM postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93 AS guest
+COPY --from=kernel /lib/modules /lib/modules
+COPY --from=broker /usr/local/bin/nats-server /usr/local/bin/
+COPY init /init
+RUN chmod +x /init && mkdir -p /identity /store /db && find init bin sbin lib usr etc var tmp root home identity store db | cpio -o -H newc | gzip -1 >/guest.gz
+
+FROM alpine:3.22
+RUN apk add --no-cache qemu-system-aarch64 socat e2fsprogs postgresql16-client
+COPY --from=kernel /boot/vmlinuz-virt /kernel
+COPY --from=guest /guest.gz /
+COPY --chmod=0555 supervise /supervise
+USER 1000
+ENTRYPOINT ["sh","/supervise"]

@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+export PATH=/usr/local/bin:/usr/bin:/bin:/sbin:/usr/sbin
+mkdir -p /proc /sys /dev /run
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /dev/shm
+mount -t tmpfs tmpfs /dev/shm
+for driver in virtio_mmio virtio_net virtio_blk ext4; do modprobe "$driver" || true; done
+ip link set lo up
+ip link set eth0 up
+ip addr add 10.0.2.15/24 dev eth0
+mount /dev/vda /store
+chown postgres /store /db /identity/*
+chmod 600 /identity/*
+echo "boot $(cat /identity/slot) $(cat /proc/sys/kernel/random/boot_id)"
+su-exec postgres nats-server -c /identity/nats.conf &
+if grep -qw rejoin /proc/cmdline; then
+    wait
+    exit 1
+fi
+export PGDATA=/db/pg
+case "$(cat /identity/role)" in
+original)
+    su-exec postgres initdb -D "$PGDATA" -U postgres --pwfile=/identity/admin --auth-host=scram-sha-256 --auth-local=trust --no-locale -E UTF8 >/dev/null
+    set --
+    ;;
+survivor|reserve)
+    until pg_isready -q -h 10.0.2.2 -p 7444 -t 2; do sleep 1; done
+    su-exec postgres pg_basebackup --checkpoint=fast -D "$PGDATA" -R -X stream -w -d 'host=10.0.2.2 port=7444 application_name=mirror user=mirror sslmode=verify-full sslrootcert=/identity/roots passfile=/identity/pass connect_timeout=10'
+    set -- -c synchronous_standby_names=mirror
+    ;;
+*) exit 2 ;;
+esac
+exec su-exec postgres postgres -D "$PGDATA" -h '*' -k /tmp -c ssl=on \
+ -c ssl_cert_file=/identity/cert -c ssl_key_file=/identity/key -c hba_file=/identity/hba \
+ -c cluster_name="$(cat /identity/role)" -c synchronous_commit=remote_apply \
+ "$@" -c shared_buffers=16MB -c jit=off -c max_connections=32

@@ -101,31 +101,49 @@ func split(ctx context.Context, c config, b transport.Broker) {
 	}
 	var minority jetstream.JetStream
 	expected := uint64(1)
-	if c.Probe != "" {
+	if c.Guest {
+		ack, e := b.JS.Publish(ctx, "fixture.probe", []byte("guest baseline"), jetstream.WithMsgID(rand.Text()))
+		check(e)
+		require(ack.Stream == "HOSTCHECK" && ack.Sequence == 1, "guest missing baseline")
+		expected = 3
+	} else if c.Probe != "" {
 		minority = minorityProbe(ctx, c)
 		defer minority.Conn().Close()
 		expected = 3
+	}
+	if c.Guest {
+		printPlacement(ctx, b)
 	}
 	start("handoff")
 	check(dispatchUntil(ctx, b, c, 1, func(pid int) {
 		require(resultsLeader(ctx, b, 2) == "js3" && nc.ConnectedServerName() == "js3" && nc.Stats().Reconnects == 0, "initial leader or connection moved")
 		signal(map[string]any{"prepared": os.Getpid(), "worker": pid, "postgres": "original", "leader": "js3"}, "gap")
-		if minority != nil {
-			majorityOnly(ctx, b, minority)
+		if minority != nil || c.Guest {
+			if c.Guest {
+				majorityWrite(ctx, b)
+			} else {
+				majorityOnly(ctx, b, minority)
+			}
 			signal(map[string]bool{"majority": true}, "fenced")
 		}
-		// Flush stale sockets, then require an actual read-only rejection from
-		// pgx. A timeout or an unreachable database cannot pass this check.
-		gap, stop := context.WithTimeout(ctx, 9*time.Second)
-		defer stop()
-		waitFor(gap, func() bool {
-			err := db.CheckPack(gap, p)
-			require(err != nil, "no-writer interval accepted")
-			var ce *pgconn.ConnectError
-			return errors.As(err, &ce) && strings.Contains(err.Error(), "read only connection")
-		}, "no read-only refusal from standby")
-		signal(map[string]bool{"blocked": true}, "promoted")
-		waitFor(ctx, func() bool { return survived(nc) && primary("survivor") && b.Ready(ctx) }, "service unavailable after promotion")
+		if c.Guest && c.KeepWriter {
+			require(primary("original"), "unexpected loss of writer")
+			signal(map[string]bool{"retained": true}, "promoted")
+			require(primary("original") && survived(nc) && b.Ready(ctx), "retained service unavailable")
+		} else {
+			// Flush stale sockets, then require an actual read-only rejection from
+			// pgx. A timeout or an unreachable database cannot pass this check.
+			gap, stop := context.WithTimeout(ctx, 9*time.Second)
+			defer stop()
+			waitFor(gap, func() bool {
+				err := db.CheckPack(gap, p)
+				require(err != nil, "no-writer interval accepted")
+				var ce *pgconn.ConnectError
+				return errors.As(err, &ce) && strings.Contains(err.Error(), "read only connection")
+			}, "no read-only refusal from standby")
+			signal(map[string]bool{"blocked": true}, "promoted")
+			waitFor(ctx, func() bool { return survived(nc) && primary("survivor") && b.Ready(ctx) }, "service unavailable after promotion")
+		}
 		leader := resultsLeader(ctx, b, 1)
 		require(leader == "js1" || leader == "js2", "election failed")
 		if minority != nil {
@@ -140,11 +158,14 @@ func split(ctx context.Context, c config, b transport.Broker) {
 	require(info.AckFloor.Stream == 2 && info.NumPending == 0 && info.NumAckPending == 0 && info.Delivered.Consumer == 2, "durable drift")
 	st, err := b.JS.Stream(ctx, "RESULTS")
 	check(err)
+	if c.Guest {
+		printPlacement(ctx, b)
+	}
 	positive, e := b.JS.Publish(ctx, "fixture.probe", []byte("quorum probe"), jetstream.WithMsgID(rand.Text()))
 	check(e)
 	require(positive.Stream == "HOSTCHECK" && positive.Sequence == expected, "missing probe ACK")
 	signal(map[string]any{"recovered": os.Getpid(), "broker": nc.ConnectedServerName(), "leader": st.CachedInfo().Cluster.Leader, "reconnects": nc.Stats().Reconnects, "ack": info.AckFloor.Stream}, "minority")
-	if minority != nil {
+	if minority != nil || c.Guest {
 		waitFor(ctx, func() bool { return restored(ctx, b) }, "incomplete rejoin")
 		return
 	}
@@ -162,10 +183,30 @@ func bootstrap(ctx context.Context, b transport.Broker) {
 	boot, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
 	cfg := jetstream.StreamConfig{Name: "HOSTCHECK", Subjects: []string{"fixture.probe"}, Replicas: 3}
+	created := false
 	waitFor(boot, func() bool {
 		probe, stop := context.WithTimeout(boot, 3*time.Second)
 		defer stop()
-		st, err := b.JS.CreateStream(probe, cfg)
+		if !created {
+			if _, err := b.JS.CreateStream(probe, cfg); err != nil {
+				return false
+			}
+			created = true
+		}
+		st, err := b.JS.Stream(probe, cfg.Name)
 		return err == nil && current(st.CachedInfo().Cluster, 2)
 	}, "no R3 placement")
+}
+
+// Log actual placements instead of inferring every leader from RESULTS.
+func printPlacement(ctx context.Context, b transport.Broker) {
+	for _, item := range []struct{ stream, durable string }{{"WORK", "work-acme-echo"}, {"RESULTS", "kernel-acme"}} {
+		st, e := b.JS.Stream(ctx, item.stream)
+		check(e)
+		co, e := b.JS.Consumer(ctx, item.stream, item.durable)
+		check(e)
+		s, d := st.CachedInfo().Cluster, co.CachedInfo().Cluster
+		require(current(s, 1) && current(d, 1), "no current stream or durable quorum")
+		fmt.Fprintf(os.Stderr, "%s=%s %s=%s\n", item.stream, s.Leader, item.durable, d.Leader)
+	}
 }

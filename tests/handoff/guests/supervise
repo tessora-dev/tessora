@@ -1,0 +1,23 @@
+set -eu
+cd /work
+until test -f configured; do sleep 0.1; done
+cp /guest.gz init.gz
+find identity | cpio -o -H newc | gzip >>init.gz
+mkfs.ext4 -q -F store 131072
+for port in 4222 6222 5432; do
+    socat TCP4-LISTEN:"$port",reuseaddr,fork TCP4:127.0.0.1:1"$port",connect-timeout=2 &
+done
+for phase in initial rejoin; do
+    status=0
+    qemu-system-aarch64 -machine virt -cpu cortex-a72 -accel tcg -m 1024 -smp 2 -nodefaults -no-reboot \
+      -display none -serial stdio -kernel /kernel -initrd init.gz -append "console=ttyAMA0 quiet panic=1 $phase" \
+      -drive file=store,format=raw,if=none,id=store -device virtio-blk-device,drive=store \
+      -netdev user,id=net,restrict=off,hostfwd=tcp:127.0.0.1:15432-:5432,hostfwd=tcp:127.0.0.1:14222-:4222,hostfwd=tcp:127.0.0.1:16222-:6222 \
+      -device virtio-net-device,netdev=net &
+    pid=$!
+    echo "$pid" > "$phase.pid"
+    wait "$pid" || status=$?
+    test "$phase" = initial && test "$status" = 137 || exit 1
+    echo "$pid $status" > stopped
+    until test -f return; do sleep 0.2; done
+done

@@ -30,16 +30,32 @@ func minorityProbe(ctx context.Context, c config) jetstream.JetStream {
 }
 
 func majorityOnly(ctx context.Context, b transport.Broker, minor jetstream.JetStream) {
-	waitFor(ctx, func() bool { return survived(b.JS.Conn()) && b.Ready(ctx) }, "no majority")
+	majorityWrite(ctx, b)
+	probe, stop := context.WithTimeout(ctx, 3*time.Second)
+	defer stop()
+	ack, err := minor.Publish(probe, "fixture.probe", []byte("minority"), jetstream.WithMsgID(rand.Text()))
+	require(err != nil && ack == nil && minor.Conn().ConnectedServerName() == "js3" && minor.Conn().FlushTimeout(time.Second) == nil, "minority ACK or disconnected probe")
+}
+
+func majorityWrite(ctx context.Context, b transport.Broker) {
+	// The canary elects independently of WORK and RESULTS. Wait for its
+	// own live leader before issuing the single publication.
+	waitFor(ctx, func() bool {
+		if !survived(b.JS.Conn()) || !b.Ready(ctx) {
+			return false
+		}
+		st, err := b.JS.Stream(ctx, "HOSTCHECK")
+		if err != nil {
+			return false
+		}
+		cluster := st.CachedInfo().Cluster
+		return current(cluster, 1) && (cluster.Leader == "js1" || cluster.Leader == "js2")
+	}, "no majority")
 	leader := resultsLeader(ctx, b, 1)
 	require(leader == "js1" || leader == "js2", "wrong leader")
 	ack, err := b.JS.Publish(ctx, "fixture.probe", []byte("majority"), jetstream.WithMsgID(rand.Text()))
 	check(err)
 	require(ack.Sequence == 2 && ack.Stream == "HOSTCHECK", "majority missing write")
-	probe, stop := context.WithTimeout(ctx, 3*time.Second)
-	defer stop()
-	ack, err = minor.Publish(probe, "fixture.probe", []byte("minority"), jetstream.WithMsgID(rand.Text()))
-	require(err != nil && ack == nil && minor.Conn().ConnectedServerName() == "js3" && minor.Conn().FlushTimeout(time.Second) == nil, "minority ACK or disconnected probe")
 }
 
 // Target only the original endpoint. A fallback to the new primary

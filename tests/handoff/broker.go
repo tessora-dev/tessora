@@ -26,7 +26,10 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-type config struct{ DSN, Phase, Bus, Control, Echo, Probe string }
+type config struct {
+	DSN, Phase, Bus, Control, Echo, Probe string
+	Guest, KeepWriter                     bool
+}
 type workerConfig struct{ Bus, Echo, API, Session string }
 
 func connect(url, user, password string) jetstream.JetStream {
