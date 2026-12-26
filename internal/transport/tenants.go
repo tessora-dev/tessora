@@ -34,7 +34,7 @@ func NewTenantScheduler(brokers []Broker) (*TenantScheduler, error) {
 	seen := map[string]bool{}
 	for _, b := range brokers {
 		p := b.Service
-		if seen[p.Tenant] || b.DB.Pool == nil || b.JS == nil {
+		if seen[p.Tenant] || b.DB.Pool == nil || b.DB.ID == nil || b.JS == nil {
 			return nil, store.ErrDenied
 		}
 		seen[p.Tenant] = true

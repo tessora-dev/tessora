@@ -145,6 +145,9 @@ func main() {
 		log.Fatal("JetStream unavailable")
 	}
 	service := store.Principal{Tenant: "acme", Namespace: "lab", Actor: "scheduler-" + rand.Text()}
+	if db.WorkflowRecovery && (os.Getenv("TESSORA_OIDC_ISSUER") == "" || os.Getenv("TESSORA_TENANT") != service.Tenant || os.Getenv("TESSORA_NAMESPACE") != service.Namespace) {
+		log.Fatal("workflow recovery requires scoped OIDC")
+	}
 	switch os.Getenv("TESSORA_PACK_MANAGEMENT") {
 	case "", "0":
 	case "1":
@@ -211,20 +214,9 @@ func main() {
 			log.Printf("result redelivery handled, delivery %d", meta.NumDelivered)
 		}
 	})
-	go func() {
-		tick := time.NewTicker(250 * time.Millisecond)
-		defer tick.Stop()
-		for range tick.C {
-			if _, err := db.Drain(ctx, service, 32); err != nil {
-				log.Print("workflow sweep failed")
-			}
-		}
-	}()
-	dispatcher, err := transport.NewDispatcher([]transport.Partition{{Broker: b, Class: "interactive", Cost: 1, Weight: 1}}, 32)
-	if err != nil {
-		log.Fatal("dispatcher configuration failed")
+	if err = startScheduling(ctx, b); err != nil {
+		log.Fatal("scheduler configuration failed")
 	}
-	go dispatcher.Run(ctx, func(error) { log.Print("relay failed") })
 
 	core := transport.Handler(db, sessions)
 	var agentRoutes, access http.Handler
