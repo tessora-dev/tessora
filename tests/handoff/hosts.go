@@ -4,8 +4,11 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5/pgconn"
 	"os"
+	"strings"
 	"time"
 
 	"example.com/tessora/internal/store"
@@ -100,11 +103,16 @@ func split(ctx context.Context, c config, b transport.Broker) {
 	check(dispatchUntil(ctx, b, c, 1, func(pid int) {
 		require(resultsLeader(ctx, b, 2) == "js3" && nc.ConnectedServerName() == "js3" && nc.Stats().Reconnects == 0, "initial leader or connection moved")
 		signal(map[string]any{"prepared": os.Getpid(), "worker": pid, "postgres": "original", "leader": "js3"}, "gap")
-		for i := 0; i < 2; i++ {
-			probe, cancel := context.WithTimeout(ctx, 2*time.Second)
-			require(db.CheckPack(probe, p) != nil, "no-writer interval accepted")
-			cancel()
-		}
+		// Flush stale sockets, then require an actual read-only rejection from
+		// pgx. A timeout or an unreachable database cannot pass this check.
+		gap, stop := context.WithTimeout(ctx, 9*time.Second)
+		defer stop()
+		waitFor(gap, func() bool {
+			err := db.CheckPack(gap, p)
+			require(err != nil, "no-writer interval accepted")
+			var ce *pgconn.ConnectError
+			return errors.As(err, &ce) && strings.Contains(err.Error(), "read only connection")
+		}, "no read-only refusal from standby")
 		signal(map[string]bool{"blocked": true}, "promoted")
 		waitFor(ctx, func() bool { return survived(nc) && primary("survivor") && b.Ready(ctx) }, "service unavailable after promotion")
 		leader := resultsLeader(ctx, b, 1)

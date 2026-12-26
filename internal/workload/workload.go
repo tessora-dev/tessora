@@ -129,8 +129,9 @@ func Metrics(h http.Handler) http.Handler {
 
 // ConnectBroker accepts the deployment's ordered seed list. Never queue
 // publishes during a disconnect. Retry ownership stays with the outbox.
+// nats.go maps zero back to its default buffer. Only -1 disables it.
 func ConnectBroker(seeds string, opts ...nats.Option) (*nats.Conn, error) {
-	return nats.Connect(seeds, append(opts, nats.MaxReconnects(-1), nats.ReconnectBufSize(0), nats.ReconnectWait(time.Second), nats.PingInterval(5*time.Second), nats.MaxPingsOutstanding(2))...)
+	return nats.Connect(seeds, append(opts, nats.MaxReconnects(-1), nats.ReconnectBufSize(-1), nats.ReconnectWait(time.Second), nats.PingInterval(5*time.Second), nats.MaxPingsOutstanding(2))...)
 }
 
 // DataPeers parses optional deployment seeds within the staging cell.

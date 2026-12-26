@@ -248,7 +248,7 @@ def exercise(c, args, files):
                 "standby state drift",
             )
             print(
-                "B containers stopped, ports closed, no writer, snapshot matched at",
+                "B containers stopped, ports closed, standby refused writer connection, snapshot matched at",
                 lsn,
             )
             require(c.sql("SELECT pg_promote(true,10)") == "t", "promotion failed")
@@ -301,6 +301,7 @@ def main():
             check=True,
         )
         os.chdir(root)
+        print("local", run("nats-server", "-v"))
         print("driver", hashlib.sha256(Path("driver").read_bytes()).hexdigest())
         c = Cluster(root, "127.0.0.1")
         run(*DOCKER, "network", "create", c.net)
