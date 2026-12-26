@@ -89,6 +89,36 @@ the latest applied revision to a disabled draft. Copy retries recheck the source
 revision, parent, digest and current access. Keep the original pack available
 for drafts that cannot be recompiled. Test this before a downgrade.
 
+## In-flight pure tasks during a switch
+
+Use the [two-host broker drill](../../tests/handoff/README.md#real-jetstream-and-lease-expiry)
+before switching a managed namespace. Upgrade the control endpoints and
+workers together. Drain older builds first. A pre-fix worker may ACK a
+dispatch on any HTTP 409, and a pre-fix consumer can pull from RESULTS
+while its reader is fenced.
+
+The lab server configures streams and consumers, adopts the approved
+reader, then rebuilds outstanding work under that reader. A failed rebuild
+after adoption does not undo a committed pack change. Restart the active
+edition. A deleted results consumer makes readiness fail. Restore the
+reviewed durable configuration before resuming consumption. Staging
+uses separately provisioned streams and does not adopt packs automatically.
+
+Both worker entry points check their API's readiness before each pull.
+The worker claim and renewal routes return HTTP 503 on a local reader
+conflict. STALE_LEASE and KEY_REUSED remain 409. The scheduler checks
+reader compatibility before pulling one result and checks again under
+lock when applying it. A switch between checks may cause redelivery.
+When a pure task's lease expires, preserve the logical task, issue a fresh
+dispatch and reject old results even during the new attempt. On a lost
+acknowledgement, expect the same result ID, one inbox disposition and one
+output. Never delete the durable to force another try.
+
+Readiness is advisory. Monitor unclaimed work and max-delivery advisories,
+especially if every eligible host is offline. Separate delivery limits
+from the three-attempt application budget. This procedure grants no
+authority to retry external writes or promote a second database.
+
 ## API and evidence
 
 The opt-in extension is `POST /v1/namespaces/{namespace}/registry/packs`.

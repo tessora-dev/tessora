@@ -1282,3 +1282,93 @@ effects, OIDC, cmd/server or database failover. No release approval.
 Next under #14 and #17, expire a live lease during cutover and reject a
 late result while the replacement attempt is running. Exercise real worker
 and broker redelivery across hosts. Keep database failover under #15.
+
+### #14 / #17 · K04 / K05 · W24–W27 · Workflow recovery · 2026-12-26
+
+Tested local commit f047cf8ddf8c0cf5d87cf4d09fcf6c0b5afa72c5. The initial
+managed startup test reproduced REVISION_CONFLICT during broker setup
+and a 409 on a fenced claim. In `aa47419`, Broker.SetupHost now adopts
+before rebuilding. NextResult checks the local reader before fetching
+one result. RunResults retries after a failure and Receive preserves
+the application error on NAK. A fenced worker claim or renewal gets a
+retryable 503. The SDK treats only STALE_LEASE and KEY_REUSED as final
+409 dispositions. In `9c32f07` both worker entry points use RunWhenReady
+before pulls and the lab server checks the RESULTS durable on readiness.
+Worker.Run retains its original API. No new migration or payload shape.
+See the [operating notes](stabilization/packs-0.8.0.md#in-flight-pure-tasks-during-a-switch).
+
+Follow the [two-Mac setup](../tests/handoff/README.md#real-jetstream-and-lease-expiry).
+Run the following once with --broker and separately without it.
+
+```sh
+GOWORK=off GOPROXY=off GOTOOLCHAIN=local python3 -Bu tests/handoff/run.py \
+  --broker --host "$TEST_SSH_TARGET" --identity "$TEST_IDENTITY_FILE" --hosts "$TEST_KNOWN_HOSTS"
+```
+
+04:44:40–04:46:15 UTC, exit 0. Both Macs ran the same test driver.
+The broker drill used real JetStream and PostgreSQL 16.16 on B, the
+worker SDK in separate processes and production HTTP claim handlers.
+The two workers used separate sessions for one logical echo principal.
+No worker was given database credentials.
+
+1. A exited with 73 after PubAck. Before republishing, its replacement
+   found WORK sequence 1 and matched the ID, subject and envelope against
+   the owned, unmarked outbox row. The first worker claimed epoch 1.
+   Exit 74 left its result unconsumed.
+2. After B activated maintenance 1.1.0, a 61-second wait let the real
+   lease expire. The task stayed queued across two refused readiness
+   probes on A. Routing a successful readiness probe and the next claim
+   to different readers in one HTTP harness produced 503 with Retry-After.
+   History stayed at eight rows. B received WORK sequence 2 on consumer
+   delivery 3 within the 25-second process deadline. Redelivery before
+   the 90-second ACK deadline supports the retry inference. We did not capture the NAK on the wire.
+3. With epoch 2 running, epoch 1 could neither renew nor write an output.
+   Its late result left one stale inbox record and history stayed at nine.
+   B exited with 75 after committing epoch 2, before DoubleAck. A restarted
+   with the compatible reader and acknowledged the second delivery of
+   RESULTS sequence 2. ACK floor 2, zero pending, one winning output,
+   11 history rows before and after redelivery. Only the test result
+   consumer used a shortened ACK deadline for this fault.
+4. One timer fired. Both runs completed with 15 history rows, zero
+   incidents and no additional transition on rollback to 1.0.0.
+
+04:46:15–04:46:28 UTC, exit 0. The separate Store drill with synthetic
+worker results again finished with 12 history rows. At 04:46:40 UTC a
+separate SSH check counted zero matching PG and NATS containers and
+zero owned tessora-* temporary directories on B.
+
+- Driver SHA-256 `4701996a0b1fcec40f2eac365b5a5b957b7e15a801341ba6b9925e5fa0cbced5`
+- Broker log SHA-256 `cb08d74c082fc42e6478110ec73f634bdd3a5d9d98a9028185e0af091c6f5648`
+- Store log SHA-256 `0a4e47f68f15185acc417efcf273450d418984adb5b2dd62ec672b88c7a49066`
+
+`go vet ./...`, `go test -race -count=1 ./...`, `uvx --offline ruff check --no-cache tests/handoff`
+and `uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py`
+passed. `python3 -B tests/parity.py --profile legacy-supported-v2` passed
+43/43. Historical 1.0.0 still fails 43/44 on resolveIncident, exit 1
+or exit 0 with --known per ADR 002.
+
+A first service run on `9c32f07` failed with upload 503s and a stopped
+local Docker engine. After restarting OrbStack, a temporary variant
+using tmpfs for both PG and SeaweedFS passed. The unmodified command
+`GOFLAGS=-p=2 sh tests/integration.sh -timeout 4m -v` with TESSORA_TEST_CHROME
+unset then passed on `f047cf8` at 04:47:05–04:48:05 UTC. Both runs used
+PostgreSQL, JetStream and SeaweedFS with race detection. Each had 211
+top-level passes, 44 skips and no failures. TestManagedBrokerStartup,
+TestLateDispatchAfterRecoveryFence, TestRouteParity and T36–38 passed.
+Child entry points, browser tests, separate service profiles and edition
+inputs account for skips. Standard service log SHA-256
+`2ab755bd510d53a696c0ece348da3baa34a758fd6a1135ebcac8ee4151aa018d`.
+
+Agy identified the three fault scenarios. Claude statically reviewed
+`aa47419`, `9c32f07` and `f047cf8` in the existing Orca tab with no
+blocking findings. The last diff adds the post-PubAck row check and
+readiness/claim routing change. The two-host phases are serialized.
+This exercises test processes with controlled exits and a pure task.
+Neither cmd/server nor cmd/worker ran as a deployed service. No real
+load balancer, power loss, external write, database or broker failover
+was exercised. A prolonged outage may exhaust the delivery budget.
+No release approval.
+
+Next under #14 / #17, race two schedulers for RESULTS during a cutover
+and accept an unexpired lease through the new host with real workers.
+Keep database failover under #15.
