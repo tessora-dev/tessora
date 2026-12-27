@@ -52,11 +52,19 @@ func (db Store) pinnedChild(ctx context.Context, tx pgx.Tx, p Principal, digest 
 // Charge every possible child, including loop iterations and repeated edges
 // to the same digest. Only admission checks retirement, never an existing run.
 func (db Store) admitTree(ctx context.Context, tx pgx.Tx, p Principal, root *compiler.Plan) error {
+	return db.admitGraphs(ctx, tx, p, root, nil)
+}
+func (db Store) admitGraphs(ctx context.Context, tx pgx.Tx, p Principal, root *compiler.Plan, rule *Trigger) error {
 	plans := map[string]*compiler.Plan{}
 	remaining, visits := 513, 8192
 	text := false
 	var walk func(*compiler.Plan, int, int) error
 	walk = func(plan *compiler.Plan, depth, weight int) error {
+		if rule != nil {
+			if !rule.Workflow && !plan.Triggerable() || rule.Workflow && !plan.TriggerWorkflow(rule.Case) {
+				return ErrDenied
+			}
+		}
 		builtins := plan.BuiltinChildren()
 		// Legacy standalone graphs retain their original visit limit.
 		if depth == 0 && len(plan.Dependencies()) == 0 {
@@ -67,7 +75,7 @@ func (db Store) admitTree(ctx context.Context, tx pgx.Tx, p Principal, root *com
 		if depth > 8 || remaining < 0 || visits < 0 {
 			return kernel.ErrInput
 		}
-		err := plan.CheckCancellation(depth > 0, func(assign string) bool { return db.Pack.CompareOnApproval(db.Pack.AssignmentKind(assign)) })
+		err := plan.CheckCancellation(depth > 0 || rule != nil, func(assign string) bool { return db.Pack.CompareOnApproval(db.Pack.AssignmentKind(assign)) })
 		if err != nil {
 			return err
 		}

@@ -1,15 +1,18 @@
 package transport
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/gowebpki/jcs"
 	"io"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -29,6 +32,17 @@ type triggerHost struct {
 }
 
 func (b Broker) prepareTrigger(ctx context.Context, d store.Trigger, read func(string) ([]byte, error)) (*triggerHost, error) {
+	h, err := b.configureTrigger(ctx, d, read)
+	if err != nil {
+		return nil, err
+	}
+	if err = b.DB.InstallTrigger(ctx, h.scope, h.def); err != nil {
+		return nil, err
+	}
+	return h, nil
+}
+
+func (b Broker) configureTrigger(ctx context.Context, d store.Trigger, read func(string) ([]byte, error)) (*triggerHost, error) {
 	p := b.Service
 	if !d.Address(p).Valid() || p.Pool != "" {
 		return nil, store.ErrDenied
@@ -45,9 +59,7 @@ func (b Broker) prepareTrigger(ctx context.Context, d store.Trigger, read func(s
 		d.KeyHash = fmt.Sprintf("%x", sha256.Sum256(raw))
 	}
 	h.def = d
-	if err := b.DB.InstallTrigger(ctx, p, d); err != nil {
-		return nil, err
-	}
+
 	if d.Kind == "jetstream" {
 		subject := d.Address(p).Subject()
 		name := fmt.Sprintf("TR_%x", sha256.Sum256([]byte(subject)))
@@ -70,6 +82,23 @@ func (b Broker) prepareTrigger(ctx context.Context, d store.Trigger, read func(s
 			return nil, store.ErrDenied
 		}
 		h.consumer = c
+		if d.Previous != "" {
+			// An already active version can resume with pending deliveries. For
+			// rotation require a quiesced stream before advancing the current pin.
+			if err := b.DB.CheckTriggerVersion(ctx, p, d); err != nil {
+				info, e := b.JS.Stream(ctx, name)
+				if e != nil {
+					return nil, e
+				}
+				state, e := info.Info(ctx)
+				if e != nil {
+					return nil, e
+				}
+				if state.State.Msgs != 0 {
+					return nil, kernel.ErrConflict
+				}
+			}
+		}
 	}
 	return h, nil
 }
@@ -80,17 +109,23 @@ func (b Broker) MountTriggers(ctx context.Context, mux *http.ServeMux, defs []st
 		return kernel.ErrInput
 	}
 	hosts := map[string]*triggerHost{}
+	var rules []store.Trigger
 	for _, d := range defs {
 		if hosts[d.ID] != nil {
 			return kernel.ErrInput
 		}
-		h, err := b.prepareTrigger(ctx, d, read)
+		h, err := b.configureTrigger(ctx, d, read)
 		if err != nil {
 			return err
 		}
 		hosts[d.ID] = h
+		rules = append(rules, h.def)
+	}
+	if err := b.DB.InstallTriggers(ctx, hosts[defs[0].ID].scope, rules); err != nil {
+		return err
 	}
 	for _, h := range hosts {
+		mux.HandleFunc("POST /trigger-control/v1/"+h.def.ID, h.control)
 		switch h.def.Kind {
 		case "webhook", "custom":
 			mux.Handle("POST "+h.def.Address(h.scope).Path(), h)
@@ -127,7 +162,9 @@ func (h *triggerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(429)
 	case errors.Is(err, store.ErrReused):
 		w.WriteHeader(409)
-	case errors.Is(err, kernel.ErrInput):
+	case errors.Is(err, store.ErrFiltered):
+		w.WriteHeader(204)
+	case errors.Is(err, store.ErrDead), errors.Is(err, kernel.ErrInput):
 		w.WriteHeader(422)
 	default:
 		w.WriteHeader(503)
@@ -138,6 +175,9 @@ func (h *triggerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (h *triggerHost) sweep(ctx context.Context) (bool, error) {
 	for range h.def.Batch {
 		run, err := h.db.FireTrigger(ctx, h.scope, h.def, nil)
+		if errors.Is(err, store.ErrFiltered) || errors.Is(err, store.ErrDead) {
+			continue
+		}
 		if err != nil || run.ID == "" {
 			return false, err
 		}
@@ -156,11 +196,16 @@ func (h *triggerHost) receive(ctx context.Context, m jetstream.Msg) error {
 	e, err := addr.Decode(m.Data(), http.Header(m.Headers()), h.key, meta.Timestamp)
 	if err == nil {
 		_, err = h.db.FireTrigger(ctx, h.scope, h.def, &e)
-		if err == nil {
+		if err == nil || errors.Is(err, store.ErrFiltered) {
 			return m.DoubleAck(ctx)
 		}
 	}
-	if errors.Is(err, trigger.ErrEvent) || errors.Is(err, store.ErrReused) || errors.Is(err, kernel.ErrInput) {
+	if errors.Is(err, trigger.ErrEvent) {
+		if stale := h.db.QuarantineTrigger(ctx, h.scope, h.def, fmt.Sprint(meta.Sequence.Stream), fmt.Sprintf("%x", sha256.Sum256(m.Data()))); stale != nil {
+			return m.NakWithDelay(2 * time.Second)
+		}
+	}
+	if errors.Is(err, store.ErrDead) || errors.Is(err, trigger.ErrEvent) || errors.Is(err, store.ErrReused) || errors.Is(err, kernel.ErrInput) {
 		// Log only a correlation digest. Terminate malformed deliveries. Conflicting
 		// IDs also have a SQL quarantine record committed before disposition.
 		digest := sha256.Sum256(m.Data())
@@ -220,5 +265,57 @@ func (h *triggerHost) loop(ctx context.Context) {
 			return
 		case <-time.After(delay):
 		}
+	}
+}
+
+// A control request uses a real scoped session, never a sender MAC or
+// browser cookie. The route picks its configured rule, tenant and namespace.
+func (h *triggerHost) control(w http.ResponseWriter, r *http.Request) {
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || token == "" || len(r.Header.Values("Authorization")) != 1 {
+		w.WriteHeader(401)
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, trigger.MaxBytes+2048))
+	if err != nil {
+		w.WriteHeader(413)
+		return
+	}
+	var cmd store.TriggerCommand
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.DisallowUnknownFields()
+	if _, err = jcs.Transform(body); err != nil || dec.Decode(&cmd) != nil || dec.Decode(new(any)) != io.EOF {
+		w.WriteHeader(422)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	v, err := h.db.TriggerControl(ctx, h.scope, store.Credentials{Token: token}, h.def, cmd)
+	switch {
+	case err == nil:
+		if status, ok := v.(store.Object); ok && h.consumer != nil {
+			info, e := h.consumer.Info(ctx)
+			if e != nil {
+				w.WriteHeader(503)
+				return
+			}
+			status["pending"] = info.NumPending
+			status["unacked"] = info.NumAckPending
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(v)
+	case errors.Is(err, store.ErrUnauthenticated):
+		w.WriteHeader(401)
+	case errors.Is(err, store.ErrDenied), errors.Is(err, store.ErrHidden):
+		w.WriteHeader(403)
+	case errors.Is(err, kernel.ErrInput):
+		w.WriteHeader(422)
+	case errors.Is(err, store.ErrLimit):
+		w.WriteHeader(429)
+	case errors.Is(err, kernel.ErrConflict), errors.Is(err, store.ErrReused):
+		w.WriteHeader(409)
+	default:
+		w.WriteHeader(503)
 	}
 }

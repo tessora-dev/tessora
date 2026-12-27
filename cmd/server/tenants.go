@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"log"
+	"net/http"
 	"os"
 	"regexp"
 	"strings"
@@ -40,12 +41,13 @@ func extraTenants(raw, primary string) ([]string, error) {
 }
 
 type schedulerHost struct {
+	ingress                    *tenantIngress
 	postgres, broker, database string
 	credential                 func(string) string
 	health                     *schedulerHealth
 }
 
-// Secondary lanes run the scheduler and publisher only. Each has a private
+// Secondary lanes run the scheduler, publisher and optional triggers. Each has a private
 // pool, broker connection and retry loop. No barrier waits for a stalled peer.
 func startScheduling(ctx context.Context, primary transport.Broker, host schedulerHost) error {
 	names, err := extraTenants(os.Getenv("TESSORA_SCHEDULER_TENANTS"), primary.Service.Tenant)
@@ -141,7 +143,19 @@ func (h schedulerHost) secondary(ctx context.Context, name, ns string, status *l
 	}
 	*rebuilt = true
 	cancel()
-	serveLane(ctx, b, scheduler, user, status, nc)
+	lane, stop := context.WithCancel(ctx)
+	defer stop()
+	if path := os.Getenv("TESSORA_TRIGGERS_FILE_" + name); path != "" {
+
+		mux := http.NewServeMux()
+		if h.ingress == nil || loadTriggers(lane, b, mux, path, func(id string) ([]byte, error) { return []byte(h.credential(user + "." + id)), nil }) != nil {
+			log.Print("secondary trigger profile unavailable")
+		} else {
+			h.ingress.lanes.Store(name, mux)
+			defer h.ingress.lanes.Delete(name)
+		}
+	}
+	serveLane(lane, b, scheduler, user, status, nc)
 }
 
 func serveLane(parent context.Context, b transport.Broker, s *transport.TenantScheduler, login string, status *laneStatus, nc *nats.Conn) {

@@ -254,7 +254,8 @@ func main() {
 		}
 		return string(raw)
 	}
-	if err = startScheduling(ctx, b, schedulerHost{postgres: "postgres:5432", broker: nats.DefaultURL, credential: readSecondary, health: health}); err != nil {
+	ingress := new(tenantIngress)
+	if err = startScheduling(ctx, b, schedulerHost{ingress: ingress, postgres: "postgres:5432", broker: nats.DefaultURL, credential: readSecondary, health: health}); err != nil {
 		log.Fatal("scheduler configuration failed")
 	}
 
@@ -306,6 +307,7 @@ func main() {
 	}
 	handler := transport.MountAPI(core, agentRoutes, access, shipment)
 	routes := http.NewServeMux()
+	routes.Handle("/tenants/{tenant}/", ingress)
 	routes.Handle("/", telemetry.HTTP(handler))
 	if err := mountTriggers(ctx, b, routes, os.Getenv("TESSORA_TRIGGERS_FILE")); err != nil {
 		log.Fatal("trigger startup failed")

@@ -22,3 +22,4 @@
 \ir ../../migrations/021_pack_permit.sql
 \ir ../../migrations/022_pack_publisher.sql
 \ir ../../migrations/023_triggers.sql
+\ir ../../migrations/024_trigger_events.sql

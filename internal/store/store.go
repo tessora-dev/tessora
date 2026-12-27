@@ -232,11 +232,11 @@ func (db Store) Start(ctx context.Context, p Principal, key, release, business s
 		return Run{}, kernel.ErrInput
 	}
 	return command(ctx, db, p, "start", "", key, []any{db.Pack.ID(), db.Pack.Studio().Version, release, business, input}, func(tx pgx.Tx) (Run, error) {
-		return db.startTx(ctx, tx, p, release, business, input, false)
+		return db.startTx(ctx, tx, p, release, business, input, nil)
 	})
 }
 
-func (db Store) startTx(ctx context.Context, tx pgx.Tx, p Principal, release, business string, input Object, triggered bool) (Run, error) {
+func (db Store) startTx(ctx context.Context, tx pgx.Tx, p Principal, release, business string, input Object, rule *Trigger) (Run, error) {
 	if err := activeRelease(ctx, tx, p, release); err != nil {
 		return Run{}, err
 	}
@@ -244,13 +244,10 @@ func (db Store) startTx(ctx context.Context, tx pgx.Tx, p Principal, release, bu
 	if err != nil {
 		return Run{}, err
 	}
-	if _, bound := input["caseId"]; triggered && bound {
+	if _, bound := input["caseId"]; rule != nil && bound && !rule.Case {
 		return Run{}, kernel.ErrInput
 	}
-	if triggered && !plan.Triggerable() {
-		return Run{}, ErrDenied
-	}
-	if err := db.admitTree(ctx, tx, p, plan); err != nil {
+	if err := db.admitGraphs(ctx, tx, p, plan, rule); err != nil {
 		return Run{}, err
 	}
 	if plan.Extended() {

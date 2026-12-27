@@ -59,6 +59,35 @@ func (p *Plan) Triggerable() bool {
 	return true
 }
 
+// TriggerWorkflow checks every node. The store repeats this for every
+// transitive pinned dependency before starting the root.
+func (p *Plan) TriggerWorkflow(withCase bool) bool {
+	for _, n := range p.nodes {
+		switch n.Kind {
+		case "task":
+			if strings.HasPrefix(n.Uses, "agent.") || strings.HasPrefix(n.Uses, "effect.") {
+				return false
+			}
+		case "human", "wait":
+			if !withCase {
+				return false
+			}
+		case "call", "map":
+			if !strings.HasPrefix(n.Uses, "release:") {
+				return false
+			}
+		case "join":
+			if n.Uses != "" {
+				return false
+			}
+		case "fork", "end", "decision":
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func (p *Plan) Extended() bool          { return p.extended }
 func (p *Plan) Len() int                { return len(p.nodes) }
 func (p *Plan) Digest() string          { return p.digest }

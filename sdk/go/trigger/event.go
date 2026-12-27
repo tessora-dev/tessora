@@ -9,9 +9,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -26,6 +28,14 @@ var delivery = regexp.MustCompile("^[a-zA-Z0-9._:-]{1,128}$")
 
 type Address struct{ Tenant, Namespace, ID, Kind string }
 
+// Versioned binds the revision to the signature, preserving path and subject.
+func (a Address) Versioned(version int) Address {
+	if version > 0 {
+		a.Kind += "@" + strconv.Itoa(version)
+	}
+	return a
+}
+
 func (a Address) Valid() bool {
 	return token.MatchString(a.Tenant) && namespace.MatchString(a.Namespace) && token.MatchString(a.ID)
 }
@@ -35,6 +45,18 @@ func (a Address) Path() string    { return "/triggers/v1/" + a.ID }
 type Event struct {
 	ID    string         `json:"id"`
 	Input map[string]any `json:"input"`
+}
+
+func (e Event) Valid() bool {
+	b, err := json.Marshal(e)
+	return err == nil && len(b) <= MaxBytes && delivery.MatchString(e.ID) && e.Input != nil && Portable(e.Input)
+}
+
+// CaseRef binds a delivery to an intended owner and case without granting
+// access. The current owner must separately authorize the full event.
+func (a Address) CaseRef(owner, caseID string) string {
+	data, _ := json.Marshal([]string{"case-ref/v1", a.Tenant, a.Namespace, a.ID, owner, caseID})
+	return fmt.Sprintf("%x", sha256.Sum256(data))
 }
 
 // Source adapters retain the event and its stable ID until emit succeeds.
@@ -93,7 +115,8 @@ func (a Address) Decode(body []byte, h http.Header, key []byte, at time.Time) (E
 }
 
 func (a Address) Request(ctx context.Context, origin string, e Event, key []byte, now time.Time) (*http.Request, error) {
-	if a.Kind != "custom" && a.Kind != "webhook" {
+	kind, _, _ := strings.Cut(a.Kind, "@")
+	if kind != "custom" && kind != "webhook" {
 		return nil, ErrEvent
 	}
 	body, h, err := a.Encode(e, key, now)

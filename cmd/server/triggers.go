@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"sync"
 
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
@@ -15,6 +16,22 @@ import (
 )
 
 func mountTriggers(ctx context.Context, b transport.Broker, mux *http.ServeMux, path string) error {
+	return loadTriggers(ctx, b, mux, path, func(name string) ([]byte, error) { return os.ReadFile("/server/" + name) })
+}
+
+type tenantIngress struct{ lanes sync.Map }
+
+func (t *tenantIngress) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("tenant")
+	lane, ok := t.lanes.Load(name)
+	if !ok {
+		w.WriteHeader(404)
+		return
+	}
+	http.StripPrefix("/tenants/"+name, lane.(http.Handler)).ServeHTTP(w, r)
+}
+
+func loadTriggers(ctx context.Context, b transport.Broker, mux *http.ServeMux, path string, read func(string) ([]byte, error)) error {
 	if path == "" {
 		return nil
 	}
@@ -37,5 +54,5 @@ func mountTriggers(ctx context.Context, b transport.Broker, mux *http.ServeMux, 
 	if dec.Decode(&defs) != nil || dec.Decode(new(any)) != io.EOF {
 		return errors.New("invalid trigger profile")
 	}
-	return b.MountTriggers(ctx, mux, defs, func(name string) ([]byte, error) { return os.ReadFile("/server/" + name) })
+	return b.MountTriggers(ctx, mux, defs, read)
 }

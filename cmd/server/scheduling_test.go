@@ -21,6 +21,7 @@ import (
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
+	"example.com/tessora/sdk/go/trigger"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -145,6 +146,7 @@ func TestSchedulerHost(t *testing.T) {
 	plan, e := compiler.Child(ns, "lab.echo@1.0.0")
 	must(e)
 	var primary transport.Broker
+	var rule store.Trigger
 	pending := map[string]jetstream.Consumer{}
 	for _, id := range []string{"acme", tenant} {
 		p := store.Principal{Tenant: id, Namespace: ns, Actor: "kernel"}
@@ -163,6 +165,9 @@ func TestSchedulerHost(t *testing.T) {
 		pending[id] = c
 		rel, e := b.DB.Publish(ctx, p, rand.Text(), plan.Graph(), plan.LockDigest())
 		must(e)
+		if id == tenant {
+			rule = store.Trigger{Kind: "webhook", ID: "entry", Limit: 1, Release: rel.ID, Version: 1}
+		}
 		_, e = b.DB.Start(ctx, p, rand.Text(), rel.ID, rand.Text(), store.Object{"text": "sample"})
 		must(e)
 	}
@@ -170,7 +175,16 @@ func TestSchedulerHost(t *testing.T) {
 	// A wrong secondary database credential, then a wrong broker credential,
 	// must leave the primary usable. Reload the corrected credentials in place.
 	var mode atomic.Int32
+	profile := filepath.Join(dir, "trigger.json")
+	data, e := json.Marshal([]store.Trigger{rule})
+	must(e)
+	must(os.WriteFile(profile, data, 0600))
+	t.Setenv("TESSORA_TRIGGERS_FILE_"+tenant, profile)
+	secret := rand.Text()[:16] + rand.Text()[:16]
 	credential := func(key string) string {
+		if key == user+".trigger-entry" {
+			return secret
+		}
 		if key == user+".db" && mode.Load() >= 1 {
 			return dbPass
 		}
@@ -202,7 +216,7 @@ func TestSchedulerHost(t *testing.T) {
 
 	run, stop := context.WithCancel(ctx)
 	defer stop()
-	h := schedulerHost{postgres: endpoint.Host, database: "scheduler_cell", broker: brokerURL, credential: credential, health: health}
+	h := schedulerHost{ingress: new(tenantIngress), postgres: endpoint.Host, database: "scheduler_cell", broker: brokerURL, credential: credential, health: health}
 	must(startScheduling(run, primary, h))
 	wait := func(condition func() bool) {
 		t.Helper()
@@ -279,6 +293,29 @@ func TestSchedulerHost(t *testing.T) {
 		t.Fatal("not the new independent dispatch")
 	}
 	must(independentMsg.DoubleAck(ctx))
+	routes := http.NewServeMux()
+	routes.Handle("/tenants/{tenant}/", h.ingress)
+	for _, tc := range []struct {
+		tenant string
+		want   int
+	}{{"acme", 401}, {tenant, 200}} {
+		p := otherService
+		p.Tenant = tc.tenant
+		req, err := rule.Address(p).Request(ctx, "http://local/tenants/"+tenant, trigger.Event{ID: "entry", Input: store.Object{"text": "ok"}}, []byte(secret), time.Now())
+		must(err)
+		w := httptest.NewRecorder()
+		routes.ServeHTTP(w, req)
+		if w.Code != tc.want {
+			t.Fatalf("tenant trigger got %d want %d", w.Code, tc.want)
+		}
+	}
+	triggered, e := pending[tenant].Next(jetstream.FetchMaxWait(5 * time.Second))
+	must(e)
+	must(json.Unmarshal(triggered.Data(), &observed))
+	if observed.Tenant != tenant || observed.ExecutionID == independent.ID {
+		t.Fatal("trigger isolation")
+	}
+	must(triggered.DoubleAck(ctx))
 	wait(func() bool { return health.slots[0].failures.Load() > 0 && !health.slots[0].healthy(time.Now()) })
 	must(lock.Rollback(ctx))
 	wait(func() bool { return health.slots[0].healthy(time.Now()) })
