@@ -2693,8 +2693,8 @@ TESSORA_TEST_TMPFS=1 TESSORA_LOAD=target sh tests/integration.sh -race -v -run '
   Two rules contending for one root slot admitted one. Concurrent replay
   returned one receipt. A rule batch with a bad target preserved the
   old version. A prior revision retained its receipt after rotation.
-- An owner authorized a wait, a signed signal advanced it and a manager
-  decided. Observed denial after membership revocation, renewed grants,
+- An owner authorized a wait, a scoped Store.Signal call advanced it
+  and a manager decided. Observed denial after membership revocation, renewed grants,
   early delivery followed by operator replay, pinned call admission,
   child exclusion, A to B to C chaining and exclusion of C to A.
   An intermediate build edaeda4 accepted extra completion replay data
