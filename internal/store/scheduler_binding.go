@@ -17,9 +17,11 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND NOT has_table_privilege('wf.trigger_cursor','DELETE,TRUNCATE')
  AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='wf.trigger_cursor'::regclass
  AND attnum>0 AND NOT attisdropped AND attname<>'next_at' AND has_column_privilege(attrelid,attnum,'UPDATE'))
- AND NOT EXISTS (SELECT FROM unnest(ARRAY['wf.trigger_firing','wf.trigger_version','wf.trigger_decision','wf.trigger_consent','wf.trigger_budget']) AS x(rel)
+ AND NOT EXISTS (SELECT FROM unnest(ARRAY['wf.trigger_firing','wf.trigger_version','wf.trigger_decision','wf.trigger_consent','wf.trigger_budget','wf.trigger_capacity','wf.trigger_keys','wf.trigger_archive']) AS x(rel)
  WHERE to_regclass(rel) IS NULL OR NOT has_table_privilege(rel,'SELECT') OR NOT has_table_privilege(rel,'INSERT')
  OR has_any_column_privilege(rel,'UPDATE') OR has_table_privilege(rel,'DELETE,TRUNCATE'))
+ AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.trigger_archive'::regclass AND tgname='archive_payload' AND tgenabled IN ('O','A') AND tgfoid='wf.cold_receipt()'::regprocedure)
+ AND EXISTS(SELECT FROM pg_policy WHERE polrelid='wf.trigger_archive'::regclass AND polname='archive_closed' AND NOT polpermissive AND polcmd='a')
  AND has_table_privilege('wf.trigger_firing','SELECT')
  AND NOT has_table_privilege('wf.trigger_firing','UPDATE,DELETE,TRUNCATE')
  AND has_table_privilege('wf.pack_publisher','SELECT')

@@ -268,6 +268,17 @@ func (db Store) installRule(ctx context.Context, tx pgx.Tx, p Principal, d Trigg
 		if d.Version == last && pin == prev {
 			return nil
 		}
+		if d.external() {
+			old := d
+			old.Version = last
+			k, err := old.keys(ctx, tx, p)
+			if err != nil {
+				return err
+			}
+			if k.Phase != "single" || k.Generation > 0 && k.Current != d.KeyHash {
+				return kernel.ErrConflict
+			}
+		}
 		if d.Version != last+1 || d.Previous != prev || source != origin {
 			return kernel.ErrConflict
 		}
@@ -348,11 +359,14 @@ var ErrFiltered = errors.New("TRIGGER_FILTERED")
 var ErrDead = errors.New("TRIGGER_DEAD")
 
 func (db Store) FireTrigger(ctx context.Context, p Principal, d Trigger, external *trigger.Event) (Run, error) {
+	return db.FireVerified(ctx, p, d, external, d.KeyHash)
+}
+func (db Store) FireVerified(ctx context.Context, p Principal, d Trigger, external *trigger.Event, verified string) (Run, error) {
 	var out Run
 	var disposition error
 	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
 		var err error
-		out, disposition, err = db.fire(ctx, tx, p, d, external, "")
+		out, disposition, err = db.fire(ctx, tx, p, d, external, "", verified)
 		return err
 	})
 	if err != nil {
@@ -363,11 +377,20 @@ func (db Store) FireTrigger(ctx context.Context, p Principal, d Trigger, externa
 
 // Return the committed disposition separately from a transaction error.
 // Failures to acquire capacity, read the plan, or check permissions roll back.
-func (db Store) fire(ctx context.Context, tx pgx.Tx, p Principal, d Trigger, external *trigger.Event, replay string) (Run, error, error) {
+func (db Store) fire(ctx context.Context, tx pgx.Tx, p Principal, d Trigger, external *trigger.Event, replay, verified string) (Run, error, error) {
 	var empty Run
 	next, err := d.lock(ctx, tx, p)
 	if err != nil {
 		return empty, nil, err
+	}
+	if d.external() && replay == "" {
+		k, err := d.keys(ctx, tx, p)
+		if err != nil {
+			return empty, nil, err
+		}
+		if !k.Accepts(verified) {
+			return empty, nil, ErrDenied
+		}
 	}
 	var e trigger.Event
 	var path []string
@@ -442,7 +465,7 @@ func (db Store) fire(ctx context.Context, tx pgx.Tx, p Principal, d Trigger, ext
 	}
 	var prior string
 	var saved Run
-	err = tx.QueryRow(ctx, `SELECT digest,receipt FROM wf.trigger_firing WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 AND event_id=$4`, p.Tenant, p.Namespace, d.ID, e.ID).Scan(&prior, &saved)
+	err = tx.QueryRow(ctx, `SELECT digest,coalesce(f.receipt,a.receipt) FROM wf.trigger_firing f LEFT JOIN wf.trigger_archive a USING(tenant,ns,trigger_id,event_id) WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 AND event_id=$4`, p.Tenant, p.Namespace, d.ID, e.ID).Scan(&prior, &saved)
 	if err == nil && prior == digest {
 		return saved, nil, nil
 	}
@@ -497,7 +520,11 @@ func (db Store) fire(ctx context.Context, tx pgx.Tx, p Principal, d Trigger, ext
 	if err != nil {
 		return empty, nil, err
 	}
-	if running >= d.Limit || total >= d.capacity() {
+	capacity, _, err := d.budget(ctx, tx, p)
+	if err != nil {
+		return empty, nil, err
+	}
+	if running >= d.Limit || total >= capacity {
 		return empty, nil, ErrLimit
 	}
 	key, err := registry.Digest([]string{d.ID, e.ID})
@@ -524,6 +551,6 @@ func (db Store) fire(ctx context.Context, tx pgx.Tx, p Principal, d Trigger, ext
 func (d Trigger) running(ctx context.Context, tx pgx.Tx, p Principal) (running, total int, err error) {
 	err = tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE f.trigger_id=$3),count(*) FROM wf.trigger_firing f JOIN wf.runs r
  ON (r.tenant,r.ns,r.id)=(f.tenant,f.ns,f.run_id)
- WHERE f.tenant=$1 AND f.ns=$2 AND r.state IN ('RUNNING','WAITING','PAUSING','PAUSED','COMPENSATING')`, p.Tenant, p.Namespace, d.ID).Scan(&running, &total)
+ WHERE f.tenant=$1 AND f.ns=$2 AND f.receipt IS NOT NULL AND r.state IN ('RUNNING','WAITING','PAUSING','PAUSED','COMPENSATING')`, p.Tenant, p.Namespace, d.ID).Scan(&running, &total)
 	return
 }

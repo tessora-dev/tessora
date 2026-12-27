@@ -23,12 +23,17 @@ import (
 	"example.com/tessora/sdk/go/trigger"
 )
 
+const maxTriggerRequests = 16
+
 type triggerHost struct {
+	ingress  chan struct{}
 	db       store.Store
 	scope    store.Principal
 	def      store.Trigger
 	key      []byte
 	consumer jetstream.Consumer
+	stream   jetstream.Stream
+	read     func(string) ([]byte, error)
 }
 
 func (b Broker) prepareTrigger(ctx context.Context, d store.Trigger, read func(string) ([]byte, error)) (*triggerHost, error) {
@@ -48,15 +53,13 @@ func (b Broker) configureTrigger(ctx context.Context, d store.Trigger, read func
 		return nil, store.ErrDenied
 	}
 	p.Actor, p.Role = "trigger-"+d.ID, "trigger"
-	h := &triggerHost{scope: p, db: b.DB}
+	h := &triggerHost{scope: p, db: b.DB, def: d, read: read}
 	switch d.Kind {
 	case "webhook", "custom", "jetstream":
-		raw, err := read("trigger-" + d.ID)
-		if err != nil || len(raw) != 32 {
-			return nil, store.ErrDenied
+		if err := h.loadKeys(ctx); err != nil {
+			return nil, err
 		}
-		h.key = append([]byte(nil), raw...)
-		d.KeyHash = fmt.Sprintf("%x", sha256.Sum256(raw))
+		d = h.def
 	}
 	h.def = d
 
@@ -82,6 +85,10 @@ func (b Broker) configureTrigger(ctx context.Context, d store.Trigger, read func
 			return nil, store.ErrDenied
 		}
 		h.consumer = c
+		h.stream, err = b.JS.Stream(ctx, name)
+		if err != nil {
+			return nil, err
+		}
 		if d.Previous != "" {
 			// An already active version can resume with pending deliveries. For
 			// rotation require a quiesced stream before advancing the current pin.
@@ -109,6 +116,7 @@ func (b Broker) MountTriggers(ctx context.Context, mux *http.ServeMux, defs []st
 		return kernel.ErrInput
 	}
 	hosts := map[string]*triggerHost{}
+	ingress := make(chan struct{}, maxTriggerRequests)
 	var rules []store.Trigger
 	for _, d := range defs {
 		if hosts[d.ID] != nil {
@@ -118,6 +126,7 @@ func (b Broker) MountTriggers(ctx context.Context, mux *http.ServeMux, defs []st
 		if err != nil {
 			return err
 		}
+		h.ingress = ingress
 		hosts[d.ID] = h
 		rules = append(rules, h.def)
 	}
@@ -140,19 +149,35 @@ func (h *triggerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(404)
 		return
 	}
+	// One lane per mounted tenant and namespace, shared by all webhook rules.
+	// Shed before reading the request or acquiring a database connection.
+	if h.ingress != nil {
+		select {
+		case h.ingress <- struct{}{}:
+			defer func() { <-h.ingress }()
+		default:
+			w.Header().Set("Retry-After", "2")
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, trigger.MaxBytes))
 	if err != nil {
 		w.WriteHeader(413)
 		return
 	}
-	e, err := h.def.Address(h.scope).Decode(body, r.Header, h.key, time.Now())
-	if err != nil {
-		w.WriteHeader(401)
-		return
-	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	run, err := h.db.FireTrigger(ctx, h.scope, h.def, &e)
+	e, f, _, err := h.decode(ctx, body, r.Header, time.Now())
+	if err != nil {
+		if errors.Is(err, trigger.ErrEvent) {
+			w.WriteHeader(401)
+		} else {
+			w.WriteHeader(503)
+		}
+		return
+	}
+	run, err := h.db.FireVerified(ctx, h.scope, h.def, &e, f)
 	switch {
 	case err == nil:
 		w.Header().Set("Content-Type", "application/json")
@@ -193,15 +218,15 @@ func (h *triggerHost) receive(ctx context.Context, m jetstream.Msg) error {
 	if m.Subject() != addr.Subject() {
 		return store.ErrDenied
 	}
-	e, err := addr.Decode(m.Data(), http.Header(m.Headers()), h.key, meta.Timestamp)
+	e, f, gen, err := h.decode(ctx, m.Data(), http.Header(m.Headers()), meta.Timestamp)
 	if err == nil {
-		_, err = h.db.FireTrigger(ctx, h.scope, h.def, &e)
+		_, err = h.db.FireVerified(ctx, h.scope, h.def, &e, f)
 		if err == nil || errors.Is(err, store.ErrFiltered) {
 			return m.DoubleAck(ctx)
 		}
 	}
 	if errors.Is(err, trigger.ErrEvent) {
-		if stale := h.db.QuarantineTrigger(ctx, h.scope, h.def, fmt.Sprint(meta.Sequence.Stream), fmt.Sprintf("%x", sha256.Sum256(m.Data()))); stale != nil {
+		if stale := h.db.QuarantineTrigger(ctx, h.scope, h.def, gen, fmt.Sprint(meta.Sequence.Stream), fmt.Sprintf("%x", sha256.Sum256(m.Data()))); stale != nil {
 			return m.NakWithDelay(2 * time.Second)
 		}
 	}
@@ -290,6 +315,7 @@ func (h *triggerHost) control(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
+	cmd.Probe = h.probe(cmd.Action)
 	v, err := h.db.TriggerControl(ctx, h.scope, store.Credentials{Token: token}, h.def, cmd)
 	switch {
 	case err == nil:

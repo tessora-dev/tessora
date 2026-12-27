@@ -23,3 +23,4 @@
 \ir ../../migrations/022_pack_publisher.sql
 \ir ../../migrations/023_triggers.sql
 \ir ../../migrations/024_trigger_events.sql
+\ir ../../migrations/025_trigger_governance.sql

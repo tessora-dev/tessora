@@ -11,6 +11,14 @@ import (
 )
 
 type TriggerCommand struct {
+	Expected    *int64                                       `json:"expected,omitempty"`
+	Reference   string                                       `json:"reference,omitempty"`
+	Capacity    int                                          `json:"capacity,omitempty"`
+	Fingerprint string                                       `json:"fingerprint,omitempty"`
+	Before      time.Time                                    `json:"before,omitempty"`
+	Batch       int                                          `json:"batch,omitempty"`
+	Probe       func(context.Context, string) (int64, error) `json:"-"`
+
 	Action   string        `json:"action"`
 	Version  int           `json:"version"`
 	Event    trigger.Event `json:"event"`
@@ -46,6 +54,10 @@ func (db Store) TriggerControl(ctx context.Context, p Principal, c Credentials, 
 		}
 		if cmd.Action == "status" {
 			return d.stats(ctx, tx, p, pin)
+		}
+		switch cmd.Action {
+		case "quota", "stageKey", "cutoverKey", "retireKey", "archive":
+			return d.govern(ctx, tx, p, i, cmd, db.now)
 		}
 		if d.Kind == "completion" {
 			if cmd.Action != "replay" || cmd.Event.ID == "" || cmd.Event.Input != nil {
@@ -85,7 +97,7 @@ func (db Store) TriggerControl(ctx context.Context, p Principal, c Credentials, 
 			}
 			return Object{"granted": digest}, nil
 		case "replay":
-			run, disposition, err := db.fire(ctx, tx, p, d, &cmd.Event, i.Actor)
+			run, disposition, err := db.fire(ctx, tx, p, d, &cmd.Event, i.Actor, "")
 			if err != nil {
 				return nil, err
 			}
@@ -117,13 +129,28 @@ func (d Trigger) stats(ctx context.Context, tx pgx.Tx, p Principal, pin string) 
 	if err != nil {
 		return nil, err
 	}
-	report := Object{"version": d.Version, "definition": pin, "enabled": enabled, "nextAt": next, "overdue": overdue, "active": running, "limit": d.Limit, "scopeActive": total, "quota": d.capacity(), "dead": dead, "samples": samples, "filtered": filtered}
+	capacity, gen, err := d.budget(ctx, tx, p)
+	if err != nil {
+		return nil, err
+	}
+	var archived int
+	if err = tx.QueryRow(ctx, "SELECT count(*) FROM wf.trigger_archive WHERE tenant=$1 AND ns=$2 AND trigger_id=$3", p.Tenant, p.Namespace, d.ID).Scan(&archived); err != nil {
+		return nil, err
+	}
+	report := Object{"archived": archived, "quotaGeneration": gen, "version": d.Version, "definition": pin, "enabled": enabled, "nextAt": next, "overdue": overdue, "active": running, "limit": d.Limit, "scopeActive": total, "quota": capacity, "dead": dead, "samples": samples, "filtered": filtered}
 	if d.Kind == "completion" {
 		var n int
 		if err := tx.QueryRow(ctx, "SELECT count(*)"+completionCandidates, p.Tenant, p.Namespace, d.Source, d.From, d.ID, d.Chained, d.Release, "").Scan(&n); err != nil {
 			return nil, err
 		}
 		report["pending"] = n
+	}
+	if d.external() {
+		keys, err := d.keys(ctx, tx, p)
+		if err != nil {
+			return nil, err
+		}
+		report["keys"] = keys
 	}
 	if d.Kind == "jetstream" {
 		var n int
@@ -137,12 +164,19 @@ func (d Trigger) stats(ctx context.Context, tx pgx.Tx, p Principal, pin string) 
 
 // Rejected wire messages have no trusted event ID. Keep their stream
 // position and body hash separate from authenticated, replayable events.
-func (db Store) QuarantineTrigger(ctx context.Context, p Principal, d Trigger, seq, digest string) error {
+func (db Store) QuarantineTrigger(ctx context.Context, p Principal, d Trigger, gen int64, seq, digest string) error {
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
 		if _, err := d.lock(ctx, tx, p); err != nil {
 			return err
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO wf.quarantine(tenant,ns,source,id,digest) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, p.Tenant, p.Namespace, "trigger-wire/"+d.ID, seq, digest)
+		k, err := d.keys(ctx, tx, p)
+		if err != nil {
+			return err
+		}
+		if k.Generation != gen {
+			return kernel.ErrConflict
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO wf.quarantine(tenant,ns,source,id,digest) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, p.Tenant, p.Namespace, "trigger-wire/"+d.ID, seq, digest)
 		return err
 	})
 }

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,6 +22,7 @@ func TestMixedSoak(t *testing.T) {
 	if dur <= 0 {
 		t.Fatal("duration")
 	}
+	governed := os.Getenv("TESSORA_GOVERNANCE") == "1"
 	ctx := t.Context()
 	url := localNATS(t)
 	type lane struct {
@@ -28,6 +30,9 @@ func TestMixedSoak(t *testing.T) {
 		work, results      jetstream.Consumer
 		echo, window, undo string
 		n, count           int
+		h                  *triggerHost
+		op                 store.Session
+		killed             bool
 	}
 	lanes := map[string]*lane{}
 	var brokers []Broker
@@ -46,7 +51,15 @@ func TestMixedSoak(t *testing.T) {
 		undo := pub(`- {id: first, kind: call, deadline: 1h, uses: "release:` + leaf.Digest + `", bind: {input: {text: one}, compensate: "release:` + task.Digest + `"}, edges: {ok: done}}
 - {id: done, kind: end, outcome: REJECTED, edges: {}}
 `)
-		lanes[b.Service.Tenant] = &lane{b, work, c, task.ID, win.ID, undo.ID, n, 0}
+		l2 := &lane{b: b, work: work, results: c, echo: task.ID, window: win.ID, undo: undo.ID, n: n}
+		if governed {
+			l2.h, l2.op = governedHost(t, b, pub(parallelEcho).ID)
+			cfg := c.CachedInfo().Config
+			cfg.AckWait = 3 * time.Second
+			l2.results, e = b.JS.UpdateConsumer(ctx, "RESULTS", cfg)
+			check(t, e)
+		}
+		lanes[b.Service.Tenant] = l2
 		brokers = append(brokers, b)
 	}
 	if _, e = NewTenantScheduler([]Broker{brokers[0], brokers[0]}); e == nil {
@@ -56,15 +69,23 @@ func TestMixedSoak(t *testing.T) {
 	check(t, e)
 	start := time.Now()
 	var longest time.Duration
+	var timings []time.Duration
 	turns, cycles, deliveries := 0, 0, 0
 	for time.Since(start) < dur {
 		begin := time.Now()
 		pending := map[string]map[string]string{}
 		for tenant, l := range lanes {
 			pending[tenant] = map[string]string{}
+			if governed {
+				triggered := l.h.mixedTurn(t, l.op, cycles)
+				pending[tenant][triggered.ID] = "COMPLETED"
+			}
 			launch := func(rel string, input obj, want string) {
 				r, e := l.b.DB.Start(ctx, l.b.Service, rand.Text(), rel, rand.Text(), input)
 				check(t, e)
+				if governed && rel == l.window && r.Status != "WAITING" {
+					t.Fatal("no durable wait", r.Status)
+				}
 				pending[tenant][r.ID] = want
 			}
 			for range l.n {
@@ -112,8 +133,14 @@ func TestMixedSoak(t *testing.T) {
 				pub, e := l.b.JS.Publish(ctx, "evt.v1."+p.Tenant+".echo.result", data, jetstream.WithMsgID(id))
 				check(t, e)
 				check(t, m.DoubleAck(ctx))
-				for j := 1; j <= 2; j++ {
-					r, e := l.results.Next(jetstream.FetchMaxWait(3 * time.Second))
+				first := 1
+				if governed && !l.killed && cycles == 3 {
+					killResult(t, l.b, url, l.results, pub.Sequence)
+					l.killed = true
+					first = 2
+				}
+				for j := first; j <= 2; j++ {
+					r, e := l.results.Next(jetstream.FetchMaxWait(8 * time.Second))
 					check(t, e)
 					meta, e := r.Metadata()
 					check(t, e)
@@ -144,6 +171,7 @@ func TestMixedSoak(t *testing.T) {
 			}
 		}
 		cycles++
+		timings = append(timings, time.Since(begin))
 		longest = max(longest, time.Since(begin))
 		if cycles%20 == 0 || cycles == 1 {
 			t.Logf("cycles=%d elapsed=%s longest=%s", cycles, time.Since(start), longest)
@@ -151,9 +179,33 @@ func TestMixedSoak(t *testing.T) {
 		time.Sleep(min(3*time.Second-time.Since(begin), dur-time.Since(start)))
 	}
 	for _, l := range lanes {
-		if l.count != cycles*(l.n+1) || testSQL(t, l.b, "SELECT count(*) FROM wf.outputs") != l.count || testSQL(t, l.b, "SELECT count(*) FROM wf.history WHERE event_type='COMPENSATION_COMPLETED'") != cycles {
+		extra := 0
+		if governed {
+			extra = 2
+			if !l.killed || testSQL(t, l.b, "SELECT count(*) FROM wf.trigger_firing") != cycles || testSQL(t, l.b, "SELECT count(*) FROM wf.history WHERE event_type='JOIN_RELEASED'") != cycles {
+				t.Fatal("mixed ledger mismatch")
+			}
+			for _, c := range []jetstream.Consumer{l.results, l.work} {
+				info, err := c.Info(ctx)
+				check(t, err)
+				if info.NumPending != 0 || info.NumAckPending != 0 {
+					t.Fatal("broker backlog")
+				}
+			}
+		}
+		if l.count != cycles*(l.n+1+extra) || testSQL(t, l.b, "SELECT count(*) FROM wf.outputs") != l.count || testSQL(t, l.b, "SELECT count(*) FROM wf.history WHERE event_type='COMPENSATION_COMPLETED'") != cycles {
 			t.Fatal("incomplete or duplicate results", l.count)
 		}
 	}
-	t.Logf("elapsed=%s cycles=%d roots=%d results=%d redeliveries=%d rounds=%d longest=%s", time.Since(start), cycles, 8*cycles, deliveries, deliveries, turns, longest)
+	roots := 8
+	if governed {
+		roots = 10
+		slices.Sort(timings)
+		p99 := timings[(99*len(timings)+99)/100-1]
+		t.Logf("cycle p99=%s, broker backlog=0, receiver kills=2", p99)
+		if dur >= 30*time.Minute && (cycles < 540 || p99 > 5*time.Second) {
+			t.Fatal("paced acceptance threshold")
+		}
+	}
+	t.Logf("elapsed=%s cycles=%d roots=%d results=%d redeliveries=%d rounds=%d longest=%s", time.Since(start), cycles, roots*cycles, deliveries, deliveries, turns, longest)
 }

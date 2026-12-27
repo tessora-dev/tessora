@@ -237,6 +237,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"022_pack_publisher.sql", "SELECT to_regclass('wf.pack_publisher') IS NOT NULL"},
 		{"023_triggers.sql", "SELECT to_regclass('wf.trigger_cursor') IS NOT NULL AND to_regclass('wf.trigger_firing') IS NOT NULL"},
 		{"024_trigger_events.sql", "SELECT to_regclass('wf.trigger_version') IS NOT NULL AND to_regclass('wf.trigger_consent') IS NOT NULL"},
+		{"025_trigger_governance.sql", "SELECT to_regclass('wf.trigger_capacity') IS NOT NULL AND to_regclass('wf.trigger_keys') IS NOT NULL AND to_regclass('wf.trigger_archive') IS NOT NULL"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
