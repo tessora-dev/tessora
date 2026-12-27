@@ -47,18 +47,31 @@ func (c *Capacity) Reserve(r Resources) (func(), bool) {
 
 type Object = map[string]any
 
-// A failed pure task has no output. Never forward panic values to a client.
-func (w Worker) invoke(ctx context.Context, input Object) (result Object) {
+type execution struct {
+	output Object
+	ok     bool
+}
+
+// Send one outcome even on panic or Goexit. Panic values stay local.
+func (w Worker) invoke(ctx context.Context, input Object, done chan<- execution) {
+	var result execution
 	defer func() {
 		if recover() != nil {
-			result = nil
+			result = execution{}
 		}
+		done <- result
 	}()
 	output, err := w.execute(ctx, input)
-	if err != nil || ctx.Err() != nil {
-		return nil
+	if err == nil && ctx.Err() == nil && output != nil {
+		result = execution{output, true}
 	}
-	return output
+}
+
+func (e execution) payload(cap registry.Capability) (string, Object) {
+	if !e.ok || e.output == nil || cap.Outputs.Validate(e.output) != nil {
+		return "failure", Object{}
+	}
+	return "success", e.output
 }
 
 func Echo(s string) Object   { return Object{"text": s} }
@@ -264,17 +277,17 @@ func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 	defer compute.End()
 	work, cancel := context.WithCancel(work)
 	defer cancel()
-	done := make(chan Object, 1)
+	done := make(chan execution, 1)
 	go func() {
 		if w.execute != nil {
-			done <- w.invoke(work, d.Input)
+			w.invoke(work, d.Input, done)
 			return
 		}
 		text := d.Input["text"].(string)
 		if w.Pool == "length" {
-			done <- Length(text)
+			done <- execution{Length(text), true}
 		} else {
-			done <- Echo(text)
+			done <- execution{Echo(text), true}
 		}
 	}()
 	ticker := time.NewTicker(20 * time.Second)
@@ -288,15 +301,11 @@ func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 				return
 			}
 			msg.InProgress()
-		case output := <-done:
+		case result := <-done:
 			if work.Err() != nil {
 				return
 			}
-			status := "success"
-			if cap.Outputs.Validate(output) != nil {
-				status = "failure"
-				output = Object{}
-			}
+			status, output := result.payload(cap)
 			if !time.Now().Before(l.ExpiresAt) {
 				return
 			}

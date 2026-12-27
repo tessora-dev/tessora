@@ -2,7 +2,9 @@ package sdk
 
 import (
 	"context"
+	"errors"
 	"example.com/tessora/sdk/go/pack"
+	"runtime"
 	"sync"
 	"testing"
 )
@@ -39,12 +41,18 @@ func TestText(t *testing.T) {
 
 func TestPackHandlerFailure(t *testing.T) {
 	task := pack.Task{Uses: "equipment.inspect@1.0.0", Effect: "pure", Inputs: pack.Ports{"fault": "boolean"}, Outputs: pack.Ports{"stop": "boolean"}}
-	for _, mode := range []string{"panic", "cancel", "ok"} {
+	for _, mode := range []string{"panic", "exit", "error", "nil", "cancel", "ok"} {
 		ctx, cancel := context.WithCancel(t.Context())
 		w, err := (Worker{}).WithTask(task, func(_ context.Context, in Object) (Object, error) {
 			switch mode {
 			case "panic":
 				panic("local")
+			case "exit":
+				runtime.Goexit()
+			case "error":
+				return Object{"stop": true}, errors.New("do not trust this output")
+			case "nil":
+				return nil, nil
 			case "cancel":
 				cancel()
 			}
@@ -53,9 +61,12 @@ func TestPackHandlerFailure(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got := w.invoke(ctx, Object{"fault": true})
+		done := make(chan execution, 1)
+		go w.invoke(ctx, Object{"fault": true}, done)
+		result := <-done
+		status, got := result.payload(w.catalog.Providers[task.Uses])
 		cancel()
-		if mode == "ok" && got["stop"] != true || mode != "ok" && got != nil {
+		if mode == "ok" && (status != "success" || got["stop"] != true) || mode != "ok" && (status != "failure" || got == nil || len(got) != 0) {
 			t.Fatal(mode, got)
 		}
 	}

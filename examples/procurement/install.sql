@@ -50,9 +50,9 @@ BEGIN
  LOOP
   UPDATE wf.human_task SET revision=revision+1, source_revision=job.revision,
    assignee=CASE WHEN job.eligible AND job.assignment_reason='manager' THEN job.manager END,
-   status=CASE WHEN NOT job.eligible THEN 'INCIDENT'
+   status=CASE WHEN job.eligible IS NOT TRUE THEN 'INCIDENT'
                WHEN job.assignment_reason='buyer' THEN 'PENDING'
-               WHEN job.manager IS NULL THEN 'INCIDENT' ELSE 'CLAIMED' END
+               WHEN job.assignment_reason<>'manager' OR job.manager IS NULL THEN 'INCIDENT' ELSE 'CLAIMED' END
   WHERE tenant=NEW.tenant AND ns=NEW.ns AND id=job.id;
  END LOOP;
  RETURN NEW;
