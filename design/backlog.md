@@ -2184,3 +2184,90 @@ sustained load test, physical HA exercise or production release were
 attempted. Next backend work is a supervised escalation and evidence
 intake path for incidents that cannot be resolved by this pure-task
 protocol. Keep unknown writes fenced.
+
+## 2026-12-27 · B03 / B04, T23–T25 · 0.14.0 external operations (W66–W70)
+
+Tested source `7867966c36b9ec775bfacac3fd6618f305c11763` on the integration branch.
+[Host, custody and recovery procedure](stabilization/effects-0.14.0.md).
+
+- Added a provider SDK and a root-scoped post-completion ledger.
+  PrepareEffects pins an ordered plan. AdvanceEffects reserves each key
+  before transmission. EffectProgress reports the current revision.
+  The reservation command uses a login-bound, expiring grant. HTTP
+  clients cannot send operations. The existing procurement path stays
+  isolated from generic recovery.
+- Added reviewEffects and incident escalation. A custodian registers
+  independent evidence. Reconciliation requires a current provider
+  observation and a signed statement. A provider with atomic Sealer
+  support can permanently close an ambiguous key under escalation.
+  A missing lookup alone never authorizes reversal. A second layer
+  cannot reuse a compensation waiver reference.
+- W66 Claude and W67 Agy reviewed the baseline. W68 reviewed the first
+  implementation. W69 identified the missing-key dead end and the
+  combined migration issue. Restored the original 019, moved approvals
+  to 020, fixed the Compose mount collision and added explicit sealing.
+  W70 found both issues resolved with no new blocker. A separate
+  upgrade trial applied 020 twice to the combined 019 from 2acfb73.
+  Legacy grants stayed unattributed and new grant metadata was recorded. Reviews were static. Test results below were measured separately.
+
+### Verification
+
+- Go 1.25.3 on darwin/arm64. Validation, offline bundle, vet, full Go race
+  run, 8 parity tests, 20 staging helper tests, 51 reviewed source hashes
+  and the order of 22 read-only Compose SQL mounts passed. The supported
+  v2 API passed 43/43. The archived strict API still fails 43/44 with exit
+  1 because resolveIncident remains unmounted.
+- Ephemeral PostgreSQL 16 upgrade from 014 through 020 passed, including
+  repeated 020, non-runtime custody, isolation and permanent revocation.
+- The service harness with PostgreSQL, JetStream and SeaweedFS on the
+  development Mac ran under the race detector. 259 top-level tests
+  passed, 47 skipped and none failed. The evidence archive names
+  each skipped test. No skipped check counts as a pass.
+- Tests exercise five concurrent senders, a backend killed after the
+  fixture persisted a receipt, loss during reversal, a withdrawn grant
+  between reservation and send, a late delivery racing sealing, scoped
+  access and invalid evidence. The two-layer waiver test checks reverse
+  order, closure as failed and zero manufactured compensation successes.
+  Provider records, identities and keys are synthetic.
+
+### Reproduction
+
+Use cached dependencies, the Docker images, nats-server and a clean
+checkout of the tested source. Run the following at the repository root.
+
+```sh
+export GOTOOLCHAIN=local GOPROXY=off GOFLAGS=-p=4
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+python3 -B -m unittest discover -s tests -p test_parity.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py && exit 1 || test "$?" = 1
+docker compose config --quiet
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -v -s tests/staging
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+```
+
+SHA-256 for the retained logs
+
+```text
+ac355426531cc2e8511db83f8d6978c129152977dd3219ef35267a6ec00b72fe  7867966-offline.log
+0fa7ba712336d82e4de35ef39cf0e2fb28ba6f459595c4b6981ad3ed52b15d79  7867966-staging-unit.log
+a15a84e6488b547d730bad857d4b5b38ec3e22b68499f75e9a8ede583613229b  7867966-upgrade.log
+5fc3485178171cd924dea1c6c0b240ad3b9304c09f47afdec2efa260cc21cff9  7867966-combined.log
+f01bf60c5c68127ff38585de69a381d39bf10f314adc2df8b5a95c5c8a83a2fa  7867966-service.log
+```
+
+### Limits and next issue
+
+The host must authenticate the service, preserve its archive and certify
+provider finality. The fixture is a single-directory demonstration.
+Unknown outcomes at providers without a definitive observation or a
+safe closure mechanism remain escalated. Expiry before transmission or a
+refused undo can require independent correction. No production payments,
+physical HA, new soak or release were attempted. Next backend issue is
+offline inventory reconciliation across a restore boundary, including
+provider records newer than the backup. Keep the recovery fence closed
+until all operations are accounted for.

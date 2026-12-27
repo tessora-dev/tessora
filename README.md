@@ -10,15 +10,21 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[External operations 0.14.0](design/stabilization/effects-0.14.0.md)
+adds durable provider operations after root completion, signed
+reconciliation, supervised escalation and ordered reversal. The
+reservation example uses an isolated fixture directory. Upgrade through
+020 and refresh login policies before starting new binaries.
+
 [Incident review 0.13.0](design/stabilization/incidents-0.13.0.md)
 adds signed reconciliation, independent operator decisions and scoped
-incident discovery. All cells now require migration 018 followed by
+incident discovery. This feature requires migration 018 followed by
 an offline refresh of tenant isolation before starting new processes.
 The new review API requires explicit enrollment.
 
 [Tenant scheduling 0.12.0](design/stabilization/isolation-0.12.0.md)
 isolates scheduler failures and reports queue health per tenant. Before
-starting server or control, apply migrations through 018, install the
+starting server or control, apply migrations through 020, install the
 tenant isolation policies and bind each runtime login to its scope.
 These steps supersede the 0.11.0 startup instructions.
 
