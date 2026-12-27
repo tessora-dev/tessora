@@ -15,6 +15,7 @@ import (
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/trigger"
+	"github.com/jackc/pgx/v5"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -275,4 +276,36 @@ func TestTriggerCatchUpLoop(t *testing.T) {
 	}
 	<-done
 	t.Fatal("batch of one never caught up")
+}
+
+func TestTriggerCapacityLoop(t *testing.T) {
+	b, slow, _ := triggerLab(t)
+	d := store.Trigger{ID: "busy", Kind: "interval", Seconds: 1, Batch: 1, Limit: 1, From: time.Now().UTC().Truncate(time.Second).Add(-12 * time.Second), Release: slow, Input: store.Object{"text": "ok"}}
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Second)
+	h, err := b.prepareTrigger(ctx, d, nil)
+	check(t, err)
+	done := make(chan struct{})
+	go func() { defer close(done); h.loop(ctx) }()
+	defer func() { cancel(); <-done }()
+	// The previous one-second capacity delay cannot start eight serial runs
+	// in six seconds. Make each slot stay busy past the first retry.
+	for i := 1; i <= 8; i++ {
+		var run string
+		for run == "" {
+			check(t, ctx.Err())
+			if testSQL(t, b, "SELECT count(*) FROM wf.trigger_firing WHERE trigger_id='busy'") < i {
+				time.Sleep(20 * time.Millisecond)
+				continue
+			}
+			check(t, pgx.BeginFunc(ctx, b.DB.Pool, func(tx pgx.Tx) error {
+				if _, err := tx.Exec(ctx, "SELECT set_config('wf.tenant',$1,true),set_config('wf.ns','lab',true)", b.Service.Tenant); err != nil {
+					return err
+				}
+				return tx.QueryRow(ctx, "SELECT id FROM wf.runs WHERE state='RUNNING'").Scan(&run)
+			}))
+		}
+		time.Sleep(100 * time.Millisecond)
+		_, err = b.DB.Action(ctx, b.Service, rand.Text(), run, "cancel", "test", 1)
+		check(t, err)
+	}
 }

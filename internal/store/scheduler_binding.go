@@ -14,7 +14,9 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND NOT has_table_privilege('wf_security.binding','INSERT,UPDATE,DELETE,TRUNCATE')
  AND NOT has_table_privilege('wf_security.reference','INSERT,UPDATE,DELETE,TRUNCATE')
  AND has_table_privilege('wf.trigger_cursor','SELECT')
- AND NOT has_column_privilege('wf.trigger_cursor','enabled','UPDATE')
+ AND NOT has_table_privilege('wf.trigger_cursor','DELETE,TRUNCATE')
+ AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='wf.trigger_cursor'::regclass
+ AND attnum>0 AND NOT attisdropped AND attname<>'next_at' AND has_column_privilege(attrelid,attnum,'UPDATE'))
  AND has_table_privilege('wf.trigger_firing','SELECT')
  AND NOT has_table_privilege('wf.trigger_firing','UPDATE,DELETE,TRUNCATE')
  AND has_table_privilege('wf.pack_publisher','SELECT')

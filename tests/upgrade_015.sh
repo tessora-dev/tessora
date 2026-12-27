@@ -63,6 +63,7 @@ INSERT INTO wf.trigger_cursor(tenant,ns,id,definition) VALUES ('a','lab','hook',
 DO $$
 BEGIN
  IF has_column_privilege('wf.trigger_cursor','enabled','UPDATE')
+ OR has_table_privilege('wf.trigger_cursor','DELETE,TRUNCATE')
  OR has_table_privilege('wf.trigger_firing','UPDATE,DELETE,TRUNCATE')
  THEN RAISE EXCEPTION 'mutable trigger authority'; END IF;
 END $$;

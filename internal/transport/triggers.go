@@ -208,7 +208,11 @@ func (h *triggerHost) loop(ctx context.Context) {
 			log.Printf("trigger %s delayed", h.def.ID)
 		}
 		delay := time.Second
-		if err == nil {
+		if errors.Is(err, store.ErrLimit) {
+			// Do not cap a one-second schedule at one start per second when
+			// short-lived runs briefly occupy its final slot.
+			delay = 200 * time.Millisecond
+		} else if err == nil {
 			delay = max(time.Second-time.Since(started), 25*time.Millisecond)
 		}
 		select {

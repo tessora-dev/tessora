@@ -59,7 +59,7 @@
   "internal/transport/signals.go": "103d1dc302a00c695ec53977de2927cab419734ebc26c2623fb9ebc6b1c487bc",
   "internal/transport/studio.go": "a8170c23760b28ccf6163d427cf440e1f0fb961808edc45d35730f7db906f3cd",
   "internal/transport/tenants.go": "f3205b9705cd948ed9fd74dadc9881b440dfc7eceb9a3084d8c14c450f6d6818",
-  "internal/transport/triggers.go": "97176971f4b0aefd92ad64fce7abe17105a374a6682fd24fcb2bddb5ded09ad5",
+  "internal/transport/triggers.go": "90323cd40ce06bce997096751a0e3e90f663928b888cdbe549e3579f2448f625",
   "internal/workload/workload.go": "61c1ccc5e1f1cd0e54fcbdd6dab55e7e5fd8731f81411546a4472e6584528c21",
   "migrations/019_effect_series.sql": "d2a6424175043a30471af55ada15ae02badf32afa5bc255f92db38b35f1e92b2",
   "migrations/020_effect_approval.sql": "390ec829f405db5130274971c1089e89339dfaeec59e63dbbd79c496fc195472",
