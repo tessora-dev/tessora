@@ -32,6 +32,10 @@ docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres --set=secret="$runtime
 CREATE ROLE scheduler LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'secret' IN ROLE tessora_runtime;
 SQL
 case "${TESSORA_LOAD:-}" in
+  ""|target)
+    docker exec "$cid" psql -v ON_ERROR_STOP=1 -U postgres -c "CREATE DATABASE scheduler_cell TEMPLATE postgres"
+    docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres -d scheduler_cell < deploy/tenant-isolation.sql
+    ;;
   full|smoke)
     docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < deploy/tenant-isolation.sql
     docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'

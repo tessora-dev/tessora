@@ -4,13 +4,19 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -41,12 +47,14 @@ func TestSchedulerHost(t *testing.T) {
 	if endpoint.Hostname() != "127.0.0.1" || adminEndpoint.Host != endpoint.Host || adminEndpoint.Path != "/postgres" || endpoint.Path != "/postgres" {
 		t.Fatal("loopback database required")
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
 	defer cancel()
 	tenant := "test" + strings.ToLower(rand.Text()[:10])
 	user := "scheduler_" + tenant
 	dbPass, brokerPass, primaryPass := rand.Text(), rand.Text(), rand.Text()
-	admin, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
+	adminEndpoint.Path = "/scheduler_cell"
+	endpoint.Path = adminEndpoint.Path
+	admin, e := pgxpool.New(ctx, adminEndpoint.String())
 	must(e)
 	defer admin.Close()
 	// Both values are from the test's fixed alphabet. The role belongs to
@@ -55,19 +63,32 @@ func TestSchedulerHost(t *testing.T) {
 	if e != nil {
 		t.Fatal("creating isolated secondary role")
 	}
-	pool, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_DATABASE"))
+	pool, e := pgxpool.New(ctx, endpoint.String())
 	must(e)
 	defer pool.Close()
+	endpoint.User = url.UserPassword(user, dbPass)
+	secondary, e := pgxpool.New(ctx, endpoint.String())
+	must(e)
+	defer secondary.Close()
+	ns := strings.ToLower(rand.Text())
+	_, e = admin.Exec(ctx, `INSERT INTO wf_security.binding SELECT rolname,oid,CASE WHEN rolname='scheduler' THEN 'acme' ELSE $2 END,$3 FROM pg_roles WHERE rolname IN ('scheduler',$1)`, user, tenant, ns)
+	must(e)
+	verifyScopes(t, admin, pool, secondary, tenant, ns)
+
 	l, e := net.Listen("tcp", "127.0.0.1:0")
 	must(e)
 	addr := l.Addr().String()
 	must(l.Close())
 	dir := t.TempDir()
 	config := filepath.Join(dir, "nats.conf")
-	auth := fmt.Sprintf(`authorization { users: [
- {user:primary,password:"%s"}
- {user:%s,password:"%s",permissions:{publish:["$JS.API.STREAM.INFO.WORK","cmd.v1.%s.echo.pure"],subscribe:["_INBOX.>"]}}
- ] }`, primaryPass, user, brokerPass, tenant)
+	seed := rand.Text()
+	auth := fmt.Sprintf(`accounts {
+  MAIN { jetstream: enabled, users: [{user:primary,password:"%s"}] }
+  OTHER { jetstream: enabled, users: [
+   {user:seed,password:"%s"}
+   {user:%s,password:"%s",permissions:{publish:["$JS.API.STREAM.INFO.WORK","cmd.v1.%s.echo.pure"],subscribe:["_INBOX.%s.>"]}}
+  ] }
+ }`, primaryPass, seed, user, brokerPass, tenant, user)
 	must(os.WriteFile(config, []byte(auth), 0600))
 	proc := exec.CommandContext(ctx, "nats-server", "-js", "-sd", dir, "-c", config, "-a", "127.0.0.1", "-p", strings.Split(addr, ":")[1])
 	must(proc.Start())
@@ -85,7 +106,12 @@ func TestSchedulerHost(t *testing.T) {
 	defer nc.Close()
 	js, e := jetstream.New(nc)
 	must(e)
-	ns := strings.ToLower(rand.Text())
+	other, e := nats.Connect(brokerURL, nats.UserInfo("seed", seed))
+	must(e)
+	defer other.Close()
+	otherJS, e := jetstream.New(other)
+	must(e)
+
 	plan, e := compiler.Child(ns, "lab.echo@1.0.0")
 	must(e)
 	var primary transport.Broker
@@ -96,10 +122,13 @@ func TestSchedulerHost(t *testing.T) {
 		b := transport.Broker{Service: p, JS: js, DB: store.Store{Pool: pool, ID: rand.Text}, Workers: map[string]store.Principal{"echo": w}}
 		if id == "acme" {
 			primary = b
+		} else {
+			b.DB.Pool = secondary
+			b.JS = otherJS
 		}
 		_, e = b.Setup(ctx)
 		must(e)
-		c, e := js.Consumer(ctx, "WORK", "work-"+id+"-echo")
+		c, e := b.JS.Consumer(ctx, "WORK", "work-"+id+"-echo")
 		must(e)
 		pending[id] = c
 		rel, e := b.DB.Publish(ctx, p, rand.Text(), plan.Graph(), plan.LockDigest())
@@ -108,11 +137,70 @@ func TestSchedulerHost(t *testing.T) {
 		must(e)
 	}
 	t.Setenv("TESSORA_SCHEDULER_TENANTS", tenant)
-	credentials := map[string]string{user + ".db": dbPass, user + ".broker": brokerPass}
+	// A wrong secondary database credential, then a wrong broker credential,
+	// must leave the primary usable. Reload the corrected credentials in place.
+	var mode atomic.Int32
+	credential := func(key string) string {
+		if key == user+".db" && mode.Load() >= 1 {
+			return dbPass
+		}
+		if key == user+".broker" && mode.Load() >= 2 {
+			return brokerPass
+		}
+		return "incorrect"
+	}
+	denied := make(chan struct{}, 2)
+	acl, e := nats.Connect(brokerURL, nats.UserInfo(user, brokerPass), nats.CustomInboxPrefix("_INBOX."+user),
+		nats.ErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, err error) {
+			if errors.Is(err, nats.ErrPermissionViolation) {
+				select {
+				case denied <- struct{}{}:
+				default:
+				}
+			}
+		}))
+	must(e)
+	defer acl.Close()
+	must(acl.Publish("cmd.v1.acme.echo.pure", []byte("denied")))
+	must(acl.Flush())
+	select {
+	case <-denied:
+	case <-time.After(3 * time.Second):
+		t.Fatal("cross-tenant publish did not report a permissions error")
+	}
+	health := new(schedulerHealth)
+
 	run, stop := context.WithCancel(ctx)
 	defer stop()
-	must(startScheduling(run, primary, schedulerHost{postgres: endpoint.Host, broker: brokerURL, credential: func(key string) string { return credentials[key] }}))
-	for id, c := range pending {
+	h := schedulerHost{postgres: endpoint.Host, database: "scheduler_cell", broker: brokerURL, credential: credential, health: health}
+	must(startScheduling(run, primary, h))
+	wait := func(condition func() bool) {
+		t.Helper()
+		for !condition() {
+			select {
+			case <-ctx.Done():
+				t.Fatal("scheduler progress timed out")
+			case <-time.After(20 * time.Millisecond):
+			}
+		}
+	}
+	wait(func() bool { return health.slots[1].failures.Load() > 0 && health.slots[0].healthy(time.Now()) })
+	if health.slots[1].healthy(time.Now()) {
+		t.Fatal("bad database password marked healthy")
+	}
+	for _, id := range []string{"acme", tenant} {
+		c := pending[id]
+		if id == tenant {
+			mode.Store(1)
+			before := health.slots[1].failures.Load()
+			wait(func() bool { return health.slots[1].failures.Load() > before })
+			state, e := c.Info(ctx)
+			must(e)
+			if state.NumPending != 0 || health.slots[1].healthy(time.Now()) {
+				t.Fatal("invalid secondary credentials dispatched work")
+			}
+			mode.Store(2)
+		}
 		msg, e := c.Next(jetstream.FetchMaxWait(6 * time.Second))
 		must(e)
 		var f struct{ Tenant, Namespace string }
@@ -131,5 +219,98 @@ func TestSchedulerHost(t *testing.T) {
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
+	wait(func() bool { return health.slots[1].healthy(time.Now()) })
+	// Revoke a live binding, then prove dispatch continues for the other login.
+	_, e = admin.Exec(ctx, "DELETE FROM wf_security.binding WHERE login=$1", user)
+	must(e)
+	wait(func() bool { return !health.slots[1].healthy(time.Now()) })
+	var rel string
+	must(admin.QueryRow(ctx, "SELECT id FROM wf.releases WHERE tenant='acme' AND ns=$1", ns).Scan(&rel))
+	_, e = primary.DB.Start(ctx, primary.Service, rand.Text(), rel, rand.Text(), store.Object{"text": "still running"})
+	must(e)
+	more, e := pending["acme"].Next(jetstream.FetchMaxWait(4 * time.Second))
+	must(e)
+	must(more.DoubleAck(ctx))
+	recorder := httptest.NewRecorder()
+	health.metrics(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(recorder, httptest.NewRequest("GET", "/metrics", nil))
+	text := recorder.Body.String()
+	if !strings.Contains(text, `tessora_scheduler_up{slot="0"} 1`) || !strings.Contains(text, `tessora_scheduler_up{slot="1"} 0`) || strings.Contains(text, tenant) || strings.Contains(text, dbPass) {
+		t.Fatal("incorrect scheduler health")
+	}
+	_, e = admin.Exec(ctx, "INSERT INTO wf_security.binding SELECT rolname,oid,$2,$3 FROM pg_roles WHERE rolname=$1", user, tenant, ns)
+	must(e)
+	wait(func() bool { return health.slots[1].healthy(time.Now()) })
 	stop()
+}
+
+// Deliberately change both transaction settings and the effective role.
+// A legitimate same-scope read proves the fixture is populated.
+func verifyScopes(t *testing.T, admin, a, b *pgxpool.Pool, tenant, ns string) {
+	t.Helper()
+	ctx := t.Context()
+	_, err := admin.Exec(ctx, `INSERT INTO wf.sweep_retry VALUES
+ ('acme',$2,'timer','item',1,1,now()), ($1,$2,'timer','item',1,1,now()), ($1,'other','lease','item',1,1,now())`, tenant, ns)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		pool       *pgxpool.Pool
+		tenant, ns string
+		valid      bool
+	}{
+		{a, "acme", ns, true}, {b, tenant, ns, true}, {a, tenant, ns, false}, {b, "acme", ns, false}, {b, tenant, "other", false},
+	} {
+		err := pgx.BeginFunc(ctx, tc.pool, func(tx pgx.Tx) error {
+			if _, e := tx.Exec(ctx, "SET LOCAL ROLE tessora_runtime"); e != nil {
+				return e
+			}
+			if _, e := tx.Exec(ctx, "SELECT set_config('wf.tenant',$1,true),set_config('wf.ns',$2,true)", tc.tenant, tc.ns); e != nil {
+				return e
+			}
+			var n int
+			if e := tx.QueryRow(ctx, "SELECT count(*) FROM wf.sweep_retry").Scan(&n); e != nil {
+				return e
+			}
+			if tc.valid {
+				if n != 1 {
+					t.Fatal("missing own row")
+				}
+				return nil
+			}
+			if n != 0 {
+				t.Fatal("foreign rows visible")
+			}
+			tag, e := tx.Exec(ctx, "DELETE FROM wf.sweep_retry")
+			if e != nil {
+				return e
+			}
+			if tag.RowsAffected() != 0 {
+				t.Fatal("foreign delete")
+			}
+			_, e = tx.Exec(ctx, "INSERT INTO wf.sweep_retry VALUES($1,$2,'timer','forbidden',1,1,now())", tc.tenant, tc.ns)
+			return e
+		})
+		if tc.valid {
+			if err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			var pe *pgconn.PgError
+			if !errors.As(err, &pe) || pe.Code != "42501" {
+				t.Fatal("expected row policy rejection", err)
+			}
+		}
+	}
+}
+func TestSchedulerStatusExpiry(t *testing.T) {
+	var s laneStatus
+	now := time.Now()
+	if s.healthy(now) {
+		t.Fatal("unprobed")
+	}
+	s.sample([]store.QueueStats{{Pending: 3, Oldest: 1.2}, {Pending: 4, Oldest: 2.4}})
+	s.turn.Store(now.UnixNano())
+	if !s.healthy(now) || s.healthy(now.Add(time.Minute)) || s.pending.Load() != 7 || s.oldestMS.Load() != 2400 {
+		t.Fatal("invalid health sample")
+	}
 }

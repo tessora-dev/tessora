@@ -153,6 +153,11 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		}
 		go dispatcher.Run(ctx, func(error) { slog.Warn("dispatch delayed") })
 	case "scheduler":
+		go db.MaintainRetries(ctx, service, func(_ int, err error) {
+			if err != nil {
+				slog.Warn("retry cleanup delayed")
+			}
+		})
 		consumer, e := js.Consumer(ctx, "RESULTS", "kernel-"+service.Tenant)
 		if e != nil {
 			return e

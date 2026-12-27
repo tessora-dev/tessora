@@ -203,6 +203,9 @@ func main() {
 	}
 	host := b
 	host.DB = startup
+	if os.Getenv("TESSORA_SCHEDULER_TENANTS") != "" && checkBinding(ctx, b, "scheduler") != nil {
+		log.Fatal("primary scheduler database scope unavailable")
+	}
 	c, err := host.SetupHost(ctx)
 	if err != nil {
 		log.Fatal("broker or reader startup failed")
@@ -214,7 +217,15 @@ func main() {
 			log.Printf("result redelivery handled, delivery %d", meta.NumDelivered)
 		}
 	})
-	if err = startScheduling(ctx, b, schedulerHost{postgres: "postgres:5432", broker: nats.DefaultURL, credential: secret}); err != nil {
+	health := new(schedulerHealth)
+	readSecondary := func(name string) string {
+		raw, err := os.ReadFile("/server/" + name)
+		if err != nil {
+			return ""
+		}
+		return string(raw)
+	}
+	if err = startScheduling(ctx, b, schedulerHost{postgres: "postgres:5432", broker: nats.DefaultURL, credential: readSecondary, health: health}); err != nil {
 		log.Fatal("scheduler configuration failed")
 	}
 
@@ -267,7 +278,7 @@ func main() {
 	handler := transport.MountAPI(core, agentRoutes, access, shipment)
 	routes := http.NewServeMux()
 	routes.Handle("/", telemetry.HTTP(handler))
-	routes.Handle("/metrics", queue)
+	routes.Handle("/metrics", health.metrics(queue))
 	routes.HandleFunc("/live", func(http.ResponseWriter, *http.Request) {})
 	routes.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
 		c, cancel := context.WithTimeout(r.Context(), time.Second)
@@ -276,7 +287,7 @@ func main() {
 			w.WriteHeader(503)
 			return
 		}
-		if !b.Ready(c) {
+		if (len(health.slots) > 0 && checkBinding(c, b, "scheduler") != nil) || !b.Ready(c) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		}
 	})
