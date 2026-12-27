@@ -2084,3 +2084,103 @@ Next backend work can address incident disposition with independently
 verified reconciliation, preserving unknown outcomes without automatic
 resubmission. Full staging, physical HA, production deployment and
 public release were outside this exercise.
+
+## 2026-12-27 · B03 / B04 · 0.13.0 workflow incident review
+
+Integrated on `codex/managed-rollout` from `77c1abc`. The tested source
+is `ea94925653cfde7dce1f9821b3ffab92928f82aa`.
+See the [deployment and wire guide](stabilization/incidents-0.13.0.md)
+and [v1 schema](../contracts/workflow-incidents.schema.json).
+
+- Added the opt-in scoped POST `registry/incidents` command for paged root
+  discovery, inspection, statement preparation, proposal and independent
+  approval or rejection. A proposer, reviewer and original initiator
+  must be distinct. Operators cannot supply actors or provider receipts.
+- A dedicated reconciliation authority signs a short-lived statement.
+  The engine rechecks the public key, registered evidence, membership,
+  root history, child snapshots and histories, attempts and ledger
+  digest before accepting an approval. A rejected proposal with intact
+  identity can be retired even after the supporting evidence changes.
+- Each approval can waive one remaining compensation or close the root
+  as failed. An unknown attempt stays unknown. No automatic retry,
+  provider submission, success event or replacement output is allowed.
+  Service runs and trees with effects require separate reconciliation.
+- All installations require 018 and an offline tenant policy refresh.
+  The database rejects the legacy waiver shape in enrolled scopes.
+  Unenrolled scopes retain the prior contract. Server startup and
+  readiness check the configured key against the enrolled scope.
+  The control command checks schema and binding and has no review API.
+
+### Review and evidence
+
+Claude and Agy reviewed the baseline on their existing Orca tabs
+(W62 and W63). Claude reviewed `2d7c164` (W64). That review identified
+deployment drift, a blocked rejection path, incomplete descendant
+checks, missing waiver coverage and weak evidence provenance.
+`ea94925` addresses those findings. The follow-up request timed out
+in Orca. No independent review of the final delta is claimed.
+
+- Local Go 1.25.3 passed the fork validator, vet and the race-enabled
+  offline suite. The offline verifier, eight parity tests, all 41
+  reviewed file hashes, Compose configuration and 20 staging helper
+  unit tests passed. The supported v2 profile passed 43/43. The
+  historical check still fails at 43/44 because `resolveIncident`
+  remains unmounted. No legacy route was repurposed.
+- The local PostgreSQL migration drill passed through 018 including
+  legacy child rows, deadlines, binding and refusal of an old waiver.
+  Local service attempts lost Docker and then ran out of disk space.
+  A forwarded connection reset during setup of a remote run.
+  Only the complete colocated run below counts toward acceptance.
+- The Mac mini ran the unmodified integration script against an
+  archive of the tested commit, dependencies from go mod vendor,
+  Go 1.25.0 on darwin/arm64, PostgreSQL 16, JetStream 2.14.1 and
+  SeaweedFS 3.96 on disposable storage. Exit 0 with 253 top-level
+  passes, 47 skips and no failed tests. Skips include opt-in load,
+  browser, helper-process, restoration and edition-specific checks.
+  The build emitted macOS linker warnings about LC_DYSYMTAB.
+- The five incident tests cover identity and scope denial, pagination,
+  concurrent and idempotent decisions, expired and revoked evidence,
+  rotation, changed attempts and child history, waiver, separate
+  failure closure, rebuild and late delivery. The keys and records
+  are synthetic. The services are real and disposable.
+
+### Reproduction
+
+Start with cached Go dependencies, Python dependencies, the Docker
+images and nats-server on PATH. The service harness runs with the race
+detector. Use a clean checkout of the tested revision.
+
+```sh
+export GOTOOLCHAIN=local GOPROXY=off
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+python3 -B -m unittest discover -s tests -p test_parity.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py && exit 1 || test "$?" = 1
+docker compose config --quiet
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -v -s tests/staging
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+```
+
+SHA-256 for the retained run logs
+
+```text
+f6017e6e636d18196e3a7881b221825818aa2eb42ab51f2f6fc6760a01045937  ea94925-offline.log
+96512a261b441b5bebd94e4fd55b2e5b8be3432095156391560d0d6344a7a097  ea94925-upgrade.log
+0fa7ba712336d82e4de35ef39cf0e2fb28ba6f459595c4b6981ad3ed52b15d79  ea94925-staging-unit.log
+ba6ecc47c2430af1cddf2801686149954a5ca1a324f3717634dfe73250fd735d  ea94925-service3.log
+```
+
+### Limits and next issue
+
+The independent custodian supplies the provenance and retention of
+archived evidence. Production directory enrollment, operator identity
+uniqueness, external records, real provider reconciliation and key
+custody remain operational responsibilities. No live payments, new
+sustained load test, physical HA exercise or production release were
+attempted. Next backend work is a supervised escalation and evidence
+intake path for incidents that cannot be resolved by this pure-task
+protocol. Keep unknown writes fenced.

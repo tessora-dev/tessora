@@ -10,9 +10,15 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Incident review 0.13.0](design/stabilization/incidents-0.13.0.md)
+adds signed reconciliation, independent operator decisions and scoped
+incident discovery. All cells now require migration 018 followed by
+an offline refresh of tenant isolation before starting new processes.
+The new review API requires explicit enrollment.
+
 [Tenant scheduling 0.12.0](design/stabilization/isolation-0.12.0.md)
 isolates scheduler failures and reports queue health per tenant. Before
-starting server or control, apply migrations through 017, install the
+starting server or control, apply migrations through 018, install the
 tenant isolation policies and bind each runtime login to its scope.
 These steps supersede the 0.11.0 startup instructions.
 
