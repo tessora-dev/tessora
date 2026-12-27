@@ -319,7 +319,7 @@ func (h *triggerHost) control(w http.ResponseWriter, r *http.Request) {
 	v, err := h.db.TriggerControl(ctx, h.scope, store.Credentials{Token: token}, h.def, cmd)
 	switch {
 	case err == nil:
-		if status, ok := v.(store.Object); ok && h.consumer != nil {
+		if status, ok := v.(store.Object); ok && cmd.Action == "status" && h.consumer != nil {
 			info, e := h.consumer.Info(ctx)
 			if e != nil {
 				w.WriteHeader(503)

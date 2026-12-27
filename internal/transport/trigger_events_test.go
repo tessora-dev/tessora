@@ -129,6 +129,21 @@ func TestTriggerDeadAndRotate(t *testing.T) {
 	if s = next.command(t, op, status, 200); s["dead"] != float64(0) {
 		t.Fatal(s)
 	}
+	archive := store.TriggerCommand{Action: "archive", Before: time.Now().Add(time.Hour), Batch: 1, Reference: "OPS-20"}
+	next.command(t, l.sessions["bob"], archive, 403)
+	for _, n := range []int{1, 1, 0} {
+		if got := next.command(t, op, archive, 200)["archived"]; got != float64(n) {
+			t.Fatal(got)
+		}
+	}
+	l.count("trigger_archive WHERE ns=$1", 2)
+	l.count("trigger_firing WHERE ns=$1 AND receipt IS NULL", 2)
+	if got := next.command(t, op, cmd, 200); got["id"] != v.(store.Run).ID {
+		t.Fatal(got)
+	}
+	if _, err = next.deliver(t, good); err != store.ErrReused {
+		t.Fatal(err)
+	}
 	l.count("trigger_firing WHERE ns=$1 AND replay_actor='may'", 1)
 	l.count("runs WHERE ns=$1", 2)
 }
@@ -217,17 +232,26 @@ func TestTriggerLineage(t *testing.T) {
 	check(t, err)
 	_, err = h.deliver(t, trigger.Event{ID: "event", Input: obj{"text": "ok"}})
 	check(t, err)
+	l.exec("UPDATE wf.member SET role='workflow-operator' WHERE ns=$1 AND actor='may'")
+	op, err := l.db.NewSession(ctx, l.scope, "https://test.invalid", "may", l.now.Add(time.Hour))
+	check(t, err)
+	archive := store.TriggerCommand{Action: "archive", Before: time.Now().Add(time.Hour), Batch: 2, Reference: "OPS-20"}
+	h.command(t, op, archive, 200)
 	link := func(id, src, dst, key string) store.Run {
 		rule := store.Trigger{ID: id, Version: 1, Kind: "completion", Release: dst, Source: src, Chained: true, Limit: 1, Batch: 1, Input: obj{}, Map: map[string]string{"text": key}, From: l.now.Add(-time.Hour)}
 		host, err := b.prepareTrigger(ctx, rule, nil)
 		check(t, err)
 		r, err := l.db.FireTrigger(ctx, host.scope, host.def, nil)
 		check(t, err)
+		if r.ID != "" {
+			host.command(t, op, archive, 200)
+		}
 		return r
 	}
 	if link("middle", a.ID, mid.ID, "text").ID == "" || link("last", mid.ID, z.ID, "msg").ID == "" || link("cycle", z.ID, a.ID, "out").ID != "" {
 		t.Fatal("bad chain")
 	}
+	l.count("trigger_archive WHERE ns=$1", 3)
 	l.count("trigger_firing WHERE ns=$1 AND cardinality(ancestry)=3", 1)
 	child := pub(strings.ReplaceAll(immediateChild, "text:", "leaf:"))
 	root := pub(callRelease(child.Digest))

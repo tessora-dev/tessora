@@ -206,7 +206,7 @@ func (db Store) InstallTriggers(ctx context.Context, p Principal, defs []Trigger
 		return err
 	}
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
-		if err := lockOps(ctx, tx, p, "trigger-budget", true); err != nil {
+		if err := lockTriggers(ctx, tx, p); err != nil {
 			return err
 		}
 		seen := map[string]bool{}
@@ -218,6 +218,11 @@ func (db Store) InstallTriggers(ctx context.Context, p Principal, defs []Trigger
 			p.Actor = "trigger-" + d.ID
 			if err := db.installRule(ctx, tx, p, d); err != nil {
 				return err
+			}
+			if d.external() {
+				if err := d.recordAnchor(ctx, tx, p); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
@@ -271,12 +276,27 @@ func (db Store) installRule(ctx context.Context, tx pgx.Tx, p Principal, d Trigg
 		if d.external() {
 			old := d
 			old.Version = last
-			k, err := old.keys(ctx, tx, p)
-			if err != nil {
-				return err
+			old.KeyHash = "" // never infer a missing predecessor's key from the new profile
+			k, e := old.keys(ctx, tx, p)
+			if e != nil {
+				return e
 			}
-			if k.Phase != "single" || k.Generation > 0 && k.Current != d.KeyHash {
+			if k.Current == "" || k.Phase != "single" {
 				return kernel.ErrConflict
+			}
+			if k.Current != d.KeyHash {
+				if e = d.freshKey(ctx, tx, p, d.KeyHash); e != nil {
+					return e
+				}
+				// Keep the legacy offline webhook upgrade. Broker keys and
+				// every rule using online rotation must change in place.
+				var rotated bool
+				if e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.trigger_keys WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 AND generation>0)", p.Tenant, p.Namespace, d.ID).Scan(&rotated); e != nil {
+					return e
+				}
+				if rotated || d.Kind == "jetstream" {
+					return kernel.ErrConflict
+				}
 			}
 		}
 		if d.Version != last+1 || d.Previous != prev || source != origin {
@@ -321,7 +341,7 @@ func (d Trigger) lock(ctx context.Context, tx pgx.Tx, p Principal) (*time.Time, 
 	if err != nil {
 		return nil, err
 	}
-	if err = lockOps(ctx, tx, p, "trigger-budget", true); err != nil {
+	if err = lockTriggers(ctx, tx, p); err != nil {
 		return nil, err
 	}
 	var next *time.Time
@@ -463,10 +483,13 @@ func (db Store) fire(ctx context.Context, tx pgx.Tx, p Principal, d Trigger, ext
 			return empty, nil, ErrDenied
 		}
 	}
-	var prior string
+	var prior, runID string
 	var saved Run
-	err = tx.QueryRow(ctx, `SELECT digest,coalesce(f.receipt,a.receipt) FROM wf.trigger_firing f LEFT JOIN wf.trigger_archive a USING(tenant,ns,trigger_id,event_id) WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 AND event_id=$4`, p.Tenant, p.Namespace, d.ID, e.ID).Scan(&prior, &saved)
+	err = tx.QueryRow(ctx, `SELECT f.digest,f.run_id,coalesce(f.receipt,a.receipt) FROM wf.trigger_firing f LEFT JOIN wf.trigger_archive a USING(tenant,ns,trigger_id,event_id) WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 AND event_id=$4`, p.Tenant, p.Namespace, d.ID, e.ID).Scan(&prior, &runID, &saved)
 	if err == nil && prior == digest {
+		if saved.ID == "" || saved.ID != runID {
+			return empty, nil, ErrEvidence
+		}
 		return saved, nil, nil
 	}
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {

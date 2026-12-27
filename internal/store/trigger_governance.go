@@ -11,8 +11,20 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The original 024 quota and SHA remain part of the immutable definition.
-// Later decisions are ordered under the same scope lock as admission.
+// The statement after the advisory lock must see the last holder's commit.
+// Reject session defaults that retain a pre-lock snapshot.
+func lockTriggers(ctx context.Context, tx pgx.Tx, p Principal) error {
+	var isolation string
+	if err := tx.QueryRow(ctx, "SHOW transaction_isolation").Scan(&isolation); err != nil {
+		return err
+	}
+	if isolation != "read committed" {
+		return ErrDenied
+	}
+	return lockOps(ctx, tx, p, "trigger-budget", true)
+}
+
+// TriggerKeys holds public fingerprints, never key material.
 type TriggerKeys struct {
 	Anchor     string `json:"-"`
 	Current    string `json:"current"`
@@ -42,6 +54,7 @@ func (db Store) TriggerKeySet(ctx context.Context, p Principal, d Trigger) (Trig
 	return k, err
 }
 
+// The 024 capacity remains pinned. Later decisions are append-only.
 func (d Trigger) budget(ctx context.Context, tx pgx.Tx, p Principal) (int, int64, error) {
 	var capacity int
 	var generation int64
@@ -109,12 +122,8 @@ func (d Trigger) govern(ctx context.Context, tx pgx.Tx, p Principal, i identity,
 		if _, e := hex.DecodeString(c.Fingerprint); e != nil {
 			return nil, kernel.ErrInput
 		}
-		var seen bool
-		if err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.trigger_keys WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 AND $4 IN (current_hash,previous_hash,anchor))`, p.Tenant, p.Namespace, d.ID, c.Fingerprint).Scan(&seen); err != nil {
+		if err = d.freshKey(ctx, tx, p, c.Fingerprint); err != nil {
 			return nil, err
-		}
-		if seen {
-			return nil, ErrDenied
 		}
 		if _, err = c.Probe(ctx, c.Fingerprint); err != nil {
 			return nil, err
@@ -149,4 +158,40 @@ func (d Trigger) govern(ctx context.Context, tx pgx.Tx, p Principal, i identity,
 	_, err = tx.Exec(ctx, `INSERT INTO wf.trigger_keys(tenant,ns,trigger_id,version,generation,anchor,current_hash,previous_hash,phase,barrier,actor,reference)
  VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, p.Tenant, p.Namespace, d.ID, d.Version, k.Generation, k.Anchor, k.Current, k.Previous, k.Phase, k.Barrier, i.Actor, c.Reference)
 	return k, err
+}
+
+// Register generation zero only after verifying the complete definition
+// against its immutable pin. Re-installation cannot overwrite the anchor.
+func (d Trigger) recordAnchor(ctx context.Context, tx pgx.Tx, p Principal) error {
+	if _, err := tx.Exec(ctx, `INSERT INTO wf.trigger_keys(tenant,ns,trigger_id,version,generation,anchor,current_hash,previous_hash,phase,barrier,actor,reference)
+ VALUES($1,$2,$3,$4,0,$5,$5,'','single',0,$6,'profile') ON CONFLICT DO NOTHING`, p.Tenant, p.Namespace, d.ID, d.Version, d.KeyHash, p.Actor); err != nil {
+		return err
+	}
+	k, err := d.keys(ctx, tx, p)
+	if err != nil {
+		return err
+	}
+	if k.Anchor != d.KeyHash {
+		return ErrEvidence
+	}
+	return nil
+}
+
+// 024 retained only a digest of the entire definition. Missing historical
+// fingerprints require explicit owner backfill before accepting a new key.
+func (d Trigger) freshKey(ctx context.Context, tx pgx.Tx, p Principal, f string) error {
+	var missing, seen bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.trigger_version v WHERE tenant=$1 AND ns=$2 AND trigger_id=$3
+ AND NOT EXISTS(SELECT FROM wf.trigger_keys k WHERE (k.tenant,k.ns,k.trigger_id,k.version,k.generation)=(v.tenant,v.ns,v.trigger_id,v.version,0))),
+ EXISTS(SELECT FROM wf.trigger_keys WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 AND $4 IN(current_hash,previous_hash,anchor))`, p.Tenant, p.Namespace, d.ID, f).Scan(&missing, &seen)
+	if err != nil {
+		return err
+	}
+	if missing {
+		return ErrEvidence
+	}
+	if seen {
+		return ErrDenied
+	}
+	return nil
 }

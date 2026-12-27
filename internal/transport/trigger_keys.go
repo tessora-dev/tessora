@@ -71,18 +71,25 @@ func (h *triggerHost) decode(ctx context.Context, raw []byte, hdr http.Header, a
 	if err != nil {
 		return zero, "", 0, err
 	}
+	missing := false
 	for _, f := range []string{k.Current, k.Previous} {
 		if f == "" {
 			continue
 		}
 		key, err := h.material(f)
 		if err != nil {
-			return zero, "", k.Generation, err
+			// A partially provisioned replica may still verify the other
+			// allowed key. It cannot quarantine without checking both.
+			missing = true
+			continue
 		}
 		e, err := h.def.Address(h.scope).Decode(raw, hdr, key, at)
 		if err == nil {
 			return e, f, k.Generation, nil
 		}
+	}
+	if missing {
+		return zero, "", k.Generation, store.ErrEvidence
 	}
 	return zero, "", k.Generation, trigger.ErrEvent
 }

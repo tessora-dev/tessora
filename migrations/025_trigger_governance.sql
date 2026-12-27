@@ -11,7 +11,7 @@ CREATE TABLE trigger_capacity (
  FOREIGN KEY(tenant,ns) REFERENCES trigger_budget
 );
 CREATE TABLE trigger_keys (
- tenant text, ns text, trigger_id text, version integer, generation bigint CHECK(generation>0),
+ tenant text, ns text, trigger_id text, version integer, generation bigint CHECK(generation>=0),
  anchor text NOT NULL, current_hash text NOT NULL, previous_hash text NOT NULL,
  phase text NOT NULL CHECK(phase IN ('overlap','draining','single')),
  barrier bigint NOT NULL CHECK(barrier>=0),
@@ -19,11 +19,15 @@ CREATE TABLE trigger_keys (
  changed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(tenant,ns,trigger_id,version,generation),
  FOREIGN KEY(tenant,ns,trigger_id,version) REFERENCES trigger_version,
- CHECK((phase='single')=(previous_hash=''))
+ CHECK((phase='single')=(previous_hash='')),
+ CHECK(anchor ~ '^[0-9a-f]{64}$' AND current_hash ~ '^[0-9a-f]{64}$'),
+ CHECK(previous_hash='' OR previous_hash ~ '^[0-9a-f]{64}$'),
+ CHECK(generation>0 OR (phase='single' AND anchor=current_hash AND barrier=0))
 );
 
 -- Keep the unique key, digest, ancestry and original run permanently.
 ALTER TABLE trigger_firing ALTER COLUMN receipt DROP NOT NULL;
+CREATE POLICY hot_receipt ON trigger_firing AS RESTRICTIVE FOR INSERT WITH CHECK (receipt IS NOT NULL);
 CREATE INDEX trigger_hot ON trigger_firing(tenant,ns,trigger_id,fired_at,event_id) WHERE receipt IS NOT NULL;
 CREATE TABLE trigger_archive (
  tenant text, ns text, trigger_id text, event_id text, receipt jsonb NOT NULL,
