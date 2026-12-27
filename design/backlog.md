@@ -2749,3 +2749,130 @@ afe71a1a1f3b5f60c14b857b3f9936f18ae2db453c00bc00db301e811d366f03  restart-final.
 a789d7c186a2e8c5643bc3eccfaa158f1ab02059ea64cd3511a68402fe832d8a  recheck-final.log
 0610205da92868f5752cbe0657e294205ae090555ca3972eb2380c6e23f8e88e  final-review.log
 ```
+
+## 2026-12-27 · K05 / R01 · 0.20.0 workflow runtime governance
+
+Local integration on codex/managed-rollout from 9ff27cb. Runtime and
+service regression at edb38438e4643ae0f34a2baf1082e11b400fe8b0.
+The history tool, extended upgrade drill, guide and final mixed run use
+8d6cc100455fde08388e975787af60b5794a9154. The engine, SDK, commands,
+migrations and integration harness are unchanged between those commits.
+See [ADR-010](stabilization/governance-0.20.0.md) for migration 025,
+trigger control, key handling, authority and upgrade order.
+
+### Reproduction
+
+Use cached Go and Python dependencies, Docker and nats-server. Run
+from the integration root with disposable fixtures. For the original
+service suite count use edb3843. Run the updated upgrade drill and
+the sustained workload at 8d6cc10. Keep PostgreSQL on disk for the
+mixed workload.
+
+```sh
+export GOFLAGS=-p=4 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none
+go vet ./...
+go test -race -count=1 ./...
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+TESSORA_TRIGGER_SOAK=1 TESSORA_TEST_TMPFS=1 TESSORA_LOAD=target sh tests/integration.sh -race -timeout 4m -v -run '^TestTriggerSoak$'
+sh tests/upgrade_015.sh
+sh tests/signed-pack.sh
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+GOFLAGS=-p=2 GOMAXPROCS=3 TESSORA_LOAD=mixed TESSORA_GOVERNANCE=1 TESSORA_MIXED_DURATION=30m sh tests/integration.sh -race -timeout 40m -v -run '^TestMixedSoak$'
+```
+
+### Observations
+
+- Vet, race, Compose, M1, offline verifier, 40 Python tests, core
+  boundary and legacy-supported-v2 43/43 passed. Historical strict
+  parity still returns 1 for unmounted resolveIncident, 43/44.
+  The service regression passed 294 top-level tests, skipped 53 and
+  failed zero. Skips include subprocess helpers, browser and historical
+  verification profiles, T35 and opt-in soaks. Separate runs overlap.
+  Independent pack, signed worker, orphan, restart and application
+  overlay checks passed separately.
+- Live quota changes use the same advisory lock as starts.
+  Two same-generation writes had one winner. Forced lock order covered
+  admission on both sides of a reduction. The old receipt survived,
+  existing runs stayed active and new work was throttled. A held-body
+  flood occupied 16 slots in one scope, the next rule got 429 and
+  another tenant still started a workflow. Slots were reclaimed.
+- Rotation preserved the address and pinned definition. The durable
+  could not retire an old key while sequence 1 was unacknowledged
+  behind the sequence 2 barrier. Sequence 3 used the new key and was
+  processed after retirement. Verified cross-version reuse denial,
+  partial replica provisioning, disabled restart and old-wire quarantine.
+  Archived duplicates returned original receipts. Conflicting inputs,
+  active archival, repeated replay and completion cycles were checked.
+- Terminating the database session before the firing insert or
+  while blocked at the final audit insert left no partial root, quota
+  change, key stage or archived receipt. Retrying succeeded. A separate
+  receiver was killed after trigger commit before ACK. The same stream
+  sequence returned on delivery 2 after the normal ACK wait, with one
+  root and unchanged history.
+- An early 839d5d2 run and the interrupted 460-cycle edb3843 run
+  are excluded. After the workstation restart, the fresh run at
+  8d6cc10 took 30m0.066825375s for 599 cycles,
+  5990 roots, 5990 results, 5990 redeliveries and 4193
+  scheduler rounds. Two result receivers were killed once each.
+  Both recovered. The ledger matched per tenant, including 1198
+  released joins and 1198 completed compensations across both tenants.
+  Archive batches checked 1180 receipts in total. Final WORK
+  and RESULTS pending and unacknowledged counts were zero. Cycle p99
+  was 1.336865083s and the maximum was 6.642993958s. This passed the preset
+  minimum 540 cycles and p99 at most five seconds.
+- The separate 60-second two-tenant HTTP and JetStream test completed
+  1,035 starts per transport, 2,070 total. 42 injected redeliveries
+  caused no extra runs. These figures are separate from the mixed test.
+  Both exercises use synthetic input and in-process HTTP.
+- Upgrade 015 through 025 preserved the original firing marker and
+  rejected archival of a live root. Two scopes carried matching
+  historical rules. A mapped login could record its own earlier key
+  twice idempotently. Wrong digest and wrong scope failed. A temporary
+  test calling Trigger.pin in the 9ff27cb archive with the historical
+  fixture from TestRender reproduced its 6a9bde98…ee97 digest.
+- Claude reviewed bounded source in Commander without running tests.
+  Cross-version key reactivation was found and fixed by retaining
+  generation zero, requiring history completeness and preserving the
+  current key across broker upgrades. The final reviews found no
+  remaining reproducible blocker. Local checks confirmed SDK subjects,
+  the old digest and the lock key. The reviewed psql plan and scoped
+  runtime login are trusted.
+
+### Limits and next unblocked work
+
+Local acceptance only. No deployment, production credentials, public
+release, browser, peak capacity or physical host failover. Do not mix
+old and new writers. Same-version rotation requires secret distribution
+on all replicas and producer cutover confirmation. Rule changes still
+need a pause. Archive storage and deduplication keys stay in PostgreSQL.
+Next R01 work is verifying per-replica key readiness and producer drain
+before retirement, then testing sustained overload across independent
+server processes and validating recovery from a restored archive.
+
+Local unfiltered log SHA-256 values follow. Commander exports filtered
+summaries separately.
+
+```
+4b2aec78e43d731a28eceea41dbd74b8176d20a714d0c4bc45afdd6c88a01b8d  offline-final.log
+1a922add2da6b7c8c15bb4e48d6848f78f73e6d23df8ea45418028f94f2d94f7  race-final.log
+4f44c13daef37af35a45c621b11e3fa7d2c521a3d72cfd5ef300fc25cf6d2cea  service-final.log
+31d84a124ebe6ee0651c61e0e357ad735388cbf3fe538bd103875da3cd837acd  governed-restart.log
+ae42cb040d830a7ebb2cf875e1a910ead4b4f5b5fcbc63b5ec767c315ed17869  soak-final.log
+ea0c521b17141f67e56dec942ab356049a6a24c55d6f63b83385a6b878af5368  upgrade-repeat.log
+1bdde6ce9cd51b66c0b1bcf7bd5433a024fe9c6fad7b39887747fbe09d3dedae  legacy-pin.log
+5e1240256633f9e24626a25561d8b5e90c4537619e2b48d5314446e533282196  signed-final.log
+0ae25c63b41763bc8bf561d9cf161fc781e1081c3100405e4192b1bb15054156  core-final.log
+ea58643de212fb67e2c15562bb919028f25e66a4108fd46623a9ca53b93017a5  tools.log
+561fc62e48464861aea84a6de26cd006b47a8675ac4d7d732c5a304ed5f99889  pre.log
+a791e88f39582c673d480474190e13d1976169eb1f6f92ddd15b785b90bbba20  source.log
+d5d214302ccce4cc414c869d9eeffe1e7da6e0de565bfa95a7175c2b21da86d7  followup.log
+7b35077425b2159003cecc2b1ee6cb6fbeb09c8f9866ca91851b70758a1c4a6a  key-review.log
+f7e9f9d5fdeb0b4937e3037d30b6bccd1cf97e6410887af2b5ddd268dc91152b  final-review.log
+f172e2d757bd95f595e1217da8c60dcdd9cb0eea909abd8b3c06aebaf597a4a4  confirmation.log
+```
