@@ -1,15 +1,17 @@
 package transport
 
 import (
-	"example.com/tessora/internal/store"
-	"example.com/tessora/sdk/go/trigger"
 	"fmt"
-	"github.com/nats-io/nats.go"
-	"github.com/nats-io/nats.go/jetstream"
 	"net/http/httptest"
 	"os"
 	"testing"
 	"time"
+
+	"example.com/tessora/internal/store"
+	"example.com/tessora/sdk/go/trigger"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/nats-io/nats.go"
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 func TestTriggerBrokerRotate(t *testing.T) {
@@ -116,5 +118,52 @@ func TestTriggerSoak(t *testing.T) {
 			}
 			t.Logf("tenant %s duration %s HTTP %d JetStream %d committed-redeliveries %d completions %d", name, time.Since(start), count, count, duplicates, 2*count)
 		})
+	}
+}
+
+func TestTriggerDisabledBacklog(t *testing.T) {
+	b, _, fast := triggerLab(t)
+	ctx := t.Context()
+	d := store.Trigger{ID: "paused", Kind: "jetstream", Release: fast, Limit: 1, Version: 1}
+	h, err := b.prepareTrigger(ctx, d, eventKey)
+	check(t, err)
+	d.Previous = pinForTest(t, h)
+	d.Version++
+	h, err = b.prepareTrigger(ctx, d, eventKey)
+	check(t, err)
+	addr := d.Address(h.scope)
+	raw, hdr, err := addr.Encode(trigger.Event{ID: "one", Input: obj{"text": "ok"}}, h.key, time.Now())
+	check(t, err)
+	_, err = b.JS.PublishMsg(ctx, &nats.Msg{Subject: addr.Subject(), Data: raw, Header: nats.Header(hdr)})
+	check(t, err)
+	admin, err := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
+	check(t, err)
+	defer admin.Close()
+	toggle := func(enable bool) {
+		tag, err := admin.Exec(ctx, "UPDATE wf.trigger_cursor SET enabled=$1 WHERE tenant=$2 AND ns=$3 AND id=$4", enable, h.scope.Tenant, h.scope.Namespace, d.ID)
+		check(t, err)
+		if tag.RowsAffected() != 1 {
+			t.Fatal("missing cursor")
+		}
+	}
+	toggle(false)
+	h, err = b.prepareTrigger(ctx, d, eventKey)
+	check(t, err)
+	msg, err := h.consumer.Next(jetstream.FetchMaxWait(4 * time.Second))
+	check(t, err)
+	if h.receive(ctx, msg) == nil || testSQL(t, b, "SELECT count(*) FROM wf.runs") != 0 {
+		t.Fatal("disabled trigger consumed event")
+	}
+	toggle(true)
+	msg, err = h.consumer.Next(jetstream.FetchMaxWait(5 * time.Second))
+	check(t, err)
+	info, err := msg.Metadata()
+	check(t, err)
+	if info.NumDelivered != 2 || info.Sequence.Stream != 1 {
+		t.Fatal("not original message")
+	}
+	check(t, h.receive(ctx, msg))
+	if testSQL(t, b, "SELECT count(*) FROM wf.runs") != 1 {
+		t.Fatal("message lost")
 	}
 }
