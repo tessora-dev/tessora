@@ -10,6 +10,12 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Tenant scheduling 0.12.0](design/stabilization/isolation-0.12.0.md)
+isolates scheduler failures and reports queue health per tenant. Before
+starting server or control, apply migrations through 017, install the
+tenant isolation policies and bind each runtime login to its scope.
+These steps supersede the 0.11.0 startup instructions.
+
 [Workflow recovery 0.11.0](design/stabilization/recovery-0.11.0.md)
 adds selective retries for confirmed child failures, audited compensation
 waivers, retry delays and explicit scheduling across tenants. Install

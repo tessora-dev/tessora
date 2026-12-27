@@ -28,6 +28,14 @@ INSERT INTO wf.timers(tenant,ns,id,run_id,visit_id,kind,generation,due_at)
 SQL
 apply_as_migration migrations/015_reliability.sql
 apply_as_migration migrations/016_sweep_cleanup.sql
+# A database already at 016 keeps its index and live retry. The next
+# migration is also safe if the early combined policy already exists.
+sql <<'SQL'
+INSERT INTO wf.sweep_retry VALUES('a','lab','timer','timer',1,1,now()-interval '2 days');
+INSERT INTO wf.sweep_retry VALUES('a','lab','timer','missing',1,1,now()-interval '2 days');
+SQL
+apply_as_migration migrations/017_retry_policy.sql
+apply_as_migration migrations/017_retry_policy.sql
 sql <<'SQL'
 BEGIN;
 SET LOCAL ROLE tessora_runtime;
@@ -42,7 +50,12 @@ BEGIN
 END $$;
 INSERT INTO wf.children VALUES ('a','lab','parent','v',0,'new',1);
 UPDATE wf.timers SET restart_pending=true WHERE id='timer';
-INSERT INTO wf.sweep_retry VALUES('a','lab','timer','timer',1,1,now());
+DELETE FROM wf.sweep_retry;
+DO $$
+BEGIN
+ IF NOT EXISTS(SELECT FROM wf.sweep_retry WHERE item='timer') OR EXISTS(SELECT FROM wf.sweep_retry WHERE item='missing')
+ THEN RAISE EXCEPTION 'incorrect deletion policy'; END IF;
+END $$;
 SET LOCAL wf.tenant='b';
 DO $$
 BEGIN
@@ -79,4 +92,4 @@ BEGIN
  THEN RAISE EXCEPTION 'missing staging bindings'; END IF;
 END $$;
 SQL
-echo "PASS migrations 015 and 016, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 017, legacy children, original deadline, runtime grants, lab and staging bindings"

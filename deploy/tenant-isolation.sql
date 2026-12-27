@@ -32,8 +32,10 @@ GRANT SELECT ON wf_security.reference TO tessora_runtime;
 DO $install$
 DECLARE r record;
 BEGIN
-  IF to_regclass('wf.sweep_retention') IS NULL THEN
-    RAISE EXCEPTION 'apply migration 016 first';
+  IF to_regclass('wf.sweep_retention') IS NULL OR NOT EXISTS (
+      SELECT FROM pg_policy WHERE polrelid='wf.sweep_retry'::regclass
+      AND polname='obsolete_only' AND NOT polpermissive AND polcmd='d') THEN
+    RAISE EXCEPTION 'apply migrations 016 and 017 first';
   END IF;
   FOR r IN SELECT * FROM pg_class WHERE relnamespace='wf'::regnamespace
           AND relkind IN ('r','p') LOOP
