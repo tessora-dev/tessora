@@ -2995,3 +2995,112 @@ b70c3f1cb876889f517f80e6cde82cb964a2fef796f3e86abace7f06bff9dfc3  review2.log
 a2ec35f4f65e40b00c0089ba95905b22e3992ee031fcc533ca70983ad501b64f  confirmation.log
 398596cf8c36c76ddacd93e1143f222154d8bbf11d8a669c6ec49065638b89ce  final-review.log
 ```
+
+## 0.22.0 R03 / K05 — witnessed handoff and event reconciliation
+
+2026-12-28 local integration. Tested implementation
+`f0aa612438eb7f25f0c3d95e58399ff6b8b452ba` on `codex/managed-rollout`.
+See [ADR-012 and the operating procedure](stabilization/recovery-0.22.0.md).
+Evidence is from ephemeral services with synthetic identities and data.
+
+- Migration 027, a separately provisioned witness, Store.PlannedCheckpoint,
+  RecoveryCapture, SDK Event.Receipt and the checkpoint CLI bind a sealed
+  database to one fresh destination. No new public HTTP operation.
+- Real PostgreSQL dumps restored to two databases raced for the same seal.
+  Exactly one writer was admitted. A forced local transaction abort after
+  the witness commit preserved the winner across reconnect. Verified
+  same-target retry, lost activation response, source and losing database
+  fences, rejection of an activated clone and same-name recreation.
+- Original JetStream had five producer acknowledgments. The checkpoint
+  CLI inspected four retained deliveries after one consumer acknowledgment.
+  Two distinct events started two roots, a duplicate shared its receipt,
+  and two conflicting payloads were quarantined. Two completion firings
+  ran on the destination. Redelivery on fresh JetStream added zero runs.
+  Both inventory directions are checked using distinct event ID and digest.
+  A missing delivery, invalid signature, over-capacity backlog, extra
+  SQL receipt or invalid replay-created pool rolled back the seal and left
+  the source ready. Capacity must be drained at the source before retry.
+- The workflow fixture kept an unknown outcome in INCIDENT. Old login
+  failed, a new session completed nested approvals and a parallel join,
+  and four executions finished. A missing object reader blocked activation.
+  A separately built inspection pack needed its original reader and
+  rejected the old worker result while the new lease completed. The
+  earlier archive, compensation, window and unknown-effect checks passed.
+- Forced RLS and a restrictive INSERT policy were verified by removing
+  each property separately in a disposable database. Upgrade 015 through
+  027 passed. In an extra copy of the upgrade harness stopped before 027,
+  a synthetic 026 seal made 027 fail on database_id NOT NULL under the
+  migration role. The old row survived and the new table was absent.
+  Do not attempt in-place conversion of an existing 026 handoff.
+- Claude reviewed design counterexamples in the existing Orca worker,
+  then source and deltas through the existing Commander. Reviews were
+  static. The first review blocked on replay safety and ambiguous retry.
+  Rechecked eligibility after replay, retained conflicting receipts,
+  distinguished an already-active winner, and blocked sealed login and
+  readiness. Follow-up found no blocking counterexample within the stated
+  assumptions. The final policy-command check and numeric SDK round-trip
+  test followed that review. The coordinator ran all executable checks.
+
+### Reproduce
+
+Use the local toolchain, cached modules, Docker images and nats-server.
+
+```sh
+export GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none
+git diff --check 19915d1 f0aa612
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+sh tests/signed-pack.sh
+```
+
+Offline checks passed including 40 Python tests, 93 reviewed hashes and
+supported parity 43/43 (36 core, 3 procurement, 4 NewChat). Historical
+strict `python3 -B tests/parity.py` still exits 1 at the intentionally
+unmounted resolveIncident, 43/44. The service run recorded 299
+top-level passes and 61 skips with no failures. Skips include
+subprocess entry points, opt-in workloads, browser and edition tests.
+Dedicated handoff ran seven top-level tests with no skips. Separate core
+and signed pack checks passed. The latter used a temporary CLI adapter
+to select the same user's local OrbStack socket in place of the missing
+default Docker socket, without changing the gateway or daemon settings.
+The auxiliary CLI smoke repeated the seal, rejected source activation,
+then resumed and retrieved the activation receipt on a second request.
+
+This is a planned one-time handoff on a single PostgreSQL primary.
+The witness survives a workflow restore only. It assumes a trusted
+custodian, durable independent witness history, stopped publishers,
+complete producer records and honest pure workers. No cluster rewind,
+network partition, physical failover, sustained load or production
+deployment was tested here. Completion sources cannot change their origin
+pin in place. The full-prefix limit is 10,000 deliveries across 64 cuts.
+External operations stay on their original provider reconciliation path.
+Next R03 work is a verified rolling inventory for larger histories and
+independent evidence of producer shutdown. No public release.
+
+Local log digests follow. Only filtered test names and summaries are exported.
+
+```
+80838d9c3bf4f8e3b86deefeaee807cc606486965c91f9885beb71907ac225cd  offline-final.log
+9100999abd7860d1b4f22eca341b9efaa2d861db0e7ae84cd84f9bef7f4d5265  race-final.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+a21a44a6eafb44809fc5915c1a4dd8f72b4bc4a04a27a9a49ad3290e9a4fe573  service-final.log
+298a6dad52da0e29d4811a7304ea12f40941c5d536ed847a00b1229a4fd9688a  upgrade.log
+983840a8d78050473ac77b53e8f1a4cc7f137cdb9f18c02d58fc1c0b45607fac  legacydb.log
+28942387e58d7ea4e67e9b1eb0f887ac76a4ef6826b2a70c256b6ba8ea427884  handoff.log
+8c6bc1b4d9ef750edeb4407f66df4549d4525d603722b2cb18b9622a39d43127  cli-final.log
+3d5301b6a7ee4209c6076abbd04207efd712061176e71663403facc7ce243fa6  core-final.log
+60850acaa4be0b909bb1290b09d3b319a2e58c9cf19f6147262c983accc3ef16  signed-orb-final.log
+279c87008be2cafd08ee3354fe84ef9d4e3ab9c554f35a0c14d0518cd14699f3  review1.log
+ecb0146e4a8f33efb0da0b91e5ebe5f69c4aae753556a4a00363510aba56f710  review2.log
+07d034288a0bac58bd17fe9c46369a1d343d3fb02b651b3c3b1f2aa8a44c97e7  final-review.log
+```
