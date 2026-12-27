@@ -47,7 +47,11 @@ func (db Store) TriggerControl(ctx context.Context, p Principal, c Credentials, 
 		if cmd.Action == "status" {
 			return d.stats(ctx, tx, p, pin)
 		}
-		if !(d.Kind == "completion" && cmd.Action == "replay" && cmd.Event.ID != "" && cmd.Event.Input == nil) && !cmd.Event.Valid() {
+		if d.Kind == "completion" {
+			if cmd.Action != "replay" || cmd.Event.ID == "" || cmd.Event.Input != nil {
+				return nil, kernel.ErrInput
+			}
+		} else if !cmd.Event.Valid() {
 			return nil, kernel.ErrInput
 		}
 		digest, err := registry.Digest(cmd.Event)
