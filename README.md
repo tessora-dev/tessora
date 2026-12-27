@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow triggers 0.18.0](design/stabilization/triggers-0.18.0.md)
+start pure workflows from UTC schedules, signed webhooks, JetStream,
+successful roots and custom sources. Apply 023 and refresh tenant isolation
+before upgrading. Enable ingress explicitly with a trusted rule file.
+
 [Developer enrollment and build provenance 0.17.0](design/stabilization/pack-provenance-0.17.0.md)
 requires a registered developer and an independent builder for new signed
 pack approvals. Apply 022 and refresh login isolation. Preserve 021

@@ -2558,3 +2558,91 @@ ca0f8c6d8450b6edb333e3712f3b46d880d623ac2a9fdc71a994b1a8a4881105  service-final.
 babba6a45ff4ccfce0066a0fc584b03e647c48e17cb77d052ee55771aeca61ef  upgrade-final.log
 2ce9fa247d42321a84a36bdd060fae011eee316223108114fbae20f8fb07a75d  extra.log
 ```
+
+## 2026-12-27 · K05 / R01 · 0.18.0 workflow triggers
+
+Tested d434a1c748bdf98b48f3514fbf58cc1ad3b55d79 on codex/managed-rollout
+against fa08e43. [ADR-008 and producer guide](stabilization/triggers-0.18.0.md)
+specifies sdk/go/trigger, POST /triggers/v1/{id}, the dedicated
+trigger.v1 subject, TESSORA_TRIGGERS_FILE, migration 023 and upgrade
+order. The CLI server mounts the optional ingress in its primary scope.
+The operator owns the rules. Pure Domain Pack tasks can receive typed input.
+The core contains no domain-specific trigger implementation.
+
+### Local reproduction
+
+Use an offline Go dependency cache, Docker, nats-server and the cached
+Python dependencies. The shell scripts create disposable service instances.
+
+```sh
+export GOFLAGS=-p=4 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none
+go vet ./...
+go test -race -count=1 ./...
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+sh tests/upgrade_015.sh
+sh tests/signed-pack.sh
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+```
+
+### Observed
+
+- Go vet, race, Compose configuration, CLI validation, offline verifier
+  and 40 Python tests passed. The original strict parity command still
+  exits 1 for resolveIncident at 43/44. The supported legacy profile
+  passes 43/43. The new endpoint is versioned separately. The initial
+  route inventory regression on ea3450c caught its missing registration
+  entry. The exact mount expression and path now have assertions.
+- The service suite under the race detector with PostgreSQL, JetStream
+  and SeaweedFS reported 278 top-level passes, 51 skips and zero failures.
+  TestTriggerServerLoop started two hosts and checked durable disablement.
+  TestTriggerCatchUpLoop caught up at one second per slot and batch one.
+  TestTriggerCapacityLoop admitted eight serial executions within six
+  seconds. These are bounded regressions, not throughput benchmarks.
+- Eight simultaneous webhook submissions shared one receipt. A changed
+  body for an accepted ID was quarantined. Retired-target replay recovered
+  the original receipt. A restore fence blocked new starts. The broker
+  test explicitly returned an unacknowledged delivery after SQL commit and
+  received stream sequence one again on a recreated host. It terminated
+  32 signed case-linked inputs before a valid event retried and succeeded.
+  No process kill was used for this particular redelivery test.
+- The completion rule observed a manually started successful root once and
+  excluded a triggered root. The independent developer module received a
+  typed custom event via local HTTP and the regular worker transport.
+  Core installation, migration 015–023 with RLS and grants, signed Docker
+  workers, restart supervision and five application overlay regressions
+  also passed in separate runs. Counts overlap the main service suite.
+- Claude performed static reviews in Commander. Corrections included
+  input portability, replay after retirement, case binding refusal before
+  capacity checks, faster catch-up after full batches and brief capacity
+  pressure, and cursor privilege checks. No outstanding blocking finding
+  in the final incremental review. Test results above are independent of
+  the review.
+
+### Limits and next work
+
+No deployment, external producer or real key enrollment. No physical-host
+failover, sustained mixed load, Studio browser run or release authorization.
+Skipped tests include optional suites, fixture-only launch helpers and
+historical editions. A near-saturated target may accumulate overdue slots.
+023 does not grant receipt edits. A later explicit per-column UPDATE grant
+on trigger_firing is outside the table-level startup check. Operator
+key rotation needs a new rule ID, with no automatic receipt migration.
+Next unblocked R01 work is scoped backlog visibility, receipt retention,
+privilege drift checks and a measured sustained multi-tenant trigger run.
+
+Raw local evidence SHA-256 follows. Commander contains filtered summaries.
+
+```
+70e23a8aada758bf8c9abc7629f41a6fbe05217aaea4c5fa0f1d5cc16c19a90a  core-final.log
+8479482660833b8fd9a11bb4e15c57e1277cf3400b5cf0d25b24838a04b4b844  offline-final.log
+2f1eb54a708727adda153f10b4eb594b86c866e1db93810c3f174bf7217fce5c  race-final.log
+8c9bab89ffb2a0e0adce70420dd6518b24d132c5e0078b4b0d43b057b5f9320a  service-final.log
+ba8e1870028d2d20fb1d9525252a2c552781fc60675bf23113f8777c8e4b23dc  signed-final.log
+2833df22b35f78389eb7995c4bee87223b0d3a93e08e2f25202f7aa3e3a03d2f  upgrade-final.log
+```
