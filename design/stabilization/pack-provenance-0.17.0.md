@@ -21,7 +21,9 @@ separate review.
 
 ### Upgrade and compatibility
 
-1. Stop all old hosts and writers. Do not mix binaries. Back up the
+1. Stop all old hosts and writers before enrollment. An older unsigned
+   writer cannot see a registration until its first permit exists and
+   could populate that scope, blocking approval. Do not mix binaries. Back up the
    database, apply migrations through [022](../../migrations/022_pack_publisher.sql)
    under the 021 table owner and rerun [login isolation](../../deploy/tenant-isolation.sql)
    with the deployment owner. Preserve existing login bindings. Existing
@@ -92,16 +94,30 @@ TESSORA_PACK_SOURCE="$SOURCE_ARCHIVE" ./pack-worker inspect inspection.check@1.0
 
 Check the two output lines against the handoff. Require the developer,
 builder fingerprint, source hash and release hash on the first line.
-Legacy single-line output cannot authorize a new registration. Compare
+Legacy single-line output cannot authorize a new registration.
+Supplying TESSORA_PACK_SOURCE without a verified proof fails inspection.
+Leave it unset for historical release-only inspection. Compare
 the second line's permit, publisher fingerprint, pool and local image ID.
 Repeat for each task. Preload the exact reviewed images on the dedicated
 daemon. Archive the signed records and the source together.
 
-Use the [operator script](../../deploy/pack-publisher.sql) from the
-mapped approval account. Values below are reviewed identifiers or
-digests. The operator needs SELECT and INSERT on the registration and
-permit tables, scoped revocation UPDATE privileges and access to the
-trigger checks. Keep these privileges away from the runtime.
+As deployment owner, provision a fresh, dedicated, unprivileged login
+after applying tenant isolation. Replace the sample login with the name
+of the new role. Never reuse a scheduler or application account.
+
+```sh
+psql -X -v registrar=pack_admin -v tenant="$TESSORA_TENANT" -v ns="$TESSORA_NAMESPACE" \
+  -f deploy/pack-registrar.sql
+```
+
+[The grant script](../../deploy/pack-registrar.sql) maps the login to
+one scope, grants USAGE on wf and wf_security and SELECT on its binding.
+The trigger checks need SELECT on tenant and ns in releases, pack_event,
+effects and effect_series. The operator has SELECT, column-specific INSERT
+and UPDATE(revoked_at) on pack_publisher and pack_permit. This covers the
+row lock required during approval. Do not give these grants to the runtime.
+Reconnect as the mapped role for the [operator script](../../deploy/pack-publisher.sql).
+Values below are reviewed identifiers or digests.
 
 ```sh
 pack_operator() {
@@ -124,7 +140,9 @@ triggers enforce lifecycle rules and cannot verify Ed25519 signatures.
 
 ### Deployment and removal
 
-Start the managed host and provision pool credentials following ADR-006.
+Start cmd/server and provision pool credentials following ADR-006.
+The migration command in cmd/control installs the schema. Its plain
+scheduler does not host attested packs.
 Both the gateway and host must receive the proof path and builder key.
 Use the stock local endpoints only inside an isolated trusted environment.
 
@@ -143,18 +161,28 @@ The supervisor starts a separate cleanup child with only PATH. After
 the first successful sweep the child prints its PID. An unexpected exit
 causes a restart after one second. Monitor failed sweeps, daemon health
 and parent liveness. The OS service manager must restart the supervisor
-itself. A full container ID argument limits maintenance to that one
+itself and clear the entire service process group on forced termination.
+A normal shutdown sends SIGTERM to the watcher and allows eight seconds
+before a forced stop. Only use a dedicated daemon at /var/run/docker.sock.
+Remote Docker contexts and ambient client settings are ignored.
+A full container ID argument limits maintenance to that one
 container for drills. Omit the ID for regular operation.
 
 For renewal, revoke only the permit with the 021 script and approve a
 fresh proof under the same registration. To permanently retire the
 developer, call `pack_operator retire`. The registration and current permit
-are revoked in one transaction. A concurrent approval either commits
+are revoked in one transaction. The retirement script queues for the
+pack reader lock before locking the registration. On timeout, verify
+the state and retry. A timeout provides no evidence of retirement.
+A concurrent approval either commits
 before retirement and is revoked, or is refused. Work accepted before
 revocation retains its history. Later queued results are refused. Revoke
 old pool sessions and broker credentials separately. New keys require
 new enrollment in another namespace. This creates a new identity with
-independent approval. Prior proofs cannot transfer to that namespace. No run is silently moved.
+independent approval. Prior proofs cannot transfer to that namespace.
+Retirement applies only to the mapped scope. For a compromised key,
+retire each affected scope and block reuse during independent enrollment.
+There is no platform-wide key denylist. No run is silently moved.
 
 ### Reproduce
 

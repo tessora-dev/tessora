@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"syscall"
 	"time"
 )
 
@@ -17,6 +18,10 @@ func supervise(ctx context.Context, args []string) error {
 	}
 	for ctx.Err() == nil {
 		child := exec.CommandContext(ctx, path, append([]string{"watch"}, args...)...)
+		// Give the watcher time to cancel Docker commands and clean its
+		// temporary client configuration before forcing termination.
+		child.Cancel = func() error { return child.Process.Signal(syscall.SIGTERM) }
+		child.WaitDelay = 8 * time.Second
 		child.Env = []string{"PATH=" + os.Getenv("PATH")}
 		child.Stdout = os.Stdout
 		child.Stderr = os.Stderr

@@ -14,6 +14,9 @@ SELECT :'action'='enroll' AS enrolling, :'action'='approve' AS approving, :'acti
  WHERE tenant=:'tenant' AND ns=:'ns' AND publisher=:'publisher' AND developer=:'developer'
  AND builder=:'builder' AND revoked_at IS NULL RETURNING digest \gset
 \elif :retiring
+ -- Queue behind earlier readers and prevent newly admitted work from
+ -- continually delaying revocation. Acquire before taking the row lock.
+ SELECT pg_advisory_xact_lock(hashtextextended(:'tenant'||'/'||:'ns'||'/pack-reader',1));
  UPDATE wf.pack_publisher SET revoked_at=clock_timestamp()
  WHERE tenant=:'tenant' AND ns=:'ns' AND publisher=:'publisher' AND developer=:'developer'
  AND builder=:'builder' AND revoked_at IS NULL RETURNING developer \gset

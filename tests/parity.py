@@ -180,6 +180,7 @@ def inventory():
         "migrations/021_pack_permit.sql",
         "migrations/022_pack_publisher.sql",
         "deploy/pack-publisher.sql",
+        "deploy/pack-registrar.sql",
         "sdk/go/pack/build.go",
         "sdk/go/pack/release.go",
         "internal/packrunner/docker.go",

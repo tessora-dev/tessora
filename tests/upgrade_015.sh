@@ -55,8 +55,9 @@ permit grandfather approve
 apply_as_migration migrations/022_pack_publisher.sql
 permit grandfather revoke
 if permit fresh approve >/dev/null 2>&1;then exit 1; fi
+registrar=postgres
 developer() {
- docker exec -i "$cid" psql -X -q -v ON_ERROR_STOP=1 -U postgres -v tenant="$1" -v ns=lab \
+ docker exec -i "$cid" psql -X -q -v ON_ERROR_STOP=1 -U "$registrar" -d postgres -v tenant="$1" -v ns=lab \
   -v action="$2" -v developer=inspection -v reference=TEST-017 -v builder="$(printf '%064d' "$3")" \
   -v publisher="$(printf '%064d' 8)" -v source="$(printf '%064d' 4)" -v release="$(printf '%064d' 5)" \
   -v digest="$(printf '%064d' "$4")" <deploy/pack-publisher.sql
@@ -157,6 +158,36 @@ BEGIN
  THEN RAISE EXCEPTION 'missing staging bindings'; END IF;
 END $$;
 SQL
+sql <<'SQL'
+CREATE ROLE pack_admin LOGIN;
+CREATE ROLE other_runtime LOGIN IN ROLE tessora_runtime;
+SQL
+bind_registrar() {
+ docker exec -i "$cid" psql -X -q -v ON_ERROR_STOP=1 -U postgres -v registrar="$1" -v tenant=scoped -v ns=lab <deploy/pack-registrar.sql
+}
+if bind_registrar other_runtime >/dev/null 2>&1 || bind_registrar postgres >/dev/null 2>&1;then exit 1;fi
+bind_registrar pack_admin
+registrar=pack_admin
+if developer other enroll 9 6 >/dev/null 2>&1;then exit 1;fi
+(registrar=postgres; developer other enroll 9 6)
+developer scoped enroll 9 6
+if developer other approve 9 6 >/dev/null 2>&1;then exit 1;fi
+(registrar=postgres; developer other approve 9 6)
+developer scoped approve 9 6
+if developer other retire 9 6 >/dev/null 2>&1;then exit 1;fi
+developer scoped retire 9 6
+sql <<'SQL'
+DO $$
+BEGIN
+ IF NOT EXISTS(SELECT FROM wf.pack_publisher WHERE tenant='scoped' AND registered_by='pack_admin' AND revoked_by='pack_admin')
+ OR NOT EXISTS(SELECT FROM wf.pack_permit WHERE tenant='scoped' AND approved_by='pack_admin' AND revoked_by='pack_admin')
+ OR NOT EXISTS(SELECT FROM wf.pack_permit WHERE tenant='other' AND revoked_at IS NULL)
+ OR has_column_privilege('pack_admin','wf.pack_publisher','builder','UPDATE')
+ OR has_any_column_privilege('pack_admin','wf.runs','SELECT,INSERT,UPDATE')
+ THEN RAISE EXCEPTION 'unexpected registrar permissions or attribution'; END IF;
+END $$;
+SQL
+echo "PASS mapped non-superuser registration, approval, retirement and cross-tenant denial"
 sql <<'SQL'
 CREATE ROLE custodian LOGIN;
 INSERT INTO wf.effect_event(tenant,ns,run_id,revision,actor,happened_at,operation_key,provider,outcome,position,reverse_step,state)

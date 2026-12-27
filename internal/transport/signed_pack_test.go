@@ -18,6 +18,7 @@ import (
 	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/pack"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go/jetstream"
 )
@@ -181,10 +182,22 @@ func signedDeployment(t *testing.T, rotate bool, prior *string) {
 	cmd := exec.CommandContext(ctx, gateway, "run", task.Uses)
 	cmd.Dir = dir
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "TESSORA_TENANT=" + p.Tenant, "TESSORA_NAMESPACE=" + p.Namespace, "TESSORA_PACK_API=" + api.URL, "TESSORA_PACK_BROKER=nats://" + strings.Split(url, "@")[1], "TESSORA_PACK_SESSION_FILE=" + file("session", []byte(token)), "TESSORA_PACK_FILE=" + file("bundle", raw), "TESSORA_PACK_RELEASE=" + file("release", receipt), "TESSORA_PACK_SHA256=" + pack.Pin(raw), "TESSORA_PACK_PUBLISHER=" + pub}
+	releaseOnly := cmd.Env[:len(cmd.Env):len(cmd.Env)]
 	cmd.Env = append(cmd.Env, "TESSORA_PACK_PROOF="+file("proof", proofs[permit.Digest]), "TESSORA_PACK_BUILDER="+hex.EncodeToString(builder))
 	cmd.Stderr = os.Stderr
 	inspect := exec.CommandContext(ctx, gateway, "inspect", task.Uses)
-	inspect.Env = append(cmd.Env[:len(cmd.Env):len(cmd.Env)], "TESSORA_PACK_SOURCE="+file("source", source))
+	sourceArg := "TESSORA_PACK_SOURCE=" + file("source", source)
+	inspect.Env = append(cmd.Env[:len(cmd.Env):len(cmd.Env)], sourceArg)
+	noProof := exec.CommandContext(ctx, gateway, "inspect", task.Uses)
+	noProof.Env = append(releaseOnly, sourceArg)
+	if out, err := noProof.Output(); err == nil || len(out) != 0 {
+		t.Fatal("source-only inspection accepted")
+	}
+	old := exec.CommandContext(ctx, gateway, "inspect", task.Uses)
+	old.Env = releaseOnly
+	if out, err := old.Output(); err != nil || !strings.HasPrefix(string(out), "permit "+base.Permit().Digest+" ") || strings.Contains(string(out), "developer") {
+		t.Fatal("legacy inspection changed")
+	}
 	wrong := exec.CommandContext(ctx, gateway, "inspect", task.Uses)
 	wrong.Env = append(cmd.Env, "TESSORA_PACK_SOURCE="+file("wrong", append([]byte("x"), source...)))
 	if out, err := wrong.Output(); err == nil || len(out) > 0 {
@@ -319,6 +332,7 @@ func signedDeployment(t *testing.T, rotate bool, prior *string) {
 	release.Expires += 200
 	concurrent, _ := sign(release, time.Now())
 	testConcurrentRetirement(t, ctx, admin, p, concurrent)
+	testRetirementFirst(t, ctx, admin, p)
 	denied(host(concurrent).AdoptPack(ctx, p))
 }
 
@@ -341,6 +355,18 @@ func testConcurrentRetirement(t *testing.T, ctx context.Context, admin *pgxpool.
 		}
 		done <- err
 	}()
+	waitOnPackLock(t, ctx, admin, pid)
+	check(t, tx.Commit(ctx))
+	check(t, <-done)
+	var revoked bool
+	check(t, admin.QueryRow(ctx, "SELECT revoked_at IS NOT NULL FROM wf.pack_permit WHERE tenant=$1 AND ns=$2 AND digest=$3", p.Tenant, p.Namespace, permit.Digest).Scan(&revoked))
+	if !revoked {
+		t.Fatal("approval survived retirement")
+	}
+}
+
+func waitOnPackLock(t *testing.T, ctx context.Context, admin *pgxpool.Pool, pid int32) {
+	t.Helper()
 	limit := time.Now().Add(5 * time.Second)
 	for {
 		var waits bool
@@ -349,15 +375,41 @@ func testConcurrentRetirement(t *testing.T, ctx context.Context, admin *pgxpool.
 			break
 		}
 		if time.Now().After(limit) {
-			t.Fatal("retirement did not wait for approval")
+			t.Fatal("expected concurrent lock wait")
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
+}
+
+// Reverse the ordering with a real transaction holding the retirement lock.
+// Use a separate disposable scope and keep the evidence row for inspection.
+func testRetirementFirst(t *testing.T, ctx context.Context, admin *pgxpool.Pool, p store.Principal) {
+	t.Helper()
+	ns := rand.Text()
+	_, e := admin.Exec(ctx, `INSERT INTO wf.pack_publisher(tenant,ns,developer,publisher,builder,reference)
+ VALUES ($1,$2,'inspection',repeat('a',64),repeat('b',64),'ORDER-TEST')`, p.Tenant, ns)
+	check(t, e)
+	tx, e := admin.Begin(ctx)
+	check(t, e)
+	defer tx.Rollback(ctx)
+	_, e = tx.Exec(ctx, `UPDATE wf.pack_publisher SET revoked_at=clock_timestamp() WHERE tenant=$1 AND ns=$2`, p.Tenant, ns)
+	check(t, e)
+	pid := int32(tx.Conn().PgConn().PID())
+	done := make(chan error, 1)
+	go func() {
+		_, err := admin.Exec(ctx, `INSERT INTO wf.pack_permit(tenant,ns,digest,publisher,source_sha256,release_sha256)
+    VALUES ($1,$2,repeat('c',64),repeat('a',64),repeat('d',64),repeat('e',64))`, p.Tenant, ns)
+		done <- err
+	}()
+	waitOnPackLock(t, ctx, admin, pid)
 	check(t, tx.Commit(ctx))
-	check(t, <-done)
-	var revoked bool
-	check(t, admin.QueryRow(ctx, "SELECT revoked_at IS NOT NULL FROM wf.pack_permit WHERE tenant=$1 AND ns=$2 AND digest=$3", p.Tenant, p.Namespace, permit.Digest).Scan(&revoked))
-	if !revoked {
-		t.Fatal("approval survived retirement")
+	var refusal *pgconn.PgError
+	if err := <-done; !errors.As(err, &refusal) || refusal.Code != "P0001" || refusal.Message != "active developer registration required" {
+		t.Fatalf("expected registration refusal, got %v", err)
+	}
+	var stranded bool
+	check(t, admin.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.pack_permit WHERE tenant=$1 AND ns=$2)", p.Tenant, ns).Scan(&stranded))
+	if stranded {
+		t.Fatal("approval committed after retirement")
 	}
 }

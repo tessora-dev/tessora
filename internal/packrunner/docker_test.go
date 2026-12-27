@@ -157,7 +157,14 @@ func orphan(t *testing.T, supervised bool) {
 		if e = watcher.Start(); e != nil {
 			t.Fatal(e)
 		}
-		defer func() { watcher.Process.Signal(syscall.SIGTERM); watcher.Wait() }()
+		defer func() {
+			if err := watcher.Process.Signal(syscall.SIGTERM); err != nil {
+				t.Error(err)
+			}
+			if err := watcher.Wait(); err != nil {
+				t.Errorf("unclean supervisor shutdown: %v", err)
+			}
+		}()
 		scan := bufio.NewScanner(stdout)
 		observed := func() int {
 			var pid int

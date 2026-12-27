@@ -82,7 +82,11 @@ func run(ctx context.Context, args []string) error {
 	}
 	pool := "dp_" + binding
 	if args[0] == "inspect" {
-		if b := v.Provenance(); b.API != "" {
+		b := v.Provenance()
+		if _, requested := os.LookupEnv("TESSORA_PACK_SOURCE"); requested && b.API == "" {
+			return invalid
+		}
+		if b.API != "" {
 			f, err := os.Open(get("TESSORA_PACK_SOURCE"))
 			if err != nil {
 				return invalid
