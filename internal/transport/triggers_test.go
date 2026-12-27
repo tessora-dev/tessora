@@ -120,6 +120,9 @@ func TestTriggerWebhook(t *testing.T) {
 	check(t, err)
 	keys := func(string) ([]byte, error) { return key, nil }
 	d := store.Trigger{Kind: "webhook", ID: "hook", Limit: 1, Release: slow}
+	if d.Address(b.Service).Path() != "/triggers/v1/hook" {
+		t.Fatal("unexpected ingress path")
+	}
 	custom := d
 	custom.ID = "custom"
 	custom.Kind = "custom"

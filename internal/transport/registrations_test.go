@@ -34,6 +34,8 @@ func TestRouteRegistrations(t *testing.T) {
 		`method + " /v1/namespaces/{namespace}/" + path`,
 		`"POST /v1/namespaces/{namespace}/agent/" + path`,
 		"POST /v1/namespaces/{namespace}/signals",
+		// Optional signed ingress has its own versioned SDK contract.
+		`"POST " + h.def.Address(h.scope).Path()`,
 	)
 	var got []string
 	for _, dir := range []string{"../../cmd/control", "../../cmd/server", "../workload", "."} {
