@@ -10,6 +10,12 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow runtime governance 0.20.0](design/stabilization/governance-0.20.0.md)
+adds live quota changes, overlapping keys, scoped ingress limits and
+receipt archival. Stop old writers before 025, refresh login isolation
+and load the existing profile first. Recover earlier fingerprints
+with the offline trigger-history tool before rotating.
+
 [Workflow events 0.19.0](design/stabilization/events-0.19.0.md)
 adds scoped grants, rule versions, mapping, root quotas, bounded completion
 chains and operator replay. Drain producers and old hosts, apply 024 and

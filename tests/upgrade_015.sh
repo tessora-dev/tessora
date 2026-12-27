@@ -211,6 +211,38 @@ CREATE ROLE dispatcher LOGIN IN ROLE tessora_runtime;
 SQL
 sql < deploy/tenant-isolation.sql
 sql < deploy/local/tenant-binding.sql
+# Compare an archived 024 profile with a retained definition digest. The
+# generator sees only a public digest and a non-sensitive synthetic rule.
+sql <<'SQL'
+INSERT INTO wf.trigger_cursor(tenant,ns,id,definition) VALUES('acme','lab','prior','pin'),('other','lab','prior','pin');
+INSERT INTO wf.trigger_version(tenant,ns,trigger_id,version,definition,source_pin)
+VALUES ('acme','lab','prior',1,'6a9bde9811475112ffb381bc0aca85c035a4eb555e236b97b23ee52fe8f9ee97','origin'),
+       ('acme','lab','prior',2,'current','origin'),
+       ('other','lab','prior',1,'6a9bde9811475112ffb381bc0aca85c035a4eb555e236b97b23ee52fe8f9ee97','origin'),
+       ('other','lab','prior',2,'current','origin');
+SQL
+history_plan() {
+  printf '{"tenant":"%s","namespace":"lab","reference":"OPS-25","fingerprint":"%s","rule":{"id":"prior","kind":"webhook","version":1,"limit":1,"release":"archived_private"}}\n' "$1" "$2" | go run ./deploy/trigger-history
+}
+history_apply() {
+  printf '%s\n' "$1" | docker exec -i "$cid" psql -X -q -v ON_ERROR_STOP=1 -U scheduler -d postgres
+}
+public_digest=$(printf '%064d' 0 | tr 0 a)
+wrong_plan=$(history_plan acme "$(printf '%064d' 0)")
+foreign_plan=$(history_plan other "$public_digest")
+right_plan=$(history_plan acme "$public_digest")
+if history_apply "$wrong_plan" >/dev/null 2>&1 || history_apply "$foreign_plan" >/dev/null 2>&1; then exit 1; fi
+test "$(history_apply "$right_plan" | tail -1)" = recorded
+test "$(history_apply "$right_plan" | tail -1)" = 'already recorded'
+sql <<'SQL'
+DO $$ BEGIN
+ IF (SELECT count(*) FROM wf.trigger_keys)<>1 OR NOT EXISTS(
+ SELECT FROM wf.trigger_keys WHERE tenant='acme' AND ns='lab' AND trigger_id='prior'
+ AND version=1 AND generation=0 AND anchor=repeat('a',64) AND actor='scheduler' AND reference='OPS-25')
+ THEN RAISE EXCEPTION 'anchor attribution drift'; END IF;
+END $$;
+SQL
+echo "PASS historical rule anchor, digest mismatch, scoped login and repeat"
 sql <<'SQL'
 DO $$
 BEGIN
