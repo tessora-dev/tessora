@@ -1,10 +1,11 @@
--- Install once as database owner on an offline, fully migrated cell.
+-- Apply as the trusted schema and table owner on an offline, fully migrated cell.
 -- Unmapped sessions see no workflow rows, including after SET ROLE.
 BEGIN;
 SET LOCAL search_path = pg_catalog;
-CREATE SCHEMA wf_security;
+SET LOCAL client_min_messages = warning;
+CREATE SCHEMA IF NOT EXISTS wf_security;
 REVOKE ALL ON SCHEMA wf_security FROM PUBLIC;
-CREATE TABLE wf_security.binding (
+CREATE TABLE IF NOT EXISTS wf_security.binding (
     login name PRIMARY KEY,
     login_oid oid NOT NULL UNIQUE,
     tenant text NOT NULL CHECK (tenant <> ''),
@@ -12,10 +13,19 @@ CREATE TABLE wf_security.binding (
 );
 ALTER TABLE wf_security.binding ENABLE ROW LEVEL SECURITY;
 ALTER TABLE wf_security.binding FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS registrar ON wf_security.binding;
+CREATE POLICY registrar ON wf_security.binding TO CURRENT_USER USING (true);
+DROP POLICY IF EXISTS own_login ON wf_security.binding;
 CREATE POLICY own_login ON wf_security.binding FOR SELECT USING
     (login = session_user AND login_oid = (SELECT oid FROM pg_roles WHERE rolname=session_user));
 GRANT USAGE ON SCHEMA wf_security TO tessora_runtime;
 GRANT SELECT ON wf_security.binding TO tessora_runtime;
+
+-- The expected expression is derived from fresh DDL under the deployment
+-- owner's control, not from any policy left in place by an earlier version.
+CREATE TABLE IF NOT EXISTS wf_security.reference (guard text PRIMARY KEY);
+TRUNCATE wf_security.reference;
+GRANT SELECT ON wf_security.reference TO tessora_runtime;
 
 -- In addition to permissive scoped (and addressed export) policies,
 -- require both requested settings to match the authenticated session.
@@ -30,6 +40,7 @@ BEGIN
     IF NOT r.relrowsecurity OR NOT r.relforcerowsecurity THEN
       RAISE EXCEPTION 'missing forced RLS on %', r.relname;
     END IF;
+    EXECUTE format('DROP POLICY IF EXISTS login_scope ON wf.%I',r.relname);
     EXECUTE format($sql$
       CREATE POLICY login_scope ON wf.%I AS RESTRICTIVE USING (
         (SELECT EXISTS(SELECT 1 FROM wf_security.binding b
@@ -39,4 +50,7 @@ BEGIN
     $sql$,r.relname);
   END LOOP;
 END $install$;
+INSERT INTO wf_security.reference
+ SELECT pg_get_expr(polqual,polrelid) FROM pg_policy
+ WHERE polrelid='wf.runs'::regclass AND polname='login_scope';
 COMMIT;

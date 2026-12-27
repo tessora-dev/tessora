@@ -4,7 +4,15 @@ set -eu
 command -v nats-server >/dev/null
 admin=$(openssl rand -hex 24)
 runtime=$(openssl rand -hex 24)
-cid=$(docker run --rm -d -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$admin" postgres:16-alpine -c max_wal_size=192MB -c wal_compression=on)
+pgmount=
+s3mount=
+if [ "${TESSORA_TEST_TMPFS:-}" = 1 ]; then
+  # Ephemeral service regressions only. Keep the sustained benchmark on disk.
+  test "${TESSORA_LOAD:-}" != full || exit 2
+  pgmount=--tmpfs=/var/lib/postgresql/data:rw,size=1g
+  s3mount=--tmpfs=/data:rw,size=512m
+fi
+cid=$(docker run --rm -d $pgmount -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$admin" postgres:16-alpine -c max_wal_size=192MB -c wal_compression=on)
 s3dir=$(mktemp -d)
 s3cid=
 cleanup_tessora_integration() {
@@ -18,7 +26,7 @@ trap cleanup_tessora_integration EXIT
 if [ -z "${TESSORA_LOAD:-}" ]; then
   export TESSORA_TEST_S3_SECRET=$(openssl rand -hex 24)
   printf '{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}' "$TESSORA_TEST_S3_SECRET" > "$s3dir/s3.json"
-  s3cid=$(docker run --rm -d --entrypoint weed -p 127.0.0.1::8333 -v "$s3dir:/config:ro" chrislusf/seaweedfs:3.96 server -s3 -s3.config=/config/s3.json -dir=/data -volume.max=3 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0)
+  s3cid=$(docker run --rm -d $s3mount --entrypoint weed -p 127.0.0.1::8333 -v "$s3dir:/config:ro" chrislusf/seaweedfs:3.96 server -s3 -s3.config=/config/s3.json -dir=/data -volume.max=3 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0)
   export TESSORA_TEST_S3=$(docker port "$s3cid" 8333)
 fi
 for i in $(seq 1 60); do
@@ -32,9 +40,47 @@ docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres --set=secret="$runtime
 CREATE ROLE scheduler LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'secret' IN ROLE tessora_runtime;
 SQL
 case "${TESSORA_LOAD:-}" in
-  ""|target)
+  "")
     docker exec "$cid" psql -v ON_ERROR_STOP=1 -U postgres -c "CREATE DATABASE scheduler_cell TEMPLATE postgres"
-    docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres -d scheduler_cell < deploy/tenant-isolation.sql
+    cell_sql() { docker exec -i "$cid" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d scheduler_cell; }
+    cell_sql <<'SQL'
+CREATE ROLE cell_owner NOLOGIN NOSUPERUSER NOBYPASSRLS;
+GRANT CREATE ON DATABASE scheduler_cell TO cell_owner;
+ALTER SCHEMA wf OWNER TO cell_owner;
+DO $$
+DECLARE r record;
+BEGIN
+ FOR r IN SELECT tablename FROM pg_tables WHERE schemaname='wf' LOOP
+  EXECUTE format('ALTER TABLE wf.%I OWNER TO cell_owner',r.tablename);
+ END LOOP;
+END $$;
+SQL
+    install_scope() {
+      { echo 'SET ROLE cell_owner;'; cat deploy/tenant-isolation.sql; } | cell_sql
+    }
+    install_scope
+    cell_sql <<'SQL'
+SET ROLE cell_owner;
+INSERT INTO wf_security.binding VALUES ('scheduler','scheduler'::regrole,'acme','lab');
+CREATE TABLE wf.future(tenant text,ns text);
+ALTER TABLE wf.future ENABLE ROW LEVEL SECURITY;
+ALTER TABLE wf.future FORCE ROW LEVEL SECURITY;
+SQL
+    install_scope
+    cell_sql <<'SQL'
+SET ROLE cell_owner;
+DO $$
+BEGIN
+ IF NOT EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.future'::regclass AND polname='login_scope')
+ OR NOT EXISTS (SELECT FROM wf_security.binding WHERE login='scheduler') THEN
+  RAISE EXCEPTION 'policy refresh or binding retention failed';
+ END IF;
+END $$;
+DROP TABLE wf.future;
+DELETE FROM wf_security.binding WHERE login='scheduler';
+SQL
+    echo "PASS non-superuser binding installation, refresh and new table"
+
     ;;
   full|smoke)
     docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < deploy/tenant-isolation.sql

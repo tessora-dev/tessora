@@ -287,7 +287,7 @@ def main():
         d.database(remote=guest)
         with d.admin(tmp) as cli:
             d.streams(cli, tmp)
-        job = d.deploy(docs)
+        job = d.deploy(docs, primary_sql=guest.sql)
         ids = d.exercise(tmp, job, remote=guest)
         guest.failback(tmp, job, ids)
 

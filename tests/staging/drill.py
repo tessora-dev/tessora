@@ -538,14 +538,19 @@ def rollout(name):
     k(T, "rollout", "status", "deployment/" + name, "--timeout=75s")
 
 
-def deploy(docs):
+def deploy(docs, primary_sql=sql):
     for doc in docs:
         if doc["kind"] == "Job" and doc["spec"].get("suspend"):
             canary = doc
         elif doc["kind"] != "Deployment":
             create(T, doc)
     k(T, "wait", "--for=condition=complete", "job/migrate-r03", "--timeout=70s")
-    print("migration complete", flush=True)
+    primary_sql(
+        "\\connect tessora\n"
+        + Path("deploy/tenant-isolation.sql").read_text()
+        + Path("deploy/staging-binding.sql").read_text()
+    )
+    print("migration and login binding complete", flush=True)
     deployments = [d for d in docs if d["kind"] == "Deployment"]
     for d in deployments:
         create(T, d, True)

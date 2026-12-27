@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -23,6 +21,8 @@ import (
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
@@ -74,6 +74,36 @@ func TestSchedulerHost(t *testing.T) {
 	_, e = admin.Exec(ctx, `INSERT INTO wf_security.binding SELECT rolname,oid,CASE WHEN rolname='scheduler' THEN 'acme' ELSE $2 END,$3 FROM pg_roles WHERE rolname IN ('scheduler',$1)`, user, tenant, ns)
 	must(e)
 	verifyScopes(t, admin, pool, secondary, tenant, ns)
+	// A same-name replacement with an unconditional guard must not pass startup.
+	db := store.Store{Pool: pool}
+	service := store.Principal{Tenant: "acme", Namespace: ns, Actor: "scheduler"}
+	must(db.CheckBinding(ctx, service, "scheduler"))
+	unbound, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_DATABASE"))
+	must(e)
+	if (store.Store{Pool: unbound}).CheckBinding(ctx, service, "scheduler") == nil {
+		t.Fatal("unprotected database accepted")
+	}
+	unbound.Close()
+	if db.CheckBinding(ctx, service, user) != store.ErrDenied {
+		t.Fatal("unexpected login")
+	}
+	_, e = admin.Exec(ctx, "ALTER POLICY login_scope ON wf.history USING (true)")
+	must(e)
+	if db.CheckBinding(ctx, service, "scheduler") != store.ErrDenied {
+		t.Fatal("changed guard accepted")
+	}
+	ddl, e := os.ReadFile("../../deploy/tenant-isolation.sql")
+	must(e)
+	conn, e := admin.Acquire(ctx)
+	must(e)
+	_, e = conn.Exec(ctx, "SET ROLE cell_owner")
+	must(e)
+	_, e = conn.Exec(ctx, string(ddl))
+	must(e)
+	_, e = conn.Exec(ctx, "RESET ROLE")
+	must(e)
+	conn.Release()
+	must(db.CheckBinding(ctx, service, "scheduler"))
 
 	l, e := net.Listen("tcp", "127.0.0.1:0")
 	must(e)
@@ -220,6 +250,38 @@ func TestSchedulerHost(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	wait(func() bool { return health.slots[1].healthy(time.Now()) })
+	// Hold the primary pack lock until the secondary has published.
+	// This exercises a real blocked backend, not a fast configuration error.
+	lock, e := admin.Begin(ctx)
+	must(e)
+	defer lock.Rollback(ctx)
+	_, e = lock.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1,1))", "acme/"+ns+"/pack-reader")
+	must(e)
+	wait(func() bool {
+		var blocked bool
+		must(admin.QueryRow(ctx, "SELECT EXISTS(SELECT FROM pg_stat_activity WHERE datname=current_database() AND usename='scheduler' AND wait_event='advisory')").Scan(&blocked))
+		return blocked
+	})
+	var secondaryRelease string
+	must(admin.QueryRow(ctx, "SELECT id FROM wf.releases WHERE tenant=$1 AND ns=$2", tenant, ns).Scan(&secondaryRelease))
+	otherDB := store.Store{Pool: secondary, ID: rand.Text}
+	otherService := store.Principal{Tenant: tenant, Namespace: ns, Actor: "kernel"}
+	independent, e := otherDB.Start(ctx, otherService, rand.Text(), secondaryRelease, rand.Text(), store.Object{"text": "independent"})
+	must(e)
+	independentMsg, e := pending[tenant].Next(jetstream.FetchMaxWait(4 * time.Second))
+	must(e)
+	var observed struct {
+		ExecutionID string
+		Tenant      string
+	}
+	must(json.Unmarshal(independentMsg.Data(), &observed))
+	if observed.ExecutionID != independent.ID || observed.Tenant != tenant {
+		t.Fatal("not the new independent dispatch")
+	}
+	must(independentMsg.DoubleAck(ctx))
+	wait(func() bool { return health.slots[0].failures.Load() > 0 && !health.slots[0].healthy(time.Now()) })
+	must(lock.Rollback(ctx))
+	wait(func() bool { return health.slots[0].healthy(time.Now()) })
 	// Revoke a live binding, then prove dispatch continues for the other login.
 	_, e = admin.Exec(ctx, "DELETE FROM wf_security.binding WHERE login=$1", user)
 	must(e)
@@ -234,7 +296,7 @@ func TestSchedulerHost(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	health.metrics(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(recorder, httptest.NewRequest("GET", "/metrics", nil))
 	text := recorder.Body.String()
-	if !strings.Contains(text, `tessora_scheduler_up{slot="0"} 1`) || !strings.Contains(text, `tessora_scheduler_up{slot="1"} 0`) || strings.Contains(text, tenant) || strings.Contains(text, dbPass) {
+	if !strings.Contains(text, `tessora_scheduler_up{slot="0"} 1`) || !strings.Contains(text, `tessora_scheduler_up{slot="1"} 0`) || !strings.Contains(text, `tessora_scheduler_pending{slot="1"} NaN`) || strings.Contains(text, tenant) || strings.Contains(text, dbPass) {
 		t.Fatal("incorrect scheduler health")
 	}
 	_, e = admin.Exec(ctx, "INSERT INTO wf_security.binding SELECT rolname,oid,$2,$3 FROM pg_roles WHERE rolname=$1", user, tenant, ns)
@@ -275,6 +337,13 @@ func verifyScopes(t *testing.T, admin, a, b *pgxpool.Pool, tenant, ns string) {
 				if n != 1 {
 					t.Fatal("missing own row")
 				}
+				tag, e := tx.Exec(ctx, "DELETE FROM wf.sweep_retry")
+				if e != nil {
+					return e
+				}
+				if tag.RowsAffected() != 0 {
+					t.Fatal("removed recent retry")
+				}
 				return nil
 			}
 			if n != 0 {
@@ -312,5 +381,19 @@ func TestSchedulerStatusExpiry(t *testing.T) {
 	s.turn.Store(now.UnixNano())
 	if !s.healthy(now) || s.healthy(now.Add(time.Minute)) || s.pending.Load() != 7 || s.oldestMS.Load() != 2400 {
 		t.Fatal("invalid health sample")
+	}
+}
+
+func TestMetricFormat(t *testing.T) {
+	h := schedulerHealth{slots: make([]laneStatus, 2)}
+	h.slots[0].sample([]store.QueueStats{{Pending: 3, Oldest: 1.25}})
+	h.slots[0].turn.Store(time.Now().UnixNano())
+	w := httptest.NewRecorder()
+	h.metrics(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(w, httptest.NewRequest("GET", "/metrics", nil))
+	text := w.Body.String()
+	for _, want := range []string{`pending{slot="0"} 3`, `oldest_seconds{slot="0"} 1.250`, `pending{slot="1"} NaN`, `oldest_seconds{slot="1"} NaN`} {
+		if strings.Contains(text, "%!") || !strings.Contains(text, want) {
+			t.Fatalf("missing %q in %s", want, text)
+		}
 	}
 }

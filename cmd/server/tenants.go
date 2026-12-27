@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/rand"
-
 	"log"
 	"os"
 	"regexp"
@@ -46,30 +45,6 @@ type schedulerHost struct {
 	health                     *schedulerHealth
 }
 
-// On a dedicated cell verify the authenticated login and every workflow
-// table before starting work. Never infer authorization from the GUCs.
-func checkBinding(ctx context.Context, b transport.Broker, login string) error {
-	var ok bool
-	err := b.DB.Pool.QueryRow(ctx, `SELECT session_user::text=$1 AND current_user=session_user
- AND EXISTS (SELECT FROM wf_security.binding b JOIN pg_roles r ON b.login_oid=r.oid
- WHERE b.login=session_user AND r.rolname=session_user AND b.tenant=$2 AND b.ns=$3
- AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole))
- AND has_table_privilege('wf.sweep_retry','DELETE')
- AND NOT EXISTS (SELECT FROM pg_class c WHERE c.relnamespace='wf'::regnamespace
- AND c.relkind IN ('r','p') AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity
- OR pg_has_role(c.relowner,'MEMBER')
- OR NOT EXISTS (SELECT FROM pg_policy p WHERE p.polrelid=c.oid
- AND p.polname='login_scope' AND NOT p.polpermissive AND p.polcmd='*' AND 0=ANY(p.polroles))))`,
-		login, b.Service.Tenant, b.Service.Namespace).Scan(&ok)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return store.ErrDenied
-	}
-	return nil
-}
-
 // Secondary lanes run the scheduler and publisher only. Each has a private
 // pool, broker connection and retry loop. No barrier waits for a stalled peer.
 func startScheduling(ctx context.Context, primary transport.Broker, host schedulerHost) error {
@@ -84,7 +59,7 @@ func startScheduling(ctx context.Context, primary transport.Broker, host schedul
 	if primary.DB.Pack != nil || primary.DB.PackCatalog != nil || primary.StreamReplicas == 3 || host.health == nil || host.credential == nil {
 		return store.ErrDenied
 	}
-	if err = checkBinding(ctx, primary, "scheduler"); err != nil {
+	if err = primary.DB.CheckBinding(ctx, primary.Service, "scheduler"); err != nil {
 		return err
 	}
 	host.health.slots = make([]laneStatus, len(names)+1)
@@ -101,9 +76,10 @@ func startScheduling(ctx context.Context, primary transport.Broker, host schedul
 
 func (h schedulerHost) supervise(ctx context.Context, name, ns string, status *laneStatus) {
 	delay := time.Second
+	rebuilt := false
 	for ctx.Err() == nil {
 		since := time.Now()
-		h.secondary(ctx, name, ns, status)
+		h.secondary(ctx, name, ns, status, &rebuilt)
 		if ctx.Err() != nil {
 			return
 		}
@@ -120,7 +96,7 @@ func (h schedulerHost) supervise(ctx context.Context, name, ns string, status *l
 	}
 }
 
-func (h schedulerHost) secondary(ctx context.Context, name, ns string, status *laneStatus) {
+func (h schedulerHost) secondary(ctx context.Context, name, ns string, status *laneStatus, rebuilt *bool) {
 	user := "scheduler_" + name
 	password, brokerSecret := h.credential(user+".db"), h.credential(user+".broker")
 	if password == "" || brokerSecret == "" {
@@ -143,7 +119,7 @@ func (h schedulerHost) secondary(ctx context.Context, name, ns string, status *l
 	}
 	defer pool.Close()
 	b := transport.Broker{DB: store.Store{Pool: pool, ID: rand.Text}, Service: store.Principal{Tenant: name, Namespace: ns, Actor: user}}
-	if checkBinding(init, b, user) != nil || b.DB.CheckPack(init, b.Service) != nil {
+	if b.DB.CheckBinding(init, b.Service, user) != nil || b.DB.CheckPack(init, b.Service) != nil {
 		return
 	}
 	nc, err := workload.ConnectBroker(h.broker, nats.UserInfo(user, brokerSecret), nats.CustomInboxPrefix("_INBOX."+user), nats.Timeout(2*time.Second),
@@ -160,9 +136,10 @@ func (h schedulerHost) secondary(ctx context.Context, name, ns string, status *l
 		return
 	}
 	scheduler, err := transport.NewTenantScheduler([]transport.Broker{b})
-	if err != nil || b.DB.Rebuild(init, b.Service) != nil {
+	if err != nil || (!*rebuilt && b.DB.Rebuild(init, b.Service) != nil) {
 		return
 	}
+	*rebuilt = true
 	cancel()
 	serveLane(ctx, b, scheduler, user, status, nc)
 }
@@ -173,13 +150,14 @@ func serveLane(parent context.Context, b transport.Broker, s *transport.TenantSc
 	go func() { defer close(done); b.DB.MaintainRetries(ctx, b.Service, status.cleaned) }()
 	defer func() { cancel(); <-done }()
 	var sample time.Time
+	probeFailures := 0
 	for ctx.Err() == nil {
 		if nc != nil && nc.IsClosed() {
 			return
 		}
 		if !time.Now().Before(sample) {
 			probe, stop := context.WithTimeout(ctx, 2*time.Second)
-			err := checkBinding(probe, b, login)
+			err := b.DB.CheckBinding(probe, b.Service, login)
 			if err == nil {
 				err = b.DB.CheckPack(probe, b.Service)
 			}
@@ -193,6 +171,11 @@ func serveLane(parent context.Context, b transport.Broker, s *transport.TenantSc
 			stop()
 			if err != nil {
 				status.failed()
+				probeFailures++
+				// Reload rotated credentials without repeatedly rebuilding the outbox.
+				if nc != nil && probeFailures >= 3 {
+					return
+				}
 				select {
 				case <-ctx.Done():
 					return
@@ -200,6 +183,7 @@ func serveLane(parent context.Context, b transport.Broker, s *transport.TenantSc
 				}
 				continue
 			}
+			probeFailures = 0
 			status.sample(stats)
 			sample = time.Now().Add(5 * time.Second)
 		}

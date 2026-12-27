@@ -111,7 +111,7 @@ def run_drill(cell_type, scenario, *, standbys=None):
             d.streams([*cli, "--timeout=20s"], tmp)
         cell.check_streams(tmp, True, 0)
         print("READY")
-        job = d.deploy(docs)
+        job = d.deploy(docs, primary_sql=cell.sql)
         scenario(cell, tmp, job)
 
 

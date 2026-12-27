@@ -1,0 +1,33 @@
+package store
+
+import "context"
+
+// On a dedicated cell verify the authenticated login and every workflow
+// table before starting work. Never infer authorization from the GUCs.
+func (db Store) CheckBinding(ctx context.Context, p Principal, login string) error {
+	var ok bool
+	err := db.Pool.QueryRow(ctx, `SELECT session_user::text=$1 AND current_user=session_user
+ AND EXISTS (SELECT FROM wf_security.binding b JOIN pg_roles r ON b.login_oid=r.oid
+ WHERE b.login=session_user AND r.rolname=session_user AND b.tenant=$2 AND b.ns=$3
+ AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole))
+ AND NOT pg_has_role((SELECT relowner FROM pg_class WHERE oid='wf_security.binding'::regclass), 'MEMBER')
+ AND NOT has_table_privilege('wf_security.binding','INSERT,UPDATE,DELETE,TRUNCATE')
+ AND NOT has_table_privilege('wf_security.reference','INSERT,UPDATE,DELETE,TRUNCATE')
+ AND to_regclass('wf.sweep_retention') IS NOT NULL AND has_table_privilege('wf.sweep_retry','DELETE')
+ AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.sweep_retry'::regclass
+  AND polname='obsolete_only' AND polcmd='d' AND NOT polpermissive)
+ AND NOT EXISTS (SELECT FROM pg_class c WHERE c.relnamespace='wf'::regnamespace
+ AND c.relkind IN ('r','p') AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity
+ OR pg_has_role(c.relowner,'MEMBER')
+ OR NOT EXISTS (SELECT FROM pg_policy p WHERE p.polrelid=c.oid
+ AND p.polname='login_scope' AND NOT p.polpermissive AND p.polcmd='*' AND 0=ANY(p.polroles)
+ AND p.polwithcheck IS NULL AND pg_get_expr(p.polqual,c.oid)=(SELECT guard FROM wf_security.reference))))`,
+		login, p.Tenant, p.Namespace).Scan(&ok)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrDenied
+	}
+	return nil
+}

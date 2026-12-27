@@ -1,9 +1,10 @@
 package transport
 
 import (
-	"example.com/tessora/internal/store"
 	"testing"
 	"time"
+
+	"example.com/tessora/internal/store"
 )
 
 func TestSweepRetention(t *testing.T) {

@@ -71,6 +71,9 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 	}
 	db := store.Store{Pool: pool, ID: rand.Text}
 	service := store.Principal{Tenant: workload.Tenant, Namespace: workload.Namespace, Actor: role}
+	if err = db.CheckBinding(ctx, service, role); err != nil {
+		return err
+	}
 	q, tp, err := telemetry.Install(ctx, role, 256)
 	if err != nil {
 		return err
@@ -94,7 +97,7 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		b.Workers[name] = store.Principal{Tenant: service.Tenant, Namespace: service.Namespace, Actor: "worker-" + name, Pool: name}
 	}
 	ready := func(c context.Context) bool {
-		if !nc.IsConnected() || db.CheckPack(c, service) != nil {
+		if db.CheckBinding(c, service, role) != nil || !nc.IsConnected() || db.CheckPack(c, service) != nil {
 			return false
 		}
 		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence,wf.sweep_retry LIMIT 0"); e != nil {
@@ -225,7 +228,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"013_workflow_versions.sql", "SELECT to_regclass('wf.workflow_version') IS NOT NULL"},
 		{"014_pack_lifecycle.sql", "SELECT to_regclass('wf.pack_event') IS NOT NULL"},
 		{"015_reliability.sql", "SELECT to_regclass('wf.sweep_retry') IS NOT NULL AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.children'::regclass AND attname='generation' AND NOT attisdropped) AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.timers'::regclass AND attname='restart_pending' AND NOT attisdropped)"},
-		{"016_sweep_cleanup.sql", "SELECT to_regclass('wf.sweep_retention') IS NOT NULL AND has_table_privilege('tessora_runtime','wf.sweep_retry','DELETE')"},
+		{"016_sweep_cleanup.sql", "SELECT to_regclass('wf.sweep_retention') IS NOT NULL AND has_table_privilege('tessora_runtime','wf.sweep_retry','DELETE') AND EXISTS(SELECT FROM pg_policy WHERE polrelid='wf.sweep_retry'::regclass AND polname='obsolete_only' AND polcmd='d' AND NOT polpermissive)"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {

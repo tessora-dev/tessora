@@ -203,7 +203,7 @@ func main() {
 	}
 	host := b
 	host.DB = startup
-	if os.Getenv("TESSORA_SCHEDULER_TENANTS") != "" && checkBinding(ctx, b, "scheduler") != nil {
+	if err = db.CheckBinding(ctx, service, "scheduler"); err != nil {
 		log.Fatal("primary scheduler database scope unavailable")
 	}
 	c, err := host.SetupHost(ctx)
@@ -287,7 +287,7 @@ func main() {
 			w.WriteHeader(503)
 			return
 		}
-		if (len(health.slots) > 0 && checkBinding(c, b, "scheduler") != nil) || !b.Ready(c) {
+		if db.CheckBinding(c, service, "scheduler") != nil || !b.Ready(c) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		}
 	})

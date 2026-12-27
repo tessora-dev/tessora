@@ -1,7 +1,7 @@
 #!/bin/sh
 # Disposable 0.10 -> 0.11 database. All connections stay inside the container.
 set -eu
-cid=$(docker run -d --rm --network none -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:16-alpine)
+cid=$(docker run -d --rm --network none --tmpfs=/var/lib/postgresql/data:rw,size=512m -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:16-alpine)
 trap 'docker stop -t 3 "$cid" >/dev/null' EXIT
 for i in $(seq 1 60); do
   if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
@@ -56,4 +56,27 @@ BEGIN
 END $$;
 COMMIT;
 SQL
-echo "PASS migration 015, legacy children, original deadline, runtime grants and tenant isolation"
+sql <<'SQL'
+CREATE ROLE scheduler LOGIN IN ROLE tessora_runtime;
+CREATE ROLE api LOGIN IN ROLE tessora_runtime;
+CREATE ROLE dispatcher LOGIN IN ROLE tessora_runtime;
+SQL
+sql < deploy/tenant-isolation.sql
+sql < deploy/local/tenant-binding.sql
+sql <<'SQL'
+DO $$
+BEGIN
+ IF NOT EXISTS (SELECT FROM wf_security.binding WHERE login='scheduler' AND tenant='acme' AND ns='lab')
+ THEN RAISE EXCEPTION 'missing lab binding'; END IF;
+END $$;
+DELETE FROM wf_security.binding;
+SQL
+sql < deploy/staging-binding.sql
+sql <<'SQL'
+DO $$
+BEGIN
+ IF (SELECT count(*) FROM wf_security.binding WHERE tenant='acme' AND ns='staging')<>3
+ THEN RAISE EXCEPTION 'missing staging bindings'; END IF;
+END $$;
+SQL
+echo "PASS migrations 015 and 016, legacy children, original deadline, runtime grants, lab and staging bindings"

@@ -319,7 +319,7 @@ def main():
         d.database(remote=remote)
         with d.admin(tmp) as cli:
             d.streams(cli, tmp)
-        canary = d.deploy(docs)
+        canary = d.deploy(docs, primary_sql=remote.sql)
         d.exercise(tmp, canary, remote=remote)
 
 
