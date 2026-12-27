@@ -1,5 +1,5 @@
 {
-  "cmd/control/main.go": "3106903fbe107c01f6596d632c1ea2674db89a45925ecf659d0734c795cd2eba",
+  "cmd/control/main.go": "5bc9e4a866e9b070cb254f19b5d2a5ae484bc76babca0896a19a2df48594cb13",
   "cmd/server/main.go": "0e00e2b5f33b0cde3d88074d847dc1702a00b4d96d77d0ab18b48f73337633ff",
   "cmd/server/newchat.go": "1eb27812502083622fbecab67549827e9940a3b8730dbfd5cd27381bf05c17d1",
   "cmd/server/provision.go": "6f5a524e92a4d7fb23e85b6fd605f85f9caaf4528ed1a40b9b17b007bf259c77",

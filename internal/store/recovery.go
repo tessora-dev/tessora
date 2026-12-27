@@ -94,9 +94,9 @@ func (db Store) expire(ctx context.Context, p Principal, progress *bool, sweep *
 		var pool string
 		err := tx.QueryRow(ctx, `SELECT r.id,t.id,t.epoch,t.pool FROM wf.tasks t JOIN wf.runs r
  ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id)
- WHERE t.tenant=$1 AND t.ns=$2 AND t.state='RUNNING' AND t.due_at<=now()
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.state='RUNNING' AND t.due_at<=now() AND t.id <> ALL(COALESCE($4::text[], ARRAY[]::text[]))
  AND NOT EXISTS(SELECT FROM wf.sweep_retry x WHERE (x.tenant,x.ns,x.lane,x.item,x.generation)=(t.tenant,t.ns,'lease',t.id,t.epoch) AND x.retry_at>$3)
- AND r.state IN ('RUNNING','PAUSING') AND NOT `+closedWindow("r.id", "$3")+` ORDER BY t.due_at LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, db.now()).Scan(&run, &id, &epoch, &pool)
+ AND r.state IN ('RUNNING','PAUSING') AND NOT `+closedWindow("r.id", "$3")+` ORDER BY t.due_at LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, p.Tenant, p.Namespace, db.now(), sweep.skipped).Scan(&run, &id, &epoch, &pool)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}

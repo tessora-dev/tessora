@@ -44,6 +44,9 @@ func (db Store) Drain(ctx context.Context, p Principal, limit int) (SweepStats, 
 			if e := db.expire(ctx, p, &leases, &expired); e != nil {
 				err = errors.Join(err, e)
 				leases = expired.selected != ""
+				if leases {
+					expired.skipped = append(expired.skipped, expired.selected)
+				}
 			} else if leases {
 				stats.Expired++
 			}

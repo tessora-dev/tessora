@@ -220,6 +220,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"013_workflow_versions.sql", "SELECT to_regclass('wf.workflow_version') IS NOT NULL"},
 		{"014_pack_lifecycle.sql", "SELECT to_regclass('wf.pack_event') IS NOT NULL"},
 		{"015_reliability.sql", "SELECT to_regclass('wf.sweep_retry') IS NOT NULL AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.children'::regclass AND attname='generation' AND NOT attisdropped) AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.timers'::regclass AND attname='restart_pending' AND NOT attisdropped)"},
+		{"016_sweep_cleanup.sql", "SELECT to_regclass('wf.sweep_retention') IS NOT NULL AND has_table_privilege('tessora_runtime','wf.sweep_retry','DELETE')"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {

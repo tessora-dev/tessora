@@ -31,12 +31,25 @@ done
 docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres --set=secret="$runtime" <<'SQL'
 CREATE ROLE scheduler LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'secret' IN ROLE tessora_runtime;
 SQL
+case "${TESSORA_LOAD:-}" in
+  full|smoke)
+    docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < deploy/tenant-isolation.sql
+    docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
+INSERT INTO wf_security.binding VALUES ('scheduler','scheduler'::regrole,'t35','lab');
+SQL
+    export TESSORA_T35_BOUND=1
+    ;;
+esac
 addr=$(docker port "$cid" 5432)
 export TESSORA_TEST_PG_CONTAINER="$cid"
 export TESSORA_TEST_ADMIN="postgres://postgres:$admin@$addr/postgres?sslmode=disable"
 export TESSORA_TEST_DATABASE="postgres://scheduler:$runtime@$addr/postgres?sslmode=disable"
 if [ -n "${TESSORA_LOAD:-}" ]; then
-  go test -count=1 "$@" ./internal/transport
+  if [ "${TESSORA_TEST_PREBUILT:-}" = t35 ] && [ "$TESSORA_LOAD" = full ]; then
+    ./transport.test -test.count=1 -test.timeout=40m -test.v -test.run '^TestT35$'
+  else
+    go test -count=1 "$@" ./internal/transport
+  fi
 else
   go test -race -count=1 "$@" ./...
 fi

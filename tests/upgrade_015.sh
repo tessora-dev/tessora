@@ -27,6 +27,7 @@ INSERT INTO wf.timers(tenant,ns,id,run_id,visit_id,kind,generation,due_at)
  VALUES ('a','lab','timer','parent','v','children',1,'2030-01-01 00:00:00+00');
 SQL
 apply_as_migration migrations/015_reliability.sql
+apply_as_migration migrations/016_sweep_cleanup.sql
 sql <<'SQL'
 BEGIN;
 SET LOCAL ROLE tessora_runtime;

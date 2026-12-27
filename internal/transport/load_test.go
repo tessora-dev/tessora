@@ -49,7 +49,11 @@ func TestT35(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	url := localNATS(t)
-	b := testBroker(t, strings.ToLower(rand.Text()), url)
+	scope := strings.ToLower(rand.Text())
+	if os.Getenv("TESSORA_T35_BOUND") == "1" {
+		scope = "t35"
+	}
+	b := testBroker(t, scope, url)
 	replica := testBroker(t, b.Service.Tenant, url)
 	replica.Service.Actor = "dispatcher-2"
 	c, err := b.Setup(ctx)
@@ -221,6 +225,16 @@ func TestT35(t *testing.T) {
 		"releaseDigest":              rel.Digest,
 	})
 	t.Logf("T35 %s", report)
+	if duration == 30*time.Minute {
+		if len(windows) != 30 {
+			t.Fatal("missing minute samples")
+		}
+		for i, n := range windows {
+			if n < 3000 {
+				t.Fatalf("minute %d under 50 tasks/s: %d", i+1, n)
+			}
+		}
+	}
 	if accepted != len(seen) || accepted != distinct || failed != 0 || pending != 0 || rate < 50 || len(quantiles) != 3 || quantiles[1] >= 2000 {
 		t.Fatal("load objective missed")
 	}
