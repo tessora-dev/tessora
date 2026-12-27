@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"example.com/tessora/internal/canonical"
 )
 
 const MaxBytes = 64 << 10
@@ -45,6 +47,21 @@ func (a Address) Path() string    { return "/triggers/v1/" + a.ID }
 type Event struct {
 	ID    string         `json:"id"`
 	Input map[string]any `json:"input"`
+}
+
+// CutReceipt records an event identity and the same canonical digest used
+// by the workflow ledger. Journal it at the stream sequence from PubAck.
+type CutReceipt struct{ ID, Digest string }
+
+func (e Event) Receipt() (CutReceipt, error) {
+	if !e.Valid() {
+		return CutReceipt{}, ErrEvent
+	}
+	digest, err := canonical.Digest(e)
+	if err != nil {
+		return CutReceipt{}, err
+	}
+	return CutReceipt{ID: e.ID, Digest: digest}, nil
 }
 
 func (e Event) Valid() bool {

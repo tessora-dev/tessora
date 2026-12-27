@@ -23,7 +23,7 @@ cleanup_tessora_integration() {
 }
 trap cleanup_tessora_integration EXIT
 # The standalone pure-task load harness has no object dependencies.
-if [ -z "${TESSORA_LOAD:-}" ] || [ "${TESSORA_TEST_CORE:-}" = 1 ]; then
+if [ -z "${TESSORA_LOAD:-}" ] || [ "${TESSORA_LOAD:-}" = checkpoint ] || [ "${TESSORA_TEST_CORE:-}" = 1 ]; then
   export TESSORA_TEST_S3_SECRET=$(openssl rand -hex 24)
   printf '{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}' "$TESSORA_TEST_S3_SECRET" > "$s3dir/s3.json"
   s3cid=$(docker run --rm -d $s3mount --entrypoint weed -p 127.0.0.1::8333 -v "$s3dir:/config:ro" chrislusf/seaweedfs:3.96 server -s3 -s3.config=/config/s3.json -dir=/data -volume.max=3 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0)
@@ -99,6 +99,9 @@ CREATE ROLE recovery LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'secret' IN ROLE te
 INSERT INTO wf_security.binding VALUES ('scheduler','scheduler'::regrole,'handoff','lab'), ('recovery','recovery'::regrole,'handoff','lab');
 SQL
     docker exec "$cid" psql -v ON_ERROR_STOP=1 -U postgres -c "CREATE DATABASE pending_ingress TEMPLATE postgres"
+    docker exec "$cid" createdb -U postgres -T template0 tessora_witness
+    docker exec -i "$cid" psql -X -U postgres -d tessora_witness -v tenant=handoff -v ns=lab < deploy/recovery-witness.sql
+    docker exec "$cid" psql -v ON_ERROR_STOP=1 -U postgres -c "CREATE DATABASE handoff_empty TEMPLATE postgres"
     export TESSORA_TEST_RECOVERY="postgres://recovery:$secret@$(docker port "$cid" 5432)/postgres?sslmode=disable"
     ;;
   full|smoke)

@@ -17,11 +17,22 @@ func lockOps(ctx context.Context, tx pgx.Tx, p Principal, target string, exclusi
 	return err
 }
 func admit(ctx context.Context, tx pgx.Tx, p Principal) error {
+	return admission(ctx, tx, p, true)
+}
+
+// Regional recovery still needs authenticated operators. Planned handoff
+// freezes login and audit writes too. Read the seal after acquiring its lock.
+func admission(ctx context.Context, tx pgx.Tx, p Principal, regional bool) error {
 	if err := lockOps(ctx, tx, p, "restore", false); err != nil {
 		return err
 	}
 	var fenced bool
-	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.recovery_fence WHERE tenant=$1 AND ns=$2) OR EXISTS(SELECT FROM wf.restore_check s WHERE tenant=$1 AND ns=$2 AND NOT resumed AND NOT EXISTS(SELECT FROM wf.restore_check WHERE tenant=$1 AND ns=$2 AND epoch=s.epoch AND resumed AND digest=s.digest AND dbname=current_database()))", p.Tenant, p.Namespace).Scan(&fenced); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT current_setting('transaction_isolation')<>'read committed'
+ OR ($3 AND EXISTS(SELECT FROM wf.recovery_fence WHERE tenant=$1 AND ns=$2))
+ OR EXISTS(SELECT FROM wf.restore_check s WHERE tenant=$1 AND ns=$2 AND NOT resumed
+ AND NOT EXISTS(SELECT FROM wf.restore_check r JOIN wf.restore_target t USING(tenant,ns,epoch,digest,database_id)
+ WHERE tenant=$1 AND ns=$2 AND epoch=s.epoch AND resumed AND digest=s.digest AND r.authority=s.authority
+ AND r.dbname=current_database() AND database_id=(SELECT oid FROM pg_database WHERE datname=current_database())))`, p.Tenant, p.Namespace, regional).Scan(&fenced); err != nil {
 		return err
 	}
 	if fenced {

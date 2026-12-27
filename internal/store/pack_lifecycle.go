@@ -70,7 +70,7 @@ func (db Store) CheckPack(ctx context.Context, p Principal) error {
 		if !writable {
 			return ErrReadOnly
 		}
-		return nil
+		return admit(ctx, tx, p)
 	})
 }
 

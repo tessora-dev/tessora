@@ -17,7 +17,9 @@ const bucket = "tessora-evidence"
 
 type Bucket struct{ client *minio.Client }
 
-func Open(ctx context.Context, addr, key, secret string, tls bool) (*Bucket, error) {
+// Existing opens an independently provisioned evidence bucket without
+// creating or modifying it during verification.
+func Existing(addr, key, secret string, tls bool) (*Bucket, error) {
 	if addr == "" || key == "" || secret == "" {
 		return nil, errors.New("missing object store configuration")
 	}
@@ -25,6 +27,15 @@ func Open(ctx context.Context, addr, key, secret string, tls bool) (*Bucket, err
 	if err != nil {
 		return nil, err
 	}
+	return &Bucket{c}, nil
+}
+
+func Open(ctx context.Context, addr, key, secret string, tls bool) (*Bucket, error) {
+	b, err := Existing(addr, key, secret, tls)
+	if err != nil {
+		return nil, err
+	}
+	c := b.client
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	for {

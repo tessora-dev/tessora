@@ -26,7 +26,7 @@ type Login struct{ Nonce, Verifier string }
 
 func (db Store) BeginLogin(ctx context.Context, scope Principal, state string, l Login) error {
 	return db.transaction(ctx, scope, func(tx pgx.Tx) error {
-		if err := lockOps(ctx, tx, scope, "restore", false); err != nil {
+		if err := admission(ctx, tx, scope, false); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, "INSERT INTO wf.login_state VALUES($1,$2,$3,$4,$5,$6)", scope.Tenant, scope.Namespace, hash(state), l.Nonce, l.Verifier, db.now().Add(5*time.Minute))
@@ -36,7 +36,7 @@ func (db Store) BeginLogin(ctx context.Context, scope Principal, state string, l
 func (db Store) ConsumeLogin(ctx context.Context, scope Principal, state string) (Login, error) {
 	var l Login
 	err := db.transaction(ctx, scope, func(tx pgx.Tx) error {
-		if err := lockOps(ctx, tx, scope, "restore", false); err != nil {
+		if err := admission(ctx, tx, scope, false); err != nil {
 			return err
 		}
 		return tx.QueryRow(ctx, "DELETE FROM wf.login_state WHERE tenant=$1 AND ns=$2 AND digest=$3 AND expires_at>$4 RETURNING nonce,verifier", scope.Tenant, scope.Namespace, hash(state), db.now()).Scan(&l.Nonce, &l.Verifier)
@@ -61,7 +61,7 @@ func (db Store) NewSession(ctx context.Context, scope Principal, issuer, subject
 		s.Expiry = now.Add(time.Hour)
 	}
 	err := db.transaction(ctx, scope, func(tx pgx.Tx) error {
-		if err := lockOps(ctx, tx, scope, "restore", false); err != nil {
+		if err := admission(ctx, tx, scope, false); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO wf.auth_session(tenant,ns,digest,actor,issuer,subject,member_revision,csrf,expiry)
@@ -124,7 +124,7 @@ func (db Store) access(ctx context.Context, scope Principal, c Credentials, op, 
 	var out any
 	var denied error
 	err := db.transaction(ctx, scope, func(tx pgx.Tx) error {
-		if err := lockOps(ctx, tx, scope, "restore", false); err != nil {
+		if err := admission(ctx, tx, scope, false); err != nil {
 			return err
 		}
 		denied = nil

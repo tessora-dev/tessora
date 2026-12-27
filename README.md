@@ -10,6 +10,12 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Planned workflow handoff 0.22.0](design/stabilization/recovery-0.22.0.md)
+binds one destination in a separate database on the same PostgreSQL
+primary. The new seal checks producer receipts and supports nested
+approvals, parallel waits and pure Domain Packs. Stop old writers and
+apply 027 before use. Keep external writes in provider reconciliation.
+
 [Distributed workflow execution 0.21.0](design/stabilization/distributed-0.21.0.md)
 adds coordinated external trigger upgrades and a one-time offline handoff
 for isolated pure workflows. Stop older writers, apply 026 and refresh
