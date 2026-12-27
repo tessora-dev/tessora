@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -132,6 +133,12 @@ func main() {
 	}
 	defer pool.Close()
 	db := store.Store{WorkflowRecovery: os.Getenv("TESSORA_WORKFLOW_RECOVERY") == "1", WorkflowVersions: os.Getenv("TESSORA_WORKFLOW_VERSIONS") == "1", Pack: pack, Pool: pool, ID: rand.Text}
+	if raw := os.Getenv("TESSORA_CONTINUE_AFTER"); raw != "" {
+		db.ContinueAfter, err = strconv.Atoi(raw)
+		if err != nil || !db.WorkflowRecovery || db.ContinueAfter < 4 || db.ContinueAfter > 4096 {
+			log.Fatal("invalid workflow continuation threshold")
+		}
+	}
 	if endpoint := os.Getenv("TESSORA_S3_ENDPOINT"); endpoint != "" {
 		db.Objects, err = blob.Open(ctx, endpoint, "tessora", secret("s3"), endpoint != "objects:8333")
 		if err != nil {

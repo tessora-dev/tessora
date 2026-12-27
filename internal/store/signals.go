@@ -85,7 +85,7 @@ func (db Store) Signal(ctx context.Context, p Principal, f Signal) (Object, erro
 		if err != nil {
 			return nil, err
 		}
-		return receipt, db.persist(ctx, tx, p, run, r.state, next)
+		return receipt, db.saveProgress(ctx, tx, p, run, r, plan, next)
 	})
 }
 

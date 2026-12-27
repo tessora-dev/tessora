@@ -10,6 +10,7 @@ import (
 )
 
 type RecoveryCommand struct {
+	Release   string `json:"release,omitempty"`
 	Action    string `json:"action"`
 	Target    string `json:"target,omitempty"`
 	Revision  int    `json:"revision,omitempty"`
@@ -25,6 +26,12 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 	if !db.WorkflowRecovery {
 		return nil, ErrHidden
 	}
+	if cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
+		raw, e := json.Marshal(cmd)
+		if e != nil || !registry.Decode("recoverWorkflow", raw, &RecoveryCommand{}) {
+			return nil, kernel.ErrInput
+		}
+	}
 	return db.access(ctx, scope, c, "recoverWorkflow", run, func(tx pgx.Tx, i identity) (any, error) {
 		p := i.Principal
 		if p.Role != "workflow-operator" || scope.Pool != "" {
@@ -39,8 +46,8 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		}
 		var owner string
 		var child bool
-		err = tx.QueryRow(ctx, `SELECT actor,EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
- FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1`, p.Tenant, p.Namespace, run).Scan(&owner, &child)
+		err = tx.QueryRow(ctx, `SELECT `+initiatorSQL+`,EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
+ FROM wf.history h WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1`, p.Tenant, p.Namespace, run).Scan(&owner, &child)
 		if err != nil {
 			return nil, err
 		}
@@ -50,6 +57,23 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		s := r.state
 		if cmd.Action == "status" {
 			out := Object{"revision": r.revision, "status": s.Status}
+			if s.Segment != nil {
+				out["previous"] = s.Segment.Previous
+				out["generation"] = s.Segment.Number
+				out["retries"] = s.Segment.Retries
+			}
+			if len(s.Events) > 0 {
+				last := s.Events[len(s.Events)-1]
+				if last.Type == "SEGMENT_CLOSED" {
+					out["next"] = last.Data["next"]
+				}
+				if s.Status == "INCIDENT" && last.Type == "INCIDENT_OPENED" && last.Data["code"] == "TASK_FAILED" {
+					out["failedTask"] = last.Data["taskId"]
+				}
+			}
+			if s.Status == "WAITING" {
+				out["pendingVisit"] = s.Pending
+			}
 			if db.ReconciliationKey == "" && s.Status == "INCIDENT" && len(s.Undo) > 0 {
 				out["waiverTarget"] = s.Undo[len(s.Undo)-1].Visit
 			}
@@ -96,6 +120,16 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		data := Object{"target": cmd.Target, "reason": cmd.Reason, "reference": cmd.Reference, "revision": cmd.Revision}
 		out := Object{"revision": r.revision + 1, "action": cmd.Action}
 		switch {
+		case cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry":
+			id, e := db.checkpointRun(ctx, tx, p, run, owner, r, cmd)
+			if e != nil {
+				return nil, e
+			}
+			if !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
+			}
+			out["next"] = id
+			s.Status = "CONTINUED"
 		case cmd.Action == "restart" && cmd.Reason == "transient_failure":
 			plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
 			if e != nil {
@@ -130,8 +164,10 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		default:
 			return nil, kernel.ErrInput
 		}
-		if err = db.persist(ctx, tx, p, run, r.state, s); err != nil {
-			return nil, err
+		if s.Status != "CONTINUED" {
+			if e := db.persist(ctx, tx, p, run, r.state, s); e != nil {
+				return nil, e
+			}
 		}
 		out["status"] = s.Status
 		_, err = tx.Exec(ctx, "INSERT INTO wf.inbox(tenant,ns,source,id,digest,disposition) VALUES($1,$2,$3,$4,$5,$6)", p.Tenant, p.Namespace, src, key, digest, out)

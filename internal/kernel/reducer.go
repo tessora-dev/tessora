@@ -63,7 +63,8 @@ type Undo struct {
 }
 
 type State struct {
-	Service   string `json:",omitempty"`
+	Segment   *Segment `json:",omitempty"`
+	Service   string   `json:",omitempty"`
 	Pending   string
 	Undo      []Undo `json:",omitempty"`
 	AfterUndo string `json:",omitempty"`
@@ -225,6 +226,9 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		r.emit(s, "JOIN_RELEASED", Object{"forkVisit": fork.ID, "node": target})
 	}
 	ordinal := 1
+	if s.Segment != nil {
+		ordinal += s.Segment.Prior[target]
+	}
 	for _, prior := range s.Visits {
 		if prior.Node == target {
 			ordinal++

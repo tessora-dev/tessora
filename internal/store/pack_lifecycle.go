@@ -88,7 +88,7 @@ func (db Store) inspectPack(ctx context.Context, tx pgx.Tx, p Principal, target 
  SELECT id,lockfile FROM wf.releases a WHERE tenant=$1 AND ns=$2 AND (
  NOT EXISTS(SELECT FROM wf.retirement b WHERE b.tenant=a.tenant AND b.ns=a.ns AND b.release_id=a.id)
  OR EXISTS(SELECT FROM wf.runs x WHERE x.tenant=a.tenant AND x.ns=a.ns AND x.release_id=a.id
- AND x.state NOT IN ('COMPLETED','REJECTED','CANCELLED','FAILED')))
+ AND x.state NOT IN ('COMPLETED','REJECTED','CANCELLED','FAILED','CONTINUED')))
  UNION
  SELECT child.id,child.lockfile FROM required parent
  JOIN wf.releases child ON child.tenant=$1 AND child.ns=$2

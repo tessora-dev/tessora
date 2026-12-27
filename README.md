@@ -10,6 +10,12 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow continuity 0.23.0](design/stabilization/continuity-0.23.0.md)
+adds operator migration at a signal wait, automatic segmentation and
+targeted retry of confirmed pure task failures. Upgrade all writers before
+enabling these recovery actions. Existing runs keep their original pins
+unless explicitly migrated.
+
 [Planned workflow handoff 0.22.0](design/stabilization/recovery-0.22.0.md)
 binds one destination in a separate database on the same PostgreSQL
 primary. The new seal checks producer receipts and supports nested

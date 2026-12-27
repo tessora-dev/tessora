@@ -51,8 +51,8 @@ func (db Store) ReviewIncidents(ctx context.Context, scope Principal, c Credenti
 		}
 		var owner string
 		var child bool
-		e = tx.QueryRow(ctx, `SELECT actor,EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
- FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1`, p.Tenant, p.Namespace, cmd.Run).Scan(&owner, &child)
+		e = tx.QueryRow(ctx, `SELECT `+initiatorSQL+`,EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
+ FROM wf.history h WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1`, p.Tenant, p.Namespace, cmd.Run).Scan(&owner, &child)
 		if e != nil {
 			return nil, e
 		}
@@ -136,7 +136,7 @@ func (db Store) ReviewIncidents(ctx context.Context, scope Principal, c Credenti
 func incidentList(ctx context.Context, tx pgx.Tx, p Principal, after string) (Object, error) {
 	rows, err := tx.Query(ctx, `SELECT r.id,r.revision,coalesce(r.snapshot->'Events'->-1->>'type'=$5,false)
  FROM wf.runs r JOIN wf.history h ON (h.tenant,h.ns,h.run_id)=(r.tenant,r.ns,r.id)
- WHERE r.tenant=$1 AND r.ns=$2 AND r.id>$3 AND h.sequence=1 AND h.actor<>$4
+ WHERE r.tenant=$1 AND r.ns=$2 AND r.id>$3 AND h.sequence=1 AND `+initiatorSQL+`<>$4
  AND r.state='INCIDENT' AND r.snapshot->>'Status'='INCIDENT' AND coalesce(r.snapshot->>'Service','')=''
  AND NOT EXISTS(SELECT FROM wf.children c WHERE (c.tenant,c.ns,c.child_id)=(r.tenant,r.ns,r.id))
  ORDER BY r.id LIMIT 51`, p.Tenant, p.Namespace, after, p.Actor, incidentProposed)

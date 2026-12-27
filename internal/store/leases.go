@@ -147,7 +147,7 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 				return false, err
 			}
 		}
-		return true, db.persist(ctx, tx, p, f.Run, r.state, next)
+		return true, db.saveProgress(ctx, tx, p, f.Run, r, plan, next)
 	})
 	return err
 }

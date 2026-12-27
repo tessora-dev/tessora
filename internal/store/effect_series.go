@@ -134,7 +134,7 @@ func (db Store) PrepareEffects(ctx context.Context, p Principal, run string, ste
 			return e
 		}
 		s := series{EffectStatus: EffectStatus{Run: run}, creator: p.Actor, digest: digest, steps: steps}
-		e := tx.QueryRow(ctx, `SELECT r.business_key,h.actor,l.digest
+		e := tx.QueryRow(ctx, `SELECT r.business_key,`+initiatorSQL+`,l.digest
  FROM wf.runs r JOIN wf.history h ON (h.tenant,h.ns,h.run_id)=(r.tenant,r.ns,r.id)
  JOIN wf.releases l ON (l.tenant,l.ns,l.id)=(r.tenant,r.ns,r.release_id)
  WHERE r.tenant=$1 AND r.ns=$2 AND r.id=$3 AND h.sequence=1 AND r.state='COMPLETED'

@@ -190,7 +190,7 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 		if err != nil {
 			return err
 		}
-		return db.persist(ctx, tx, p, run, r.state, s)
+		return db.saveProgress(ctx, tx, p, run, r, plan, s)
 	})
 	return db.backoff(ctx, p, "timer", *sweep, err)
 }

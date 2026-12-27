@@ -33,6 +33,10 @@ func TestReliabilityCrashConsumer(t *testing.T) {
 	pack, e := procurementpack.New()
 	check(t, e)
 	b.DB.Pack = pack
+	if os.Getenv("TEST_SEGMENT_RESULT") == "1" {
+		b.DB.WorkflowRecovery = true
+		b.DB.ContinueAfter = 4
+	}
 	b.Workers["echo"] = store.Principal{Tenant: "acme", Namespace: os.Getenv("TEST_RESTART_NS"), Actor: "worker", Pool: "echo"}
 	c, e := b.JS.Consumer(t.Context(), "RESULTS", "kernel-acme")
 	check(t, e)

@@ -1,0 +1,373 @@
+package store
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"time"
+
+	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/registry"
+	"github.com/jackc/pgx/v5"
+)
+
+// The actual actor stays on the event. The originator is inherited for
+// separation of duties, including after automatic worker transitions.
+const initiatorSQL = `CASE WHEN h.event_type='SEGMENT_STARTED' THEN h.payload->>'initiator' ELSE h.actor END`
+
+type cut struct {
+	run, owner, release, action, reference, visit string
+	plan                                          *compiler.Plan
+}
+
+func (c cut) isolated(ctx context.Context, tx pgx.Tx, p Principal) (bool, error) {
+	var ok bool
+	err := tx.QueryRow(ctx, `SELECT
+ NOT EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND (child_id=$3 OR run_id=$3))
+ AND NOT EXISTS(SELECT FROM wf.trigger_firing WHERE tenant=$1 AND ns=$2 AND run_id=$3)
+ AND NOT EXISTS(SELECT FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND child_id=$3)
+ AND NOT EXISTS(SELECT FROM wf.human_task WHERE tenant=$1 AND ns=$2 AND run_id=$3)
+ AND NOT EXISTS(SELECT FROM wf.effect_series WHERE tenant=$1 AND ns=$2 AND run_id=$3)
+ AND NOT EXISTS(SELECT FROM wf.workflow_referral WHERE tenant=$1 AND ns=$2 AND run_id=$3)
+ AND NOT EXISTS(SELECT FROM wf.effect_approval WHERE tenant=$1 AND ns=$2 AND run_id=$3)
+ AND NOT EXISTS(SELECT FROM wf.tasks t JOIN wf.effects e ON (t.tenant,t.ns,t.id)=(e.tenant,e.ns,e.task_id)
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=$3)`, p.Tenant, p.Namespace, c.run).Scan(&ok)
+	return ok, err
+}
+
+// The caller holds the root lock. Compare immutable facts before using
+// the snapshot as a checkpoint. No replacement input comes from the request.
+func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, owner string, r locked, cmd RecoveryCommand) (string, error) {
+	s := r.state
+	c := cut{run: run, owner: owner, action: cmd.Action, reference: cmd.Reference, release: r.release, visit: s.Pending}
+	if len(s.Events) == 0 || !db.WorkflowRecovery {
+		return "", kernel.ErrConflict
+	}
+	old, err := db.loadPlan(ctx, tx, p, r.release)
+	if err != nil {
+		return "", err
+	}
+	if !old.Segmentable() || old.Digest() != s.Digest {
+		return "", kernel.ErrConflict
+	}
+	c.plan = old
+	if ok, e := c.isolated(ctx, tx, p); e != nil {
+		return "", e
+	} else if !ok {
+		return "", kernel.ErrConflict
+	}
+	if cmd.Action == "retry" {
+		last := s.Events[len(s.Events)-1]
+		if s.Status != "INCIDENT" || last.Type != "INCIDENT_OPENED" || last.Data["code"] != "TASK_FAILED" || last.Data["taskId"] != cmd.Target || s.Tasks[cmd.Target].State != "FAILED" {
+			return "", kernel.ErrConflict
+		}
+		if _, err = db.checkIncident(ctx, tx, p, run, r); err != nil {
+			return "", err
+		}
+		c.visit = s.Tasks[cmd.Target].Visit
+	} else {
+		if s.Status != "WAITING" || cmd.Target != s.Pending || !s.Waiting(cmd.Target) {
+			return "", kernel.ErrConflict
+		}
+		if cmd.Action == "migrate" {
+			c.release = cmd.Release
+			c.plan, err = db.loadPlan(ctx, tx, p, c.release)
+			if err != nil {
+				return "", err
+			}
+			if !old.CanUpgrade(c.plan, s.Visits[c.visit].Node, s.Counts()) {
+				return "", kernel.ErrConflict
+			}
+		}
+	}
+	if err = activeRelease(ctx, tx, p, c.release); err != nil {
+		return "", err
+	}
+	if err = db.admitTree(ctx, tx, p, c.plan); err != nil {
+		return "", err
+	}
+	if id, ok := s.Input["caseId"]; ok && old.Extended() {
+		var revision int64
+		if err = tx.QueryRow(ctx, `SELECT revision FROM wf.case_record WHERE tenant=$1 AND ns=$2 AND id=$3 AND owner_id=$4 AND status='ACTIVE' FOR SHARE`, p.Tenant, p.Namespace, id, owner).Scan(&revision); err != nil {
+			return "", err
+		}
+		if s.Input["revision"] != float64(revision) {
+			return "", kernel.ErrConflict
+		}
+	}
+	var valid bool
+	err = tx.QueryRow(ctx, `SELECT r.input=$4::jsonb AND r.state=$5 AND
+ r.snapshot->'Events'=(SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'type',event_type,'id',id,'data',payload) ORDER BY sequence)
+ FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3)
+ AND (SELECT count(*) FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND NOT cancelled AND fired_at IS NULL)=CASE WHEN r.state='WAITING' THEN 1 ELSE 0 END
+ AND (SELECT count(*) FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND run_id=$3)=$6
+ AND (SELECT count(*) FROM wf.visits WHERE tenant=$1 AND ns=$2 AND run_id=$3)=$7
+ AND (SELECT count(*) FROM wf.arrivals WHERE tenant=$1 AND ns=$2 AND run_id=$3)=$8
+ AND NOT EXISTS(SELECT FROM wf.arrivals a WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND NOT
+ (r.snapshot->'Arrivals' @> jsonb_build_array(jsonb_build_object('ForkVisit',a.fork_visit,'Label',a.branch))))
+ AND NOT EXISTS(SELECT FROM wf.tasks t LEFT JOIN wf.attempts a ON (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
+ LEFT JOIN wf.outputs o ON (t.tenant,t.ns,t.id,t.epoch)=(o.tenant,o.ns,o.task_id,o.epoch)
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=$3 AND (t.state IS DISTINCT FROM r.snapshot->'Tasks'->t.id->>'State'
+ OR t.visit_id IS DISTINCT FROM r.snapshot->'Tasks'->t.id->>'Visit'
+ OR CASE WHEN t.state='FAILED' THEN a.disposition IS DISTINCT FROM 'failure'
+ ELSE t.state<>'SUCCEEDED' OR a.disposition IS DISTINCT FROM 'success' OR o.task_id IS NULL END))
+ AND NOT EXISTS(SELECT FROM wf.visits v WHERE v.tenant=$1 AND v.ns=$2 AND v.run_id=$3 AND
+ (v.state IS DISTINCT FROM r.snapshot->'Visits'->v.id->>'State' OR v.node IS DISTINCT FROM r.snapshot->'Visits'->v.id->>'Node'
+ OR v.binding->'Scope' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Scope'
+ OR v.binding->'Ordinal' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Ordinal'
+ OR v.binding->'Input' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Input'))
+ FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, run, s.Input, s.Status, len(s.Tasks), len(s.Visits), len(s.Arrivals)).Scan(&valid)
+	if err != nil {
+		return "", err
+	}
+	if !valid {
+		return "", ErrEvidence
+	}
+	next, err := (kernel.Reducer{Plan: c.plan, ID: db.ID}).ContinueAt(s, run, c.visit, cmd.Action)
+	if err != nil {
+		return "", err
+	}
+	return db.commitCut(ctx, tx, p, c, s, s, next)
+}
+
+// Split only at a newly opened, solitary checkpoint. No publish or claim
+// exists for the next task. Unsupported workflows progress as before.
+func (db Store) saveProgress(ctx context.Context, tx pgx.Tx, p Principal, run string, r locked, plan *compiler.Plan, s kernel.State) error {
+	normal := func() error { return db.persist(ctx, tx, p, run, r.state, s) }
+	if !db.WorkflowRecovery || db.ContinueAfter < 4 || len(s.Events) < db.ContinueAfter || !plan.Segmentable() || s.Digest != plan.Digest() {
+		return normal()
+	}
+	c := cut{run: run, release: r.release, action: "automatic", plan: plan}
+	last := s.Events[len(s.Events)-1]
+	var task string
+	switch {
+	case s.Status == "WAITING" && last.Type == "WAIT_OPENED":
+		c.visit = s.Pending
+	case s.Status == "RUNNING" && last.Type == "TASK_QUEUED":
+		task, _ = last.Data["taskId"].(string)
+		c.visit = s.Tasks[task].Visit
+	default:
+		return normal()
+	}
+	if _, exists := r.state.Visits[c.visit]; exists {
+		return normal()
+	}
+	next, err := (kernel.Reducer{Plan: plan, ID: db.ID}).ContinueAt(s, run, c.visit, c.action)
+	if err != nil {
+		return normal()
+	}
+	if ok, e := c.isolated(ctx, tx, p); e != nil {
+		return e
+	} else if !ok {
+		return normal()
+	}
+	if err = tx.QueryRow(ctx, "SELECT "+initiatorSQL+" FROM wf.history h WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1", p.Tenant, p.Namespace, run).Scan(&c.owner); err != nil {
+		return err
+	}
+	if task != "" {
+		// The new queue event and dispatch belong exclusively to the successor.
+		s.Tasks = maps.Clone(s.Tasks)
+		delete(s.Tasks, task)
+		s.Events = s.Events[:len(s.Events)-1]
+	}
+	// A corrupt checkpoint must not cause repeated result delivery. Undo
+	// only the tentative transfer, retaining the accepted fact and its fence.
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer sp.Rollback(ctx)
+	_, err = db.commitCut(ctx, sp, p, c, r.state, s, next)
+	if err == ErrEvidence {
+		if e := sp.Rollback(ctx); e != nil {
+			return e
+		}
+		s.Pending = c.visit
+		blocked := (kernel.Reducer{Plan: plan, ID: db.ID}).Block(s, "MISSING_EVIDENCE")
+		return db.persist(ctx, tx, p, run, r.state, blocked)
+	}
+	if err != nil {
+		return err
+	}
+	return sp.Commit(ctx)
+}
+
+func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, old, s, next kernel.State) (string, error) {
+	if c.owner == "" {
+		return "", ErrEvidence
+	}
+	id := db.ID()
+	var due time.Time
+	var correlation string
+	if next.Pending != "" {
+		// Signal takes the correlation lock before the run lock. Never wait in
+		// the reverse order. A conflicting transfer rolls back in full.
+		var held bool
+		err := tx.QueryRow(ctx, `SELECT due_at,correlation,pg_try_advisory_xact_lock(hashtextextended(correlation,0))
+ FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND kind='timeout' AND correlation IS NOT NULL AND NOT cancelled AND fired_at IS NULL FOR UPDATE`, p.Tenant, p.Namespace, c.run, c.visit).Scan(&due, &correlation, &held)
+		if err == pgx.ErrNoRows {
+			return "", ErrEvidence
+		}
+		if err != nil {
+			return "", err
+		}
+		source, name, ok := db.Pack.SignalBinding()
+		v := s.Visits[c.visit]
+		caseID, _ := s.Input["caseId"].(string)
+		revision, numeric := s.Input["revision"].(float64)
+		if !numeric || revision < 1 || revision >= 1<<53 || float64(int64(revision)) != revision {
+			return "", ErrEvidence
+		}
+		ref, _ := v.Input[name].(string)
+		expected, e := correlationKey(p, source, name, caseID, int64(revision), ref)
+		if !ok || name != c.plan.Step(v.Node).Correlate || ref == "" || caseID == "" || e != nil || correlation != expected {
+			return "", ErrEvidence
+		}
+		if !held || !db.now().Before(due) {
+			if c.action == "automatic" {
+				return "", db.persist(ctx, tx, p, c.run, old, s)
+			}
+			return "", kernel.ErrConflict
+		}
+	}
+	closed := s
+	closed.Status = "CONTINUED"
+	closed.Pending = ""
+	closed.Visits = maps.Clone(s.Visits)
+	v := closed.Visits[c.visit]
+	if v.State != "FAILED" {
+		v.State = "CONTINUED"
+		closed.Visits[c.visit] = v
+	}
+	closed.Events = slices.Clip(s.Events)
+	budget, err := registry.Digest(next.Segment)
+	if err != nil {
+		return "", err
+	}
+	db.event(&closed, "SEGMENT_CLOSED", Object{"budget": budget, "action": c.action, "visit": c.visit, "next": id, "release": next.Digest, "reference": c.reference})
+	if err := db.persist(ctx, tx, p, c.run, old, closed); err != nil {
+		return "", err
+	}
+	if err = verifyCarry(ctx, tx, p, c.run, closed, c.plan); err != nil {
+		return "", err
+	}
+	digest, err := registry.Digest(closed)
+	if err != nil {
+		return "", err
+	}
+	db.event(&next, "SEGMENT_STARTED", Object{"previous": c.run, "checkpoint": digest, "initiator": c.owner, "action": c.action, "release": next.Digest, "generation": next.Segment.Number})
+	if next.Pending != "" {
+		tag, e := tx.Exec(ctx, `UPDATE wf.timers SET cancelled=true WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND kind='timeout' AND NOT cancelled AND fired_at IS NULL`, p.Tenant, p.Namespace, c.run, c.visit)
+		if e != nil {
+			return "", e
+		}
+		if tag.RowsAffected() != 1 {
+			return "", ErrEvidence
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO wf.timers(tenant,ns,id,run_id,visit_id,kind,generation,due_at,correlation) VALUES($1,$2,$3,$4,$5,'timeout',$8,$6,$7)`, p.Tenant, p.Namespace, db.ID(), id, next.Pending, due, correlation, next.Visits[next.Pending].Ordinal)
+		if err != nil {
+			return "", err
+		}
+		db.event(&next, "WAIT_OPENED", Object{"visit": next.Pending, "node": v.Node, "kind": "wait"})
+	} else {
+		for task, t := range next.Tasks {
+			db.event(&next, "TASK_QUEUED", Object{"taskId": task, "node": t.Node})
+		}
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO wf.runs(tenant,ns,id,release_id,business_key,input,state,snapshot)
+ SELECT tenant,ns,$4,$5,business_key,input,$6,$7 FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, c.run, id, c.release, next.Status, next)
+	if err != nil {
+		return "", err
+	}
+	return id, db.persist(ctx, tx, p, id, kernel.State{}, next)
+}
+
+// Rebuild carried variables from the previous seal and the last successful
+// visit of each node. Ledger rows are authoritative, even on manual retries.
+func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kernel.State, plan *compiler.Plan) error {
+	outputs := map[string]kernel.Object{}
+	if s.Segment != nil {
+		var prev kernel.State
+		err := tx.QueryRow(ctx, "SELECT snapshot FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 AND state='CONTINUED'", p.Tenant, p.Namespace, s.Segment.Previous).Scan(&prev)
+		if err == pgx.ErrNoRows {
+			return ErrEvidence
+		}
+		if err != nil {
+			return err
+		}
+		seal, e := registry.Digest(prev)
+		if e != nil || len(prev.Events) == 0 || s.Events[0].Type != "SEGMENT_STARTED" || s.Events[0].Data["checkpoint"] != seal {
+			return ErrEvidence
+		}
+		link := prev.Events[len(prev.Events)-1]
+		budget, e := registry.Digest(s.Segment)
+		if e != nil || link.Type != "SEGMENT_CLOSED" || link.Data["next"] != run || link.Data["budget"] != budget || link.Data["release"] != s.Digest {
+			return ErrEvidence
+		}
+		maps.Copy(outputs, prev.Outputs)
+	} else if s.Events[0].Type != "RUN_STARTED" {
+		return ErrEvidence
+	}
+	remaining := make(map[string]kernel.Visit)
+	for id, v := range s.Visits {
+		if v.State == "SUCCEEDED" {
+			remaining[id] = v
+		}
+	}
+	rows, err := tx.Query(ctx, `SELECT v.id,v.node,v.ordinal,o.payload,o.digest,f.payload_ref,m.fired_at IS NOT NULL
+ FROM wf.visits v
+ LEFT JOIN wf.tasks t ON (t.tenant,t.ns,t.run_id,t.visit_id)=(v.tenant,v.ns,v.run_id,v.id)
+ LEFT JOIN wf.outputs o ON (o.tenant,o.ns,o.task_id,o.epoch)=(t.tenant,t.ns,t.id,t.epoch)
+ LEFT JOIN wf.signals f ON (f.tenant,f.ns,f.consumed_by)=(v.tenant,v.ns,v.id)
+ LEFT JOIN wf.timers m ON (m.tenant,m.ns,m.run_id,m.visit_id)=(v.tenant,v.ns,v.run_id,v.id) AND m.kind='timeout'
+ WHERE v.tenant=$1 AND v.ns=$2 AND v.run_id=$3 AND v.state='SUCCEEDED' ORDER BY v.node,v.ordinal,v.id`, p.Tenant, p.Namespace, run)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, node string
+		var ordinal int
+		var payload Object
+		var digest, ref *string
+		var timedOut bool
+		if err = rows.Scan(&id, &node, &ordinal, &payload, &digest, &ref, &timedOut); err != nil {
+			return err
+		}
+		v, ok := remaining[id]
+		if !ok || v.Node != node || v.Ordinal != ordinal {
+			return ErrEvidence
+		}
+		delete(remaining, id)
+		kind := plan.Step(node).Kind
+		switch {
+		case kind == "task" && digest != nil && ref == nil && !timedOut:
+			d, e := registry.Digest(payload)
+			if e != nil || *digest != d {
+				return ErrEvidence
+			}
+			outputs[node] = payload
+		case kind == "wait" && ref != nil && !timedOut && digest == nil:
+			outputs[node] = Object{"receipt": *ref}
+		case kind == "wait" && timedOut && ref == nil && digest == nil:
+			outputs[node] = Object{}
+		case kind == "join" && digest == nil && ref == nil && !timedOut:
+			// Joins release a barrier without producing a variable.
+		default:
+			return ErrEvidence
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	if len(remaining) != 0 {
+		return ErrEvidence
+	}
+	expected, e := registry.Digest(outputs)
+	actual, err := registry.Digest(s.Outputs)
+	if e != nil || err != nil || expected != actual {
+		return ErrEvidence
+	}
+	return nil
+}

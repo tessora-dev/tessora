@@ -27,6 +27,7 @@ type Store struct {
 	PackCatalog       *domainpack.Catalog
 	Agents            bool
 	WorkflowRecovery  bool
+	ContinueAfter     int
 	ReconciliationKey string
 	WorkflowVersions  bool
 	Pool              *pgxpool.Pool
