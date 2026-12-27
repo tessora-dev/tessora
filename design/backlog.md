@@ -3104,3 +3104,108 @@ a21a44a6eafb44809fc5915c1a4dd8f72b4bc4a04a27a9a49ad3290e9a4fe573  service-final.
 ecb0146e4a8f33efb0da0b91e5ebe5f69c4aae753556a4a00363510aba56f710  review2.log
 07d034288a0bac58bd17fe9c46369a1d343d3fb02b651b3c3b1f2aa8a44c97e7  final-review.log
 ```
+
+## 0.23.0 K05 / B03 / R03 — workflow continuity
+
+Local engineering acceptance on 2026-12-28. Implementation `07a6544` plus
+checkpoint correction `aae3a2f2c7372b1448a5c6d470ef67f03c793b81` on top of `6be49fb`. See [ADR-013](stabilization/continuity-0.23.0.md).
+The existing authenticated recoverWorkflow endpoint adds migrate,
+continue and retry. Automatic cuts use the optional TESSORA_CONTINUE_AFTER
+threshold. No SQL migration or public OpenAPI change. The separate recovery
+request schema and the source review pins have been updated.
+
+### Measured results
+
+- 11 top-level TestSegment cases passed under the race detector against
+  ephemeral PostgreSQL 16, SeaweedFS and a local JetStream server.
+  An incompatible prefix, earlier version, changed timeout, retired target,
+  other namespace, stale revision, locked correlation and absent or mismatched correlation
+  could not commit. A migrated run used the new suffix with its prior output
+  and deadline intact. A failed insert rolled the entire transfer back.
+- A 12-task serial graph produced 11 closed segments and one completion.
+  Each segment had at most six history events. The first output survived.
+  Late results with fresh IDs targeting closed segments were stale.
+  A corrupted predecessor caused one MISSING_EVIDENCE incident. The
+  two accepted outputs survived and no third task was dispatched even
+  after replay. A separate negative run against 07a6544 reproduced three
+  failures in the newly added shape, initiator and missing-row cases.
+  All four corruption cases passed on the corrected tree. The negative
+  log is pre-fix evidence only. Wait expiry after a transfer fired exactly once.
+  Three signals across two automatic cuts still hit the original loop limit.
+  A timeout followed by a cut retained the empty wait result.
+- Parallel retry preserved the successful sibling and released the join
+  once. Unfinished siblings, unknown outcomes, altered attempts and altered
+  outputs were rejected. Concurrent identical requests made one successor.
+  A fourth retry and reuse of the same key for another intent were denied.
+- A subprocess exited at DoubleAck after committing the result. Rebuild
+  and delivery two of that same stream sequence retained a single
+  successor, a single queued task and the original payload. The successor
+  completed and the consumer acknowledgment floor reached that sequence.
+- Full service suite with race detection passed 310 top-level tests with
+  61 skips. The eleven checks above are included. Separately, all seven
+  checkpoint tests passed, as did independent Domain Pack installation on
+  the core schema and the subsequent example application regression.
+  Counts for separate harnesses are not added to the suite total.
+- Formatting, diff checks, Compose parsing, fork validation, vet, standalone
+  race suite, offline bundle checks, 40 Python tests and 101 reviewed pins
+  passed. Supported legacy profile passed 43/43 with 36 core, three procurement
+  and four NewChat operations. The strict historical check still exits 1
+  for the deprecated, unmounted resolveIncident operation (43/44).
+- Claude reviewed the design in reused Orca task W74. Source reviews in
+  Commander were static. Follow-up addressed independent cut budgets,
+  preserved wait outcomes, timer eligibility, canonical comparisons and
+  timeout evidence. The coordinator ran the tests. Claude's last two
+  reviews found no remaining blocker in the four original corrections
+  and confirmed the malformed snapshot and missing initiator fixes.
+  Commander verified the event-count guard before indexing, the
+  deferred timer foreign key, and successful JSONB round trips across
+  eleven cuts. Missing evidence requires investigation, not task retry.
+
+### Reproduce
+
+```sh
+export GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none
+git diff --check 6be49fb aae3a2f2c7372b1448a5c6d470ef67f03c793b81
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -v -run '^TestSegment'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+```
+
+### Limits and next work
+
+Only independent, eligible roots can switch. Migration requires a single
+compatible live signal wait. Automatic cuts are opportunistic. The old
+history remains stored. Manual wait transfers are capped at 64 per chain
+and confirmed retries at three. Active children, approvals, external
+effects and partially settled parallel siblings remain outside this
+protocol. No production cutover, host-failure, sustained capacity, browser
+or release-signing claim. Next K05 work can extend typed data projections
+and bounded reference handling without bringing application logic into
+the kernel.
+
+Local log digests follow. Export only test names and summaries.
+
+```
+cff0831ad1cc0d203c2c2ebbc6ae8d60c66f9a5e68d533a6ec647f9834cf467e  offline-final.log
+a824abc4cd5fb42992f29f817a5523aad4243e4562544b66ebf49b2a06db3ebc  race-final.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+faa4cb87077d9c5656dd0d433489ab1b546799336f4c1e8f21050c6ed9d66e95  service-final.log
+8e7c6e4aeddeab65f7b20f5329e11649a185b6a1172f3b525c6b3ee8aab177ee  finaltarget.log
+4b59675ee19388618773f70d0a6155acab04e62d703df35894b51ae1e5701b4e  handoff.log
+fae678dc44490753500ff97ff5e4e6d269f8d25b92a3c510e7af6d9867521c06  core.log
+dee908bf28224d0e945318ad1f15f708c412cafb16fbeb7d7aa8f2baf2cdd0b5  review1.log
+f3365c988e69ce22666775f852ccd78d0a8fefea0a61886352f4d8191ce9b1f6  review2.log
+ef91bc121df12c481d618ee84ced76fb5eba14159651a82ea1ff748710070be0  final-review.log
+583e59e8c42b0c465535aaf53b63af658188aee414fb5528cb6b85c293d5e431  delta-review.log
+d1664677c26ac62820fa5213ef7feaec91039d2daa887926056529a83b59819e  negative.log
+126030064067829126dfb36e455fcc353641c74003d5d462bb4a751a414a186d  evidence-review.log
+```
