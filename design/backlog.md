@@ -2510,3 +2510,51 @@ Verify reproducible builds and independent approver identity, exercise
 a deployable service manager with authenticated hosts, and test recovery
 of the supervisor itself. Keep domain-specific external writes behind
 separate provider authorization. No public release or live deployment.
+
+### 2026-12-27 · K05 / R01 · Claude source follow-up
+
+After owner authorization, Claude CLI reviewed the scoped source and
+deployment differences for d212931 and 5a20e84, then reviewed the
+corrections in 6b5daf5790adfc8cd84582a41b1e133809b8719f. All review
+was static. No credentials, live environment settings or execution logs
+were submitted. Earlier design-only findings above refer to the original
+acceptance pass.
+
+- Reproduced the source-only inspection false positive on the original
+  gateway. The same case now fails without approval output. Historical
+  release inspection without a source request still works.
+- Added [dedicated registrar provisioning](../deploy/pack-registrar.sql)
+  with column grants, login mapping and negative privilege checks.
+  The actual scoped login enrolled, approved and retired a registration.
+  Cross-tenant writes failed and the other tenant's approval survived.
+- The retirement script now queues for the reader lock before the row
+  lock. Both direct SQL interleavings passed with observed blocking.
+  A separate disposable drill exercised the script with an active reader,
+  the same restricted user's 021 individual revoke, and 022 renewal.
+- The supervisor now requests graceful shutdown before a bounded forced
+  stop. Targeted watcher replacement and orphan removal passed. An idle
+  supervisor and its child exited before the eight-second limit. This
+  does not cover forced parent death, daemon failure or a large backlog.
+- Claude reported no new blocking counterexample within the follow-up
+  scope. Verified locally that the script holds the lock in its transaction,
+  the watcher handles SIGTERM and individual revocation only updates
+  revoked_at. Scope retirement is local. No global key denylist, automatic
+  in-place key migration or production supervision is implied.
+
+Reran the commands above on 6b5daf5. Go vet, race, offline verification,
+40 Python tests, Compose configuration, 015–022 upgrade, signed and
+independent pack profiles passed. Full service regression recorded 268
+top-level passes, 51 skips and zero failures. Supported-v2 remained 43/43.
+Historical strict still exited 1 at 43/44. The Commander archive includes
+the supplemental drill. Run its extra.py with Python 3 from the repository
+root against disposable local services. No external deployment or push.
+
+```
+5ecfe49bdfe8885efa47cefd4ea258c5410c25ff0da296de456945513a755293  core-final.log
+ce3c655a189ef7ed4e2aeda18cd1684b94d89010ce44ef5cedb882f5f4834675  offline-final.log
+36ecaa32d723ff6dd69fa0f4433e1012126294c3d8272718079e7156bf81d411  race-final.log
+ca0f8c6d8450b6edb333e3712f3b46d880d623ac2a9fdc71a994b1a8a4881105  service-final.log
+039530055f8a694f00a811377e5f342616cb94cd2609e097f7218d7edd275ef5  signed-final.log
+babba6a45ff4ccfce0066a0fc584b03e647c48e17cb77d052ee55771aeca61ef  upgrade-final.log
+2ce9fa247d42321a84a36bdd060fae011eee316223108114fbae20f8fb07a75d  extra.log
+```
