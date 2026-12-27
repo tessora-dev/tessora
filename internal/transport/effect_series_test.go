@@ -26,8 +26,9 @@ const effectPath = "registry/effects"
 
 type interrupted struct {
 	reservation.Fixture
-	mode  string
-	sends []effect.Request
+	mode        string
+	afterSubmit func()
+	sends       []effect.Request
 }
 
 func (f *interrupted) Submit(ctx context.Context, q effect.Request) (effect.Fact, error) {
@@ -36,6 +37,9 @@ func (f *interrupted) Submit(ctx context.Context, q effect.Request) (effect.Fact
 		return effect.Fact{Request: q, Outcome: effect.NotExecuted}, context.DeadlineExceeded
 	}
 	x, e := f.Fixture.Submit(ctx, q)
+	if e == nil && f.afterSubmit != nil {
+		f.afterSubmit()
+	}
 	if f.mode == "lost" {
 		return effect.Fact{}, context.DeadlineExceeded
 	}
@@ -391,4 +395,54 @@ func TestEffectMultiWaiver(t *testing.T) {
 	l.count("history WHERE ns=$1 AND event_type='COMPENSATION_COMPLETED'", 0)
 	l.count("attempts WHERE ns=$1 AND disposition='unknown'", 1)
 	l.count("outbox WHERE ns=$1 AND subject LIKE 'cmd.%'", 1)
+}
+
+func TestEffectCommitLoss(t *testing.T) {
+	ctx := t.Context()
+	l, _, f, p, r := effectLab(t)
+	a, e := l.db.PrepareEffects(ctx, p, r.ID, steps(l, 1))
+	check(t, e)
+	authorize := l.db.Effects.Authorize
+	var pid uint32
+	l.db.Effects.Authorize = func(c context.Context, tx pgx.Tx, svc store.Principal, q effect.Request) error {
+		pid = tx.Conn().PgConn().PID()
+		return authorize(c, tx, svc, q)
+	}
+	f.afterSubmit = func() {
+		// Only the lab session executing this operation. The provider has
+		// durably recorded a receipt but SQL cannot commit the outcome.
+		var killed bool
+		check(t, l.admin.QueryRow(ctx, "SELECT pg_terminate_backend($1,3000)", int(pid)).Scan(&killed))
+		if !killed {
+			t.Fatal("transaction survived")
+		}
+	}
+	uncertain, err := l.db.AdvanceEffects(ctx, p, r.ID, a.Revision)
+	if err == nil || uncertain.State != "UNKNOWN_OUTCOME" || len(f.sends) != 1 {
+		t.Fatal(uncertain, err)
+	}
+	got, err := l.db.EffectProgress(ctx, p, r.ID)
+	check(t, err)
+	if got != uncertain {
+		t.Fatal(got)
+	}
+	for _, rev := range []int64{a.Revision, got.Revision} {
+		if _, err = l.db.AdvanceEffects(ctx, p, r.ID, rev); err != kernel.ErrConflict {
+			t.Fatal(err)
+		}
+	}
+	if len(f.sends) != 1 {
+		t.Fatal("resubmitted")
+	}
+	l.count("effect_event WHERE ns=$1 AND outcome='RESERVED'", 1)
+	l.count("effect_event WHERE ns=$1 AND receipt IS NOT NULL", 0)
+	recovery := p
+	recovery.Role = "recovery"
+	check(t, l.db.Fence(ctx, recovery, "restore-test"))
+	if err = l.db.VerifyLedger(ctx, recovery, "restore-test"); err != store.ErrEvidence {
+		t.Fatal(err)
+	}
+	if _, err = l.db.AdvanceEffects(ctx, p, r.ID, got.Revision); err != store.ErrDenied {
+		t.Fatal(err)
+	}
 }

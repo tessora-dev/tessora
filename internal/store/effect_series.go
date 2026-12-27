@@ -18,6 +18,23 @@ type EffectRuntime struct {
 	Authorize func(context.Context, pgx.Tx, Principal, effect.Request) error
 }
 
+// ApprovedEffect requires the authenticated database session, release and
+// exact plan to match a deployment-owned grant through the sending commit.
+func ApprovedEffect(ctx context.Context, tx pgx.Tx, p Principal, q effect.Request) error {
+	var allowed bool
+	err := tx.QueryRow(ctx, "WITH approved AS MATERIALIZED (SELECT expires_at FROM wf.effect_approval WHERE tenant=$1 AND ns=$2 AND run_id=$3 "+
+		"AND login=session_user AND session_user=current_user AND login::text=$4 AND login_oid=session_user::regrole::oid "+
+		"AND release_digest=$5 AND plan_digest=$6 AND revoked_at IS NULL FOR SHARE) SELECT EXISTS(SELECT FROM approved WHERE expires_at>clock_timestamp())",
+		p.Tenant, p.Namespace, q.Run, p.Actor, q.Release, q.Plan).Scan(&allowed)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return ErrDenied
+	}
+	return nil
+}
+
 type EffectStatus struct {
 	Run      string `json:"run"`
 	Revision int64  `json:"revision"`

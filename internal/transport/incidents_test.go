@@ -194,7 +194,7 @@ func TestIncidentRace(t *testing.T) {
 }
 
 func TestIncidentRecheck(t *testing.T) {
-	for _, mode := range []string{"expired", "revoked", "rotated", "changed", "history", "effect", "attempt", "record"} {
+	for _, mode := range []string{"expired", "revoked", "rotated", "changed", "history", "effect", "attempt", "record", "timer", "human"} {
 		t.Run(mode, func(t *testing.T) {
 			l, key := incidentLab(t)
 			_, f := l.failedRun("failure")
@@ -215,6 +215,13 @@ func TestIncidentRecheck(t *testing.T) {
 				l.exec("UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Input,text}','\"changed\"') WHERE ns=$1")
 			case "record":
 				l.exec("UPDATE wf.reconciliation_record SET revoked_at=now() WHERE ns=$1")
+			case "timer":
+				l.exec("INSERT INTO wf.timers(tenant,ns,id,run_id,visit_id,kind,generation,due_at) SELECT tenant,ns,'late',run_id,id,'timeout',1,now() FROM wf.visits WHERE ns=$1 AND run_id=$2 LIMIT 1", f.Run)
+				l.count("timers WHERE ns=$1 AND id='late'", 1)
+				want = 409
+			case "human":
+				l.exec("INSERT INTO wf.human_task(tenant,ns,id,run_id,visit_id,candidate_group,assignment_reason,revision,digest,due_at,status,evidence,source_revision) VALUES('acme',$1,'late',$2,'v','ops','group',1,'x',now(),'PENDING','{}',1)", f.Run)
+				want = 409
 			case "attempt":
 				l.exec("UPDATE wf.attempts SET disposition='unknown' WHERE ns=$1")
 				want = 409

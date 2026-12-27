@@ -13,8 +13,13 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND NOT pg_has_role((SELECT relowner FROM pg_class WHERE oid='wf_security.binding'::regclass), 'MEMBER')
  AND NOT has_table_privilege('wf_security.binding','INSERT,UPDATE,DELETE,TRUNCATE')
  AND NOT has_table_privilege('wf_security.reference','INSERT,UPDATE,DELETE,TRUNCATE')
- AND to_regclass('wf.effect_series') IS NOT NULL AND to_regclass('wf.effect_event') IS NOT NULL
+ AND to_regclass('wf.effect_approval') IS NOT NULL AND to_regclass('wf.effect_series') IS NOT NULL AND to_regclass('wf.effect_event') IS NOT NULL
  AND to_regclass('wf.effect_attestation') IS NOT NULL AND to_regclass('wf.workflow_referral') IS NOT NULL
+ AND NOT has_any_column_privilege('wf.effect_approval','INSERT')
+ AND NOT has_column_privilege('wf.effect_approval','plan_digest','UPDATE')
+ AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.reconciliation_record'::regclass AND polname='permanent_revocation' AND NOT polpermissive AND polcmd='w')
+ AND (SELECT count(*) FROM pg_index WHERE indrelid='wf.effect_event'::regclass AND indisvalid AND indisunique
+ AND indexrelid IN (to_regclass('wf.one_effect_send'),to_regclass('wf.one_effect_fact'),to_regclass('wf.one_effect_ticket')))=3
  AND to_regclass('wf.incident_policy') IS NOT NULL AND to_regclass('wf.reconciliation_record') IS NOT NULL
  AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.history'::regclass AND polname='reviewed_waiver' AND NOT polpermissive AND polcmd='a')
  AND to_regclass('wf.sweep_retention') IS NOT NULL AND has_table_privilege('wf.sweep_retry','DELETE')

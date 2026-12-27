@@ -79,6 +79,7 @@ END $$;
 DROP TABLE wf.future;
 DELETE FROM wf_security.binding WHERE login='scheduler';
 SQL
+    docker exec "$cid" psql -v ON_ERROR_STOP=1 -U postgres -c "CREATE DATABASE reservation_cell TEMPLATE scheduler_cell"
     echo "PASS non-superuser binding installation, refresh and new table"
 
     ;;

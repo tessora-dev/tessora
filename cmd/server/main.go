@@ -159,7 +159,7 @@ func main() {
 	if dir, ok := os.LookupEnv("TESSORA_RESERVATION_DIR"); ok {
 		resolved, e := filepath.EvalSymlinks(dir)
 		st, statErr := os.Stat(dir)
-		if db.ReconciliationKey == "" || e != nil || statErr != nil || !st.IsDir() || !filepath.IsAbs(dir) || dir != resolved {
+		if db.ReconciliationKey == "" || e != nil || statErr != nil || !st.IsDir() || st.Mode().Perm()&0077 != 0 || !filepath.IsAbs(dir) || dir != resolved {
 			log.Fatal("reservation example requires a dedicated physical directory and reconciliation key")
 		}
 		db.Effects = &store.EffectRuntime{Providers: map[string]effect.Provider{reservation.Version: reservation.Fixture{Directory: dir}}}

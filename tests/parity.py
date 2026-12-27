@@ -174,6 +174,7 @@ def inventory():
         "internal/store/effect_review.go",
         "sdk/go/effect/provider.go",
         "examples/reservation/fixture.go",
+        "examples/reservation/cmd/main.go",
         "migrations/019_effect_series.sql",
         "deploy/effect-custodian.sql",
         "deploy/effect-evidence.sql",
