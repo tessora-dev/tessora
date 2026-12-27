@@ -74,8 +74,9 @@ services:
       - ./migrations/023_triggers.sql:/docker-entrypoint-initdb.d/023.sql:ro
       - ./migrations/024_trigger_events.sql:/docker-entrypoint-initdb.d/024.sql:ro
       - ./migrations/025_trigger_governance.sql:/docker-entrypoint-initdb.d/025.sql:ro
-      - ./deploy/tenant-isolation.sql:/docker-entrypoint-initdb.d/026.sql:ro
-      - ./deploy/local/tenant-binding.sql:/docker-entrypoint-initdb.d/027.sql:ro
+      - ./migrations/026_distributed.sql:/docker-entrypoint-initdb.d/026.sql:ro
+      - ./deploy/tenant-isolation.sql:/docker-entrypoint-initdb.d/027.sql:ro
+      - ./deploy/local/tenant-binding.sql:/docker-entrypoint-initdb.d/028.sql:ro
       - ./deploy/local/role.sh:/docker-entrypoint-initdb.d/009.sh:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "scheduler", "-d", "postgres"]

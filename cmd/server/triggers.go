@@ -48,6 +48,18 @@ func loadTriggers(ctx context.Context, b transport.Broker, mux *http.ServeMux, p
 	if _, err := jcs.Transform(raw); err != nil {
 		return errors.New("ambiguous trigger profile")
 	}
+	if bytes.HasPrefix(bytes.TrimSpace(raw), []byte("{")) {
+		var cfg struct {
+			Replica string
+			Fleets  []store.Fleet
+		}
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&cfg) != nil || dec.Decode(new(any)) != io.EOF {
+			return errors.New("invalid trigger fleet")
+		}
+		return b.MountFleets(ctx, mux, cfg.Replica, cfg.Fleets, read)
+	}
 	var defs []store.Trigger
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()

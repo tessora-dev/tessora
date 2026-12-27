@@ -136,17 +136,9 @@ func (db Store) expire(ctx context.Context, p Principal, progress *bool, sweep *
 				return err
 			}
 		} else {
-			dispatch := db.ID()
-			b := &pgx.Batch{}
-			b.Queue("UPDATE wf.tasks SET state='QUEUED',dispatch_id=$4,due_at=NULL WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id, dispatch)
-			task := s.Tasks[id]
-			if err = queue(ctx, b, p, run, id, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); err != nil {
+			if err = db.requeuePure(ctx, tx, p, run, id, pool, &s); err != nil {
 				return err
 			}
-			if err = tx.SendBatch(ctx, b).Close(); err != nil {
-				return err
-			}
-			db.event(&s, "TASK_QUEUED", Object{"taskId": id, "node": task.Node})
 			if s.Status == "PAUSING" {
 				if err = settle(ctx, tx, p, run, &s); err != nil {
 					return err
@@ -218,4 +210,19 @@ func (db Store) ReconcileDispatch(ctx context.Context, p Principal, epoch string
 		_, err = tx.Exec(ctx, `INSERT INTO wf.quarantine(tenant,ns,source,id,digest) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, p.Tenant, p.Namespace, source, d.ID, digest)
 		return err
 	})
+}
+
+func (db Store) requeuePure(ctx context.Context, tx pgx.Tx, p Principal, run, id, pool string, s *kernel.State) error {
+	dispatch := db.ID()
+	b := &pgx.Batch{}
+	b.Queue("UPDATE wf.tasks SET state='QUEUED',dispatch_id=$4,due_at=NULL WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id, dispatch)
+	task := s.Tasks[id]
+	if err := queue(ctx, b, p, run, id, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); err != nil {
+		return err
+	}
+	if err := tx.SendBatch(ctx, b).Close(); err != nil {
+		return err
+	}
+	db.event(s, "TASK_QUEUED", Object{"taskId": id, "node": task.Node})
+	return nil
 }

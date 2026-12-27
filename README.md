@@ -10,6 +10,12 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Distributed workflow execution 0.21.0](design/stabilization/distributed-0.21.0.md)
+adds coordinated external trigger upgrades and a one-time offline handoff
+for isolated pure workflows. Stop older writers, apply 026 and refresh
+login isolation before use. The handoff requires a dedicated recovery
+login and excludes broker-backed trigger sources and external effects.
+
 [Workflow runtime governance 0.20.0](design/stabilization/governance-0.20.0.md)
 adds live quota changes, overlapping keys, scoped ingress limits and
 receipt archival. Stop old writers before 025, refresh login isolation

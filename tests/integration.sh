@@ -91,6 +91,16 @@ SQL
     echo "PASS non-superuser binding installation, refresh and new table"
 
     ;;
+  checkpoint)
+    secret=$(openssl rand -hex 24)
+    docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < deploy/tenant-isolation.sql
+    docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres --set=secret="$secret" <<'SQL'
+CREATE ROLE recovery LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'secret' IN ROLE tessora_runtime;
+INSERT INTO wf_security.binding VALUES ('scheduler','scheduler'::regrole,'handoff','lab'), ('recovery','recovery'::regrole,'handoff','lab');
+SQL
+    docker exec "$cid" psql -v ON_ERROR_STOP=1 -U postgres -c "CREATE DATABASE pending_ingress TEMPLATE postgres"
+    export TESSORA_TEST_RECOVERY="postgres://recovery:$secret@$(docker port "$cid" 5432)/postgres?sslmode=disable"
+    ;;
   full|smoke)
     docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < deploy/tenant-isolation.sql
     docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'

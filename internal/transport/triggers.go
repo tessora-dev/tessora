@@ -26,14 +26,15 @@ import (
 const maxTriggerRequests = 16
 
 type triggerHost struct {
-	ingress  chan struct{}
-	db       store.Store
-	scope    store.Principal
-	def      store.Trigger
-	key      []byte
-	consumer jetstream.Consumer
-	stream   jetstream.Stream
-	read     func(string) ([]byte, error)
+	successor *triggerHost
+	ingress   chan struct{}
+	db        store.Store
+	scope     store.Principal
+	def       store.Trigger
+	key       []byte
+	consumer  jetstream.Consumer
+	stream    jetstream.Stream
+	read      func(string) ([]byte, error)
 }
 
 func (b Broker) prepareTrigger(ctx context.Context, d store.Trigger, read func(string) ([]byte, error)) (*triggerHost, error) {
@@ -89,7 +90,7 @@ func (b Broker) configureTrigger(ctx context.Context, d store.Trigger, read func
 		if err != nil {
 			return nil, err
 		}
-		if d.Previous != "" {
+		if d.Previous != "" && !d.Managed() {
 			// An already active version can resume with pending deliveries. For
 			// rotation require a quiesced stream before advancing the current pin.
 			if err := b.DB.CheckTriggerVersion(ctx, p, d); err != nil {
@@ -154,7 +155,8 @@ func (h *triggerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if h.ingress != nil {
 		select {
 		case h.ingress <- struct{}{}:
-			defer func() { <-h.ingress }()
+			lane := h.ingress
+			defer func() { <-lane }()
 		default:
 			w.Header().Set("Retry-After", "2")
 			w.WriteHeader(http.StatusTooManyRequests)
@@ -168,7 +170,9 @@ func (h *triggerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	e, f, _, err := h.decode(ctx, body, r.Header, time.Now())
+	at := time.Now()
+	h = h.selectHost(ctx, body, r.Header, at)
+	e, f, _, err := h.decode(ctx, body, r.Header, at)
 	if err != nil {
 		if errors.Is(err, trigger.ErrEvent) {
 			w.WriteHeader(401)
@@ -218,6 +222,7 @@ func (h *triggerHost) receive(ctx context.Context, m jetstream.Msg) error {
 	if m.Subject() != addr.Subject() {
 		return store.ErrDenied
 	}
+	h = h.selectHost(ctx, m.Data(), http.Header(m.Headers()), meta.Timestamp)
 	e, f, gen, err := h.decode(ctx, m.Data(), http.Header(m.Headers()), meta.Timestamp)
 	if err == nil {
 		_, err = h.db.FireVerified(ctx, h.scope, h.def, &e, f)
@@ -259,6 +264,8 @@ func (h *triggerHost) loop(ctx context.Context) {
 					continue
 				}
 			}
+		} else if !h.canPull(ctx) {
+			err = store.ErrDenied
 		} else {
 			var m jetstream.Msg
 			m, err = h.consumer.Next(jetstream.FetchMaxWait(time.Second))

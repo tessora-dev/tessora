@@ -36,6 +36,10 @@ func TestRouteRegistrations(t *testing.T) {
 		"POST /v1/namespaces/{namespace}/signals",
 		"/tenants/{tenant}/",
 		`"POST /trigger-control/v1/" + h.def.ID`,
+		// Fleet versions multiplex a single path and expose drain proofs.
+		`"POST " + path`, `"GET " + path`,
+		`"POST /trigger-control/v1/" + h.def.ID`,
+		`"POST " + h.def.Address(h.scope).Path()`,
 		// Optional signed ingress has its own versioned SDK contract.
 		`"POST " + h.def.Address(h.scope).Path()`,
 	)

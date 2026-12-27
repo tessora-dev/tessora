@@ -75,6 +75,9 @@ func (d Trigger) govern(ctx context.Context, tx pgx.Tx, p Principal, i identity,
 	if !i.expiry.After(now()) {
 		return nil, ErrUnauthenticated
 	}
+	if d.replica.Plan != "" && c.Action != "archive" && c.Action != "quota" {
+		return nil, ErrDenied
+	}
 	if c.Action == "archive" {
 		if c.Batch < 1 || c.Batch > 500 || c.Before.IsZero() {
 			return nil, kernel.ErrInput

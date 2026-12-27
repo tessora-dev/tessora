@@ -21,6 +21,19 @@ CREATE POLICY own_login ON wf_security.binding FOR SELECT USING
 GRANT USAGE ON SCHEMA wf_security TO tessora_runtime;
 GRANT SELECT ON wf_security.binding TO tessora_runtime;
 
+-- A planned cell transfer requires exactly one scope across all mapped
+-- logins. Evaluate as the registrar, including rows invisible to the caller.
+CREATE OR REPLACE FUNCTION wf_security.single_cell() RETURNS boolean
+ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+ SELECT session_user='recovery' AND EXISTS(
+  SELECT FROM wf_security.binding WHERE login=session_user AND login_oid=session_user::regrole)
+ AND NOT EXISTS(SELECT FROM wf_security.binding
+  WHERE tenant IS DISTINCT FROM current_setting('wf.tenant',true)
+     OR ns IS DISTINCT FROM current_setting('wf.ns',true))
+$$;
+REVOKE ALL ON FUNCTION wf_security.single_cell() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION wf_security.single_cell() TO tessora_runtime;
+
 -- The expected expression is derived from fresh DDL under the deployment
 -- owner's control, not from any policy left in place by an earlier version.
 CREATE TABLE IF NOT EXISTS wf_security.reference (guard text PRIMARY KEY);

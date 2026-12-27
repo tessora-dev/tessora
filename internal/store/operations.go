@@ -21,7 +21,7 @@ func admit(ctx context.Context, tx pgx.Tx, p Principal) error {
 		return err
 	}
 	var fenced bool
-	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.recovery_fence WHERE tenant=$1 AND ns=$2)", p.Tenant, p.Namespace).Scan(&fenced); err != nil {
+	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.recovery_fence WHERE tenant=$1 AND ns=$2) OR EXISTS(SELECT FROM wf.restore_check s WHERE tenant=$1 AND ns=$2 AND NOT resumed AND NOT EXISTS(SELECT FROM wf.restore_check WHERE tenant=$1 AND ns=$2 AND epoch=s.epoch AND resumed AND digest=s.digest AND dbname=current_database()))", p.Tenant, p.Namespace).Scan(&fenced); err != nil {
 		return err
 	}
 	if fenced {

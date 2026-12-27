@@ -17,6 +17,8 @@ import (
 
 // Trigger is installed only by the scheduler host. No event selects a target.
 type Trigger struct {
+	replica  Replica
+	preload  bool
 	ID       string            `json:"id"`
 	Kind     string            `json:"kind"`
 	Release  string            `json:"release"`
@@ -211,7 +213,7 @@ func (db Store) InstallTriggers(ctx context.Context, p Principal, defs []Trigger
 		}
 		seen := map[string]bool{}
 		for _, d := range defs {
-			if seen[d.ID] {
+			if seen[d.ID] || d.Managed() {
 				return kernel.ErrInput
 			}
 			seen[d.ID] = true
@@ -270,6 +272,15 @@ func (db Store) installRule(ctx context.Context, tx pgx.Tx, p Principal, d Trigg
 	legacy := false
 	switch {
 	case err == nil:
+		if d.external() && d.replica.Plan == "" {
+			t, e := fleetTransition(ctx, tx, p, d.ID)
+			if e != nil {
+				return e
+			}
+			if t.Step > 0 {
+				return kernel.ErrConflict
+			}
+		}
 		if d.Version == last && pin == prev {
 			return nil
 		}
@@ -294,7 +305,7 @@ func (db Store) installRule(ctx context.Context, tx pgx.Tx, p Principal, d Trigg
 				if e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.trigger_keys WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 AND generation>0)", p.Tenant, p.Namespace, d.ID).Scan(&rotated); e != nil {
 					return e
 				}
-				if rotated || d.Kind == "jetstream" {
+				if d.replica.Plan == "" && (rotated || d.Kind == "jetstream") {
 					return kernel.ErrConflict
 				}
 			}
@@ -344,10 +355,14 @@ func (d Trigger) lock(ctx context.Context, tx pgx.Tx, p Principal) (*time.Time, 
 	if err = lockTriggers(ctx, tx, p); err != nil {
 		return nil, err
 	}
+	old, e := d.fleetGuard(ctx, tx, p, pin)
+	if e != nil {
+		return nil, e
+	}
 	var next *time.Time
 	err = tx.QueryRow(ctx, `SELECT next_at FROM wf.trigger_cursor WHERE tenant=$1 AND ns=$2 AND id=$3 AND enabled
- AND $4=(SELECT definition FROM wf.trigger_version WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 ORDER BY version DESC LIMIT 1)
- AND $5=(SELECT capacity FROM wf.trigger_budget WHERE tenant=$1 AND ns=$2) FOR UPDATE`, p.Tenant, p.Namespace, d.ID, pin, d.capacity()).Scan(&next)
+ AND ($6 OR $4=(SELECT definition FROM wf.trigger_version WHERE tenant=$1 AND ns=$2 AND trigger_id=$3 ORDER BY version DESC LIMIT 1))
+ AND $5=(SELECT capacity FROM wf.trigger_budget WHERE tenant=$1 AND ns=$2) FOR UPDATE`, p.Tenant, p.Namespace, d.ID, pin, d.capacity(), old).Scan(&next)
 	return next, err
 }
 

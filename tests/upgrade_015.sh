@@ -95,6 +95,7 @@ ROLLBACK;
 SQL
 echo "PASS migration 024, 023 receipt retained and immutable"
 apply_as_migration migrations/025_trigger_governance.sql
+apply_as_migration migrations/026_distributed.sql
 sql <<'SQL'
 BEGIN;
 SET LOCAL ROLE tessora_runtime;
@@ -315,4 +316,4 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 025, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 026, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"

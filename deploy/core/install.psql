@@ -24,3 +24,4 @@
 \ir ../../migrations/023_triggers.sql
 \ir ../../migrations/024_trigger_events.sql
 \ir ../../migrations/025_trigger_governance.sql
+\ir ../../migrations/026_distributed.sql
