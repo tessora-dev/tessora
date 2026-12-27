@@ -1,6 +1,13 @@
 # Domain packs in the development host
 
-## Decision
+## Public extension path
+
+Use the [0.15.0 SDK and core profile](stabilization/domain-packs-0.15.0.md)
+for independent workers. The host reads an approved file and never imports
+the external implementation. The native factories below remain available
+for operator-maintained applications with privileged bindings.
+
+## Native factory decision
 
 For 0.8.0, see [managed editions](stabilization/packs-0.8.0.md).
 Migration 014 precedes all new binaries. The manual configuration below
@@ -29,7 +36,7 @@ For the legacy lab, explicitly select procurement before following [B03](b03-wor
 
 Workflow publication, reload and Studio candidate evaluation use the selected compiler. Stored graphs must recompile to the recorded digest in the same namespace. Studio mutation, publish and start retries retain their inbox keys and include pack identity and version in their request digests. For a valid command, reusing a completed key with a different digest is a conflict. Publication validates the graph and lock before inbox access, so an unsupported graph can fail earlier. The new digest format can also invalidate pre-change keys. Reconcile existing receipts before migrating or retrying. This pre-ship lab has no automatic conversion for old inbox rows.
 
-## Adding an application
+## Adding a trusted native application
 
 1. Implement a trusted native Go factory using [domainpack.New](../internal/domainpack/pack.go). Supply a stable ID, version, title, text suggestions, scoped grants and a proposal function. Bump the version when semantics change. Keep factories pure because the catalog validates every declaration, including inactive ones.
 2. Supply a compiler profile with typed ports, deterministic evaluators and locks over every decision input and table. Follow [the inspection example](../examples/maintenance/pack/inspection.go). Use the [runtime bindings](../internal/domainpack/runtime.go) for human policy, signals or simulations. Keep business data, effects and credentials out of the Studio declaration.

@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Domain Pack SDK 0.15.0](design/stabilization/domain-packs-0.15.0.md)
+lets a separate Go module declare and run pure tasks. The equipment
+inspection walkthrough covers installation, upgrade, rollback and disablement.
+Use the new core database and client profiles for a fresh headless deployment.
+
 [External operations 0.14.0](design/stabilization/effects-0.14.0.md)
 adds durable provider operations after root completion, signed
 reconciliation, supervised escalation and ordered reversal. The

@@ -14,4 +14,4 @@ Collect OTel through a bounded collector queue. Send metrics to Prometheus, trac
 ## Initial release objectives
 On the declared staging hardware, sustain 50 short task completions per second for 30 minutes with 100 concurrent runs. Target p95 ready-to-dispatch under 2 seconds at that load. Exclude intentional quota waits and report them independently. Require zero duplicate accepted effects. These are verification targets. Record hardware, versions, error rate and latency distribution before release.
 
-Page on an unknown payment, cross-tenant violation or data loss. Alert on oldest outbox age above 30 seconds for five minutes, no eligible worker for two minutes or rising redeliveries. Route to the incident procedures.
+Page on an unknown external write outcome, cross-tenant violation or data loss. Alert on oldest outbox age above 30 seconds for five minutes, no eligible worker for two minutes or rising redeliveries. Route to the incident procedures.

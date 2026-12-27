@@ -1,14 +1,30 @@
 # External effects and recovery
-## The payment boundary
-Allocate a stable operation key from tenant, case, installment and approved payment revision. Persist intent, transaction digest and provider reference before transmission. Every retry of that operation reuses the key. Block a replacement revision while an older outcome is unknown.
 
-![effect diagram](../design/effect.svg)
+## Operation identity
+
+Bind an operation key to tenant, namespace, workflow instance, logical step
+and approved revision. Persist intent, payload digest and provider reference
+before transmission. Keep the key stable across recovery. Block replacement
+while the previous outcome is unknown.
 
 ## Adapter contract
-A write adapter implements prepare, submit and lookup. Verify the approval digest and cancellation status immediately before submit. Use a provider idempotency key when supported. Store the receipt before reporting success. A timeout after send freezes automatic resubmission. Search by provider operation key. If confirmed, bind the receipt to the original task and advance once. Reissue only on authoritative evidence of no execution and a fresh policy check. If evidence is inconclusive, require independent finance reconciliation.
+
+The provider owns external records. The platform verifies approval and
+cancellation before submit. Record the provider receipt before reporting
+success. On a lost response, look up the same operation. A timeout or a
+missing record alone cannot prove non-execution. Keep unresolved operations
+fenced for independent reconciliation. Only definitive evidence, an explicit
+provider contract and fresh authorization can permit a replacement.
+The [0.14.0 series](../design/stabilization/effects-0.14.0.md) reserves a
+key once and forbids resubmission.
 
 ## Compensation
-Record reversible effects as they succeed. On withdrawal, cancel the PO before releasing the related budget hold. Undo independent branches only after their dependent effects are settled. Give each undo its own key, deadline, audit and incident route. A settled transfer needs a separately authorized correction process.
+
+Record confirmed reversible steps, then undo in reverse dependency order.
+A domain adapter defines prerequisites and irreversibility. Give each undo
+a separate key, deadline, audit record and incident route. Stop on uncertainty.
+Irreversible changes require a separately authorized correction.
+See the [procurement example](../examples/procurement/effect-policy.md).
 
 ## What a retry means
-Read jobs can retry automatically. Paid generation first checks recorded provider usage. A job with an external write cannot use automatic retries until its effect policy and recovery path pass review. Killing a pod cannot guarantee reversal. For an expired running lease with an external intent, inspect the intent ledger before assigning another attempt.
+Read jobs can retry automatically. Metered generation first checks recorded provider usage. A job with an external write cannot use automatic retries until its effect policy and recovery path pass review. Killing a pod cannot guarantee reversal. For an expired running lease with an external intent, inspect the intent ledger before assigning another attempt.

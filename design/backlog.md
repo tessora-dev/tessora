@@ -2271,3 +2271,79 @@ physical HA, new soak or release were attempted. Next backend issue is
 offline inventory reconciliation across a restore boundary, including
 provider records newer than the backup. Keep the recovery fence closed
 until all operations are accounted for.
+
+## 2026-12-27 · K05 / R01 / B04 · 0.15.0 public Domain Packs
+
+Tested revision `54837f09d0f7c1612aa04de0e57dc99aa2d954e4` on
+`codex/managed-rollout`, based on `b5cedd2`. See
+[ADR-005 and developer instructions](stabilization/domain-packs-0.15.0.md).
+The independent author contract comprises `sdk/go/pack`, `Worker.WithTask`
+and host-selected, digest-checked catalogs. Only a pure worker runs outside
+the host. The server keeps the transaction, reader checks, lease grants,
+event history and result authority. New core installations omit six domain
+tables. Optional native applications retain trusted adapters. The API
+generator partitions 43 operations into core (36), procurement (3) and
+NewChat (4), with no change to existing wire paths.
+
+### Measured locally
+
+- Go vet, race suite, M1 CLI, offline fixture verifier and 40 Python tests
+  passed. The supported legacy profile passed 43/43. Strict historical
+  parity still exited 1 for the unmounted resolveIncident, 43/44.
+- The ephemeral PostgreSQL 16, JetStream and SeaweedFS regression under
+  the race detector reported 265 top-level passes, 47 skips and no failures.
+  Skips include helper entry points, external edition fixtures, browser
+  tests and sustained load. No physical HA or production service was used.
+- In a separate targeted run all six named tests passed. TestIndependentPack
+  used the actual fresh installer with login isolation, a standalone Go
+  module, a separate worker process and restricted broker access. The old
+  run completed across a 1.0 to 1.1 switch. A distinct 1.1 worker completed
+  a new run. An incompatible rollback while active, an unauthorized change,
+  a stale host, a foreign tenant, a different pool and a result without a
+  lease were rejected. Rollback and the empty 2.0 edition were accepted
+  after retirement and drain. The fixture installer then added the optional
+  procurement overlay on the original database. TestDomainPackRoutes,
+  TestEffectCommitLoss, TestUnknownOrderNoResend, TestPackNativeEffect
+  and TestT30 passed. These overlap with the full suite.
+- The upgrade_015 drill passed historical migrations through 020. The
+  database overlay is for a fresh core schema. No existing business data
+  is converted or discarded.
+- Claude reviewed selected source statically. The follow-up closed concerns
+  about stale worker admission, publishing on cancellation, nil and panic
+  outcomes, and routing to an unknown pool. The suggested NULL assignment
+  counterexample is excluded by both 004 table definitions. The test runner
+  supplied the execution evidence separately.
+
+### Reproduction
+
+```sh
+go vet ./...
+go test -race -count=1 ./...
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+sh tests/upgrade_015.sh
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+```
+
+Local log SHA-256 values
+
+```
+6c90345181062257e1c21159d9aa9fcb3bee8fb66ac082576d93a0ddcfd051d2  core-checked.log
+b528434c4080b4cf2d17f5522566318b21866b8cfda3a165a854b7f6c59c1fc0  offline-checked.log
+719c79eabbf2e1ad3fb51209dcc74bd2e12512380dfe3cc6fd0a7a7a38e8e802  python-checked.log
+e6352731b569bc9eff246c8d02bef23460edb4c4e5fdc3a12e1828ff24852858  race-checked.log
+04cc51d3ad8a559189b70763bb6e6fbacbaf9073bb66d6453187095e04cd5abb  service-checked.log
+a15a84e6488b547d730bad857d4b5b38ec3e22b68499f75e9a8ede583613229b  upgrade-checked.log
+```
+
+### Next issue
+
+Enforce publisher and worker image identity, runtime isolation and egress
+limits before opening execution to untrusted publishers. Keep application
+grant and approval SQL on the trusted path until a restricted policy adapter
+can preserve legacy evidence and revocation. Generic provider restore
+inventory remains fenced. No package publication, signing or deployment.
