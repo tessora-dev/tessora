@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"maps"
 	"slices"
 	"time"
@@ -162,7 +163,13 @@ func (db Store) saveProgress(ctx context.Context, tx pgx.Tx, p Principal, run st
 	} else if !ok {
 		return normal()
 	}
-	if err = tx.QueryRow(ctx, "SELECT "+initiatorSQL+" FROM wf.history h WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1", p.Tenant, p.Namespace, run).Scan(&c.owner); err != nil {
+	// A missing or inconsistent first event is checkpoint evidence failure.
+	// Keep database errors distinct so a transient outage remains retryable.
+	first := s.Events[0]
+	if err = tx.QueryRow(ctx, `SELECT COALESCE((SELECT `+initiatorSQL+` FROM wf.history h
+ WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1 AND id=$4 AND event_type=$5
+ AND event_type IN ('RUN_STARTED','SEGMENT_STARTED') AND payload=$6::jsonb),'')`,
+		p.Tenant, p.Namespace, run, first.ID, first.Type, first.Data).Scan(&c.owner); err != nil {
 		return err
 	}
 	if task != "" {
@@ -289,12 +296,16 @@ func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kern
 	outputs := map[string]kernel.Object{}
 	if s.Segment != nil {
 		var prev kernel.State
-		err := tx.QueryRow(ctx, "SELECT snapshot FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 AND state='CONTINUED'", p.Tenant, p.Namespace, s.Segment.Previous).Scan(&prev)
+		var raw []byte
+		err := tx.QueryRow(ctx, "SELECT snapshot FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 AND state='CONTINUED'", p.Tenant, p.Namespace, s.Segment.Previous).Scan(&raw)
 		if err == pgx.ErrNoRows {
 			return ErrEvidence
 		}
 		if err != nil {
 			return err
+		}
+		if json.Unmarshal(raw, &prev) != nil {
+			return ErrEvidence
 		}
 		seal, e := registry.Digest(prev)
 		if e != nil || len(prev.Events) == 0 || s.Events[0].Type != "SEGMENT_STARTED" || s.Events[0].Data["checkpoint"] != seal {

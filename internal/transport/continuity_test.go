@@ -436,23 +436,36 @@ func TestSegmentMissingCorrelation(t *testing.T) {
 }
 
 func TestSegmentCorruptCarry(t *testing.T) {
-	l := operatorLab(t)
-	l.db.ContinueAfter = 4
-	l.startFlow(`- {id: first, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: second}}
+	for _, mode := range []string{"digest", "shape", "initiator", "absent"} {
+		t.Run(mode, func(t *testing.T) {
+			l := operatorLab(t)
+			l.db.ContinueAfter = 4
+			l.startFlow(`- {id: first, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: second}}
 - {id: second, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: third}}
 - {id: third, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: done}}
 - {id: done, kind: end, outcome: COMPLETED, edges: {}}
 `, obj{"text": "fixture"})
-	p, f := l.claimEcho("fixture")
-	check(t, l.db.Apply(t.Context(), p, rand.Text(), f))
-	p, f = l.claimEcho("fixture")
-	l.exec("UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Outputs}','{}') WHERE ns=$1 AND state='CONTINUED'")
-	key := rand.Text()
-	check(t, l.db.Apply(t.Context(), p, key, f))
-	check(t, l.db.Apply(t.Context(), p, key, f))
-	l.count("runs WHERE ns=$1", 2)
-	l.count("runs WHERE ns=$1 AND state='INCIDENT'", 1)
-	l.count("outputs WHERE ns=$1", 2)
-	l.count("history WHERE ns=$1 AND event_type='INCIDENT_OPENED' AND payload->>'code'='MISSING_EVIDENCE'", 1)
-	l.count("outbox WHERE ns=$1 AND envelope->>'kind'='dispatch'", 2)
+			p, f := l.claimEcho("fixture")
+			check(t, l.db.Apply(t.Context(), p, rand.Text(), f))
+			p, f = l.claimEcho("fixture")
+			switch mode {
+			case "digest":
+				l.exec("UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Outputs}','{}') WHERE ns=$1 AND state='CONTINUED'")
+			case "shape":
+				l.exec("UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Outputs}','42') WHERE ns=$1 AND state='CONTINUED'")
+			case "initiator":
+				l.exec("UPDATE wf.history SET payload=payload-'initiator' WHERE ns=$1 AND event_type='SEGMENT_STARTED'")
+			case "absent":
+				l.exec("DELETE FROM wf.history WHERE ns=$1 AND event_type='SEGMENT_STARTED'")
+			}
+			key := rand.Text()
+			check(t, l.db.Apply(t.Context(), p, key, f))
+			check(t, l.db.Apply(t.Context(), p, key, f))
+			l.count("runs WHERE ns=$1", 2)
+			l.count("runs WHERE ns=$1 AND state='INCIDENT'", 1)
+			l.count("outputs WHERE ns=$1", 2)
+			l.count("history WHERE ns=$1 AND event_type='INCIDENT_OPENED' AND payload->>'code'='MISSING_EVIDENCE'", 1)
+			l.count("outbox WHERE ns=$1 AND envelope->>'kind'='dispatch'", 2)
+		})
+	}
 }

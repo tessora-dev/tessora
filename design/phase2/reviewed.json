@@ -47,7 +47,7 @@
   "internal/registry/agents.go": "8515070a4cdb755a2908bc78f9625f0de8eefa3ec51e797cf3cd34553925f2a5",
   "internal/registry/wire.go": "f336a9ba0f285156bbdf2972a7e4ce80dd9f037b707426b84cc33968108e5b38",
   "internal/store/checkpoint.go": "c5d5ef40381a9841dbf6235e8bbd0eaef40d71ad1765e413095b6a103c9222d8",
-  "internal/store/continuity.go": "719e47a680bb9b782d10910d5482f7fe3c2834392365cd00f24baead0bb1e3b7",
+  "internal/store/continuity.go": "5f9496be1a2df25c2b2c8d091a2ee75b1188199658ca65ce2d382e38f10e8f9c",
   "internal/store/dependencies.go": "58de987b6d1bdbe76d2f35861f483898eaba405b1ba39b79d5681bc052c60f51",
   "internal/store/effect_review.go": "5b0752b3915c6b1fbf441ada37581067814e2c187426475407cc3db96a31641f",
   "internal/store/effect_series.go": "06fd53c5b1171df1936c33809f97939ab3eb3e6f49c753aed2e1456039d03765",
