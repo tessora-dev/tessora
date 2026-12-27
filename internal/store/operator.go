@@ -50,7 +50,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		s := r.state
 		if cmd.Action == "status" {
 			out := Object{"revision": r.revision, "status": s.Status}
-			if s.Status == "INCIDENT" && len(s.Undo) > 0 {
+			if db.ReconciliationKey == "" && s.Status == "INCIDENT" && len(s.Undo) > 0 {
 				out["waiverTarget"] = s.Undo[len(s.Undo)-1].Visit
 			}
 			if s.Status == "WAITING" {
@@ -108,6 +108,14 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			}
 			out["child"] = s.Events[len(s.Events)-1].Data["child"]
 		case cmd.Action == "waive" && cmd.Reason == "manual_reconciliation":
+			if db.ReconciliationKey != "" {
+				return nil, ErrDenied
+			}
+			for _, event := range s.Events {
+				if event.Type == incidentProposed {
+					return nil, ErrDenied
+				}
+			}
 			if s.Status != "INCIDENT" || len(s.Undo) == 0 || s.Undo[len(s.Undo)-1].Visit != cmd.Target {
 				return nil, kernel.ErrConflict
 			}

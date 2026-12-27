@@ -110,6 +110,10 @@ def inventory():
     if routes.count(recovery) != 1:
         raise ValueError("recoverWorkflow registration drift")
     routes.remove(recovery)
+    incidents = ("POST", PREFIX + "registry/incidents", "reviewIncidents", "identity", "200")
+    if routes.count(incidents) != 1:
+        raise ValueError("reviewIncidents registration drift")
+    routes.remove(incidents)
     rows = []
     for path, item in sorted(api["paths"].items()):
         for method, op in sorted(item.items()):
@@ -160,6 +164,9 @@ def inventory():
         "contracts/workflow-versions.schema.json",
         "contracts/pack-lifecycle.schema.json",
         "contracts/workflow-recovery.schema.json",
+        "contracts/workflow-incidents.schema.json",
+        "internal/store/incidents.go",
+        "internal/store/reconciliation.go",
         "internal/store/purchase.go",
         "examples/procurement/storage/adapter.go",
         "examples/procurement/storage/agent_case.go",

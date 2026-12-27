@@ -145,6 +145,12 @@ func main() {
 		log.Fatal("JetStream unavailable")
 	}
 	service := store.Principal{Tenant: "acme", Namespace: "lab", Actor: "scheduler-" + rand.Text()}
+	if raw, ok := os.LookupEnv("TESSORA_RECONCILIATION_KEY"); ok {
+		if !db.WorkflowRecovery || !store.ValidReconciliationKey(raw) {
+			log.Fatal("incident review requires workflow recovery and a valid dedicated public key")
+		}
+		db.ReconciliationKey = raw
+	}
 	if db.WorkflowRecovery && (os.Getenv("TESSORA_OIDC_ISSUER") == "" || os.Getenv("TESSORA_TENANT") != service.Tenant || os.Getenv("TESSORA_NAMESPACE") != service.Namespace) {
 		log.Fatal("workflow recovery requires scoped OIDC")
 	}

@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reviewIncidents v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "action": {
+      "type": "string"
+    },
+    "run": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "after": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]{1,15}-[0-9]{1,20}$"
+    },
+    "evidence": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "expires": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{128}$"
+    },
+    "proposal": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "action": {
+          "const": "list"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "maxProperties": 2,
+      "propertyNames": {
+        "enum": [
+          "action",
+          "after"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "inspect"
+        }
+      },
+      "required": [
+        "action",
+        "run"
+      ],
+      "maxProperties": 2
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "prepare"
+        }
+      },
+      "required": [
+        "action",
+        "run",
+        "revision",
+        "reference",
+        "evidence",
+        "expires"
+      ],
+      "maxProperties": 6
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "propose"
+        }
+      },
+      "required": [
+        "action",
+        "run",
+        "revision",
+        "reference",
+        "evidence",
+        "expires",
+        "signature"
+      ],
+      "maxProperties": 7
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "approve"
+        }
+      },
+      "required": [
+        "action",
+        "run",
+        "revision",
+        "proposal"
+      ],
+      "maxProperties": 4
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "reject"
+        }
+      },
+      "required": [
+        "action",
+        "run",
+        "revision",
+        "proposal"
+      ],
+      "maxProperties": 4
+    }
+  ]
+}

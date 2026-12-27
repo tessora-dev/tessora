@@ -50,6 +50,7 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			var studio store.StudioCommand
 			var version store.VersionCommand
 			var recovery store.RecoveryCommand
+			var incident store.IncidentCommand
 			var rollout store.PackCommand
 			var cmd store.HumanCommand
 			var evidence store.EvidenceCommand
@@ -58,6 +59,8 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			switch op {
 			case "recoverWorkflow":
 				dst = &recovery
+			case "reviewIncidents":
+				dst = &incident
 			case "managePacks":
 				dst = &rollout
 			case "workflowVersions":
@@ -82,6 +85,8 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			switch op {
 			case "recoverWorkflow":
 				out, err = db.RecoverWorkflow(r.Context(), scope, c, id, key, recovery)
+			case "reviewIncidents":
+				out, err = db.ReviewIncidents(r.Context(), scope, c, key, incident)
 			case "managePacks":
 				out, err = db.ManagePacks(r.Context(), scope, c, key, rollout)
 			case "workflowVersions":
@@ -198,6 +203,9 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 	}
 	if db.WorkflowRecovery {
 		route("POST", "registry/runs/{id}/recovery", "recoverWorkflow")
+		if db.ReconciliationKey != "" {
+			route("POST", "registry/incidents", "reviewIncidents")
+		}
 	}
 	if db.WorkflowVersions {
 		route("POST", "drafts/{id}/versions", "workflowVersions")

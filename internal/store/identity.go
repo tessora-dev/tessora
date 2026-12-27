@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"example.com/tessora/internal/domainpack"
+	"example.com/tessora/internal/kernel"
 )
 
 func (db Store) now() time.Time {
@@ -145,7 +146,7 @@ func (db Store) access(ctx context.Context, scope Principal, c Credentials, op, 
 			return e
 		})
 		outcome := "allow"
-		if err == ErrHidden || err == ErrDenied || err == pgx.ErrNoRows || err == ErrEvidence {
+		if (op == "reviewIncidents" && (err == ErrReused || err == kernel.ErrConflict)) || err == ErrHidden || err == ErrDenied || err == pgx.ErrNoRows || err == ErrEvidence {
 			denied = err
 			if denied == pgx.ErrNoRows {
 				denied = ErrHidden
