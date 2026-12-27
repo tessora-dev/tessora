@@ -1,0 +1,21 @@
+\set ON_ERROR_STOP on
+\ir ../../design/kernel.sql
+\ir ../../migrations/002_runtime.sql
+\ir 003_identity.sql
+\ir 004_access.sql
+\ir ../../migrations/005_evidence.sql
+\ir ../../migrations/006_workflow.sql
+\ir 007_effects.sql
+\ir ../../migrations/008_agents.sql
+\ir ../../migrations/009_studio.sql
+\ir ../../migrations/010_operations.sql
+\ir ../../migrations/011_links.sql
+\ir ../../migrations/012_reader_retry.sql
+\ir ../../migrations/013_workflow_versions.sql
+\ir ../../migrations/014_pack_lifecycle.sql
+\ir ../../migrations/015_reliability.sql
+\ir ../../migrations/016_sweep_cleanup.sql
+\ir ../../migrations/017_retry_policy.sql
+\ir ../../migrations/018_incident_review.sql
+\ir ../../migrations/019_effect_series.sql
+\ir ../../migrations/020_effect_approval.sql

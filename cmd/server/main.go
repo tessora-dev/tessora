@@ -44,7 +44,7 @@ func secret(name string) string {
 }
 
 func supportsShipment(p *domainpack.Pack) bool {
-	return p.Extensions().Shipment && p.SignalSource() == "shipment"
+	return p.Extensions().Has("procurement.shipment") && p.SignalSource() == "shipment"
 }
 
 func configuredApplication(name, erpDir, shipmentKey, issuer string) (*domainpack.Pack, error) {
@@ -60,7 +60,7 @@ func configuredPack(name, erpDir, shipmentKey string) (*domainpack.Pack, error) 
 		return nil, err
 	}
 	features := p.Extensions()
-	if erpDir != "" && (!storage.Supports(p) || !features.AgentCatalog) || shipmentKey != "" && !supportsShipment(p) {
+	if erpDir != "" && (!storage.Supports(p) || !features.Has("agent.catalog")) || shipmentKey != "" && !supportsShipment(p) {
 		return nil, errors.New("configured adapters are unsupported by the selected domain pack")
 	}
 	if erpDir != "" {
@@ -167,6 +167,9 @@ func main() {
 	if db.WorkflowRecovery && (os.Getenv("TESSORA_OIDC_ISSUER") == "" || os.Getenv("TESSORA_TENANT") != service.Tenant || os.Getenv("TESSORA_NAMESPACE") != service.Namespace) {
 		log.Fatal("workflow recovery requires scoped OIDC")
 	}
+	if os.Getenv("TESSORA_PACK_FILE") != "" && os.Getenv("TESSORA_PACK_MANAGEMENT") != "1" {
+		log.Fatal("external packs require managed activation")
+	}
 	switch os.Getenv("TESSORA_PACK_MANAGEMENT") {
 	case "", "0":
 	case "1":
@@ -199,9 +202,13 @@ func main() {
 	}
 	b := transport.Broker{RedeliverEcho: os.Getenv("M1_FAILURES") == "1", JS: js, DB: db, Service: service, Workers: map[string]store.Principal{}}
 	sessions := map[string]store.Principal{secret("user"): {Tenant: "acme", Namespace: "lab", Actor: "lab-user"}}
-	for _, name := range []string{"echo", "length"} {
+	for _, name := range pack.Pools() {
 		p := store.Principal{Tenant: "acme", Namespace: "lab", Actor: "worker-" + name, Pool: name}
-		sessions[secret(name)] = p
+		token := secret(name)
+		if _, exists := sessions[token]; exists || token == "" {
+			log.Fatal("worker requires unique session")
+		}
+		sessions[token] = p
 		b.Workers[name] = p
 	}
 	startup := db

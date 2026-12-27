@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"strconv"
+
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -186,8 +186,12 @@ func (db Store) qualify(ctx context.Context, tx pgx.Tx, i identity, h human) (qu
 	if manager == "" || manager != h.owner || manager == a.Requester {
 		return q, ErrDenied
 	}
-	amount, err := strconv.ParseInt(a.Amount, 10, 64)
-	if err != nil || amount < 0 {
+	policy := db.Pack.HumanPolicy()
+	if policy == nil {
+		return q, ErrDenied
+	}
+	amount, valid := policy.Threshold(a.Amount, a.Currency)
+	if !valid || amount < 0 {
 		return q, ErrDenied
 	}
 	q.represented = manager

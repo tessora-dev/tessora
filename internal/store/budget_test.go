@@ -2,12 +2,15 @@ package store
 
 import (
 	"crypto/rand"
+	"example.com/tessora/internal/domainpack"
 	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+var testMeter = domainpack.Meter{Provider: "fixture", Model: "simulated-v1", Version: "fixture-v1", Price: 2, Reserve: 1000, Units: 320}
 
 func TestT26(t *testing.T) {
 	if os.Getenv("TESSORA_TEST_DATABASE") == "" {
@@ -24,9 +27,9 @@ func TestT26(t *testing.T) {
 	run := func(root, id string, n int64, charge string) error {
 		return db.scoped(ctx, p, func(tx pgx.Tx) error {
 			if charge != "" {
-				return settleUsage(ctx, tx, p, id, charge, n)
+				return settleUsage(ctx, tx, p, id, charge, n, testMeter)
 			}
-			return reserveUsage(ctx, tx, p, root, id, n)
+			return reserveUsage(ctx, tx, p, root, id, n, testMeter)
 		})
 	}
 	for id, n := range map[string]int64{"a": 4000, "b": 5000} {
@@ -70,7 +73,7 @@ func TestBudgetRace(t *testing.T) {
 	db := Store{Pool: pool, ID: rand.Text}
 	p := Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "scheduler"}
 	reserve := func(root, call string, n int64) error {
-		return db.scoped(ctx, p, func(tx pgx.Tx) error { return reserveUsage(ctx, tx, p, root, call, n) })
+		return db.scoped(ctx, p, func(tx pgx.Tx) error { return reserveUsage(ctx, tx, p, root, call, n, testMeter) })
 	}
 	// Ten independent roots share the same namespace ceiling.
 	for range 9 {
@@ -85,5 +88,18 @@ func TestBudgetRace(t *testing.T) {
 	first, second := <-done, <-done
 	if !(first == nil && second == ErrBudget || second == nil && first == ErrBudget) {
 		t.Fatal(first, second)
+	}
+}
+
+func TestMeterIdentity(t *testing.T) {
+	changed := testMeter
+	changed.Price++
+	if testMeter.RateID() != "fixture-v1" || changed.RateID() == testMeter.RateID() {
+		t.Fatal("meter drift")
+	}
+	next := changed
+	next.Model = "new"
+	if next.RateID() == changed.RateID() {
+		t.Fatal("model drift")
 	}
 }

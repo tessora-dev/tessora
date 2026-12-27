@@ -102,20 +102,20 @@ func (db Store) beginAgent(ctx context.Context, tx pgx.Tx, p Principal, id, capa
 	if err != nil {
 		return err
 	}
-	prompt, err := registry.Digest([]any{cap.Digest, capability, ref.Digest, projection, "fixture-v1"})
+	prompt, err := registry.Digest([]any{cap.Digest, capability, ref.Digest, projection, flow.Meter.Version})
 	if err != nil {
 		return err
 	}
 	state := "model"
 	if version > 10 {
 		state = "LOOP_LIMIT"
-	} else if err = reserveUsage(ctx, tx, p, root, call, 1000); err == ErrBudget {
+	} else if err = reserveUsage(ctx, tx, p, root, call, flow.Meter.Reserve, flow.Meter); err == ErrBudget {
 		state = "BUDGET_EXHAUSTED"
 	} else if err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO wf.agent_turn(tenant,ns,id,case_id,version,session_id,turn_index,capability,manifest,prompt_digest,projection_ref,projection,model,prompt_revision,budget_root,provider_call_id,state,deadline,assigned_buyer)
- VALUES($1,$2,$3,$4,$5,$4,$6,$7,$8,$9,$10,$11,'simulated-v1','fixture-v1',$12,$13,$14,$15,NULLIF($16,''))`, p.Tenant, p.Namespace, turn, id, version, index, capability, cap.Digest, prompt, projection, input, root, call, state, db.now().Add(5*time.Minute), buyer)
+ VALUES($1,$2,$3,$4,$5,$4,$6,$7,$8,$9,$10,$11,$17,$18,$12,$13,$14,$15,NULLIF($16,''))`, p.Tenant, p.Namespace, turn, id, version, index, capability, cap.Digest, prompt, projection, input, root, call, state, db.now().Add(5*time.Minute), buyer, flow.Meter.Model, flow.Meter.Version)
 	if err != nil {
 		return err
 	}
@@ -217,7 +217,7 @@ func (db Store) CompleteAgent(ctx context.Context, p Principal, key string, c Ag
 		var response, input Object
 		err := tx.QueryRow(ctx, `SELECT a.capability,a.provider_call_id,a.state,coalesce(a.child_id,''),a.case_id,a.version,a.response,a.projection FROM wf.agent_turn a JOIN wf.case_record r
  ON (a.tenant,a.ns,a.case_id,a.version)=(r.tenant,r.ns,r.id,r.revision)
- WHERE a.tenant=$1 AND a.ns=$2 AND a.id=$3 AND a.worker=$4 AND a.lease=$5 AND a.expiry>$6 AND a.deadline>$6 AND a.manifest=$7 AND r.status='ACTIVE' FOR UPDATE OF a,r`, p.Tenant, p.Namespace, c.ID, p.Actor, c.Lease, db.now(), digest).Scan(&cap, &call, &stage, &child, &id, &version, &response, &input)
+ WHERE a.tenant=$1 AND a.ns=$2 AND a.id=$3 AND a.worker=$4 AND a.lease=$5 AND a.expiry>$6 AND a.deadline>$6 AND a.manifest=$7 AND a.model=$8 AND a.prompt_revision=$9 AND r.status='ACTIVE' FOR UPDATE OF a,r`, p.Tenant, p.Namespace, c.ID, p.Actor, c.Lease, db.now(), digest, flow.Meter.Model, flow.Meter.Version).Scan(&cap, &call, &stage, &child, &id, &version, &response, &input)
 		if err == pgx.ErrNoRows {
 			return nil, ErrStale
 		}
@@ -234,7 +234,7 @@ func (db Store) CompleteAgent(ctx context.Context, p Principal, key string, c Ag
 				return nil, kernel.ErrInput
 			}
 			// Simulated provider has deterministic metering and a single charge per call.
-			if err = settleUsage(ctx, tx, p, call, "fixture-"+call, 320); err != nil {
+			if err = settleUsage(ctx, tx, p, call, flow.Meter.Provider+"-"+call, flow.Meter.Units, flow.Meter); err != nil {
 				return nil, err
 			}
 			response = c.Output

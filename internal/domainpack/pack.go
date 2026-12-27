@@ -9,6 +9,7 @@ import (
 
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/policy"
+	"example.com/tessora/sdk/go/pack"
 )
 
 type Suggestion struct {
@@ -25,16 +26,26 @@ type Declaration struct {
 	Suggestions []Suggestion      `json:"suggestions"`
 }
 
+// Native declarations share the public identity contract. Privileged
+// callbacks stay private to explicitly compiled trusted adapters.
+func Native(identity pack.Identity, readers map[string]string, suggestions []Suggestion) Declaration {
+	if !identity.Valid() {
+		return Declaration{}
+	}
+	return Declaration{ID: identity.ID, Version: identity.Version, Title: identity.Title, Readers: readers, Suggestions: suggestions}
+}
+
 type Planner func(string) (map[string]any, bool)
 type Compiler func([]byte) (*compiler.Plan, error)
 
 // Extensions are explicit application bindings. Neither metadata nor client
 // requests can grant a feature or bypass per-request authorization.
-type Extensions struct {
-	Purchasing, Shipment, AgentCatalog bool
-}
+type Extensions map[string]bool
+
+func (e Extensions) Has(name string) bool { return e[name] }
 
 type Pack struct {
+	pools        map[string]string
 	agents       AgentLoader
 	runtime      Runtime
 	extensions   Extensions
@@ -120,7 +131,7 @@ func (p *Pack) SignalSource() string {
 
 func (p *Pack) WithExtensions(ext Extensions) *Pack {
 	configured := *p
-	configured.extensions = ext
+	configured.extensions = maps.Clone(ext)
 	return &configured
 }
 
@@ -128,5 +139,5 @@ func (p *Pack) Extensions() Extensions {
 	if p == nil {
 		return Extensions{}
 	}
-	return p.extensions
+	return maps.Clone(p.extensions)
 }

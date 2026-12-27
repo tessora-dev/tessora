@@ -3,9 +3,8 @@ package decision
 
 import (
 	"encoding/json"
-	"errors"
+	"example.com/tessora/examples/procurement/extension"
 	"slices"
-	"strconv"
 
 	"example.com/tessora/examples"
 	"example.com/tessora/internal/registry"
@@ -15,17 +14,10 @@ const Award = "procurement.award@1.0.0"
 const Route = "procurement.route@1.0.0"
 const Supplement = "procurement.supplement@1.0.0"
 
-type Rule struct {
-	MinInclusive uint64
-	MaxExclusive *uint64
-	Role         string
-}
-type Table struct {
-	ID, Currency, HitPolicy string
-	Rules                   []Rule
-}
+type Rule = extension.Rule
+type Table = extension.Table
 
-var Blocked = errors.New("DECISION_BLOCKED")
+var Blocked = extension.Blocked
 
 func award() Table {
 	raw, _ := examples.Manifests.ReadFile("award.json")
@@ -49,26 +41,6 @@ func Lock(id string) (string, error) {
 		return registry.Digest(checks)
 	}
 	return "", Blocked
-}
-
-func (t Table) Unique(amount, currency string) (string, error) {
-	n, err := strconv.ParseUint(amount, 10, 64)
-	if err != nil || strconv.FormatUint(n, 10) != amount || currency != "TWD" || currency != t.Currency {
-		return "", Blocked
-	}
-	role := ""
-	for _, r := range t.Rules {
-		if n >= r.MinInclusive && (r.MaxExclusive == nil || n < *r.MaxExclusive) {
-			if role != "" || !slices.Contains(roles, r.Role) {
-				return "", Blocked
-			}
-			role = r.Role
-		}
-	}
-	if role == "" {
-		return "", Blocked
-	}
-	return role, nil
 }
 
 func Evaluate(id string, in map[string]any) (string, map[string]any, error) {

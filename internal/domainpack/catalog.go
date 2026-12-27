@@ -34,7 +34,7 @@ func NewEditions(defaults []Factory, extra ...Factory) (*Catalog, error) {
 		if err != nil {
 			return nil, fmt.Errorf("domain pack factory %d: %w", i, err)
 		}
-		if p == nil || p.plan == nil || p.roles == nil || !validDeclaration(p.studio) {
+		if p == nil || p.roles == nil || !validDeclaration(p.studio, p.pools != nil) || (p.pools == nil && p.plan == nil) {
 			return nil, fmt.Errorf("invalid domain pack declaration at %d", i)
 		}
 		id := p.ID()
@@ -60,8 +60,8 @@ func NewEditions(defaults []Factory, extra ...Factory) (*Catalog, error) {
 	return c, nil
 }
 
-func validDeclaration(d Declaration) bool {
-	if d.ID == "" || strings.TrimSpace(d.ID) != d.ID || strings.TrimSpace(d.Version) == "" || strings.TrimSpace(d.Title) == "" || len(d.Suggestions) == 0 {
+func validDeclaration(d Declaration, headless bool) bool {
+	if d.ID == "" || strings.TrimSpace(d.ID) != d.ID || strings.TrimSpace(d.Version) == "" || strings.TrimSpace(d.Title) == "" || (!headless && len(d.Suggestions) == 0) {
 		return false
 	}
 	for name, pin := range d.Readers {

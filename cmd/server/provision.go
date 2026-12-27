@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/rand"
+	"example.com/tessora/examples/packs"
 	"fmt"
 	"log"
 	"os"
@@ -37,7 +38,11 @@ authorization {
  users: [
  {user: scheduler, password: "%s"}
 `, get("broker"))
-	for _, name := range []string{"echo", "length"} {
+	pack, err := packs.Load(os.Getenv("TESSORA_DOMAIN_PACK"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	for _, name := range pack.Pools() {
 		token := get(name)
 		write("/"+name+"/session", token)
 		config += fmt.Sprintf(` {user: %[1]s, password: "%[2]s", permissions: {

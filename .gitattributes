@@ -37,3 +37,4 @@
 /profiles/edition-0.6.2/** text eol=lf
 contracts/pack-lifecycle.schema.json text eol=lf
 contracts/workflow-versions.schema.json text eol=lf
+/profiles/*-v3.openapi.json text eol=lf

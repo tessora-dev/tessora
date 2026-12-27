@@ -2,9 +2,11 @@ package pack
 
 import (
 	"encoding/json"
+	public "example.com/tessora/sdk/go/pack"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"example.com/tessora/examples"
 	"example.com/tessora/examples/procurement"
@@ -14,10 +16,7 @@ import (
 )
 
 func New() (*domainpack.Pack, error) {
-	p, err := domainpack.New(domainpack.Declaration{
-		ID: "procurement", Version: "1.0.0", Title: "Procurement",
-		Suggestions: []domainpack.Suggestion{{Label: "Check legal review", Instruction: "Add legal review for software licenses before executive approval."}},
-	}, procurement.Roles(), proposal, adapter.Compile, "shipment")
+	p, err := domainpack.New(domainpack.Native(public.Identity{ID: "procurement", Version: "1.0.0", Title: "Procurement"}, nil, []domainpack.Suggestion{{Label: "Check legal review", Instruction: "Add legal review for software licenses before executive approval."}}), procurement.Roles(), proposal, adapter.Compile, "shipment")
 	if err != nil {
 		return nil, err
 	}
@@ -29,6 +28,7 @@ func New() (*domainpack.Pack, error) {
 		InvitationHandle: func(role string) bool { return role == "vendor" },
 		LabAgent:         labAgent, DesignMocks: designMocks,
 		AgentFlow: domainpack.AgentFlow{
+			Meter:      domainpack.Meter{Provider: "fixture", Model: "simulated-v1", Version: "fixture-v1", Price: 2, Reserve: 1000, Units: 320},
 			OnDocument: procurement.Review, OnApproval: procurement.Compare,
 			Workflow: procurement.Intake, ValidResult: procurement.ValidResult,
 			AllowReport:     func(input map[string]any) bool { return input["request"] == "none" },
@@ -36,7 +36,7 @@ func New() (*domainpack.Pack, error) {
 		},
 		Human: humanPolicy{}, Correlation: procurement.Correlation, CompareOnApproval: "buyer",
 	})
-	return p.WithAgents(loadAgents).WithExtensions(domainpack.Extensions{Purchasing: true, Shipment: true, AgentCatalog: true}), nil
+	return p.WithAgents(loadAgents).WithExtensions(domainpack.Extensions{"procurement.purchase": true, "procurement.shipment": true, "agent.catalog": true}), nil
 }
 
 func proposal(text string) (map[string]any, bool) {
@@ -61,6 +61,17 @@ func proposal(text string) (map[string]any, bool) {
 }
 
 type humanPolicy struct{}
+
+func (humanPolicy) Terms(input map[string]any) (string, string) {
+	a, _ := input["amount"].(string)
+	c, _ := input["currency"].(string)
+	return a, c
+}
+func (h humanPolicy) Threshold(a, c string) (int64, bool) {
+	n, e := strconv.ParseInt(a, 10, 64)
+	return n, e == nil && h.ValidAssignment("manager", a, c)
+}
+func (humanPolicy) Schedule() (time.Duration, time.Duration) { return 24 * time.Hour, 48 * time.Hour }
 
 func (humanPolicy) AssignmentKind(assign string) string {
 	switch assign {

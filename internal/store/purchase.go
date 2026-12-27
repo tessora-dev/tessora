@@ -77,13 +77,13 @@ func (h EffectHost) Persist(ctx context.Context, tx pgx.Tx, id string, old, next
 	return h.db.persist(ctx, tx, h.scope, id, old, next)
 }
 func (db Store) effects(p Principal) EffectSession {
-	if db.Application == nil || !db.Pack.Extensions().Purchasing {
+	if db.Application == nil || !db.Pack.Extensions().Has("procurement.purchase") {
 		return nil
 	}
 	return db.Application.Bind(EffectHost{db, p})
 }
 func (db Store) Purchase(ctx context.Context, scope Principal, c Credentials, op, id, key string, cmd PurchaseCommand) (any, error) {
-	if db.Application == nil || !db.Pack.Extensions().Purchasing {
+	if db.Application == nil || !db.Pack.Extensions().Has("procurement.purchase") {
 		return nil, ErrHidden
 	}
 	return db.access(ctx, scope, c, op, id, func(tx pgx.Tx, i identity) (any, error) {

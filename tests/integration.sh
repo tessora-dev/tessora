@@ -23,7 +23,7 @@ cleanup_tessora_integration() {
 }
 trap cleanup_tessora_integration EXIT
 # The standalone pure-task load harness has no object dependencies.
-if [ -z "${TESSORA_LOAD:-}" ]; then
+if [ -z "${TESSORA_LOAD:-}" ] || [ "${TESSORA_TEST_CORE:-}" = 1 ]; then
   export TESSORA_TEST_S3_SECRET=$(openssl rand -hex 24)
   printf '{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}' "$TESSORA_TEST_S3_SECRET" > "$s3dir/s3.json"
   s3cid=$(docker run --rm -d $s3mount --entrypoint weed -p 127.0.0.1::8333 -v "$s3dir:/config:ro" chrislusf/seaweedfs:3.96 server -s3 -s3.config=/config/s3.json -dir=/data -volume.max=3 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0)
@@ -33,9 +33,17 @@ for i in $(seq 1 60); do
   if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres >/dev/null; then break; fi
   sleep 1
 done
-for file in design/kernel.sql migrations/*.sql; do
-  docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < "$file"
-done
+if [ "${TESSORA_TEST_CORE:-}" = 1 ]; then
+  docker exec "$cid" mkdir -p /tmp/setup/design /tmp/setup/deploy
+  docker cp design/kernel.sql "$cid:/tmp/setup/design/"
+  docker cp migrations "$cid:/tmp/setup/"
+  docker cp deploy/core "$cid:/tmp/setup/deploy/"
+  docker exec "$cid" psql -X -v ON_ERROR_STOP=1 -U postgres -f /tmp/setup/deploy/core/install.psql
+else
+  for file in design/kernel.sql migrations/*.sql; do
+    docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < "$file"
+  done
+fi
 docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres --set=secret="$runtime" <<'SQL'
 CREATE ROLE scheduler LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'secret' IN ROLE tessora_runtime;
 SQL
@@ -99,7 +107,17 @@ if [ -n "${TESSORA_LOAD:-}" ]; then
   if [ "${TESSORA_TEST_PREBUILT:-}" = t35 ] && [ "$TESSORA_LOAD" = full ]; then
     ./transport.test -test.count=1 -test.timeout=40m -test.v -test.run '^TestT35$'
   else
-    go test -count=1 "$@" ./internal/transport
+    if [ "${TESSORA_TEST_CORE:-}" = 1 ]; then
+      docker exec "$cid" psql -v ON_ERROR_STOP=1 -U postgres -c "CREATE DATABASE pack_cell TEMPLATE postgres"
+      docker exec -i "$cid" psql -X -v ON_ERROR_STOP=1 -U postgres -d pack_cell < deploy/tenant-isolation.sql
+      TESSORA_TEST_ADMIN="postgres://postgres:$admin@$addr/pack_cell?sslmode=disable" \
+      TESSORA_TEST_DATABASE="postgres://scheduler:$runtime@$addr/pack_cell?sslmode=disable" \
+      go test -count=1 "$@" ./internal/transport
+      docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < examples/procurement/install.sql
+      go test -count=1 -race -v -run '^Test(DomainPackRoutes|PackNativeEffect|T30|UnknownOrderNoResend|EffectCommitLoss)$' ./internal/transport
+    else
+      go test -count=1 "$@" ./internal/transport
+    fi
   fi
 else
   go test -race -count=1 "$@" ./...

@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"example.com/tessora/sdk/go/pack"
 	"io"
 	"net/http"
 	"sync"
@@ -46,10 +47,44 @@ func (c *Capacity) Reserve(r Resources) (func(), bool) {
 
 type Object = map[string]any
 
+// A failed pure task has no output. Never forward panic values to a client.
+func (w Worker) invoke(ctx context.Context, input Object) (result Object) {
+	defer func() {
+		if recover() != nil {
+			result = nil
+		}
+	}()
+	output, err := w.execute(ctx, input)
+	if err != nil || ctx.Err() != nil {
+		return nil
+	}
+	return output
+}
+
 func Echo(s string) Object   { return Object{"text": s} }
 func Length(s string) Object { return Object{"length": utf8.RuneCountInString(s)} }
 
+// WithTask binds one pure handler to its contract-specific routing identity.
+func (w Worker) WithTask(t pack.Task, fn func(context.Context, Object) (Object, error)) (Worker, error) {
+	if !t.Valid() || fn == nil || w.Pool != "" && w.Pool != t.Pool() {
+		return Worker{}, errors.New("invalid worker binding")
+	}
+	cat, e := registry.Extend([]pack.Task{t})
+	if e != nil {
+		return Worker{}, e
+	}
+	w.catalog = cat
+	w.uses = t.Uses
+	w.Pool = t.Pool()
+	w.execute = fn
+	return w, nil
+}
+
 type Worker struct {
+	catalog *registry.Catalog
+	uses    string
+	execute func(context.Context, Object) (Object, error)
+
 	Client                                *http.Client
 	JS                                    jetstream.JetStream
 	Tenant, Namespace, Pool, Session, API string
@@ -134,7 +169,11 @@ func (w Worker) ControlReady(ctx context.Context) bool {
 // including after a claim NAK. A retired host must leave the shared durable
 // available to peers. The server still checks authority at claim time.
 func (w Worker) RunWhenReady(ctx context.Context, ready func(context.Context) bool) error {
-	if w.Pool != "length" && w.Pool != "echo" {
+	if w.catalog != nil {
+		if w.Pool != "dp_"+w.catalog.Providers[w.uses].Digest {
+			return errors.New("worker pool mismatch")
+		}
+	} else if w.Pool != "length" && w.Pool != "echo" {
 		return errors.New("unregistered pool")
 	}
 	if _, err := registry.Development(); err != nil {
@@ -188,13 +227,18 @@ func (w Worker) RunWhenReady(ctx context.Context, ready func(context.Context) bo
 func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 	ctx, span := telemetry.Receive(ctx, http.Header(msg.Headers()), "worker.task")
 	defer span.End()
+	expected := w.uses
+	cat := w.catalog
+	if cat == nil {
+		cat, _ = registry.Development()
+		expected = "text." + w.Pool + "@1.0.0"
+	}
 	var d dispatch
 	if !registry.Decode("message", msg.Data(), &d) || d.Kind != "dispatch" || d.Tenant != w.Tenant || d.Namespace != w.Namespace || d.Pool != w.Pool ||
-		d.Capability != "text."+w.Pool+"@1.0.0" || msg.Subject() != "cmd.v1."+w.Tenant+"."+w.Pool+".pure" || msg.Headers().Get("Nats-Msg-Id") != d.ID {
+		d.Capability != expected || d.ID != d.DispatchID || msg.Subject() != "cmd.v1."+w.Tenant+"."+w.Pool+".pure" || msg.Headers().Get("Nats-Msg-Id") != d.ID {
 		msg.Term()
 		return
 	}
-	cat, _ := registry.Development()
 	cap := cat.Providers[d.Capability]
 	if cap.Inputs.Validate(d.Input) != nil {
 		msg.Term()
@@ -222,6 +266,10 @@ func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 	defer cancel()
 	done := make(chan Object, 1)
 	go func() {
+		if w.execute != nil {
+			done <- w.invoke(work, d.Input)
+			return
+		}
 		text := d.Input["text"].(string)
 		if w.Pool == "length" {
 			done <- Length(text)
@@ -241,11 +289,25 @@ func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 			}
 			msg.InProgress()
 		case output := <-done:
-			if cap.Outputs.Validate(output) != nil || !time.Now().Before(l.ExpiresAt) {
+			if work.Err() != nil {
+				return
+			}
+			status := "success"
+			if cap.Outputs.Validate(output) != nil {
+				status = "failure"
+				output = Object{}
+			}
+			if !time.Now().Before(l.ExpiresAt) {
 				return
 			}
 			id := l.AttemptID
-			data, err := json.Marshal(Object{"id": id, "kind": "result", "version": 1, "tenant": d.Tenant, "namespace": d.Namespace, "pool": d.Pool, "executionId": d.ExecutionID, "taskId": d.TaskID, "dispatchId": d.DispatchID, "attemptId": l.AttemptID, "epoch": l.Epoch, "status": "success", "payload": output})
+			envelope := Object{"id": id, "kind": "result", "version": 1, "tenant": d.Tenant, "namespace": d.Namespace, "pool": d.Pool, "executionId": d.ExecutionID, "taskId": d.TaskID, "dispatchId": d.DispatchID, "attemptId": l.AttemptID, "epoch": l.Epoch, "status": status, "payload": output}
+			data, err := json.Marshal(envelope)
+			if err != nil || len(data) > 65536 {
+				envelope["status"] = "failure"
+				envelope["payload"] = Object{}
+				data, err = json.Marshal(envelope)
+			}
 			if err != nil || len(data) > 65536 {
 				return
 			}
@@ -254,6 +316,9 @@ func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 				copies = 2
 			}
 			for range copies {
+				if work.Err() != nil {
+					return
+				}
 				if _, err = w.JS.PublishMsg(work, &nats.Msg{Subject: "evt.v1." + w.Tenant + "." + w.Pool + ".result", Data: data, Header: nats.Header(telemetry.Headers(work))}, jetstream.WithMsgID(id)); err != nil {
 					return
 				}

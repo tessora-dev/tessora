@@ -3,6 +3,7 @@ package pack
 import (
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/domainpack"
+	public "example.com/tessora/sdk/go/pack"
 )
 
 func New() (*domainpack.Pack, error) {
@@ -23,10 +24,7 @@ func build(version string, current bool) (*domainpack.Pack, error) {
 		}
 	}
 	compile := func(src []byte) (*compiler.Plan, error) { return compiler.CompileWithProfile(src, p) }
-	return domainpack.New(domainpack.Declaration{Readers: readers,
-		ID: "maintenance", Version: version, Title: "Maintenance",
-		Suggestions: []domainpack.Suggestion{{Label: "Inspect equipment", Instruction: "Suggest an equipment inspection checklist."}},
-	}, [][]string{{"technician", "inspection", "read"}}, proposal, compile, "")
+	return domainpack.New(domainpack.Native(public.Identity{ID: "maintenance", Version: version, Title: "Maintenance"}, readers, []domainpack.Suggestion{{Label: "Inspect equipment", Instruction: "Suggest an equipment inspection checklist."}}), [][]string{{"technician", "inspection", "read"}}, proposal, compile, "")
 }
 
 func proposal(text string) (map[string]any, bool) {

@@ -11,7 +11,7 @@ func TestAgentCatalogRequiresBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	unbound := new(Pack).WithExtensions(Extensions{AgentCatalog: true})
+	unbound := new(Pack).WithExtensions(Extensions{"agent.catalog": true})
 	for _, p := range []*Pack{nil, {}, unbound, unbound.WithAgents(func() (*registry.AgentBundle, error) { return nil, nil }), unbound.WithAgents(func() (*registry.AgentBundle, error) { return new(registry.AgentBundle), nil })} {
 		if d, err := p.AgentDigest(); err == nil || d != "" {
 			t.Fatal("unbound digest")
@@ -20,7 +20,7 @@ func TestAgentCatalogRequiresBinding(t *testing.T) {
 			t.Fatal("unbound agents")
 		}
 		pkgs, err := p.Packages()
-		if p.Extensions().AgentCatalog {
+		if p.Extensions().Has("agent.catalog") {
 			if err == nil || pkgs != nil {
 				t.Fatal("accepted broken binding")
 			}

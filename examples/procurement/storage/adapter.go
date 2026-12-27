@@ -17,7 +17,7 @@ type session struct {
 
 // Supports is shared by startup validation and runtime binding.
 func Supports(p *domainpack.Pack) bool {
-	return p.ID() == "procurement" && p.Studio().Version == "1.0.0" && p.Extensions().Purchasing
+	return p.ID() == "procurement" && p.Studio().Version == "1.0.0" && p.Extensions().Has("procurement.purchase")
 }
 
 func (a Adapter) Bind(host store.EffectHost) store.EffectSession {

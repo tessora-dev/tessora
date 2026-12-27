@@ -1,6 +1,7 @@
 package pack
 
 import (
+	"example.com/tessora/examples/maintenance/extension"
 	"strconv"
 	"strings"
 
@@ -17,7 +18,7 @@ func profile(current, withAgent bool) compiler.Profile {
 		Outcomes: []string{"pass", "hold"},
 	}
 	// Both evaluation and the lock use the same two exhaustive boolean rows.
-	rows := map[string]string{"false": "pass", "true": "hold"}
+	rows := extension.Rows()
 	p := compiler.Profile{
 		Inputs: compiler.Ports{"defect": "boolean"},
 		Decisions: map[string]compiler.Decision{

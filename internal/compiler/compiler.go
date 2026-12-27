@@ -24,6 +24,7 @@ func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 func (p *Plan) Visible(at, source string) bool { return p.visible[at][source] }
 
 type Plan struct {
+	structured                           bool
 	early                                map[string]bool
 	visible                              map[string]map[string]bool
 	contracts                            map[string]Contract
@@ -67,11 +68,17 @@ func Compile(src []byte) (*Plan, error) {
 }
 
 func CompileWithProfile(src []byte, profile Profile) (*Plan, error) {
-	m, err := parse(src)
+	cat, err := registry.Development()
 	if err != nil {
 		return nil, err
 	}
-	cat, err := registry.Development()
+	return compileCatalog(src, cat, profile, false)
+}
+func CompileCatalog(src []byte, cat *registry.Catalog) (*Plan, error) {
+	return compileCatalog(src, cat, Profile{}, true)
+}
+func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external bool) (*Plan, error) {
+	m, err := parse(src)
 	if err != nil {
 		return nil, err
 	}
@@ -114,6 +121,10 @@ func CompileWithProfile(src []byte, profile Profile) (*Plan, error) {
 			if !ok {
 				return nil, issue("UNRESOLVED_CAPABILITY", n.ID, n.Path+"/uses", "expected pinned provider", slices.Sorted(maps.Keys(cat.Providers))...)
 			}
+			if external && !strings.HasPrefix(n.Uses, "text.") {
+				p.extended = true
+				p.structured = true
+			}
 			p.lock[n.Uses] = cap.Digest
 		case "end":
 			allowed = append(allowed, "outcome", "bind")
@@ -153,6 +164,22 @@ func CompileWithProfile(src []byte, profile Profile) (*Plan, error) {
 			return nil, n.invalid("/edges", "expected a single success edge", "ok")
 		}
 		p.nodes[n.ID] = n
+	}
+	if p.structured {
+		for _, n := range p.nodes {
+			if n.Kind == "task" {
+				for k, v := range n.Bind {
+					s, _ := v.(string)
+					if name, ok := strings.CutPrefix(s, "$input."); ok {
+						in := cat.Providers[n.Uses].Inputs.Properties[k]
+						if in != nil {
+							p.required[name] = in.Types.ToStrings()[0]
+						}
+					}
+				}
+			}
+		}
+		profile.Inputs = maps.Clone(p.required)
 	}
 	if err := p.check(cat, profile.Inputs); err != nil {
 		return nil, err
@@ -293,6 +320,17 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 		parts := strings.Split(s, ".")
 		var source *schema.Schema
 		switch {
+		case p.structured && len(parts) == 2 && parts[0] == "$input" && target != nil:
+			name := parts[1]
+			typ := target.Types.ToStrings()[0]
+			if name == "" || name == "caseId" || name == "revision" || (name == "text" && typ != "string") || name == "items" || (p.required[name] != "" && p.required[name] != typ) {
+				return n.invalid("/bind/"+key, "incompatible run input")
+			}
+			if typ != "string" && typ != "boolean" {
+				return n.invalid("/bind/"+key, "unsupported run input")
+			}
+			p.required[name] = typ
+			continue
 		case s == "$input.text":
 			if p.extended {
 				p.required["text"] = "string"
@@ -327,9 +365,8 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 		default:
 			return issue("PATH_UNAVAILABLE", n.ID, path, "unsupported M1 binding", "$input.text", "$nodes.NAME.output.PORT")
 		}
-		// The only registered task input is a nonempty string. Require
-		// identical constraints for the fixed development catalog.
-		if target != nil && (source.Types.String() != target.Types.String() || source.MinLength == nil || *source.MinLength < *target.MinLength) {
+		// M1 and pack/v1 expose required scalar ports with identical constraints.
+		if target != nil && !compatibleScalar(source, target) {
 			return issue("INVALID_SCHEMA", n.ID, path, "incompatible port types")
 		}
 	}
@@ -344,8 +381,29 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 	return nil
 }
 
+func compatibleScalar(source, target *schema.Schema) bool {
+	if source == nil || target == nil {
+		return false
+	}
+	types := target.Types.ToStrings()
+	if len(types) != 1 || !slices.Equal(types, source.Types.ToStrings()) {
+		return false
+	}
+	switch types[0] {
+	case "boolean":
+		return true
+	case "string":
+		return target.MinLength == nil || source.MinLength != nil && *source.MinLength >= *target.MinLength
+	default:
+		return false
+	}
+}
+
 // Input and output policy belongs to the reader that selected the catalog.
 func (p *Plan) AcceptsStart(input map[string]any) bool {
+	if p.structured && len(input) != len(p.required) {
+		return false
+	}
 	if p.extended {
 		return input != nil && p.required.accepts(input)
 	}

@@ -105,7 +105,7 @@ func (db Store) prepareIncident(ctx context.Context, tx pgx.Tx, i identity, cmd 
 	if s.Status != "INCIDENT" || len(s.Events) == 0 || s.Events[len(s.Events)-1].Type == incidentProposed {
 		return "", kernel.ErrConflict
 	}
-	ledger, err := checkIncident(ctx, tx, i.Principal, cmd.Run, r)
+	ledger, err := db.checkIncident(ctx, tx, i.Principal, cmd.Run, r)
 	if err != nil {
 		return "", err
 	}
@@ -174,7 +174,7 @@ func (db Store) statement(i identity, cmd IncidentCommand, s kernel.State, ledge
 
 // Compare the persisted snapshot with append-only event rows. Refuse
 // active descendants and every native effect, even under a failed parent.
-func checkIncident(ctx context.Context, tx pgx.Tx, p Principal, run string, r locked) (string, error) {
+func (db Store) checkIncident(ctx context.Context, tx pgx.Tx, p Principal, run string, r locked) (string, error) {
 	event, e := opening(r.state)
 	if e != nil {
 		return "", e
@@ -207,7 +207,7 @@ func checkIncident(ctx context.Context, tx pgx.Tx, p Principal, run string, r lo
  AND NOT EXISTS(SELECT FROM tree JOIN wf.timers t ON t.run_id=tree.id WHERE t.tenant=$1 AND t.ns=$2 AND NOT t.cancelled AND t.fired_at IS NULL)
  AND NOT EXISTS(SELECT FROM tree JOIN wf.human_task h ON h.run_id=tree.id WHERE h.tenant=$1 AND h.ns=$2 AND h.status IN ('PENDING','CLAIMED'))
  AND NOT EXISTS(SELECT FROM work t WHERE t.state NOT IN ('SUCCEEDED','FAILED','CANCELLED')
- OR t.pool NOT IN ('echo','length') OR (t.epoch>0 AND t.disposition IS NULL)
+ OR NOT (t.pool=ANY($9::text[])) OR (t.epoch>0 AND t.disposition IS NULL)
  OR EXISTS(SELECT FROM wf.effects ef WHERE (ef.tenant,ef.ns,ef.task_id)=(t.tenant,t.ns,t.id)))
  AND ($7::text NOT IN ('TASK_FAILED','UNKNOWN_OUTCOME') OR EXISTS(
  SELECT FROM work w WHERE w.run_id=$3 AND w.id=$8 AND w.state='FAILED'
@@ -221,7 +221,7 @@ func checkIncident(ctx context.Context, tx pgx.Tx, p Principal, run string, r lo
  WHERE h.id IS DISTINCT FROM e.data->>'id' OR h.sequence IS DISTINCT FROM (e.data->>'sequence')::bigint
  OR h.event_type IS DISTINCT FROM e.data->>'type' OR h.payload IS DISTINCT FROM e.data->'data'),
  (SELECT encode(sha256(convert_to(coalesce(jsonb_agg(fact ORDER BY fact)::text,'[]'),'UTF8')),'hex') FROM facts)`,
-		p.Tenant, p.Namespace, run, r.state.Digest, len(r.state.Events), r.state.Events, event.Data["code"], event.Data["taskId"]).Scan(&valid, &ledger)
+		p.Tenant, p.Namespace, run, r.state.Digest, len(r.state.Events), r.state.Events, event.Data["code"], event.Data["taskId"], db.Pack.Pools()).Scan(&valid, &ledger)
 	if err != nil {
 		return "", err
 	}
@@ -264,7 +264,7 @@ func (db Store) decideIncident(ctx context.Context, tx pgx.Tx, i identity, cmd I
 		db.event(s, "INCIDENT_REVIEW_REJECTED", data)
 		return nil
 	}
-	ledger, err := checkIncident(ctx, tx, i.Principal, cmd.Run, r)
+	ledger, err := db.checkIncident(ctx, tx, i.Principal, cmd.Run, r)
 	if err != nil {
 		return err
 	}

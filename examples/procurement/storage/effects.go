@@ -17,7 +17,7 @@ import (
 func (w *purchaseTx) receive() error {
 	e := &w.purchase.Evidence
 	source, correlation, ok := w.Pack().SignalBinding()
-	if !ok || !w.Pack().Extensions().Purchasing || !w.Pack().Extensions().Shipment || correlation != procurement.Correlation {
+	if !ok || !w.Pack().Extensions().Has("procurement.purchase") || !w.Pack().Extensions().Has("procurement.shipment") || correlation != procurement.Correlation {
 		return store.ErrEvidence
 	}
 	key, err := w.Correlate(w.ctx, w.tx, source, correlation, w.id, e.Document.Version, e.PO)

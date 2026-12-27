@@ -114,8 +114,15 @@ func (w transition) open(s kernel.State) (kernel.State, error) {
 				a.Context[node] = out
 			}
 		}
-		a.Amount, _ = v.Input["amount"].(string)
-		a.Currency, _ = v.Input["currency"].(string)
+		policy := w.Pack.HumanPolicy()
+		if policy == nil {
+			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
+		}
+		a.Amount, a.Currency = policy.Terms(v.Input)
+		reminder, escalate := policy.Schedule()
+		if reminder <= 0 || escalate <= reminder {
+			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
+		}
 		if !w.Pack.ValidAssignment(a.Kind, a.Amount, a.Currency) {
 			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
 		}
@@ -131,10 +138,10 @@ func (w transition) open(s kernel.State) (kernel.State, error) {
 			return w.reducer.Block(s, "MISSING_MANAGER"), nil
 		}
 		w.event(&s, "HUMAN_OPENED", Object{"taskId": task, "visit": v.ID})
-		if err = w.timer(v, "reminder", 24*time.Hour, ""); err != nil {
+		if err = w.timer(v, "reminder", reminder, ""); err != nil {
 			return s, err
 		}
-		return s, w.timer(v, "escalate", 48*time.Hour, "")
+		return s, w.timer(v, "escalate", escalate, "")
 	}
 	return s, kernel.ErrConflict
 }

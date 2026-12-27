@@ -182,7 +182,7 @@ func (db Store) Backlog(ctx context.Context, p Principal) ([]QueueStats, error) 
  JOIN wf.outbox o ON (o.tenant,o.ns,o.id)=(t.tenant,t.ns,t.dispatch_id)
  WHERE t.tenant=$1 AND t.ns=$2 AND t.state='QUEUED' AND r.state='RUNNING' AND o.due_at<=now())
  SELECT p.name,count(e.pool),coalesce(extract(epoch FROM now()-min(e.due_at)),0)::float8
- FROM (VALUES ('echo'),('length')) p(name) LEFT JOIN eligible e ON e.pool=p.name GROUP BY p.name`, p.Tenant, p.Namespace)
+ FROM unnest($3::text[]) p(name) LEFT JOIN eligible e ON e.pool=p.name GROUP BY p.name`, p.Tenant, p.Namespace, db.Pack.Pools())
 		if err != nil {
 			return err
 		}

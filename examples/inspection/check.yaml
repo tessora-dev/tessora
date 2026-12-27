@@ -1,0 +1,17 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: inspection
+version: 1.0.0
+start: verify
+nodes:
+- id: verify
+  kind: task
+  uses: inspection.check@1.0.0
+  bind: {asset: "$input.asset", defect: "$input.defect"}
+  edges: {ok: done}
+- id: done
+  kind: end
+  outcome: COMPLETED
+  bind: {asset: "$nodes.verify.output.asset", hold: "$nodes.verify.output.hold"}
+  edges: {}

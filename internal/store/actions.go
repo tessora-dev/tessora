@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -11,7 +12,7 @@ import (
 )
 
 func (db Store) Renew(ctx context.Context, p Principal, key, id, attempt string, epoch int) (time.Time, error) {
-	if p.Pool == "" {
+	if p.Pool == "" || !slices.Contains(db.Pack.Pools(), p.Pool) {
 		return time.Time{}, ErrDenied
 	}
 	return command(ctx, db, p, "renew", id, key, []any{attempt, epoch}, func(tx pgx.Tx) (time.Time, error) {

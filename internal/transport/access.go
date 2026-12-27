@@ -180,7 +180,7 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 	route("POST", "human-tasks/{id}/claim", "claimHumanTask")
 	route("POST", "human-tasks/{id}/decisions", "decide")
 	route("POST", "human-tasks/{id}/action-sessions", "openActionSession")
-	if db.Pack.Extensions().Purchasing {
+	if db.Pack.Extensions().Has("procurement.purchase") {
 		route("GET", "rfqs/{rfq}/bids/{id}", "getBid")
 	}
 	route("GET", "artifacts/{id}", "getArtifactHandle")
@@ -193,7 +193,7 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 	route("POST", "cases", "createCase")
 	route("POST", "cases/{id}/documents", "replaceDocument")
 	route("GET", "cases/{id}", "resolveCase")
-	if db.Pack.Extensions().Purchasing {
+	if db.Pack.Extensions().Has("procurement.purchase") {
 		route("GET", "cases/{id}/procurement", "getPurchase")
 		route("POST", "cases/{id}/procurement", "changePurchase")
 	}

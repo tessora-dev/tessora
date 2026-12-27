@@ -25,7 +25,7 @@ func TestPackProjectionBoundary(t *testing.T) {
 		{app, "A", false},
 		{nil, "", false},
 		{other, "", false},
-		{other.WithExtensions(domainpack.Extensions{Purchasing: true}), "", false},
+		{other.WithExtensions(domainpack.Extensions{"procurement.purchase": true}), "", false},
 		{app.WithRuntime(domainpack.Runtime{}), "", true},
 		{app.WithExtensions(domainpack.Extensions{}), "", true},
 	} {

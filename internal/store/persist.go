@@ -82,13 +82,14 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 			b.Queue("UPDATE wf.attempts SET disposition='CANCELLED' WHERE tenant=$1 AND ns=$2 AND task_id=$3 AND disposition IS NULL", tenant, ns, id)
 		}
 		if !exists {
-			pool := "echo"
-			if t.Uses == "text.length@1.0.0" {
-				pool = "length"
-			}
+
 			if s.Service != "" {
 				b.Queue("INSERT INTO wf.tasks(tenant,ns,id,run_id,visit_id,state,pool) VALUES($1,$2,$3,$4,$5,$6,'effect')", tenant, ns, id, run, t.Visit, t.State)
 				continue
+			}
+			pool := db.Pack.Pool(t.Uses)
+			if pool == "" {
+				return ErrEvidence
 			}
 			dispatch := db.ID()
 			b.Queue("INSERT INTO wf.tasks(tenant,ns,id,run_id,visit_id,state,dispatch_id,pool) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", tenant, ns, id, run, t.Visit, t.State, dispatch, pool)

@@ -59,7 +59,7 @@ func TestAgentOperationsRequireBoundCatalog(t *testing.T) {
 	}
 	worker := Principal{Tenant: "acme", Namespace: "lab", Actor: "one", Role: "agent"}
 	scheduler := Principal{Tenant: "acme", Namespace: "lab", Actor: "kernel"}
-	for _, p := range []*domainpack.Pack{nil, other, other.WithExtensions(domainpack.Extensions{AgentCatalog: true}), app.WithRuntime(domainpack.Runtime{}), app.WithExtensions(domainpack.Extensions{}), app.WithAgents(nil)} {
+	for _, p := range []*domainpack.Pack{nil, other, other.WithExtensions(domainpack.Extensions{"agent.catalog": true}), app.WithRuntime(domainpack.Runtime{}), app.WithExtensions(domainpack.Extensions{}), app.WithAgents(nil)} {
 		db := Store{Pack: p, Agents: true}
 		if _, err := db.ClaimAgent(t.Context(), worker, "claim", "turn", "model"); err != ErrDenied {
 			t.Fatal(p.ID(), "claim", err)

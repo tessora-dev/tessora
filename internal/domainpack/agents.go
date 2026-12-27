@@ -20,7 +20,7 @@ func (p *Pack) WithAgents(load AgentLoader) *Pack {
 }
 
 func (p *Pack) agentBundle() (*registry.AgentBundle, error) {
-	if p == nil || !p.extensions.AgentCatalog || p.agents == nil {
+	if p == nil || !p.extensions.Has("agent.catalog") || p.agents == nil {
 		return nil, errors.New("agent catalog unavailable")
 	}
 	bundle, err := p.agents()
@@ -55,7 +55,7 @@ func (p *Pack) Packages() ([]registry.Package, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !p.Extensions().AgentCatalog {
+	if !p.Extensions().Has("agent.catalog") {
 		return []registry.Package{text}, nil
 	}
 	bundle, err := p.agentBundle()

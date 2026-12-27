@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,12 +20,14 @@ type Lease struct {
 }
 
 func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string) (Lease, error) {
-	if p.Pool == "" {
+	if p.Pool == "" || !slices.Contains(db.Pack.Pools(), p.Pool) {
 		return Lease{}, ErrDenied
 	}
 	return command(ctx, db, p, "claim", id, key, dispatch, func(tx pgx.Tx) (Lease, error) {
-		if err := requireText(ctx, tx, p, true, true); err != nil {
-			return Lease{}, err
+		if p.Pool == "echo" || p.Pool == "length" {
+			if err := requireText(ctx, tx, p, true, true); err != nil {
+				return Lease{}, err
+			}
 		}
 		var run string
 		err := tx.QueryRow(ctx, "SELECT run_id FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND id=$3 AND pool=$4", p.Tenant, p.Namespace, id, p.Pool).Scan(&run)
@@ -72,7 +75,7 @@ type Result struct {
 }
 
 func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) error {
-	if p.Pool == "" {
+	if p.Pool == "" || !slices.Contains(db.Pack.Pools(), p.Pool) {
 		return ErrDenied
 	}
 	_, err := command(ctx, db, p, "result", "", key, f, func(tx pgx.Tx) (bool, error) {
