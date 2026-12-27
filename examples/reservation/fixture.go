@@ -44,12 +44,21 @@ func (f Fixture) Prepare(ctx context.Context, q effect.Request) error {
 }
 
 func (f Fixture) Submit(ctx context.Context, q effect.Request) (effect.Fact, error) {
+	return f.record(ctx, q, false)
+}
+
+// Seal competes for the same immutable pathname as Submit. Only the
+// winner may install a fact. The loser reads that winner, even on retry.
+func (f Fixture) Seal(ctx context.Context, q effect.Request) (effect.Fact, error) {
+	return f.record(ctx, q, true)
+}
+func (f Fixture) record(ctx context.Context, q effect.Request, seal bool) (effect.Fact, error) {
 	var empty effect.Fact
 	if err := f.Prepare(ctx, q); err != nil {
 		return empty, err
 	}
 	fact := effect.Fact{Request: q, Receipt: q.Key, Outcome: effect.Confirmed}
-	if q.Action.Name == "refuse" {
+	if seal || q.Action.Name == "refuse" {
 		fact.Outcome = effect.NotExecuted
 	}
 	tmp, err := os.CreateTemp(f.Directory, ".pending-")

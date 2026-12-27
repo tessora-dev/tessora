@@ -16,7 +16,11 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND to_regclass('wf.effect_approval') IS NOT NULL AND to_regclass('wf.effect_series') IS NOT NULL AND to_regclass('wf.effect_event') IS NOT NULL
  AND to_regclass('wf.effect_attestation') IS NOT NULL AND to_regclass('wf.workflow_referral') IS NOT NULL
  AND NOT has_any_column_privilege('wf.effect_approval','INSERT')
- AND NOT has_column_privilege('wf.effect_approval','plan_digest','UPDATE')
+ AND (SELECT count(*)=2 FROM pg_attribute WHERE attrelid=to_regclass('wf.effect_approval') AND attname IN ('authorized_by','authorized_at') AND NOT attisdropped)
+ AND NOT has_table_privilege('wf.effect_approval','DELETE,TRUNCATE')
+ AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid=to_regclass('wf.effect_approval')
+ AND attnum>0 AND NOT attisdropped AND attname<>'lock_marker'
+ AND has_column_privilege(attrelid,attnum,'UPDATE'))
  AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.reconciliation_record'::regclass AND polname='permanent_revocation' AND NOT polpermissive AND polcmd='w')
  AND (SELECT count(*) FROM pg_index WHERE indrelid='wf.effect_event'::regclass AND indisvalid AND indisunique
  AND indexrelid IN (to_regclass('wf.one_effect_send'),to_regclass('wf.one_effect_fact'),to_regclass('wf.one_effect_ticket')))=3

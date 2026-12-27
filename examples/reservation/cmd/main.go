@@ -58,7 +58,7 @@ func run(ctx context.Context, args []string, in io.Reader) (any, error) {
 			return digest, nil
 		}
 	}
-	if len(args) != 2 && !(len(args) == 3 && args[0] == "advance") {
+	if len(args) != 2 && !(len(args) == 3 && (args[0] == "advance" || args[0] == "seal")) {
 		return nil, store.ErrDenied
 	}
 	dir := os.Getenv("TESSORA_RESERVATION_DIR")
@@ -90,10 +90,13 @@ func run(ctx context.Context, args []string, in io.Reader) (any, error) {
 		return db.PrepareEffects(ctx, p, args[1], steps)
 	case "status":
 		return db.EffectProgress(ctx, p, args[1])
-	case "advance":
+	case "advance", "seal":
 		if len(args) == 3 {
 			rev, e := strconv.ParseInt(args[2], 10, 64)
 			if e == nil && rev > 0 {
+				if args[0] == "seal" {
+					return db.SealEffect(ctx, p, args[1], rev)
+				}
 				return db.AdvanceEffects(ctx, p, args[1], rev)
 			}
 		}

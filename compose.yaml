@@ -68,8 +68,9 @@ services:
       - ./migrations/017_retry_policy.sql:/docker-entrypoint-initdb.d/017.sql:ro
       - ./migrations/018_incident_review.sql:/docker-entrypoint-initdb.d/018.sql:ro
       - ./migrations/019_effect_series.sql:/docker-entrypoint-initdb.d/019.sql:ro
-      - ./deploy/tenant-isolation.sql:/docker-entrypoint-initdb.d/019.sql:ro
-      - ./deploy/local/tenant-binding.sql:/docker-entrypoint-initdb.d/020.sql:ro
+      - ./migrations/020_effect_approval.sql:/docker-entrypoint-initdb.d/020.sql:ro
+      - ./deploy/tenant-isolation.sql:/docker-entrypoint-initdb.d/021.sql:ro
+      - ./deploy/local/tenant-binding.sql:/docker-entrypoint-initdb.d/022.sql:ro
       - ./deploy/local/role.sh:/docker-entrypoint-initdb.d/009.sh:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "scheduler", "-d", "postgres"]

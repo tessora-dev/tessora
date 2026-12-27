@@ -38,6 +38,8 @@ apply_as_migration migrations/017_retry_policy.sql
 apply_as_migration migrations/017_retry_policy.sql
 apply_as_migration migrations/018_incident_review.sql
 apply_as_migration migrations/019_effect_series.sql
+apply_as_migration migrations/020_effect_approval.sql
+apply_as_migration migrations/020_effect_approval.sql
 sql <<'SQL'
 INSERT INTO wf.incident_policy VALUES ('a','lab',repeat('1',64));
 INSERT INTO wf.reconciliation_record VALUES ('a','lab','REC-1','parent',repeat('2',64));
@@ -47,6 +49,11 @@ SET LOCAL wf.tenant='a';
 SET LOCAL wf.ns='lab';
 DO $$
 BEGIN
+ IF has_any_column_privilege(current_user,'wf.effect_approval','INSERT')
+ OR has_table_privilege(current_user,'wf.effect_approval','DELETE,TRUNCATE')
+ OR has_column_privilege(current_user,'wf.effect_approval','expires_at','UPDATE')
+ OR has_column_privilege(current_user,'wf.effect_approval','revoked_at','UPDATE')
+ THEN RAISE EXCEPTION 'runtime can self-approve'; END IF;
  IF has_table_privilege(current_user,'wf.effect_event','UPDATE,DELETE')
  OR has_table_privilege(current_user,'wf.effect_series','UPDATE,DELETE')
  OR has_table_privilege(current_user,'wf.effect_attestation','UPDATE,DELETE')
@@ -137,4 +144,4 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 019, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 020, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"

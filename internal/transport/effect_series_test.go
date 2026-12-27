@@ -446,3 +446,86 @@ func TestEffectCommitLoss(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestEffectSeal(t *testing.T) {
+	for _, mode := range []string{"withdrawn", "executed", "race"} {
+		t.Run(mode, func(t *testing.T) {
+			ctx := t.Context()
+			l, priv, f, p, r := effectLab(t)
+			plan := steps(l, 2)
+			a, e := l.db.PrepareEffects(ctx, p, r.ID, plan)
+			check(t, e)
+			a, e = l.db.AdvanceEffects(ctx, p, r.ID, a.Revision)
+			check(t, e)
+			var q effect.Request
+			authorize := l.db.Effects.Authorize
+			checks := 0
+			l.db.Effects.Authorize = func(c context.Context, tx pgx.Tx, svc store.Principal, op effect.Request) error {
+				checks++
+				q = op
+				if checks >= 2 && mode != "executed" {
+					return store.ErrDenied
+				}
+				return authorize(c, tx, svc, op)
+			}
+			f.mode = "lost"
+			a, e = l.db.AdvanceEffects(ctx, p, r.ID, a.Revision)
+			if a.State != "UNKNOWN_OUTCOME" || (mode == "executed" && (e != nil || len(f.sends) != 2)) || (mode != "executed" && (e != store.ErrDenied || len(f.sends) != 1)) {
+				t.Fatal(a, e)
+			}
+			if _, e = l.db.SealEffect(ctx, p, r.ID, a.Revision); e != store.ErrDenied {
+				t.Fatal(e)
+			}
+			escalated := l.call("ops", effectPath, obj{"action": "escalate", "run": r.ID, "revision": a.Revision, "reference": "OPS-22"}, 200)
+			rev := int64(escalated["revision"].(float64))
+			var concurrent chan effect.Fact
+			if mode == "race" {
+				concurrent = make(chan effect.Fact, 1)
+				go func() { fact, _ := f.Fixture.Submit(ctx, q); concurrent <- fact }()
+			}
+			digest, e := l.db.SealEffect(ctx, p, r.ID, rev)
+			check(t, e)
+			got, e := f.Lookup(ctx, q)
+			check(t, e)
+			if concurrent != nil && <-concurrent != got {
+				t.Fatal("two provider facts")
+			}
+			if got.EvidenceDigest() != digest || mode == "withdrawn" && got.Outcome != effect.NotExecuted || mode == "executed" && got.Outcome != effect.Confirmed {
+				t.Fatal(got)
+			}
+			// Simulate a delayed independent delivery outside the engine.
+			late, e := f.Fixture.Submit(ctx, q)
+			check(t, e)
+			if late != got {
+				t.Fatal("seal replaced")
+			}
+			l.count("audit WHERE ns=$1 AND action='sealEffect'", 1)
+			l.count("effect_attestation WHERE ns=$1", 0)
+			l.exec("INSERT INTO wf.reconciliation_record(tenant,ns,reference,run_id,evidence_sha256) VALUES('acme',$1,'REC-22',$2,$3)", r.ID, digest)
+			obs := obj{"action": "observe", "run": r.ID, "revision": rev, "reference": "REC-22", "expires": l.now.Add(time.Minute).Unix()}
+			proof := l.call("john", effectPath, obs, 200)["statement"].(string)
+			obs["action"] = "reconcile"
+			obs["signature"] = hex.EncodeToString(ed25519.Sign(priv, []byte(proof)))
+			out := l.call("john", effectPath, obs, 200)
+			if got.Outcome == effect.Confirmed {
+				if out["state"] != "SETTLED" {
+					t.Fatal(out)
+				}
+				return
+			}
+			if out["state"] != "READY" || out["reverse"] != true || out["position"] != float64(0) {
+				t.Fatal(out)
+			}
+			if _, e = l.db.AdvanceEffects(ctx, p, r.ID, rev+1); e != store.ErrDenied {
+				t.Fatal("reversal without approval", e)
+			}
+			l.db.Effects.Authorize = authorize
+			f.mode = ""
+			a, e = l.db.AdvanceEffects(ctx, p, r.ID, rev+1)
+			check(t, e)
+			if a.State != "REVERSED" || len(f.sends) != 2 || !f.sends[1].Reverse {
+				t.Fatal(a)
+			}
+		})
+	}
+}

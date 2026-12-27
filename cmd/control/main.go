@@ -231,7 +231,8 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"016_sweep_cleanup.sql", "SELECT to_regclass('wf.sweep_retention') IS NOT NULL AND has_table_privilege('tessora_runtime','wf.sweep_retry','DELETE')"},
 		{"017_retry_policy.sql", "SELECT EXISTS(SELECT FROM pg_policy WHERE polrelid='wf.sweep_retry'::regclass AND polname='obsolete_only' AND polcmd='d' AND NOT polpermissive)"},
 		{"018_incident_review.sql", "SELECT to_regclass('wf.incident_policy') IS NOT NULL AND to_regclass('wf.reconciliation_record') IS NOT NULL AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.history'::regclass AND polname='reviewed_waiver' AND NOT polpermissive AND polcmd='a')"},
-		{"019_effect_series.sql", "SELECT to_regclass('wf.effect_approval') IS NOT NULL AND to_regclass('wf.effect_series') IS NOT NULL AND to_regclass('wf.effect_event') IS NOT NULL AND to_regclass('wf.effect_attestation') IS NOT NULL AND to_regclass('wf.workflow_referral') IS NOT NULL"},
+		{"019_effect_series.sql", "SELECT to_regclass('wf.effect_series') IS NOT NULL AND to_regclass('wf.effect_event') IS NOT NULL AND to_regclass('wf.effect_attestation') IS NOT NULL AND to_regclass('wf.workflow_referral') IS NOT NULL"},
+		{"020_effect_approval.sql", "SELECT count(*)=2 FROM pg_attribute WHERE attrelid=to_regclass('wf.effect_approval') AND attname IN ('authorized_by','authorized_at') AND NOT attisdropped"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {

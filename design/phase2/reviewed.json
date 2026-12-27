@@ -1,5 +1,5 @@
 {
-  "cmd/control/main.go": "97fab29bdbbf288ba799e5561824df4701ac99f3b2d35955d05c1fdf748c241a",
+  "cmd/control/main.go": "16f94ce9af0c603687fe4c31be6a9a2638450c075c2664c0d7368b2e3c88ff97",
   "cmd/server/main.go": "0cba6b40adf2b7f6eb4de4f903d3ff69952479b9fda1a51eadbc22746681fe40",
   "cmd/server/newchat.go": "1eb27812502083622fbecab67549827e9940a3b8730dbfd5cd27381bf05c17d1",
   "cmd/server/provision.go": "6f5a524e92a4d7fb23e85b6fd605f85f9caaf4528ed1a40b9b17b007bf259c77",
@@ -25,14 +25,14 @@
   "examples/procurement/storage/effects.go": "03b39768eab56831c635b55999358f216308b29306fe810b9b27c0e326934b07",
   "examples/procurement/storage/purchase.go": "951e0c77dbdc046e89e105c25edda2d9aa0498119646c8ed93c064744543d8b2",
   "examples/procurement/storage/recovery.go": "84c660677e4a86710741160f7fc803bbf209663072e2e0257ac367c2099aec0f",
-  "examples/reservation/cmd/main.go": "b2580db0e3b19ed48cde9323de7406595ff2cd35a9747d377accab2b201d4477",
-  "examples/reservation/fixture.go": "9fb0016c47248cdc079474ed486beb2a75fbf403686834ac75958550fa21454e",
+  "examples/reservation/cmd/main.go": "c08c141662d4c7795f640c7d62350ab60e82242aecc260d68f7940307e70e614",
+  "examples/reservation/fixture.go": "987e4067c15fbe136e6072d47a9c14a0b75f9f2df0bda3c22cd433286150b155",
   "examples/shipment/handler.go": "787d33a82bdfbdba5282bb3079cff8741a9fd336d457980c086eda460400dc7a",
   "internal/domainpack/agents.go": "c38442dedeb6a7a65dd2403f1ee4b003bb48a96ef83d00526136d451be025a3e",
   "internal/registry/agents.go": "8515070a4cdb755a2908bc78f9625f0de8eefa3ec51e797cf3cd34553925f2a5",
   "internal/registry/wire.go": "f336a9ba0f285156bbdf2972a7e4ce80dd9f037b707426b84cc33968108e5b38",
   "internal/store/effect_review.go": "5b0752b3915c6b1fbf441ada37581067814e2c187426475407cc3db96a31641f",
-  "internal/store/effect_series.go": "cb4a6d8bad6c5b4016eb28864138d25e8585e33a445f6f3ecafe66a70292891b",
+  "internal/store/effect_series.go": "ce4b1bd279c8c283352f63c68c10d1e2fa1b40c6695559016da1aaf97f981dac",
   "internal/store/incidents.go": "dc62873b4d01df60f9b475e224b3dcd987c87567b67c10530b427a73b8c1b72c",
   "internal/store/purchase.go": "5e159ecc08f8d8e7b53f9cd805a5af253593e9211605edc5b4f0ff0af94580c1",
   "internal/store/reconciliation.go": "93ac6c9125f9316b9fb19627bd4648d99074cc3a0afc19b020bddffd25f9840f",
@@ -47,6 +47,7 @@
   "internal/transport/studio.go": "a8170c23760b28ccf6163d427cf440e1f0fb961808edc45d35730f7db906f3cd",
   "internal/transport/tenants.go": "f3205b9705cd948ed9fd74dadc9881b440dfc7eceb9a3084d8c14c450f6d6818",
   "internal/workload/workload.go": "61c1ccc5e1f1cd0e54fcbdd6dab55e7e5fd8731f81411546a4472e6584528c21",
-  "migrations/019_effect_series.sql": "3c2b72cd5ddf9c78106967407dbeab372f21dc1b129875c986dded55075385ce",
-  "sdk/go/effect/provider.go": "fca98a302511bbee05324c517c45cfb7c6aeed40ec58660b087f9ed03e2ead8f"
+  "migrations/019_effect_series.sql": "d2a6424175043a30471af55ada15ae02badf32afa5bc255f92db38b35f1e92b2",
+  "migrations/020_effect_approval.sql": "390ec829f405db5130274971c1089e89339dfaeec59e63dbbd79c496fc195472",
+  "sdk/go/effect/provider.go": "549decd589f098f2c65695b4313c52f1c3f6b2c3abc5136a98b47ed3e56bd3e3"
 }

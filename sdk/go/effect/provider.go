@@ -74,3 +74,10 @@ func (f Fact) EvidenceDigest() string {
 	h := sha256.Sum256(raw)
 	return hex.EncodeToString(h[:])
 }
+
+// Sealer is optional. A provider can atomically close an operation key
+// forever against any late Submit, returning the preexisting fact if one
+// won the race. Never implement this using a missing lookup alone.
+type Sealer interface {
+	Seal(context.Context, Request) (Fact, error)
+}

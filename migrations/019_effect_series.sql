@@ -5,20 +5,6 @@ SET LOCAL search_path=wf,pg_catalog;
 CREATE POLICY permanent_revocation ON reconciliation_record AS RESTRICTIVE
  FOR UPDATE USING (revoked_at IS NULL) WITH CHECK (true);
 
--- The deployment authority can approve an exact plan for a service login.
--- No runtime principal may create or change its own approval.
-CREATE TABLE effect_approval (
- tenant text, ns text, run_id text, login name NOT NULL, login_oid oid NOT NULL,
- release_digest text NOT NULL, plan_digest text NOT NULL, expires_at timestamptz NOT NULL,
- revoked_at timestamptz, lock_marker boolean,
- PRIMARY KEY(tenant,ns,run_id), FOREIGN KEY(tenant,ns,run_id) REFERENCES runs
-);
-ALTER TABLE effect_approval ENABLE ROW LEVEL SECURITY;
-ALTER TABLE effect_approval FORCE ROW LEVEL SECURITY;
-CREATE POLICY scoped ON effect_approval USING
- (tenant=current_setting('wf.tenant',true) AND ns=current_setting('wf.ns',true));
-GRANT SELECT, UPDATE(lock_marker) ON effect_approval TO tessora_runtime;
-
 -- A completed root can authorize at most one series. Its business key
 -- cannot be reused by another root even after an ambiguous transmission.
 CREATE TABLE effect_series (

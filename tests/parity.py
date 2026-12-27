@@ -176,6 +176,7 @@ def inventory():
         "examples/reservation/fixture.go",
         "examples/reservation/cmd/main.go",
         "migrations/019_effect_series.sql",
+        "migrations/020_effect_approval.sql",
         "deploy/effect-custodian.sql",
         "deploy/effect-evidence.sql",
         "internal/store/incidents.go",

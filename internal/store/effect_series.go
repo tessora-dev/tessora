@@ -24,7 +24,7 @@ func ApprovedEffect(ctx context.Context, tx pgx.Tx, p Principal, q effect.Reques
 	var allowed bool
 	err := tx.QueryRow(ctx, "WITH approved AS MATERIALIZED (SELECT expires_at FROM wf.effect_approval WHERE tenant=$1 AND ns=$2 AND run_id=$3 "+
 		"AND login=session_user AND session_user=current_user AND login::text=$4 AND login_oid=session_user::regrole::oid "+
-		"AND release_digest=$5 AND plan_digest=$6 AND revoked_at IS NULL FOR SHARE) SELECT EXISTS(SELECT FROM approved WHERE expires_at>clock_timestamp())",
+		"AND release_digest=$5 AND plan_digest=$6 AND revoked_at IS NULL AND authorized_by IS NOT NULL AND authorized_at IS NOT NULL FOR SHARE) SELECT EXISTS(SELECT FROM approved WHERE expires_at>clock_timestamp())",
 		p.Tenant, p.Namespace, q.Run, p.Actor, q.Release, q.Plan).Scan(&allowed)
 	if err != nil {
 		return err
@@ -331,4 +331,56 @@ func (db Store) stopExpired(ctx context.Context, tx pgx.Tx, p Principal, s *seri
 	}
 	*out = s.EffectStatus
 	return nil
+}
+
+// SealEffect closes the reserved key at an authoritative provider after
+// operator escalation. No forward grant is needed to prohibit a future
+// send. This cannot settle the series or replace signed reconciliation.
+func (db Store) SealEffect(ctx context.Context, p Principal, run string, revision int64) (string, error) {
+	if p.Role != "effect-service" || p.Pool != "" || db.Effects == nil || db.Effects.Authorize == nil {
+		return "", ErrDenied
+	}
+	var digest string
+	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
+		if e := db.effectPolicy(ctx, tx, p); e != nil {
+			return e
+		}
+		s, e := db.loadSeries(ctx, tx, p, run)
+		if e != nil {
+			return e
+		}
+		if s.creator != p.Actor || s.actor == p.Actor {
+			return ErrDenied
+		}
+		if s.State != "ESCALATED" || s.Revision != revision {
+			return kernel.ErrConflict
+		}
+		q, e := s.request(ctx, tx, p)
+		if e != nil {
+			return e
+		}
+		provider := db.Effects.Providers[q.Action.Provider]
+		closer, ok := provider.(effect.Sealer)
+		if !ok {
+			return ErrDenied
+		}
+		c, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		fact, e := closer.Seal(c, q)
+		if e != nil || !fact.Matches(q) {
+			return ErrEvidence
+		}
+		seen, e := provider.Lookup(c, q)
+		if e != nil || seen != fact || c.Err() != nil {
+			return ErrEvidence
+		}
+		digest = fact.EvidenceDigest()
+		id := db.ID()
+		_, e = tx.Exec(ctx, "INSERT INTO wf.audit VALUES($1,$2,$3,$4,'sealEffect',$5,$6,'allow','effect/close-key',$3,$7,NULL)", p.Tenant, p.Namespace, id, p.Actor, hash(run), digest, db.now())
+		return e
+	})
+	if err != nil {
+		return "", err
+	}
+	return digest, nil
 }
