@@ -2876,3 +2876,122 @@ d5d214302ccce4cc414c869d9eeffe1e7da6e0de565bfa95a7175c2b21da86d7  followup.log
 f7e9f9d5fdeb0b4937e3037d30b6bccd1cf97e6410887af2b5ddd268dc91152b  final-review.log
 f172e2d757bd95f595e1217da8c60dcdd9cb0eea909abd8b3c06aebaf597a4a4  confirmation.log
 ```
+
+## 2026-12-28 · K05 / R01 / R03 · 0.21.0 distributed workflow execution
+
+Local integration on codex/managed-rollout from 1c56d6e. The tested
+implementation is 90fd30c6207ebbf41195fa57cf6b970d429433e6. See
+[ADR-011](stabilization/distributed-0.21.0.md) for the replica profile,
+producer SDK, drain endpoint, checkpoint command and upgrade sequence.
+Stop older writers, apply 026 and refresh login isolation before use.
+
+### Reproduction
+
+Run in the integration checkout with cached dependencies, local images,
+Docker and nats-server. Use a disposable database and synthetic keys.
+Keep the distributed workload on disk. The signed worker drill expects
+a local Docker socket at /var/run/docker.sock.
+
+```sh
+export GOFLAGS=-p=3 GOMAXPROCS=4 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none
+git diff --check
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^TestPureHandoff$'
+TESSORA_DISTRIBUTED=1 TESSORA_LOAD=target sh tests/integration.sh -race -v -timeout 6m -run '^(TestDistributedLoad)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+sh tests/signed-pack.sh
+```
+
+### Measured results
+
+- Vet, race, M1 validation, Compose, offline bundle checks, 40 Python
+  tests, core profile and supported legacy routes 43/43 passed. The
+  strict historical 1.0.0 check still fails on the unmounted
+  resolveIncident route, 43/44. Migrations 015 through 026 passed.
+  The service suite passed 297 top-level tests, skipped 56 and failed
+  zero. Skips include opt-in drills and helpers. Separate counts overlap.
+- TestFleetHTTP and TestFleetDrain exercised both versions on two
+  replicas. The last ready member enables overlap. A missing target key
+  blocks renewal. False producer proof fails. A held JetStream message
+  blocks retirement until the acknowledgment floor advances. An expired
+  process cannot take a replaced boot's lease. Cross-version retries
+  preserve the execution count. Managed key rotation in place returned 403.
+- TestDistributedLoad used four HTTP servers, four schedulers and four
+  active SDK workers in separate OS processes after one extra worker
+  was killed after claim. The saturated tenant received 429 on event 65
+  while the other completed. In 60.046 seconds the completed count rose by
+  1,361 (22.67/s). Across prefill, window and drain the two lanes admitted
+  745 and 682 events. All 1,427 completed. There were 68 concurrent
+  duplicate submissions to the peer server with identical run IDs,
+  zero client throttle iterations, one expired attempt and one epoch-2
+  output. Both WORK and RESULTS durables had zero pending and unacknowledged
+  messages after 29.29 seconds of drain. Each lane matched its counts of
+  runs, tasks, outputs, firings and completion events to admissions.
+- TestPureHandoff used pg_dump and pg_restore into different databases
+  in one PostgreSQL 16 cluster and fresh JetStream. The archived event
+  returned its original receipt. A lease, a queued task, a waiting map
+  and a compensating run resumed. Three outputs and one compensation
+  completion were recorded. Corrupt and missing archive rows, wrong
+  digest, unknown external write, paused transition with a live claim,
+  last attempt, mixed bindings and missing or unknown source evidence
+  were rejected. A separate source with a real PubAck and zero SQL
+  firings refused sealing and consumed the event afterward. A separate
+  empty-cell CLI check exercised repeat seal, source rejection and
+  one-time activation of a database clone.
+- Independent pack and application overlay passed. The signed-pack
+  script initially failed because /var/run/docker.sock was absent.
+  A temporary test-only Docker CLI adapter selected the same local
+  user's OrbStack Unix socket. Signed execution, orphan cleanup, watcher
+  restart and overlay tests passed. No system configuration changed.
+  Upgrade and pack tests preceded the last checkpoint-only tightening.
+- Claude reviewed source without running tests. Review findings led
+  to boot fencing, signed drain and acknowledgment checks, rejection
+  of unportable leases, multiple bindings and broker ingress, and
+  tests for missing keys and restricted rotation. Final review verified
+  the historical key check in installRule and found no remaining
+  blocker within these assumptions.
+
+### Limits and next unblocked work
+
+This is local evidence. The load fixture uses a shared PostgreSQL and
+JetStream, synthetic echo, library paths and one partition per scheduler.
+It does not establish production throughput, weighted fairness or
+physical host availability. Online rollout assumes trusted membership,
+honest producer stops and durable broker state. Source sealing requires
+one offline pure scope and exactly one operator-selected destination.
+Each disconnected copy can only enforce its own activation record.
+JetStream and completion triggers, external writes and managed fleets
+are excluded from transfer. No production deployment or public release.
+Next R03 work is an independent destination interlock and broker ingress
+inventory before expanding the restore profile.
+
+Local log SHA-256 values follow. Only filtered summaries are exported.
+
+```
+2b7408ffb51943bab77d1f2235826d14229eeb15feedadd7d59de44421d62cf0  offline-final-confirm.log
+d3f52e311b8de599b4a9d72e0590c7cb2db4de6d771912724534adfd80ca9af5  race-final-confirm.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+8ef5c8f15ccd07d0b7c88d10d4675772b0e38d7cbdfb51a93aabf89fd162e6ab  service-final.log
+ec26471ba8143da407400ac961802c30732739b045f3339ad8d8baa1a7648c36  upgrade-final.log
+0219d835ba8970c03de05c9718a5ab53094eff89637a4286d311ee950acdc8fa  multi-confirm.log
+b5820b8c67fc70e65543a7f389c47b13b224dea6d2b6d8aa6f659224246cdc9b  checkpoint-final.log
+eb934814e279e1a955340b4c97abec566a55947db58aff29f4ea84ffc250747e  cli.log
+e2c11b95a6bd35f8ab9e726390b63f4854177e775179d2bdeedbc2a28f872bcb  core.log
+fa6f1b57d9b902e1a6f7ec0819f8b038b68a05e162333e94d9c02245cb145e14  signed.log
+a2094fa3962b321a050d0f3c3cf8f61c3da0da2d809d2c1e21bc26c16f35223a  signed-orb.log
+3755b50088bc54f86c5bd782d456d4001649b8e337b5a1ee7ffa352ef76ece62  pre.log
+c7eee631e7ce5eacdc8ffdd93dc9abb6c3a79e0d38fa816597970f0abdfcd2d9  fleet.log
+ccaa79e03c186d476d5002912f2db4db672a137a2a159d8b5874a043d8edc73a  restore_review.log
+b70c3f1cb876889f517f80e6cde82cb964a2fef796f3e86abace7f06bff9dfc3  review2.log
+a2ec35f4f65e40b00c0089ba95905b22e3992ee031fcc533ca70983ad501b64f  confirmation.log
+398596cf8c36c76ddacd93e1143f222154d8bbf11d8a669c6ec49065638b89ce  final-review.log
+```
