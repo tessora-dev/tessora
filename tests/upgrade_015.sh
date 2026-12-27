@@ -1,5 +1,5 @@
 #!/bin/sh
-# Disposable 0.10 -> 0.17 database. All connections stay inside the container.
+# Disposable 0.10 -> 0.18 database. All connections stay inside the container.
 set -eu
 cid=$(docker run -d --rm --network none --tmpfs=/var/lib/postgresql/data:rw,size=512m -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:16-alpine)
 trap 'docker stop -t 3 "$cid" >/dev/null' EXIT
@@ -53,6 +53,26 @@ if permit pure revoke >/dev/null 2>&1 || permit pure approve >/dev/null 2>&1;the
 echo "PASS scoped operator approval, permanent revoke and populated namespace rejection"
 permit grandfather approve
 apply_as_migration migrations/022_pack_publisher.sql
+apply_as_migration migrations/023_triggers.sql
+sql <<'SQL'
+BEGIN;
+SET LOCAL ROLE tessora_runtime;
+SET LOCAL wf.tenant='a';
+SET LOCAL wf.ns='lab';
+INSERT INTO wf.trigger_cursor(tenant,ns,id,definition) VALUES ('a','lab','hook','v1');
+DO $$
+BEGIN
+ IF has_column_privilege('wf.trigger_cursor','enabled','UPDATE')
+ OR has_table_privilege('wf.trigger_firing','UPDATE,DELETE,TRUNCATE')
+ THEN RAISE EXCEPTION 'mutable trigger authority'; END IF;
+END $$;
+SET LOCAL wf.tenant='b';
+DO $$ BEGIN
+ IF EXISTS(SELECT FROM wf.trigger_cursor) THEN RAISE EXCEPTION 'cross-tenant cursor'; END IF;
+END $$;
+ROLLBACK;
+SQL
+echo "PASS migration 023, trigger RLS and grants"
 permit grandfather revoke
 if permit fresh approve >/dev/null 2>&1;then exit 1; fi
 registrar=postgres
@@ -214,4 +234,4 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 022, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 023, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"

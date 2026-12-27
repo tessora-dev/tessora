@@ -38,6 +38,23 @@ type Plan struct {
 	graph                                []byte
 }
 
+// Triggerable permits pure leaf tasks including structured Domain Pack inputs.
+// No calls, approvals, native effects or custom join handlers.
+func (p *Plan) Triggerable() bool {
+	for _, n := range p.nodes {
+		switch n.Kind {
+		case "task", "end", "fork":
+		case "join":
+			if n.Uses != "" {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func (p *Plan) Extended() bool          { return p.extended }
 func (p *Plan) Len() int                { return len(p.nodes) }
 func (p *Plan) Digest() string          { return p.digest }

@@ -18,7 +18,7 @@ FROM scratch AS control
 COPY --from=build /bin/control /control
 COPY --from=build /bin/demo /demo
 COPY examples/fork.yaml /fork.yaml
-COPY migrations/010_operations.sql migrations/011_links.sql migrations/012_reader_retry.sql migrations/013_workflow_versions.sql migrations/014_pack_lifecycle.sql migrations/015_reliability.sql migrations/016_sweep_cleanup.sql migrations/017_retry_policy.sql migrations/018_incident_review.sql migrations/019_effect_series.sql migrations/020_effect_approval.sql migrations/021_pack_permit.sql migrations/022_pack_publisher.sql /migrations/
+COPY migrations/010_operations.sql migrations/011_links.sql migrations/012_reader_retry.sql migrations/013_workflow_versions.sql migrations/014_pack_lifecycle.sql migrations/015_reliability.sql migrations/016_sweep_cleanup.sql migrations/017_retry_policy.sql migrations/018_incident_review.sql migrations/019_effect_series.sql migrations/020_effect_approval.sql migrations/021_pack_permit.sql migrations/022_pack_publisher.sql migrations/023_triggers.sql /migrations/
 USER 65532
 ENTRYPOINT ["/control"]
 

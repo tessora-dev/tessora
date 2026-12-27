@@ -232,67 +232,77 @@ func (db Store) Start(ctx context.Context, p Principal, key, release, business s
 		return Run{}, kernel.ErrInput
 	}
 	return command(ctx, db, p, "start", "", key, []any{db.Pack.ID(), db.Pack.Studio().Version, release, business, input}, func(tx pgx.Tx) (Run, error) {
-		if err := activeRelease(ctx, tx, p, release); err != nil {
-			return Run{}, err
-		}
-		plan, err := db.loadPlan(ctx, tx, p, release)
-		if err != nil {
-			return Run{}, err
-		}
-		if err := db.admitTree(ctx, tx, p, plan); err != nil {
-			return Run{}, err
-		}
-		if plan.Extended() {
-			// Only the active owner can start a run linked to a case. The
-			// snapshot retains the revision even if a document changes later.
-			raw, e := json.Marshal(input)
-			if e != nil || len(raw) > 64<<10 {
-				return Run{}, kernel.ErrInput
-			}
-			var normalized Object
-			if json.Unmarshal(raw, &normalized) != nil {
-				return Run{}, kernel.ErrInput
-			}
-			input = normalized
-			if id, ok := input["caseId"]; ok {
-				if _, ok = id.(string); !ok {
-					return Run{}, kernel.ErrInput
-				}
-				var revision int64
-				if err = tx.QueryRow(ctx, "SELECT revision FROM wf.case_record WHERE tenant=$1 AND ns=$2 AND id=$3 AND owner_id=$4 AND status='ACTIVE' FOR SHARE", p.Tenant, p.Namespace, id, p.Actor).Scan(&revision); err != nil {
-					return Run{}, err
-				}
-				if input["revision"] != float64(revision) {
-					return Run{}, kernel.ErrConflict
-				}
-			}
-		}
-		var now time.Time
-		if err = tx.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&now); err != nil {
-			return Run{}, err
-		}
-		s, err := (kernel.Reducer{Plan: plan, Now: now, ID: db.ID}).Start(input)
-		if err != nil {
-			return Run{}, err
-		}
-		run := Run{db.ID(), s.Status, 1}
-		_, err = tx.Exec(ctx, "INSERT INTO wf.runs(tenant,ns,id,release_id,business_key,input,state,snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.Tenant, p.Namespace, run.ID, release, business, input, s.Status, s)
-		if err != nil {
-			return Run{}, err
-		}
-		if len(s.Opened) > 0 {
-			s, err = db.transition(ctx, tx, p, run.ID, plan).enter(s)
-			if err != nil {
-				return Run{}, err
-			}
-			run.Status = s.Status
-			_, err = tx.Exec(ctx, "UPDATE wf.runs SET state=$4,snapshot=$5 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, run.ID, s.Status, s)
-			if err != nil {
-				return Run{}, err
-			}
-		}
-		return run, db.persist(ctx, tx, p, run.ID, kernel.State{}, s)
+		return db.startTx(ctx, tx, p, release, business, input, false)
 	})
+}
+
+func (db Store) startTx(ctx context.Context, tx pgx.Tx, p Principal, release, business string, input Object, triggered bool) (Run, error) {
+	if err := activeRelease(ctx, tx, p, release); err != nil {
+		return Run{}, err
+	}
+	plan, err := db.loadPlan(ctx, tx, p, release)
+	if err != nil {
+		return Run{}, err
+	}
+	if _, bound := input["caseId"]; triggered && bound {
+		return Run{}, kernel.ErrInput
+	}
+	if triggered && !plan.Triggerable() {
+		return Run{}, ErrDenied
+	}
+	if err := db.admitTree(ctx, tx, p, plan); err != nil {
+		return Run{}, err
+	}
+	if plan.Extended() {
+		// Only the active owner can start a run linked to a case. The
+		// snapshot retains the revision even if a document changes later.
+		raw, e := json.Marshal(input)
+		if e != nil || len(raw) > 64<<10 {
+			return Run{}, kernel.ErrInput
+		}
+		var normalized Object
+		if json.Unmarshal(raw, &normalized) != nil {
+			return Run{}, kernel.ErrInput
+		}
+		input = normalized
+		if id, ok := input["caseId"]; ok {
+			if _, ok = id.(string); !ok {
+				return Run{}, kernel.ErrInput
+			}
+			var revision int64
+			if err = tx.QueryRow(ctx, "SELECT revision FROM wf.case_record WHERE tenant=$1 AND ns=$2 AND id=$3 AND owner_id=$4 AND status='ACTIVE' FOR SHARE", p.Tenant, p.Namespace, id, p.Actor).Scan(&revision); err != nil {
+				return Run{}, err
+			}
+			if input["revision"] != float64(revision) {
+				return Run{}, kernel.ErrConflict
+			}
+		}
+	}
+	var now time.Time
+	if err = tx.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&now); err != nil {
+		return Run{}, err
+	}
+	s, err := (kernel.Reducer{Plan: plan, Now: now, ID: db.ID}).Start(input)
+	if err != nil {
+		return Run{}, err
+	}
+	run := Run{db.ID(), s.Status, 1}
+	_, err = tx.Exec(ctx, "INSERT INTO wf.runs(tenant,ns,id,release_id,business_key,input,state,snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.Tenant, p.Namespace, run.ID, release, business, input, s.Status, s)
+	if err != nil {
+		return Run{}, err
+	}
+	if len(s.Opened) > 0 {
+		s, err = db.transition(ctx, tx, p, run.ID, plan).enter(s)
+		if err != nil {
+			return Run{}, err
+		}
+		run.Status = s.Status
+		_, err = tx.Exec(ctx, "UPDATE wf.runs SET state=$4,snapshot=$5 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, run.ID, s.Status, s)
+		if err != nil {
+			return Run{}, err
+		}
+	}
+	return run, db.persist(ctx, tx, p, run.ID, kernel.State{}, s)
 }
 
 func (db Store) Get(ctx context.Context, p Principal, id string) (Run, error) {

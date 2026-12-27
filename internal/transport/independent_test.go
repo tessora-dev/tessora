@@ -3,9 +3,12 @@ package transport
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
+	"example.com/tessora/sdk/go/trigger"
 	"fmt"
 	"net"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -118,7 +121,7 @@ func TestIndependentPack(t *testing.T) {
 	if e == nil {
 		t.Fatal("lost reader")
 	}
-	deliver := func(runID, pool, mode string) {
+	deliver := func(t *testing.T, runID, pool, mode string) {
 		t.Helper()
 		var e error
 		token := rand.Text()
@@ -186,7 +189,7 @@ func TestIndependentPack(t *testing.T) {
 		}
 
 	}
-	deliver(r.ID, pool, "worker")
+	deliver(t, r.ID, pool, "worker")
 	graph11 := []byte(strings.ReplaceAll(string(graph), "1.0.0", "1.1.0"))
 	v11, e := db.Pack.Compile(graph11)
 	check(t, e)
@@ -202,7 +205,30 @@ func TestIndependentPack(t *testing.T) {
 	if e == nil {
 		t.Fatal("unsafe rollback")
 	}
-	deliver(r11.ID, pool11, "worker-v11")
+	deliver(t, r11.ID, pool11, "worker-v11")
+	// A separately built worker also receives the custom event through the
+	// normal durable outbox and scoped broker. No plugin executes in the host.
+	t.Run("custom-trigger", func(t *testing.T) {
+		key := make([]byte, 32)
+		_, err := rand.Read(key)
+		check(t, err)
+		d := store.Trigger{ID: "external", Kind: "custom", Release: rel11.ID, Limit: 1}
+		mux := http.NewServeMux()
+		check(t, (Broker{Service: p, DB: db}).MountTriggers(ctx, mux, []store.Trigger{d}, func(string) ([]byte, error) { return key, nil }))
+		api := httptest.NewServer(mux)
+		defer api.Close()
+		r, err := d.Address(p).Request(ctx, api.URL, trigger.Event{ID: "signal-1", Input: obj{"asset": "A", "defect": true}}, key, time.Now())
+		check(t, err)
+		resp, err := api.Client().Do(r)
+		check(t, err)
+		defer resp.Body.Close()
+		if resp.StatusCode != 200 {
+			t.Fatal(resp.Status)
+		}
+		var started store.Run
+		check(t, json.NewDecoder(resp.Body).Decode(&started))
+		deliver(t, started.ID, pool11, "worker-v11")
+	})
 	check(t, db.Retire(ctx, admin, rel11.ID, rand.Text()))
 	prev := stage("john", "1.0.0", 3)
 	check(t, e)

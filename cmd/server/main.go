@@ -307,6 +307,9 @@ func main() {
 	handler := transport.MountAPI(core, agentRoutes, access, shipment)
 	routes := http.NewServeMux()
 	routes.Handle("/", telemetry.HTTP(handler))
+	if err := mountTriggers(ctx, b, routes, os.Getenv("TESSORA_TRIGGERS_FILE")); err != nil {
+		log.Fatal("trigger startup failed")
+	}
 	routes.Handle("/metrics", health.metrics(queue))
 	routes.HandleFunc("/live", func(http.ResponseWriter, *http.Request) {})
 	routes.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
