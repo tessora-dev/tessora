@@ -2,6 +2,10 @@
 
 ## Public extension path
 
+Follow [signed execution 0.16.0](stabilization/pack-execution-0.16.0.md)
+for publisher verification, per-namespace approval, revocation and the
+isolated gateway. Dedicated signed namespaces exclude native adapters.
+
 Use the [0.15.0 SDK and core profile](stabilization/domain-packs-0.15.0.md)
 for independent workers. The host reads an approved file and never imports
 the external implementation. The native factories below remain available

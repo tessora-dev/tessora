@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Signed Domain Packs 0.16.0](design/stabilization/pack-execution-0.16.0.md)
+bind pure tasks to approved publishers and local Linux images. Upgrade
+through 021 and refresh tenant isolation before starting hosts. Use a
+fresh namespace for signed execution and supervise the cleanup watcher.
+
 [Domain Pack SDK 0.15.0](design/stabilization/domain-packs-0.15.0.md)
 lets a separate Go module declare and run pure tasks. The equipment
 inspection walkthrough covers installation, upgrade, rollback and disablement.

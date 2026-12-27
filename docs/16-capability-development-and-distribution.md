@@ -1,9 +1,11 @@
 # Capability development and distribution
 The [0.15.0 public Go SDK](../design/stabilization/domain-packs-0.15.0.md)
 supports pure tasks in separate processes with operator-pinned declarations.
-The distribution, trust and marketplace sections below describe the target
-for a hosted ecosystem. The current SDK leaves image verification and
-sandbox enforcement to the deployment operator.
+[Signed execution 0.16.0](../design/stabilization/pack-execution-0.16.0.md)
+adds Ed25519 release verification, scoped approval and revocation, and
+a local Docker gateway for pure tasks. Operators vet publishers and images
+and supervise cleanup. The hosted marketplace, provenance and broader
+distribution features below remain design targets.
 
 One signed package may implement several capabilities. Each capability publishes an input and output contract, error taxonomy, effect class, resource request, timeout and permissions. A provider implements a contract. A worker is a running instance. A release pins all three kinds of dependencies that affect execution: definitions, schemas and provider images.
 

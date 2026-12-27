@@ -1,5 +1,9 @@
 # Domain Pack development · 0.15.0
 
+For 0.16.0 hosts, unsigned file-based development requires
+`TESSORA_PACK_LEGACY_DEV=1` in a legacy namespace. See
+[signed execution](pack-execution-0.16.0.md) for the new installation path.
+
 ## ADR-005 · Public pure tasks and optional applications
 
 Accepted for local integration. The workflow host owns identity, permissions,

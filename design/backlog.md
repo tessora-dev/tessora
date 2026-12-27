@@ -2347,3 +2347,83 @@ limits before opening execution to untrusted publishers. Keep application
 grant and approval SQL on the trusted path until a restricted policy adapter
 can preserve legacy evidence and revocation. Generic provider restore
 inventory remains fenced. No package publication, signing or deployment.
+
+## 2026-12-27 · K05 / R01 · 0.16.0 signed Domain Pack execution
+
+Local integration completed on `d92d7c800cfc5da0de5ce13eabe9ce50ea4dc8a4`
+from `3931215`. [ADR-006 and runbook](stabilization/pack-execution-0.16.0.md)
+cover the developer and operator boundaries. Added the public
+`tessora.pack.release/v1` envelope, release-bound workflow locks and pools,
+`cmd/pack-worker` inspect/run/watch/reap, migration 021 and operator approval
+SQL. Runtime admission now checks a database permit under lock. Existing
+unsigned development servers need an explicit legacy switch. Native
+application factories and their data remain separate.
+
+### Observed checks
+
+- Offline verifier, validator, vet, Compose configuration, 40 Python tests,
+  Go race suite (37 packages reporting ok), supported-v2 43/43 and
+  core profile 36 + 3 + 4 passed. The historical strict check still exits
+  1 at 43/44 for the deprecated unmounted resolveIncident.
+- Real migration drill 015–021 passed with restricted runtime grants,
+  operator approval, irreversible revocation and populated-scope rejection.
+- Signed profile passed TestOutputBoundary, TestContainer, TestOrphan and
+  TestSignedPack with a disposable local Linux image and ephemeral signer.
+  A real gateway returned an inspection result through JetStream and the
+  HTTP test host. PostgreSQL blocking evidence preceded revocation. After
+  commit, an unsigned reader, publisher substitution, old adoption, claims,
+  renewals and queued result application failed. Run state was unchanged,
+  cancellation remained available and a fresh approval window worked.
+  Killing the launcher left a task that survived an early cleanup and
+  was removed by targeted cleanup after expiry.
+- Legacy core TestIndependentPack passed. Both profile runs also passed
+  the same five optional application overlay checks. Full service regression
+  with PostgreSQL, JetStream and SeaweedFS recorded 267 top-level passes,
+  50 skips, zero failures under the race detector. The special image and
+  gateway cases ran separately. Counts overlap. Skips include optional
+  browser, sustained load, historical edition and helper cases.
+- Claude CLI reviewed selected source only. Earlier unsigned fallback,
+  publisher substitution and abandoned-container concerns were resolved
+  in static follow-up. Local checks separately confirmed the lock key and
+  seed, READ COMMITTED requirement and watch loop retry. Supervised
+  deployment, production OIDC, remote CI, real publisher trust, hostile
+  isolation, long soak and physical failover remain unverified.
+
+### Reproduce from the root with dependencies cached
+
+```sh
+export GOWORK=off GOPROXY=off GONOPROXY=none GOTOOLCHAIN=local GOFLAGS=-p=4
+go vet ./...
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+go test -race -count=1 ./...
+sh tests/upgrade_015.sh
+sh tests/signed-pack.sh
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+# Historical negative control, expected exit 1
+python3 -B tests/parity.py
+```
+
+Local raw log SHA-256 values follow. The Commander archive contains
+filtered extracts only.
+
+```
+e9d2105d67940881f806f031705e15a8d727ecfaae220ff58519316a78164354  core-final.log
+7cd4921d57c849757eb77dd177560ed72f36c72f93f79985106aecb9784319a9  offline-final.log
+2e827bddfed1244f1cb11571f2722aa0ecf55e0e25dc66578a43c2df6bf22f86  race-final.log
+fad1bb5ab1092c37ce2da5ba8cfdcb09249ae2808d0b9d67794980fe1d07b6e0  service-final.log
+8e5cc5315ddbf62502f9fa13da3d90ca773c16ed2fcedd1cd1cea48a93bae826  signed-final.log
+a27a297cd31fe80a2abe5f3c0882441fb0df3311236a62a98def0e7e91c911a1  upgrade-final.log
+```
+
+### Next issue
+
+Define independent publisher enrollment, attest image provenance and
+exercise a supervised deployment with key rotation and recovery. Preserve
+the trusted boundary around application grants and external writes.
+No public release, production signing or deployment was performed.
