@@ -4,8 +4,10 @@ supports pure tasks in separate processes with operator-pinned declarations.
 [Signed execution 0.16.0](../design/stabilization/pack-execution-0.16.0.md)
 adds Ed25519 release verification, scoped approval and revocation, and
 a local Docker gateway for pure tasks. Operators vet publishers and images
-and supervise cleanup. The hosted marketplace, provenance and broader
-distribution features below remain design targets.
+and supervise cleanup. [Developer registration 0.17.0](../design/stabilization/pack-provenance-0.17.0.md)
+checks a builder-signed source digest against the exact publisher release.
+Hosted distribution, reproducibility and independent identity proofing
+remain separate work.
 
 One signed package may implement several capabilities. Each capability publishes an input and output contract, error taxonomy, effect class, resource request, timeout and permissions. A provider implements a contract. A worker is a running instance. A release pins all three kinds of dependencies that affect execution: definitions, schemas and provider images.
 

@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Developer enrollment and build provenance 0.17.0](design/stabilization/pack-provenance-0.17.0.md)
+requires a registered developer and an independent builder for new signed
+pack approvals. Apply 022 and refresh login isolation. Preserve 021
+approvals for draining. Run the supervised cleanup service separately.
+
 [Signed Domain Packs 0.16.0](design/stabilization/pack-execution-0.16.0.md)
 bind pure tasks to approved publishers and local Linux images. Upgrade
 through 021 and refresh tenant isolation before starting hosts. Use a

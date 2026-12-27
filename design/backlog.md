@@ -2427,3 +2427,86 @@ Define independent publisher enrollment, attest image provenance and
 exercise a supervised deployment with key rotation and recovery. Preserve
 the trusted boundary around application grants and external writes.
 No public release, production signing or deployment was performed.
+
+## 2026-12-27 · K05 / R01 · 0.17.0 developer registration and build provenance
+
+Tested `d212931ad18da3bf52360755ec0402ae18174642` from `0713eec`.
+[ADR-007](stabilization/pack-provenance-0.17.0.md) explains the approval
+and migration procedure. The public Build and Attestation types link one
+source artifact to a publisher-signed envelope. Host and gateway verify
+the builder key and use a distinct worker binding. Migration 022 adds
+a scope-bound registration and keeps old permit evidence. New approvals
+require a fresh registered scope. The operator can permanently retire the
+registration, including its active approval, in one database transaction.
+The gateway supervisor can replace a killed cleanup child.
+
+### Local results
+
+- Offline verifier, validator, vet, Compose configuration and 40 Python
+  tests passed. Go race checks reported 37 packages ok. Supported-v2
+  passed 43/43, core profile 36 + 3 + 4. Historical strict still exited
+  1 at 43/44 for the deprecated unmounted resolveIncident.
+- 015–022 upgrade drill passed, including revoking a carried 021 permit,
+  rejecting unregistered approvals, same-key and mismatched-builder
+  cases, permanent retirement and runtime privilege checks.
+- TestBuildEvidence passed signature, source, scope, image substitution
+  and malformed-proof cases. TestSignedPack passed retire and rotate
+  with PostgreSQL, JetStream, HTTP test host, real gateway subprocess,
+  disposable Linux image and ephemeral keys. A wrong source yielded
+  no approval output. After retirement a queued result was refused,
+  the earlier completion remained and cancellation worked. A fresh
+  publisher in another namespace required new enrollment and approval.
+  An uncommitted approval blocked retirement, which then revoked it.
+- TestContainer, TestOutputBoundary, TestOrphan and TestWatcherRestart
+  passed. The watcher test killed both launcher and cleanup child and
+  observed a new watcher PID before expiry. Its targeted sweep kept the
+  running container until expiry and removed it afterwards. Independent
+  pack compatibility and five optional application tests passed.
+- Full service regression with race detection, PostgreSQL, JetStream
+  and SeaweedFS returned 268 top-level passes, 51 skips, zero failures.
+  The signed-image cases skipped there ran separately above. Remaining
+  skips include historical editions, browser, helper and sustained load
+  cases. Profiles overlap and counts must not be added.
+- Claude reviewed the abstract design and acceptance criteria only.
+  No source, environment, test logs or credentials were provided to that
+  review. The tests demonstrate behavior in disposable fixtures. They do
+  not prove independent human ownership, a reproducible supply chain,
+  continuous OS service supervision, production OIDC or failover.
+
+### Reproduce with cached dependencies
+
+```sh
+export GOWORK=off GOPROXY=off GONOPROXY=none GOTOOLCHAIN=local GOFLAGS=-p=4
+go vet ./...
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+go test -race -count=1 ./...
+sh tests/upgrade_015.sh
+sh tests/signed-pack.sh
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+# Expected historical exit 1
+python3 -B tests/parity.py
+```
+
+Raw local SHA-256 values follow. The Commander archive includes filtered extracts.
+
+```
+3f85ed9ad00a477a29e2067c1b4ed323056e57a6a47b24e3fd153f68fc2a3848  core-final.log
+028d3475aa1bfa2bcff77022ce8e8c81b906bab833381a90387322b1c2912a31  offline-final.log
+aa77d0a75205f4e796ca5431621e1e32b99b9154dd76553ed7321a28b6d632bb  race-final.log
+83e02fc7878340bfe28f3f30910dc2aaf64b7c5356b699ad77d7d7e0b4b84c6e  service-final.log
+cfaf8fc2b65a2e48a4169bfb5c649324700c74e12924622d5b42000850ed8f60  signed-final.log
+d0fc999c92ffcc53611a71e9da57d443eeaf645e71f181d5b0eb1c8cc0804d28  upgrade-final.log
+```
+
+### Next issue
+
+Verify reproducible builds and independent approver identity, exercise
+a deployable service manager with authenticated hosts, and test recovery
+of the supervisor itself. Keep domain-specific external writes behind
+separate provider authorization. No public release or live deployment.

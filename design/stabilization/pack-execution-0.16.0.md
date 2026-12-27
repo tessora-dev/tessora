@@ -1,5 +1,9 @@
 # Signed Domain Pack execution · 0.16.0
 
+After migration 022 use [ADR-007](pack-provenance-0.17.0.md) for new
+registrations, approvals and supervised cleanup. The approval command
+below applies only to 021 databases. Retain the revocation command.
+
 ## ADR-006 · Authorize one publisher in a dedicated workflow namespace
 
 Accepted for local integration. Developers own a pure task and its image.

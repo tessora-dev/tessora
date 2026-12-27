@@ -2,6 +2,8 @@
 
 ## Public extension path
 
+Start with [developer enrollment 0.17.0](stabilization/pack-provenance-0.17.0.md)
+for source verification, approval, retirement and key changes.
 Follow [signed execution 0.16.0](stabilization/pack-execution-0.16.0.md)
 for publisher verification, per-namespace approval, revocation and the
 isolated gateway. Dedicated signed namespaces exclude native adapters.
