@@ -45,7 +45,7 @@ jobs:
         run: |
           sh tests/upgrade_015.sh
           sh tests/signed-pack.sh | tee "$RUNNER_TEMP/signed.log"
-          for test in OutputBoundary Container Orphan SignedPack; do
+          for test in OutputBoundary Container Orphan WatcherRestart SignedPack; do
             grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/signed.log"
           done
       - name: Probe legacy routes with PostgreSQL, JetStream and SeaweedFS

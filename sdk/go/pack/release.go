@@ -33,6 +33,7 @@ type Envelope struct {
 	Signature string  `json:"signature"`
 }
 type Verified struct {
+	build   Build
 	release Release
 	bundle  Bundle
 	digest  string
@@ -71,17 +72,8 @@ func VerifyRelease(bundle, envelope []byte, pin, key, tenant, namespace string, 
 	if r.API != ReleaseVersion || r.Tenant != tenant || r.Namespace != namespace || !scopeID.MatchString(tenant) || !scopeID.MatchString(namespace) || r.BundleSHA256 != pin || now.Unix() < r.NotBefore || now.Unix() >= r.Expires || r.NotBefore <= 0 || r.Expires > 253402300799 {
 		return Verified{}, invalid
 	}
-	pub, err := hex.DecodeString(key)
-	if err != nil || len(pub) != ed25519.PublicKeySize || hex.EncodeToString(pub) != key || Pin(pub) != r.Publisher {
-		return Verified{}, invalid
-	}
-	point, err := new(edwards25519.Point).SetBytes(pub)
-	if err != nil || !bytes.Equal(point.Bytes(), pub) || new(edwards25519.Point).MultByCofactor(point).Equal(edwards25519.NewIdentityPoint()) == 1 {
-		return Verified{}, invalid
-	}
-	sig, err := hex.DecodeString(e.Signature)
-	msg, merr := r.Message()
-	if err != nil || merr != nil || hex.EncodeToString(sig) != e.Signature || !ed25519.Verify(pub, msg, sig) {
+	msg, err := r.Message()
+	if err != nil || !validSignature(key, r.Publisher, e.Signature, msg) {
 		return Verified{}, invalid
 	}
 	used := map[string]bool{}
@@ -96,28 +88,16 @@ func VerifyRelease(bundle, envelope []byte, pin, key, tenant, namespace string, 
 	if len(used) != len(r.Images) {
 		return Verified{}, invalid
 	}
-	return Verified{r, b, Pin(envelope)}, nil
+	return Verified{release: r, bundle: b, digest: Pin(envelope)}, nil
 }
 
 // LoadRelease takes a bounded snapshot. Both paths are operator controlled.
 func LoadRelease(file, receipt, pin, key, tenant, namespace string, now time.Time) (Verified, error) {
-	read := func(path string) ([]byte, error) {
-		f, err := os.Open(path)
-		if err != nil {
-			return nil, invalid
-		}
-		defer f.Close()
-		info, err := f.Stat()
-		if err != nil || !info.Mode().IsRegular() {
-			return nil, invalid
-		}
-		return io.ReadAll(io.LimitReader(f, MaxSize+1))
-	}
-	b, err := read(file)
+	b, err := readFile(file)
 	if err != nil {
 		return Verified{}, invalid
 	}
-	e, err := read(receipt)
+	e, err := readFile(receipt)
 	if err != nil {
 		return Verified{}, invalid
 	}
@@ -149,10 +129,43 @@ func (v Verified) Binding(uses string) (Task, string, string, error) {
 				task.Inputs = maps.Clone(task.Inputs)
 				task.Outputs = maps.Clone(task.Outputs)
 				r := v.release
-				identity, _ := json.Marshal([]string{ReleaseVersion, r.Tenant, r.Namespace, r.Publisher, task.Digest(), r.Images[uses]})
+				fields := []string{ReleaseVersion, r.Tenant, r.Namespace, r.Publisher, task.Digest(), r.Images[uses]}
+				if v.build.API != "" {
+					fields = append(fields, BuildVersion, v.build.Developer, v.build.Builder)
+				}
+				identity, _ := json.Marshal(fields)
 				return task, r.Images[uses], Pin(identity), nil
 			}
 		}
 	}
 	return Task{}, "", "", invalid
+}
+
+func validSignature(key, fingerprint, signature string, msg []byte) bool {
+	pub, err := hex.DecodeString(key)
+	if err != nil || len(pub) != ed25519.PublicKeySize || hex.EncodeToString(pub) != key || Pin(pub) != fingerprint {
+		return false
+	}
+	point, err := new(edwards25519.Point).SetBytes(pub)
+	if err != nil || !bytes.Equal(point.Bytes(), pub) || new(edwards25519.Point).MultByCofactor(point).Equal(edwards25519.NewIdentityPoint()) == 1 {
+		return false
+	}
+	sig, err := hex.DecodeString(signature)
+	if err != nil || hex.EncodeToString(sig) != signature || !ed25519.Verify(pub, msg, sig) {
+		return false
+	}
+	return true
+}
+
+func readFile(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, invalid
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, invalid
+	}
+	return io.ReadAll(io.LimitReader(f, MaxSize+1))
 }

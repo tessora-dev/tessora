@@ -30,10 +30,26 @@ func main() {
 }
 func run(ctx context.Context, args []string) error {
 	invalid := errors.New("invalid configuration")
-	if len(args) == 1 && args[0] == "watch" {
+	if len(args) >= 1 && (args[0] == "watch" || args[0] == "supervise-watch") {
+		if len(args) > 2 || len(args) == 2 && !packrunner.ValidContainer(args[1]) {
+			return invalid
+		}
+		if args[0] == "supervise-watch" {
+			return supervise(ctx, args[1:])
+		}
+		announced := false
 		for ctx.Err() == nil {
 			sweep, stop := context.WithTimeout(ctx, 30*time.Second)
-			err := packrunner.Reap(sweep)
+			var err error
+			if len(args) == 2 {
+				err = packrunner.ReapOne(sweep, args[1])
+			} else {
+				err = packrunner.Reap(sweep)
+			}
+			if err == nil && !announced {
+				fmt.Println("watching", os.Getpid())
+				announced = true
+			}
 			stop()
 			if err != nil {
 				fmt.Fprintln(os.Stderr, "isolated task cleanup incomplete")
@@ -56,7 +72,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	get := os.Getenv
 	tenant, ns := get("TESSORA_TENANT"), get("TESSORA_NAMESPACE")
-	v, err := pack.LoadRelease(get("TESSORA_PACK_FILE"), get("TESSORA_PACK_RELEASE"), get("TESSORA_PACK_SHA256"), get("TESSORA_PACK_PUBLISHER"), tenant, ns, time.Now())
+	v, err := pack.LoadAttested(get("TESSORA_PACK_FILE"), get("TESSORA_PACK_RELEASE"), get("TESSORA_PACK_SHA256"), get("TESSORA_PACK_PUBLISHER"), tenant, ns, get("TESSORA_PACK_PROOF"), get("TESSORA_PACK_BUILDER"), time.Now())
 	if err != nil {
 		return err
 	}
@@ -66,6 +82,17 @@ func run(ctx context.Context, args []string) error {
 	}
 	pool := "dp_" + binding
 	if args[0] == "inspect" {
+		if b := v.Provenance(); b.API != "" {
+			f, err := os.Open(get("TESSORA_PACK_SOURCE"))
+			if err != nil {
+				return invalid
+			}
+			defer f.Close()
+			if st, err := f.Stat(); err != nil || !st.Mode().IsRegular() || !v.VerifySource(f) {
+				return invalid
+			}
+			fmt.Println("developer", b.Developer, "builder", b.Builder, "source", b.SourceSHA256, "release", b.ReleaseSHA256)
+		}
 		fmt.Println("permit", v.Permit().Digest, "publisher", v.Permit().Publisher, "pool", pool, "image", image)
 		return nil
 	}

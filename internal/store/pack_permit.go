@@ -13,7 +13,7 @@ func (db Store) checkPackPermit(ctx context.Context, tx pgx.Tx, p Principal) err
 	v := db.Pack.Permit()
 	if v.Digest == "" {
 		var reserved bool
-		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.pack_permit WHERE tenant=$1 AND ns=$2)", p.Tenant, p.Namespace).Scan(&reserved); err != nil {
+		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.pack_permit WHERE tenant=$1 AND ns=$2 UNION ALL SELECT FROM wf.pack_publisher WHERE tenant=$1 AND ns=$2)", p.Tenant, p.Namespace).Scan(&reserved); err != nil {
 			return err
 		}
 		if reserved {
@@ -33,8 +33,14 @@ func (db Store) checkPackPermit(ctx context.Context, tx pgx.Tx, p Principal) err
 		return nil
 	}
 	var active bool
-	err := tx.QueryRow(ctx, `SELECT revoked_at IS NULL FROM wf.pack_permit
- WHERE tenant=$1 AND ns=$2 AND digest=$3 AND publisher=$4 FOR SHARE`, p.Tenant, p.Namespace, v.Digest, v.Publisher).Scan(&active)
+	b := db.Pack.Provenance()
+	err := tx.QueryRow(ctx, `SELECT p.revoked_at IS NULL FROM wf.pack_permit p
+ WHERE p.tenant=$1 AND p.ns=$2 AND p.digest=$3 AND p.publisher=$4
+ AND (($5='' AND p.release_sha256 IS NULL AND p.source_sha256 IS NULL)
+ OR (p.release_sha256=$5 AND p.source_sha256=$6 AND EXISTS(
+ SELECT FROM wf.pack_publisher d WHERE d.tenant=p.tenant AND d.ns=p.ns AND d.publisher=p.publisher
+ AND d.developer=$7 AND d.builder=$8 AND d.revoked_at IS NULL)))
+ FOR SHARE OF p`, p.Tenant, p.Namespace, v.Digest, v.Publisher, b.ReleaseSHA256, b.SourceSHA256, b.Developer, b.Builder).Scan(&active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrDenied
 	}

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Disposable 0.10 -> 0.14 database. All connections stay inside the container.
+# Disposable 0.10 -> 0.17 database. All connections stay inside the container.
 set -eu
 cid=$(docker run -d --rm --network none --tmpfs=/var/lib/postgresql/data:rw,size=512m -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:16-alpine)
 trap 'docker stop -t 3 "$cid" >/dev/null' EXIT
@@ -51,6 +51,32 @@ if permit other revoke >/dev/null 2>&1;then exit 1; fi
 permit pure revoke
 if permit pure revoke >/dev/null 2>&1 || permit pure approve >/dev/null 2>&1;then exit 1;fi
 echo "PASS scoped operator approval, permanent revoke and populated namespace rejection"
+permit grandfather approve
+apply_as_migration migrations/022_pack_publisher.sql
+permit grandfather revoke
+if permit fresh approve >/dev/null 2>&1;then exit 1; fi
+developer() {
+ docker exec -i "$cid" psql -X -q -v ON_ERROR_STOP=1 -U postgres -v tenant="$1" -v ns=lab \
+  -v action="$2" -v developer=inspection -v reference=TEST-017 -v builder="$(printf '%064d' "$3")" \
+  -v publisher="$(printf '%064d' 8)" -v source="$(printf '%064d' 4)" -v release="$(printf '%064d' 5)" \
+  -v digest="$(printf '%064d' "$4")" <deploy/pack-publisher.sql
+}
+if developer pure enroll 9 6 >/dev/null 2>&1 || developer fresh enroll 8 6 >/dev/null 2>&1 || developer fresh approve 9 6 >/dev/null 2>&1; then exit 1; fi
+developer fresh enroll 9 6
+if developer fresh approve 7 6 >/dev/null 2>&1; then exit 1; fi
+developer fresh approve 9 6
+developer fresh retire 9 6
+if developer fresh approve 9 3 >/dev/null 2>&1 || developer fresh enroll 9 6 >/dev/null 2>&1; then exit 1; fi
+sql <<'SQL'
+DO $$
+BEGIN
+ IF NOT EXISTS (SELECT FROM wf.pack_permit WHERE tenant='fresh' AND revoked_at IS NOT NULL AND revoked_by='postgres')
+ OR has_any_column_privilege('tessora_runtime','wf.pack_publisher','INSERT,UPDATE')
+ OR has_table_privilege('tessora_runtime','wf.pack_publisher','DELETE,TRUNCATE')
+ THEN RAISE EXCEPTION 'registration authority'; END IF;
+END $$;
+SQL
+echo "PASS migration 022, retained 021 revoke, scoped developer registration, proof approval and retirement"
 sql <<'SQL'
 INSERT INTO wf.incident_policy VALUES ('a','lab',repeat('1',64));
 INSERT INTO wf.reconciliation_record VALUES ('a','lab','REC-1','parent',repeat('2',64));
@@ -157,4 +183,4 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 021, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 022, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"

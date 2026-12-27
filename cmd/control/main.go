@@ -234,6 +234,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"019_effect_series.sql", "SELECT to_regclass('wf.effect_series') IS NOT NULL AND to_regclass('wf.effect_event') IS NOT NULL AND to_regclass('wf.effect_attestation') IS NOT NULL AND to_regclass('wf.workflow_referral') IS NOT NULL"},
 		{"020_effect_approval.sql", "SELECT count(*)=2 FROM pg_attribute WHERE attrelid=to_regclass('wf.effect_approval') AND attname IN ('authorized_by','authorized_at') AND NOT attisdropped"},
 		{"021_pack_permit.sql", "SELECT to_regclass('wf.pack_permit') IS NOT NULL"},
+		{"022_pack_publisher.sql", "SELECT to_regclass('wf.pack_publisher') IS NOT NULL"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {

@@ -15,14 +15,15 @@ import (
 func Catalog() (*domainpack.Catalog, error) {
 	path, pin := os.Getenv("TESSORA_PACK_FILE"), os.Getenv("TESSORA_PACK_SHA256")
 	receipt, key := os.Getenv("TESSORA_PACK_RELEASE"), os.Getenv("TESSORA_PACK_PUBLISHER")
-	if path != "" || pin != "" || receipt != "" || key != "" {
+	proof, builder := os.Getenv("TESSORA_PACK_PROOF"), os.Getenv("TESSORA_PACK_BUILDER")
+	if proof != "" || builder != "" || path != "" || pin != "" || receipt != "" || key != "" {
 		if path == "" || pin == "" {
 			return nil, errors.New("both pack file and pin required")
 		}
 		var catalog *domainpack.Catalog
 		var err error
-		if receipt != "" || key != "" {
-			v, e := public.LoadRelease(path, receipt, pin, key, os.Getenv("TESSORA_TENANT"), os.Getenv("TESSORA_NAMESPACE"), time.Now())
+		if proof != "" || builder != "" || receipt != "" || key != "" {
+			v, e := public.LoadAttested(path, receipt, pin, key, os.Getenv("TESSORA_TENANT"), os.Getenv("TESSORA_NAMESPACE"), proof, builder, time.Now())
 			if e != nil {
 				return nil, e
 			}

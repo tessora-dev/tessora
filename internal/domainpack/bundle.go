@@ -45,6 +45,12 @@ func FromRelease(v pack.Verified) (*Catalog, error) {
 	}
 	return build(v.Bundle(), v)
 }
+func (p *Pack) Provenance() pack.Build {
+	if p == nil {
+		return pack.Build{}
+	}
+	return p.build
+}
 func (p *Pack) Permit() pack.Permit {
 	if p == nil {
 		return pack.Permit{}
@@ -76,7 +82,7 @@ func build(bundle pack.Bundle, v pack.Verified) (*Catalog, error) {
 					pools[task.Uses] = "dp_" + digest
 				}
 			}
-			return &Pack{permit: v.Permit(), studio: d, roles: policy.DomainRoles{}, pools: pools, compile: func(src []byte) (*compiler.Plan, error) { return compiler.CompileCatalog(src, c) }}, nil
+			return &Pack{build: v.Provenance(), permit: v.Permit(), studio: d, roles: policy.DomainRoles{}, pools: pools, compile: func(src []byte) (*compiler.Plan, error) { return compiler.CompileCatalog(src, c) }}, nil
 		})
 	}
 	return NewEditions(factories[:1], factories[1:]...)

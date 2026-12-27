@@ -1,15 +1,18 @@
 package packrunner
 
 import (
+	"bufio"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
+	"fmt"
 	"os"
 	"os/exec"
 	"strconv"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -76,7 +79,9 @@ func TestContainer(t *testing.T) {
 
 // Run the real container launcher in a subprocess, kill it after Docker
 // independently reports the task running, and sweep only this test's ID.
-func TestOrphan(t *testing.T) {
+func TestOrphan(t *testing.T)         { orphan(t, false) }
+func TestWatcherRestart(t *testing.T) { orphan(t, true) }
+func orphan(t *testing.T, supervised bool) {
 	image := os.Getenv("TESSORA_TEST_IMAGE")
 	if image == "" {
 		t.Skip("tests/signed-pack.sh requires Docker")
@@ -92,6 +97,9 @@ func TestOrphan(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
 	end := time.Now().Unix() + 6
+	if supervised {
+		end += 4
+	}
 	label := group + "=" + strconv.FormatInt(end, 10)
 	child := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestOrphan$")
 	child.Env = []string{"PATH=" + os.Getenv("PATH"), "TESSORA_TEST_IMAGE=" + image, "TESSORA_ORPHAN_HELPER=" + strconv.FormatInt(end, 10)}
@@ -138,6 +146,50 @@ func TestOrphan(t *testing.T) {
 	}
 	if e := reap(ctx, id); e != nil || state() != "running" {
 		t.Fatal("premature removal", e)
+	}
+	if supervised {
+		watcher := exec.CommandContext(ctx, os.Getenv("TESSORA_TEST_GATEWAY"), "supervise-watch", id)
+		watcher.Env = []string{"PATH=" + os.Getenv("PATH")}
+		stdout, e := watcher.StdoutPipe()
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = watcher.Start(); e != nil {
+			t.Fatal(e)
+		}
+		defer func() { watcher.Process.Signal(syscall.SIGTERM); watcher.Wait() }()
+		scan := bufio.NewScanner(stdout)
+		observed := func() int {
+			var pid int
+			if !scan.Scan() {
+				t.Fatal("no successful cleanup sweep")
+			}
+			if _, e := fmt.Sscanf(scan.Text(), "watching %d", &pid); e != nil || pid <= 1 {
+				t.Fatal("missing watcher identity")
+			}
+			return pid
+		}
+		first := observed()
+		proc, e := os.FindProcess(first)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if e = proc.Kill(); e != nil {
+			t.Fatal(e)
+		}
+		if next := observed(); next == first || time.Now().Unix() >= end || state() != "running" {
+			t.Fatal("no live replacement watcher before deadline")
+		}
+		for state() != "" {
+			if ctx.Err() != nil {
+				t.Fatal("cleanup missed deadline")
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		if time.Now().Unix() < end {
+			t.Fatal("premature cleanup")
+		}
+		return
 	}
 	time.Sleep(time.Until(time.Unix(end, 0)))
 	if e := reap(ctx, id); e != nil || state() != "" {

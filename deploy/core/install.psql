@@ -20,3 +20,4 @@
 \ir ../../migrations/019_effect_series.sql
 \ir ../../migrations/020_effect_approval.sql
 \ir ../../migrations/021_pack_permit.sql
+\ir ../../migrations/022_pack_publisher.sql

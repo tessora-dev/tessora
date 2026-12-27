@@ -120,6 +120,16 @@ func remove(id string) error {
 // a dedicated daemon. It covers uncatchable gateway exits after create.
 func Reap(ctx context.Context) error { return reap(ctx, "") }
 
+// ReapOne limits the maintenance operation to one complete container ID.
+func ReapOne(ctx context.Context, id string) error {
+	if !ValidContainer(id) {
+		return failed
+	}
+	return reap(ctx, id)
+}
+
+func ValidContainer(id string) bool { return idPattern.MatchString(id) }
+
 func reap(ctx context.Context, only string) error {
 	args := []string{"ps", "-a", "--no-trunc", "--filter", "label=" + group, "--filter", "name=tessora-pure-", "--format", "{{.ID}} {{.Names}} {{.Label \"" + group + "\"}}"}
 	if only != "" {
