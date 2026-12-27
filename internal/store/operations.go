@@ -149,6 +149,14 @@ func (db Store) VerifyLedger(ctx context.Context, p Principal, epoch string) err
 			return err
 		}
 
+		// A legacy application inventory cannot certify an independent effect series.
+		var separate bool
+		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.effect_series WHERE tenant=$1 AND ns=$2)", p.Tenant, p.Namespace).Scan(&separate); err != nil {
+			return err
+		}
+		if separate {
+			return ErrEvidence
+		}
 		app := db.effects(p)
 		if app == nil {
 			return ErrDenied

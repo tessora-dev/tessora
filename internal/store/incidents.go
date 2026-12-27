@@ -96,6 +96,13 @@ func (db Store) ReviewIncidents(ctx context.Context, scope Principal, c Credenti
 		s := r.state
 		var proposal string
 		switch cmd.Action {
+		case "escalate":
+			if e = db.refer(ctx, tx, p, cmd.Run, int64(r.revision), cmd.Reference, "WORKFLOW_REVIEW"); e != nil {
+				return nil, e
+			}
+			out := Object{"action": cmd.Action, "revision": r.revision, "status": r.state.Status, "reference": cmd.Reference}
+			_, e = tx.Exec(ctx, "INSERT INTO wf.inbox(tenant,ns,source,id,digest,disposition) VALUES($1,$2,$3,$4,$5,$6)", p.Tenant, p.Namespace, src, key, digest, out)
+			return out, e
 		case "propose":
 			proof, err := db.prepareIncident(ctx, tx, i, cmd, r)
 			if err != nil {

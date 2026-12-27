@@ -116,6 +116,15 @@ func (db Store) prepareIncident(ctx context.Context, tx pgx.Tx, i identity, cmd 
 }
 
 func (db Store) statement(i identity, cmd IncidentCommand, s kernel.State, ledger string) (string, error) {
+	// A waiver consumes its reconciliation reference for that layer.
+	// Final closure still requires its own signed statement under 0.13.
+	if len(s.Undo) > 0 {
+		for _, event := range s.Events {
+			if event.Type == "COMPENSATION_WAIVED" && event.Data["reference"] == cmd.Reference {
+				return "", ErrDenied
+			}
+		}
+	}
 	e, err := opening(s)
 	if err != nil {
 		return "", err
@@ -195,6 +204,8 @@ func checkIncident(ctx context.Context, tx pgx.Tx, p Principal, run string, r lo
  AND NOT EXISTS(SELECT FROM tree JOIN wf.runs x USING(id) WHERE x.tenant=$1 AND x.ns=$2
  AND (x.state NOT IN ('INCIDENT','FAILED','REJECTED','CANCELLED','COMPLETED')
  OR coalesce(x.snapshot->>'Service','')<>'' OR x.snapshot->>'Status' IS DISTINCT FROM x.state))
+ AND NOT EXISTS(SELECT FROM tree JOIN wf.timers t ON t.run_id=tree.id WHERE t.tenant=$1 AND t.ns=$2 AND NOT t.cancelled AND t.fired_at IS NULL)
+ AND NOT EXISTS(SELECT FROM tree JOIN wf.human_task h ON h.run_id=tree.id WHERE h.tenant=$1 AND h.ns=$2 AND h.status IN ('PENDING','CLAIMED'))
  AND NOT EXISTS(SELECT FROM work t WHERE t.state NOT IN ('SUCCEEDED','FAILED','CANCELLED')
  OR t.pool NOT IN ('echo','length') OR (t.epoch>0 AND t.disposition IS NULL)
  OR EXISTS(SELECT FROM wf.effects ef WHERE (ef.tenant,ef.ns,ef.task_id)=(t.tenant,t.ns,t.id)))

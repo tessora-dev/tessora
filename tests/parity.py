@@ -114,6 +114,10 @@ def inventory():
     if routes.count(incidents) != 1:
         raise ValueError("reviewIncidents registration drift")
     routes.remove(incidents)
+    effects = ("POST", PREFIX + "registry/effects", "reviewEffects", "identity", "200")
+    if routes.count(effects) != 1:
+        raise ValueError("reviewEffects registration drift")
+    routes.remove(effects)
     rows = []
     for path, item in sorted(api["paths"].items()):
         for method, op in sorted(item.items()):
@@ -165,6 +169,14 @@ def inventory():
         "contracts/pack-lifecycle.schema.json",
         "contracts/workflow-recovery.schema.json",
         "contracts/workflow-incidents.schema.json",
+        "contracts/workflow-effects.schema.json",
+        "internal/store/effect_series.go",
+        "internal/store/effect_review.go",
+        "sdk/go/effect/provider.go",
+        "examples/reservation/fixture.go",
+        "migrations/019_effect_series.sql",
+        "deploy/effect-custodian.sql",
+        "deploy/effect-evidence.sql",
         "internal/store/incidents.go",
         "internal/store/reconciliation.go",
         "internal/store/purchase.go",

@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -21,7 +22,9 @@ import (
 	"example.com/tessora/examples/erp"
 	"example.com/tessora/examples/packs"
 	"example.com/tessora/examples/procurement/storage"
+	"example.com/tessora/examples/reservation"
 	shipmentadapter "example.com/tessora/examples/shipment"
+	"example.com/tessora/sdk/go/effect"
 
 	"example.com/tessora/internal/blob"
 	"example.com/tessora/internal/domainpack"
@@ -150,6 +153,16 @@ func main() {
 			log.Fatal("incident review requires workflow recovery and a valid dedicated public key")
 		}
 		db.ReconciliationKey = raw
+	}
+	// Optional lookup only. Submission requires a separate trusted host
+	// with explicit approval checks. HTTP never accepts provider material.
+	if dir, ok := os.LookupEnv("TESSORA_RESERVATION_DIR"); ok {
+		resolved, e := filepath.EvalSymlinks(dir)
+		st, statErr := os.Stat(dir)
+		if db.ReconciliationKey == "" || e != nil || statErr != nil || !st.IsDir() || !filepath.IsAbs(dir) || dir != resolved {
+			log.Fatal("reservation example requires a dedicated physical directory and reconciliation key")
+		}
+		db.Effects = &store.EffectRuntime{Providers: map[string]effect.Provider{reservation.Version: reservation.Fixture{Directory: dir}}}
 	}
 	if db.WorkflowRecovery && (os.Getenv("TESSORA_OIDC_ISSUER") == "" || os.Getenv("TESSORA_TENANT") != service.Tenant || os.Getenv("TESSORA_NAMESPACE") != service.Namespace) {
 		log.Fatal("workflow recovery requires scoped OIDC")

@@ -52,8 +52,12 @@ func (l *lab) failedRun(outcome string) (store.Principal, store.Result) {
 
 func (l *lab) prepareProof(priv ed25519.PrivateKey, run string) (obj, string) {
 	l.t.Helper()
+	return l.proofWithReference(priv, run, "OPS-130")
+}
+func (l *lab) proofWithReference(priv ed25519.PrivateKey, run, ref string) (obj, string) {
+	l.t.Helper()
 	status := l.call("ops", reviews, obj{"action": "inspect", "run": run}, 200)
-	cmd := obj{"action": "prepare", "revision": status["revision"], "run": run, "reference": "OPS-130", "evidence": fmt.Sprintf("%x", sha256.Sum256([]byte("fixture independent evidence"))), "expires": l.now.Add(5 * time.Minute).Unix()}
+	cmd := obj{"action": "prepare", "revision": status["revision"], "run": run, "reference": ref, "evidence": fmt.Sprintf("%x", sha256.Sum256([]byte("fixture independent evidence"))), "expires": l.now.Add(5 * time.Minute).Unix()}
 	l.exec("INSERT INTO wf.reconciliation_record(tenant,ns,run_id,reference,evidence_sha256) VALUES('acme',$1,$2,$3,$4) ON CONFLICT DO NOTHING", run, cmd["reference"], cmd["evidence"])
 	prepared := l.call("ops", reviews, cmd, 200)
 	statement := prepared["statement"].(string)

@@ -134,6 +134,20 @@
         "proposal"
       ],
       "maxProperties": 4
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "escalate"
+        }
+      },
+      "required": [
+        "action",
+        "run",
+        "revision",
+        "reference"
+      ],
+      "maxProperties": 4
     }
   ]
 }
