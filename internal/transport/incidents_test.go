@@ -23,7 +23,14 @@ func incidentLab(t *testing.T) (*lab, ed25519.PrivateKey) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	check(t, err)
 	l.db.ReconciliationKey = hex.EncodeToString(pub)
+	l.exec("INSERT INTO wf.incident_policy(tenant,ns,public_key) VALUES('acme',$1,$2)", l.db.ReconciliationKey)
 	l.api = AccessHandler(l.db, l.scope, nil)
+	check(t, l.db.CheckReviewPolicy(t.Context(), l.scope))
+	disabled := l.db
+	disabled.ReconciliationKey = ""
+	if disabled.CheckReviewPolicy(t.Context(), l.scope) != store.ErrDenied {
+		t.Fatal("missing deployment key accepted")
+	}
 	for _, actor := range []string{"john", "may", "bob"} {
 		l.exec("UPDATE wf.member SET role='workflow-operator' WHERE ns=$1 AND actor=$2", actor)
 		s, e := l.db.NewSession(t.Context(), l.scope, "https://test.invalid", actor, l.now.Add(time.Hour))
@@ -47,6 +54,7 @@ func (l *lab) prepareProof(priv ed25519.PrivateKey, run string) (obj, string) {
 	l.t.Helper()
 	status := l.call("ops", reviews, obj{"action": "inspect", "run": run}, 200)
 	cmd := obj{"action": "prepare", "revision": status["revision"], "run": run, "reference": "OPS-130", "evidence": fmt.Sprintf("%x", sha256.Sum256([]byte("fixture independent evidence"))), "expires": l.now.Add(5 * time.Minute).Unix()}
+	l.exec("INSERT INTO wf.reconciliation_record(tenant,ns,run_id,reference,evidence_sha256) VALUES('acme',$1,$2,$3,$4) ON CONFLICT DO NOTHING", run, cmd["reference"], cmd["evidence"])
 	prepared := l.call("ops", reviews, cmd, 200)
 	statement := prepared["statement"].(string)
 	if strings.Contains(statement, "do not expose") || fmt.Sprintf("%x", sha256.Sum256([]byte(statement))) != prepared["proposal"] {
@@ -182,7 +190,7 @@ func TestIncidentRace(t *testing.T) {
 }
 
 func TestIncidentRecheck(t *testing.T) {
-	for _, mode := range []string{"expired", "revoked", "rotated", "changed", "history", "effect"} {
+	for _, mode := range []string{"expired", "revoked", "rotated", "changed", "history", "effect", "attempt", "record"} {
 		t.Run(mode, func(t *testing.T) {
 			l, key := incidentLab(t)
 			_, f := l.failedRun("failure")
@@ -201,6 +209,11 @@ func TestIncidentRecheck(t *testing.T) {
 				l.api = AccessHandler(l.db, l.scope, nil)
 			case "changed":
 				l.exec("UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Input,text}','\"changed\"') WHERE ns=$1")
+			case "record":
+				l.exec("UPDATE wf.reconciliation_record SET revoked_at=now() WHERE ns=$1")
+			case "attempt":
+				l.exec("UPDATE wf.attempts SET disposition='unknown' WHERE ns=$1")
+				want = 409
 			case "history":
 				l.exec("UPDATE wf.history SET payload='{}' WHERE ns=$1 AND event_type='INCIDENT_OPENED'")
 				want = 409
@@ -211,11 +224,87 @@ func TestIncidentRecheck(t *testing.T) {
 			l.call("john", reviews, c, want)
 			l.count("runs WHERE ns=$1 AND state='INCIDENT'", 1)
 			l.count("history WHERE ns=$1 AND event_type='INCIDENT_CLOSED_FAILED'", 0)
-			if mode == "expired" || mode == "revoked" || mode == "rotated" {
-				c["action"] = "reject"
-				l.call("john", reviews, c, 200)
-				l.count("history WHERE ns=$1 AND event_type='INCIDENT_REVIEW_REJECTED'", 1)
+			if mode == "rotated" {
+				l.exec("UPDATE wf.incident_policy SET public_key=$2 WHERE ns=$1", l.db.ReconciliationKey)
+				l.call("john", reviews, c, 403)
 			}
+			c["action"] = "reject"
+			l.call("john", reviews, c, 200)
+			l.count("history WHERE ns=$1 AND event_type='INCIDENT_REVIEW_REJECTED'", 1)
 		})
 	}
+}
+
+func TestIncidentStack(t *testing.T) {
+	l, key := incidentLab(t)
+	ctx := t.Context()
+	leaf, e := l.publishChild(immediateChild)
+	check(t, e)
+	undo, e := l.publishChild(undoChild)
+	check(t, e)
+	flow := fmt.Sprintf(`- {id: first, kind: call, deadline: 1h, uses: "release:%s", bind: {input: {text: one}, compensate: "release:%s"}, edges: {ok: done}}
+- {id: done, kind: end, outcome: REJECTED, edges: {}}
+`, leaf.Digest, undo.Digest)
+	r := l.startFlow(flow, obj{})
+	check(t, l.db.Tick(ctx, l.scope))
+	check(t, l.db.Tick(ctx, l.scope))
+	p, f := l.claimEcho("one")
+	f.Status = "unknown"
+	f.Payload = obj{}
+	check(t, l.db.Apply(ctx, p, rand.Text(), f))
+	check(t, l.db.Tick(ctx, l.scope))
+	l.call("ops", reviews, obj{"action": "inspect", "run": f.Run}, 403)
+	if len(l.call("ops", reviews, obj{"action": "list"}, 200)["items"].([]any)) != 1 {
+		t.Fatal("child visible")
+	}
+	view := l.call("ops", reviews, obj{"action": "inspect", "run": r.ID}, 200)
+	if view["remaining"] != float64(1) {
+		t.Fatal(view)
+	}
+	legacy := "registry/runs/" + r.ID + "/recovery"
+	l.call("ops", legacy, obj{"action": "waive", "revision": view["revision"], "reference": "REF-1", "reason": "manual_reconciliation", "target": "unused"}, 403)
+	unkeyed := l.db
+	unkeyed.ReconciliationKey = ""
+	_, err := unkeyed.RecoverWorkflow(ctx, l.scope, store.Credentials{Token: l.sessions["ops"].Token}, r.ID, rand.Text(), store.RecoveryCommand{Action: "waive", Revision: int(view["revision"].(float64)), Target: "x", Reason: "manual_reconciliation", Reference: "REF-1"})
+	if err != store.ErrDenied {
+		t.Fatal("unkeyed waiver", err)
+	}
+	cmd := l.propose(key, r.ID)
+	l.exec("UPDATE wf.history SET event_type='CORRUPT' WHERE ns=$1 AND run_id=$2 AND event_type='INCIDENT_OPENED'", f.Run)
+	l.call("john", reviews, cmd, 409)
+	l.exec("UPDATE wf.history SET event_type='INCIDENT_OPENED' WHERE ns=$1 AND run_id=$2 AND event_type='CORRUPT'", f.Run)
+	l.exec("UPDATE wf.attempts SET disposition='failure' WHERE ns=$1")
+	l.call("john", reviews, cmd, 403)
+	l.exec("UPDATE wf.attempts SET disposition='unknown' WHERE ns=$1")
+	got := l.call("john", reviews, cmd, 200)
+	if got["remaining"] != float64(0) || got["status"] != "INCIDENT" {
+		t.Fatal(got)
+	}
+	l.call("john", reviews, cmd, 409)
+	check(t, l.db.Tick(ctx, l.scope))
+	l.call("john", reviews, l.propose(key, r.ID), 200)
+	l.count("history WHERE ns=$1 AND event_type='COMPENSATION_WAIVED'", 1)
+	l.count("history WHERE ns=$1 AND event_type='COMPENSATION_COMPLETED'", 0)
+	l.count("history WHERE ns=$1 AND event_type='INCIDENT_CLOSED_FAILED'", 1)
+	l.count("attempts WHERE ns=$1 AND disposition='unknown'", 1)
+	l.count("outbox WHERE ns=$1 AND subject LIKE 'cmd.%'", 1)
+}
+
+func TestIncidentPages(t *testing.T) {
+	l, _ := incidentLab(t)
+	_, f := l.failedRun("failure")
+	l.exec(`INSERT INTO wf.runs(tenant,ns,id,release_id,business_key,input,state,snapshot)
+ SELECT r.tenant,r.ns,'row-'||n,r.release_id,'b-'||n,r.input,r.state,r.snapshot
+ FROM wf.runs r CROSS JOIN generate_series(1,50) n WHERE ns=$1 AND id=$2`, f.Run)
+	l.exec(`INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload)
+ SELECT tenant,ns,id,1,id,'RUN_STARTED','bob','{}' FROM wf.runs WHERE ns=$1 AND id LIKE 'row-%'`)
+	page := l.call("ops", reviews, obj{"action": "list"}, 200)
+	if len(page["items"].([]any)) != 50 || page["after"] == nil {
+		t.Fatal("first page")
+	}
+	next := l.call("ops", reviews, obj{"action": "list", "after": page["after"]}, 200)
+	if len(next["items"].([]any)) != 1 || next["after"] != nil {
+		t.Fatal("last page")
+	}
+	l.call("ops", reviews, obj{"action": "list", "run": f.Run}, 422)
 }

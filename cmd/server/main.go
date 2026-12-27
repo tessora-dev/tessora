@@ -209,7 +209,7 @@ func main() {
 	}
 	host := b
 	host.DB = startup
-	if err = db.CheckBinding(ctx, service, "scheduler"); err != nil {
+	if err = db.CheckBinding(ctx, service, "scheduler"); err != nil || db.CheckReviewPolicy(ctx, service) != nil {
 		log.Fatal("primary scheduler database scope unavailable")
 	}
 	c, err := host.SetupHost(ctx)
@@ -293,7 +293,7 @@ func main() {
 			w.WriteHeader(503)
 			return
 		}
-		if db.CheckBinding(c, service, "scheduler") != nil || !b.Ready(c) {
+		if db.CheckBinding(c, service, "scheduler") != nil || db.CheckReviewPolicy(c, service) != nil || !b.Ready(c) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		}
 	})

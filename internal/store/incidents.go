@@ -39,6 +39,9 @@ func (db Store) ReviewIncidents(ctx context.Context, scope Principal, c Credenti
 		if scope.Pool != "" || i.Role != "workflow-operator" {
 			return nil, ErrDenied
 		}
+		if err := db.reviewPolicy(ctx, tx, i.Principal); err != nil {
+			return nil, err
+		}
 		if cmd.Action == "list" {
 			return incidentList(ctx, tx, p, cmd.After)
 		}

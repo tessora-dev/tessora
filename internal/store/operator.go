@@ -108,6 +108,9 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			}
 			out["child"] = s.Events[len(s.Events)-1].Data["child"]
 		case cmd.Action == "waive" && cmd.Reason == "manual_reconciliation":
+			if err := db.reviewPolicy(ctx, tx, p); err != nil {
+				return nil, err
+			}
 			if db.ReconciliationKey != "" {
 				return nil, ErrDenied
 			}

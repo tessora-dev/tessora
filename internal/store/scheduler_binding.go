@@ -13,6 +13,8 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND NOT pg_has_role((SELECT relowner FROM pg_class WHERE oid='wf_security.binding'::regclass), 'MEMBER')
  AND NOT has_table_privilege('wf_security.binding','INSERT,UPDATE,DELETE,TRUNCATE')
  AND NOT has_table_privilege('wf_security.reference','INSERT,UPDATE,DELETE,TRUNCATE')
+ AND to_regclass('wf.incident_policy') IS NOT NULL AND to_regclass('wf.reconciliation_record') IS NOT NULL
+ AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.history'::regclass AND polname='reviewed_waiver' AND NOT polpermissive AND polcmd='a')
  AND to_regclass('wf.sweep_retention') IS NOT NULL AND has_table_privilege('wf.sweep_retry','DELETE')
  AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.sweep_retry'::regclass
   AND polname='obsolete_only' AND polcmd='d' AND NOT polpermissive)

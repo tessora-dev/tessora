@@ -1,5 +1,5 @@
 #!/bin/sh
-# Disposable 0.10 -> 0.11 database. All connections stay inside the container.
+# Disposable 0.10 -> 0.13 database. All connections stay inside the container.
 set -eu
 cid=$(docker run -d --rm --network none --tmpfs=/var/lib/postgresql/data:rw,size=512m -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:16-alpine)
 trap 'docker stop -t 3 "$cid" >/dev/null' EXIT
@@ -36,13 +36,26 @@ INSERT INTO wf.sweep_retry VALUES('a','lab','timer','missing',1,1,now()-interval
 SQL
 apply_as_migration migrations/017_retry_policy.sql
 apply_as_migration migrations/017_retry_policy.sql
+apply_as_migration migrations/018_incident_review.sql
 sql <<'SQL'
+INSERT INTO wf.incident_policy VALUES ('a','lab',repeat('1',64));
+INSERT INTO wf.reconciliation_record VALUES ('a','lab','REC-1','parent',repeat('2',64));
 BEGIN;
 SET LOCAL ROLE tessora_runtime;
 SET LOCAL wf.tenant='a';
 SET LOCAL wf.ns='lab';
 DO $$
 BEGIN
+ IF has_column_privilege(current_user,'wf.incident_policy','public_key','UPDATE')
+ OR has_table_privilege(current_user,'wf.reconciliation_record','INSERT,DELETE')
+ OR has_column_privilege(current_user,'wf.reconciliation_record','evidence_sha256','UPDATE')
+ THEN RAISE EXCEPTION 'runtime can grant itself evidence'; END IF;
+ BEGIN
+  INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload)
+  VALUES('a','lab','parent',1,'old','COMPENSATION_WAIVED','legacy','{}');
+  RAISE EXCEPTION 'pre-018 waiver accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
  IF NOT EXISTS(SELECT FROM wf.children WHERE child_id='old' AND generation=0)
  OR NOT EXISTS(SELECT FROM wf.timers WHERE id='timer' AND NOT restart_pending AND due_at='2030-01-01 00:00:00+00')
  OR has_table_privilege(current_user,'wf.children','UPDATE,DELETE')
@@ -59,7 +72,7 @@ END $$;
 SET LOCAL wf.tenant='b';
 DO $$
 BEGIN
- IF EXISTS(SELECT FROM wf.sweep_retry) OR EXISTS(SELECT FROM wf.children)
+ IF EXISTS(SELECT FROM wf.incident_policy) OR EXISTS(SELECT FROM wf.reconciliation_record) OR EXISTS(SELECT FROM wf.sweep_retry) OR EXISTS(SELECT FROM wf.children)
  THEN RAISE EXCEPTION 'foreign rows visible'; END IF;
  BEGIN
   INSERT INTO wf.sweep_retry VALUES('a','lab','timer','foreign',1,1,now());
@@ -92,4 +105,4 @@ BEGIN
  THEN RAISE EXCEPTION 'missing staging bindings'; END IF;
 END $$;
 SQL
-echo "PASS migrations 015 to 017, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 018, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
