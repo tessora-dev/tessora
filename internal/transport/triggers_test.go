@@ -50,7 +50,7 @@ func TestTriggerSchedules(t *testing.T) {
 	}
 	first, err := b.prepareTrigger(ctx, d, nil)
 	check(t, err)
-	check(t, first.sweep(ctx))
+	check(t, triggerSweep(ctx, first))
 	count := func(want int) {
 		t.Helper()
 		if got := testSQL(t, b, "SELECT count(*) FROM wf.trigger_firing WHERE trigger_id=$1", d.ID); got != want {
@@ -62,12 +62,12 @@ func TestTriggerSchedules(t *testing.T) {
 	check(t, err)
 	done := make(chan error, 2)
 	for _, h := range []*triggerHost{first, other} {
-		go func() { done <- h.sweep(ctx) }()
+		go func() { done <- triggerSweep(ctx, h) }()
 	}
 	check(t, <-done)
 	check(t, <-done)
 	count(5)
-	check(t, other.sweep(ctx))
+	check(t, triggerSweep(ctx, other))
 	count(5)
 	d.Seconds++
 	if _, err = b.prepareTrigger(ctx, d, nil); err == nil {
@@ -76,7 +76,7 @@ func TestTriggerSchedules(t *testing.T) {
 	d.ID, d.Kind, d.Cron, d.Seconds, d.Release = "bycron", "cron", "*/2 * * * *", 0, slow
 	cr, err := b.prepareTrigger(ctx, d, nil)
 	check(t, err)
-	if !errors.Is(cr.sweep(ctx), store.ErrLimit) {
+	if !errors.Is(triggerSweep(ctx, cr), store.ErrLimit) {
 		t.Fatal("missing backpressure")
 	}
 	count(1)
@@ -87,7 +87,7 @@ func TestTriggerSchedules(t *testing.T) {
 	p.Role = "recovery"
 	check(t, b.DB.Fence(ctx, p, rand.Text()))
 	now = now.Add(time.Hour)
-	if err = first.sweep(ctx); err == nil {
+	if err = triggerSweep(ctx, first); err == nil {
 		t.Fatal("ignored restore fence")
 	}
 }
@@ -98,15 +98,15 @@ func TestTriggerCompletion(t *testing.T) {
 	d := store.Trigger{Kind: "completion", ID: "next", Source: fast, Release: slow, Limit: 2, Batch: 8, From: time.Unix(1, 0).UTC(), Input: store.Object{"text": "ok"}}
 	h, err := b.prepareTrigger(ctx, d, nil)
 	check(t, err)
-	check(t, h.sweep(ctx))
+	check(t, triggerSweep(ctx, h))
 	input := store.Object{"text": "start"}
 	_, err = b.DB.Start(ctx, b.Service, rand.Text(), fast, "manual", input)
 	check(t, err)
 	x, err := b.prepareTrigger(ctx, store.Trigger{Kind: "interval", ID: "timed", Seconds: 3600, Batch: 1, From: time.Now().UTC().Truncate(time.Second), Input: input, Limit: 1, Release: fast}, nil)
 	check(t, err)
-	check(t, x.sweep(ctx))
-	check(t, h.sweep(ctx))
-	check(t, h.sweep(ctx))
+	check(t, triggerSweep(ctx, x))
+	check(t, triggerSweep(ctx, h))
+	check(t, triggerSweep(ctx, h))
 	if testSQL(t, b, "SELECT count(*) FROM wf.trigger_firing WHERE trigger_id='next'") != 1 || testSQL(t, b, "SELECT count(*) FROM wf.runs WHERE release_id=$1", fast) != 2 {
 		t.Fatal("chained, missing or duplicate completion")
 	}
@@ -243,4 +243,33 @@ func TestTriggerJetStream(t *testing.T) {
 	if testSQL(t, b, "SELECT count(*) FROM wf.runs") != 2 {
 		t.Fatal("duplicate or unauthorized start")
 	}
+}
+
+func triggerSweep(ctx context.Context, h *triggerHost) error {
+	_, err := h.sweep(ctx)
+	return err
+}
+func TestTriggerCatchUpLoop(t *testing.T) {
+	b, _, fast := triggerLab(t)
+	now := time.Now().UTC().Truncate(time.Second)
+	d := store.Trigger{ID: "second", Kind: "interval", Seconds: 1, Batch: 1, From: now.Add(-10 * time.Second), Limit: 1, Input: store.Object{"text": "ok"}, Release: fast}
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Second)
+	defer cancel()
+	h, err := b.prepareTrigger(ctx, d, nil)
+	check(t, err)
+	done := make(chan struct{})
+	go func() { defer close(done); h.loop(ctx) }()
+	for ctx.Err() == nil {
+		if testSQL(t, b, "SELECT count(*) FROM wf.trigger_cursor WHERE id='second' AND next_at>clock_timestamp()") != 0 {
+			cancel()
+			<-done
+			if testSQL(t, b, "SELECT count(*) FROM wf.trigger_firing WHERE trigger_id='second'") < 11 {
+				t.Fatal("skipped slots")
+			}
+			return
+		}
+		time.Sleep(40 * time.Millisecond)
+	}
+	<-done
+	t.Fatal("batch of one never caught up")
 }

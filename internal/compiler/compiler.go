@@ -43,7 +43,11 @@ type Plan struct {
 func (p *Plan) Triggerable() bool {
 	for _, n := range p.nodes {
 		switch n.Kind {
-		case "task", "end", "fork":
+		case "task":
+			if strings.HasPrefix(n.Uses, "agent.") || strings.HasPrefix(n.Uses, "effect.") {
+				return false
+			}
+		case "end", "fork":
 		case "join":
 			if n.Uses != "" {
 				return false

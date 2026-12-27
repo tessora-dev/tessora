@@ -133,14 +133,16 @@ func (h *triggerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(503)
 	}
 }
-func (h *triggerHost) sweep(ctx context.Context) error {
+
+// A full batch may leave overdue slots. Yield briefly before draining more.
+func (h *triggerHost) sweep(ctx context.Context) (bool, error) {
 	for range h.def.Batch {
 		run, err := h.db.FireTrigger(ctx, h.scope, h.def, nil)
 		if err != nil || run.ID == "" {
-			return err
+			return false, err
 		}
 	}
-	return nil
+	return true, nil
 }
 func (h *triggerHost) receive(ctx context.Context, m jetstream.Msg) error {
 	meta, err := m.Metadata()
@@ -176,8 +178,17 @@ func (h *triggerHost) loop(ctx context.Context) {
 		var err error
 		if h.consumer == nil {
 			c, cancel := context.WithTimeout(ctx, 10*time.Second)
-			err = h.sweep(c)
+			full, e := h.sweep(c)
+			err = e
 			cancel()
+			if full {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(25 * time.Millisecond):
+					continue
+				}
+			}
 		} else {
 			var m jetstream.Msg
 			m, err = h.consumer.Next(jetstream.FetchMaxWait(time.Second))
