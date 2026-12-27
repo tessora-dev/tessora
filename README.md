@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow events 0.19.0](design/stabilization/events-0.19.0.md)
+adds scoped grants, rule versions, mapping, root quotas, bounded completion
+chains and operator replay. Drain producers and old hosts, apply 024 and
+refresh login isolation before enabling the new host.
+
 [Workflow triggers 0.18.0](design/stabilization/triggers-0.18.0.md)
 start pure workflows from UTC schedules, signed webhooks, JetStream,
 successful roots and custom sources. Apply 023 and refresh tenant isolation

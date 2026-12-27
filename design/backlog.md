@@ -2646,3 +2646,106 @@ Raw local evidence SHA-256 follows. Commander contains filtered summaries.
 ba8e1870028d2d20fb1d9525252a2c552781fc60675bf23113f8777c8e4b23dc  signed-final.log
 2833df22b35f78389eb7995c4bee87223b0d3a93e08e2f25202f7aa3e3a03d2f  upgrade-final.log
 ```
+
+## 2026-12-27 · K05 / R01 · 0.19.0 workflow events
+
+Local integration on codex/managed-rollout from 3c0d73e. The tested
+runtime is ac526d86050198bbf774d86777113e0adc7536b3. Test-only commit
+22ffe82 adds the disabled consumer backlog case. [ADR-009 and operator
+guide](stabilization/events-0.19.0.md) describes 024, SDK Versioned and
+CaseRef, trigger-control/v1, secondary routes and upgrade steps. Domain
+policy stays with adapters. No new domain operation enters the kernel.
+
+### Reproduction
+
+Run from the integration root with cached dependencies, Docker and
+nats-server. For the exact full suite count use ac526d8. The last command
+requires the new test at 22ffe82. Use disposable databases only.
+
+```sh
+export GOFLAGS=-p=4 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none
+go vet ./...
+go test -race -count=1 ./...
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+TESSORA_TRIGGER_SOAK=1 TESSORA_LOAD=target sh tests/integration.sh -race -timeout 4m -v -run '^TestTriggerSoak$'
+sh tests/upgrade_015.sh
+sh tests/signed-pack.sh
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=target sh tests/integration.sh -race -v -run '^TestTrigger(DisabledBacklog|BrokerRotate|Batch|CompletionReplay|Webhook)$'
+```
+
+### Measured locally
+
+- Vet, race, Compose configuration, CLI, offline verifier, 40 Python
+  tests and supported profile 43/43 passed. The historical command
+  python3 -B tests/parity.py still exits 1 with 43/44. The deprecated
+  resolveIncident route remains unmounted. The new API is separate.
+- Service regression with ephemeral PostgreSQL, JetStream and object
+  storage passed 285 top-level tests, skipped 52, failed zero.
+  TestSchedulerHost exercised the secondary webhook during a primary
+  database stall and rejected a primary signature on that secondary.
+  Two rules contending for one root slot admitted one. Concurrent replay
+  returned one receipt. A rule batch with a bad target preserved the
+  old version. A prior revision retained its receipt after rotation.
+- An owner authorized a wait, a signed signal advanced it and a manager
+  decided. Observed denial after membership revocation, renewed grants,
+  early delivery followed by operator replay, pinned call admission,
+  child exclusion, A to B to C chaining and exclusion of C to A.
+  An intermediate build edaeda4 accepted extra completion replay data
+  while still using database input. The ID-only correction in ac526d8
+  passed the exact 422 assertion and full rerun.
+- Two parallel, paced synthetic tenants used a shared PostgreSQL service
+  with disk storage and separate local JetStream servers. Each recreated
+  both host objects at 30 seconds. Over 60 seconds each, alpha completed
+  543 signed HTTP and 543 broker starts, beta 537 and 537. All 2,160
+  roots completed. The 44 additional post-commit NAK redeliveries
+  produced no extra roots. The test checked tenant-specific input,
+  firing count and completion count. This uses in-process HTTP requests
+  and immediate terminal workflows. It measures neither peak throughput
+  nor recovery from a physical crash.
+- Upgrade 015 through 024 preserved a 023 receipt with unknown ancestry.
+  Core installation, independent pack, signed worker supervision and
+  application overlay checks passed separately. At 22ffe82 vet, race and
+  the five focused service tests passed. A disabled version 2 consumer
+  reopened with backlog, deferred delivery and processed stream sequence
+  one on its second delivery after re-enable. Separate runs overlap.
+- Claude reviewed selected source in Commander without running tests.
+  Counterexamples led to binding grants to a case reference, draining
+  before rotation, durable wire quarantine, server-side completion
+  replay, atomic profile changes and disabled restart checks.
+  The last runtime review found no reproducible blocker. The subsequent
+  test-only addition was executed locally.
+
+### Limits and next unblocked work
+
+No deployment, release authorization, physical failover, browser or
+external producer validation. Skips include historical edition suites,
+process helpers and optional long load and browser profiles. Trigger
+soak and signed pack were run separately. Production rotation requires
+a producer pause through pin commit. Quotas are fixed per scope at
+first install. The default multi-tenant lane is plain engine only.
+Dead-letter recovery depends on producers retaining originals.
+Next R01 work is online capacity changes under audited authorization,
+coordinated producer cutover, safe ledger archival with deduplication
+tombstones and longer mixed load with process termination.
+
+Local raw evidence SHA-256 follows. Commander exports filtered summaries.
+
+```
+a6e005b6b5dc8953411a3a6a5398b4fbdbbda0decfb6563bf866c00277bfad3c  offline-final.log
+9d67f109ae68d36a2759361b394cf68261ec11e236f1e32239dc8cd8709c8813  race-final.log
+ad420d701373f929f23afb37c8f77731f9afb10db4ad32da014a47d300cb02dd  verified-final.log
+17dedba7ecb7e96863a0cc57089cd5cc9ded1ccc99e083f1c950cf765af968c8  soak-final.log
+3dd520423aebcd3a9e80e5c32656dcdfe4d9d3ca9817b6dc2d169e074831f688  upgrade-final.log
+899bc31958e421ac3505a7120eade0d8b5e871a1c036188cb60b4fd91c90f441  signed-final.log
+74a42bd32b5c61a4d6535b68cd0e8a81eafc5ff8671a5d6cd6c3e47f9bdd9ed8  core-final.log
+afe71a1a1f3b5f60c14b857b3f9936f18ae2db453c00bc00db301e811d366f03  restart-final.log
+a789d7c186a2e8c5643bc3eccfaa158f1ab02059ea64cd3511a68402fe832d8a  recheck-final.log
+0610205da92868f5752cbe0657e294205ae090555ca3972eb2380c6e23f8e88e  final-review.log
+```
