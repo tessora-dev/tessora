@@ -11,8 +11,10 @@ choose credentials.
    recovery fence active as appropriate. Retain the 0.11 child generations.
 2. Apply the normal migrations through 015, followed by
    [016](../../migrations/016_sweep_cleanup.sql) and
-   [017](../../migrations/017_retry_policy.sql) in order. Skip 016 if its
-   index and grant are already present. 017 is safe to reapply, including
+   [017](../../migrations/017_retry_policy.sql) in order. Apply 017 as
+   the owner of `wf.sweep_retry` or an administrator with equivalent
+   privileges. The staging migration role owns the table created by 015.
+   Skip 016 if its index and grant are already present. 017 is safe to reapply, including
    on a development database with the combined 016 policy. Do not admit
    traffic between these steps.
 3. As a trusted administrator that owns the workflow tables or has their
@@ -154,4 +156,3 @@ dispatch delay, unique accepted task successes, completed runs and drain.
 It does not test provider effects. The separate mixed exercise uses the
 embedded scheduler. See the [evidence record](../backlog.md) for measured
 revisions and exclusions.
-

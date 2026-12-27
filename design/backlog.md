@@ -1973,3 +1973,114 @@ obsolete retry records and deployment-specific database principal isolation.
 The paced mixed test does not certify T35 sustained throughput. No rolling
 mixed-reader upgrade, physical R03 acceptance, provider reconciliation,
 production installation or public release was performed.
+
+## 2026-12-27 · B03 / B04, T35 and T38 · 0.12.0 tenant scheduling (W57–W61)
+
+Local integration on `codex/managed-rollout` from `6001aff`. The final
+service and migration checks ran on `765c6d6211efccd6ccdd479607d3223c00a68773`.
+The [deployment guide](stabilization/isolation-0.12.0.md) covers new and
+existing databases. The workflow and worker wire contracts are unchanged.
+
+- Server and control now require an authenticated login bound to one tenant
+  and namespace. The startup and primary readiness checks compare all
+  workflow tables against an owner-maintained login policy reference.
+  The lab host supervises up to 63 extra scheduling and publishing loops.
+  In multi-tenant mode `/metrics` exposes health, failures, queue depth,
+  oldest age, sample time and maintenance counts per configured slot.
+  `/ready` covers the primary. Its database and broker must be available
+  at startup. The secondary broker accounts require separate provisioning.
+- Bounded cleanup scans up to 64 retry records per pass, protects active
+  generations and retains recent or locked records. The service test
+  removed 80 obsolete rows in pages of 62 and 18. It retained live timer
+  and lease rows, a recent row, a foreign row and a concurrently renewed
+  backoff as applicable. The cleanup never reissues an external effect.
+- Agy reviewed the failure and measurement cases. Claude reviewed
+  `6001aff`, `43baa73`, `a78e5d7` and `765c6d6` in the existing Orca tab.
+  The reviews prompted mandatory single-scope checks, policy comparisons,
+  repeatable installation and explicit handling of unhealthy samples.
+  Migration 016 retains its original index and grant. The separate 017
+  adds the restrictive deletion policy. Claude found the upgrade risk
+  resolved on static re-review. Test evidence below was gathered separately.
+
+### Measured results
+
+PostgreSQL 16, NATS JetStream and SeaweedFS service regression under Go
+race detection recorded 248 top-level passes, 47 skips and zero failures.
+The service regression used temporary database and object storage. Skips
+include subprocess entry points, browser, optional edition, restore, M2
+and separate load modes. Real login and broker checks included a stalled
+primary with continued secondary dispatch, invalid secondary credentials,
+revocation and restoration, foreign reads and writes, SET ROLE, cross-tenant
+publish denial and changed policy detection. T38 shares were 80/40/20
+over 140 turns with maximum gaps of 4/6/7. The upgrade checked existing
+children and deadlines, a non-superuser migration role and reapplication
+of 017. A separate non-superuser installation refreshed policies on an
+added table without losing bindings.
+
+The 60-second mixed race test used the embedded scheduler across two
+tenants. It completed 20 cycles and 160 root workflows, including 120
+results each delivered twice and 40 completed compensations. The final
+20-second T35 smoke run completed 1,600 workflows at 79.99/s with a
+1.246 s p95 dispatch delay. It recorded no failed run, duplicate
+acceptance or pending publication after drain.
+
+Full T35 used the earlier `25671071bebf6bbb70a08af4394249e7f5a00f63`
+transport test build on the Mac mini with disk-backed PostgreSQL 16.16,
+fsync and synchronous commit enabled, NATS 2.14.1 and a login-bound
+echo tenant. With 100 outstanding workflows, two dispatchers and two
+workers it completed 143,310 in 1,800.008 s (79.62/s). The 30 minute
+samples ranged from 4,718 to 4,800 completions. Outbox due-to-publish
+p50/p95/p99 were 1.239/1.247/1.450 s. Including drain, 143,410
+task successes were accepted once each. There were 0 duplicate
+deliveries, zero failures and zero pending publications after drain.
+The later revisions added supervision, policy and maintenance changes.
+This benchmark covers a single tenant and does not measure those later
+changes, tenant fairness at saturation or provider latency.
+
+Go vet, the offline race suite, example validation, the design verifier,
+Compose configuration, 20 staging unit tests, 8 parity tests and all
+38 reviewed file hashes passed. Supported v2 remains 43/43. Historical
+strict 1.0.0 still exits 1 at the unmounted `resolveIncident` (43/44).
+
+### Reproduction and evidence
+
+Run the following with the local test dependencies and no live credentials.
+The historical comparison is expected to exit 1.
+
+```sh
+export GOPROXY=off GOTOOLCHAIN=local GOFLAGS=-p=4
+go run ./cmd/tessora validate examples/fork.yaml
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -v -s tests/staging
+python3 -B -m unittest discover -s tests -p test_parity.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/parity.py || test "$?" = 1
+docker compose config --quiet
+go vet ./...
+go test -race -count=1 ./...
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 6m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=mixed TESSORA_MIXED_DURATION=60s sh tests/integration.sh -race -timeout 4m -v -run '^TestMixedSoak$'
+TESSORA_TEST_TMPFS=1 sh tests/load.sh smoke
+# For the measured sustained profile use 2567107 with the disk-backed harness.
+sh tests/load.sh full
+```
+
+The Mac mini ran the equivalent prebuilt transport test with
+`TESSORA_LOAD=full TESSORA_TEST_PREBUILT=t35 sh tests/integration.sh`.
+The Commander evidence archive includes per-minute counts, the skipped
+test list, checksums and the local evidence checker.
+
+| Evidence | SHA-256 |
+|---|---|
+| T35 binary | `7542b4b65987499cc0e7d539126a3fa064d4967a9cd47a506a874f0ebc48d148` |
+| Full T35 log | `f51805cd40f1ba096381c4bfa3407fbde3b859223e04864ec5c3f5bb1b53fa7c` |
+| Service regression | `67a758b8b8f738d142243fbde5ac47e344cee28e99734e9f54fe973b2167bf70` |
+| Mixed test | `30db1db70a2d4a4162c7b56df727d261830da44f0a61afaa5a015bbd5cc3a29b` |
+| Upgrade | `45f0f75dbf2b1ccf6c9b4f3ca089025ee93effee0621e97ea37329bcaa72342b` |
+| Smoke test | `85d1792e094a0b5951c8557c3d6cd8143373b187d5a0cd0340651f8a1e59fce0` |
+
+Next backend work can address incident disposition with independently
+verified reconciliation, preserving unknown outcomes without automatic
+resubmission. Full staging, physical HA, production deployment and
+public release were outside this exercise.
