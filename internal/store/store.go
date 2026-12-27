@@ -22,6 +22,7 @@ import (
 type Object = map[string]any
 type Principal = policy.Principal
 type Store struct {
+	permitMaintenance bool
 	Pack              *domainpack.Pack
 	PackCatalog       *domainpack.Catalog
 	Agents            bool
@@ -80,6 +81,9 @@ func (db Store) packTransaction(ctx context.Context, p Principal, adopting bool,
 				return err
 			}
 			if err := lockOps(ctx, tx, p, "pack-reader", adopting); err != nil {
+				return err
+			}
+			if err := db.checkPackPermit(ctx, tx, p); err != nil {
 				return err
 			}
 			if !adopting {
@@ -292,6 +296,7 @@ func (db Store) Start(ctx context.Context, p Principal, key, release, business s
 }
 
 func (db Store) Get(ctx context.Context, p Principal, id string) (Run, error) {
+	db.permitMaintenance = p.Pool == ""
 	if p.Pool != "" {
 		return Run{}, ErrDenied
 	}

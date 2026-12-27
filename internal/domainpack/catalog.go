@@ -98,7 +98,8 @@ func (p *Pack) Selector() string {
 // Manifest describes reviewed, compiled-in data. Its digest is an identity
 // for a rollout intent, not a signature or proof of the executable.
 type Manifest struct {
-	Selector string `json:"selector"`
+	Publisher string `json:"publisher,omitempty"`
+	Selector  string `json:"selector"`
 	Declaration
 
 	Readers map[string]string `json:"readers,omitempty"`
@@ -107,7 +108,7 @@ type Manifest struct {
 
 func (p *Pack) Manifest() Manifest {
 	d := p.Studio()
-	m := Manifest{Selector: p.Selector(), Declaration: d, Readers: d.Readers}
+	m := Manifest{Publisher: p.Permit().Publisher, Selector: p.Selector(), Declaration: d, Readers: d.Readers}
 	m.Digest, _ = canonical.Digest(m)
 	return m
 }

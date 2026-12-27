@@ -58,6 +58,7 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 	if p.Pool != "" {
 		return Run{}, ErrDenied
 	}
+	db.permitMaintenance = action == "cancel"
 	return command(ctx, db, p, "action", id, key, []any{action, reason, revision}, func(tx pgx.Tx) (Run, error) {
 		r, err := lockRun(ctx, tx, p, id)
 		if err != nil {

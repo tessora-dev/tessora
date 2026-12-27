@@ -45,6 +45,7 @@ type Extensions map[string]bool
 func (e Extensions) Has(name string) bool { return e[name] }
 
 type Pack struct {
+	permit       pack.Permit
 	pools        map[string]string
 	agents       AgentLoader
 	runtime      Runtime

@@ -7,16 +7,29 @@ import (
 	maintenance "example.com/tessora/examples/maintenance/pack"
 	procurement "example.com/tessora/examples/procurement/pack"
 	"example.com/tessora/internal/domainpack"
+	public "example.com/tessora/sdk/go/pack"
 	"os"
+	"time"
 )
 
 func Catalog() (*domainpack.Catalog, error) {
 	path, pin := os.Getenv("TESSORA_PACK_FILE"), os.Getenv("TESSORA_PACK_SHA256")
-	if path != "" || pin != "" {
+	receipt, key := os.Getenv("TESSORA_PACK_RELEASE"), os.Getenv("TESSORA_PACK_PUBLISHER")
+	if path != "" || pin != "" || receipt != "" || key != "" {
 		if path == "" || pin == "" {
 			return nil, errors.New("both pack file and pin required")
 		}
-		catalog, err := domainpack.OpenBundle(path, pin)
+		var catalog *domainpack.Catalog
+		var err error
+		if receipt != "" || key != "" {
+			v, e := public.LoadRelease(path, receipt, pin, key, os.Getenv("TESSORA_TENANT"), os.Getenv("TESSORA_NAMESPACE"), time.Now())
+			if e != nil {
+				return nil, e
+			}
+			catalog, err = domainpack.FromRelease(v)
+		} else {
+			catalog, err = domainpack.OpenBundle(path, pin)
+		}
 		if err != nil {
 			return nil, err
 		}

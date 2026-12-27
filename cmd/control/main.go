@@ -233,6 +233,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"018_incident_review.sql", "SELECT to_regclass('wf.incident_policy') IS NOT NULL AND to_regclass('wf.reconciliation_record') IS NOT NULL AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.history'::regclass AND polname='reviewed_waiver' AND NOT polpermissive AND polcmd='a')"},
 		{"019_effect_series.sql", "SELECT to_regclass('wf.effect_series') IS NOT NULL AND to_regclass('wf.effect_event') IS NOT NULL AND to_regclass('wf.effect_attestation') IS NOT NULL AND to_regclass('wf.workflow_referral') IS NOT NULL"},
 		{"020_effect_approval.sql", "SELECT count(*)=2 FROM pg_attribute WHERE attrelid=to_regclass('wf.effect_approval') AND attname IN ('authorized_by','authorized_at') AND NOT attisdropped"},
+		{"021_pack_permit.sql", "SELECT to_regclass('wf.pack_permit') IS NOT NULL"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {

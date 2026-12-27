@@ -144,6 +144,15 @@ func (db Store) AdoptPack(ctx context.Context, p Principal) error {
 		if err := admit(ctx, tx, p); err != nil {
 			return err
 		}
+		if db.Pack.Permit().Digest != "" {
+			var unsafe bool
+			if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.effects WHERE tenant=$1 AND ns=$2) OR EXISTS(SELECT FROM wf.effect_series WHERE tenant=$1 AND ns=$2)", p.Tenant, p.Namespace).Scan(&unsafe); err != nil {
+				return err
+			}
+			if unsafe {
+				return ErrDenied
+			}
+		}
 		s, e := currentPack(ctx, tx, p)
 		action := "adopt"
 		if e == nil {

@@ -40,6 +40,17 @@ apply_as_migration migrations/018_incident_review.sql
 apply_as_migration migrations/019_effect_series.sql
 apply_as_migration migrations/020_effect_approval.sql
 apply_as_migration migrations/020_effect_approval.sql
+apply_as_migration migrations/021_pack_permit.sql
+permit() {
+ docker exec -i "$cid" psql -X -q -v ON_ERROR_STOP=1 -U postgres -v tenant="$1" -v ns=lab \
+  -v action="$2" -v digest="$(printf '%064d' 7)" -v publisher="$(printf '%064d' 8)" <deploy/pack-permit.sql
+}
+if permit a approve >/dev/null 2>&1;then exit 1; fi
+permit pure approve
+if permit other revoke >/dev/null 2>&1;then exit 1; fi
+permit pure revoke
+if permit pure revoke >/dev/null 2>&1 || permit pure approve >/dev/null 2>&1;then exit 1;fi
+echo "PASS scoped operator approval, permanent revoke and populated namespace rejection"
 sql <<'SQL'
 INSERT INTO wf.incident_policy VALUES ('a','lab',repeat('1',64));
 INSERT INTO wf.reconciliation_record VALUES ('a','lab','REC-1','parent',repeat('2',64));
@@ -49,6 +60,8 @@ SET LOCAL wf.tenant='a';
 SET LOCAL wf.ns='lab';
 DO $$
 BEGIN
+ IF has_any_column_privilege(current_user,'wf.pack_permit','INSERT') OR has_column_privilege(current_user,'wf.pack_permit','revoked_at','UPDATE')
+ OR has_table_privilege(current_user,'wf.pack_permit','DELETE,TRUNCATE') THEN RAISE EXCEPTION 'runtime pack self-approval'; END IF;
  IF has_any_column_privilege(current_user,'wf.effect_approval','INSERT')
  OR has_table_privilege(current_user,'wf.effect_approval','DELETE,TRUNCATE')
  OR has_column_privilege(current_user,'wf.effect_approval','expires_at','UPDATE')
@@ -144,4 +157,4 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 020, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 021, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"

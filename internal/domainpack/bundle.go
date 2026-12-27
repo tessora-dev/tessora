@@ -36,6 +36,22 @@ func FromBundle(raw []byte, pin string) (*Catalog, error) {
 	if e != nil {
 		return nil, e
 	}
+	return build(bundle, pack.Verified{})
+}
+
+func FromRelease(v pack.Verified) (*Catalog, error) {
+	if v.Permit().Digest == "" {
+		return nil, errors.New("missing signed release")
+	}
+	return build(v.Bundle(), v)
+}
+func (p *Pack) Permit() pack.Permit {
+	if p == nil {
+		return pack.Permit{}
+	}
+	return p.permit
+}
+func build(bundle pack.Bundle, v pack.Verified) (*Catalog, error) {
 	var factories []Factory
 	for _, edition := range bundle.Editions {
 		factories = append(factories, func() (*Pack, error) {
@@ -48,8 +64,19 @@ func FromBundle(raw []byte, pin string) (*Catalog, error) {
 			for _, task := range edition.Tasks {
 				d.Readers[task.Uses] = task.Digest()
 				pools[task.Uses] = task.Pool()
+				if v.Permit().Digest != "" {
+					_, _, digest, err := v.Binding(task.Uses)
+					if err != nil {
+						return nil, err
+					}
+					provider := c.Providers[task.Uses]
+					provider.Digest = digest
+					c.Providers[task.Uses] = provider
+					d.Readers[task.Uses] = digest
+					pools[task.Uses] = "dp_" + digest
+				}
 			}
-			return &Pack{studio: d, roles: policy.DomainRoles{}, pools: pools, compile: func(src []byte) (*compiler.Plan, error) { return compiler.CompileCatalog(src, c) }}, nil
+			return &Pack{permit: v.Permit(), studio: d, roles: policy.DomainRoles{}, pools: pools, compile: func(src []byte) (*compiler.Plan, error) { return compiler.CompileCatalog(src, c) }}, nil
 		})
 	}
 	return NewEditions(factories[:1], factories[1:]...)

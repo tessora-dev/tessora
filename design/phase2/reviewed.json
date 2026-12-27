@@ -1,6 +1,7 @@
 {
-  "cmd/control/main.go": "16f94ce9af0c603687fe4c31be6a9a2638450c075c2664c0d7368b2e3c88ff97",
-  "cmd/server/main.go": "7f030465e1ab0a7ecc5e20152f27c827f1fccc8b484c848ee1aaf3ffa7ed5e6f",
+  "cmd/control/main.go": "08d77429a0e38c65367ecec1fd44c68de7144e5ec008ffb7e013e15c99e5083e",
+  "cmd/pack-worker/main.go": "5c71f94a20d7798b468388aded4ed9146472eb39748edaa0ec79b91274f4162e",
+  "cmd/server/main.go": "563da7dc692af2bce0e4c80f1821b9d98b1f4405916f41b2f04f794278f8f6a5",
   "cmd/server/newchat.go": "1eb27812502083622fbecab67549827e9940a3b8730dbfd5cd27381bf05c17d1",
   "cmd/server/provision.go": "b4f0b5da4ff8aeb95b50bc563699bcc585341962161f84cd2578ace17b25bc5a",
   "cmd/server/scheduler_health.go": "ef80087d6c55dd25382f59862bc2f6a05b718223e7e05aa24122a6fdb9f39f63",
@@ -13,6 +14,7 @@
   "contracts/workflow-versions.schema.json": "2b1bd35c16a0cac236a786a4dfcb60488372bdd2782a2fe7505fd568eeef3d40",
   "deploy/effect-custodian.sql": "5fab0d6491c983883f69dc1e23d7a642a05a8ae0a59ca39b96710e800dbe8369",
   "deploy/effect-evidence.sql": "66c807e30d843feab8b908a62f3a4f80252bb41bb0ddaab7f15200a516e23801",
+  "deploy/pack-permit.sql": "ba08258e40c1a8ab532f04e1ece26cf595702b0b0b09cb044294b33564216bd3",
   "design/phase2/routes.json": "59ac6cded72bf72346f0da866147252933e96bbfd73adf13dd3f9d6b2e3cbf70",
   "examples/erp/fixture.go": "b17b8f6d2c6d7a26fa735278689eb91edd888717038a2a56ab979bc823f1e966",
   "examples/newchat/card.go": "dc909de92954fec0f490947ad462b52ffd4026936bd016344afa14180185aed0",
@@ -29,11 +31,14 @@
   "examples/reservation/fixture.go": "987e4067c15fbe136e6072d47a9c14a0b75f9f2df0bda3c22cd433286150b155",
   "examples/shipment/handler.go": "787d33a82bdfbdba5282bb3079cff8741a9fd336d457980c086eda460400dc7a",
   "internal/domainpack/agents.go": "af0e1b9f5f7a3fa3b0cbfaf6e0b7805d1f50c3da2ef324f81282aa6a56eab201",
+  "internal/domainpack/bundle.go": "45ffec38f43642eb91f115711b52fea31be9e75160ee7f4076a32509256fa4a9",
+  "internal/packrunner/docker.go": "80aec4b5f80eed910fd28642380b728675c6d562c4a849c0ffa711e4deacc5bb",
   "internal/registry/agents.go": "8515070a4cdb755a2908bc78f9625f0de8eefa3ec51e797cf3cd34553925f2a5",
   "internal/registry/wire.go": "f336a9ba0f285156bbdf2972a7e4ce80dd9f037b707426b84cc33968108e5b38",
   "internal/store/effect_review.go": "5b0752b3915c6b1fbf441ada37581067814e2c187426475407cc3db96a31641f",
   "internal/store/effect_series.go": "ce4b1bd279c8c283352f63c68c10d1e2fa1b40c6695559016da1aaf97f981dac",
   "internal/store/incidents.go": "dc62873b4d01df60f9b475e224b3dcd987c87567b67c10530b427a73b8c1b72c",
+  "internal/store/pack_permit.go": "10031bd98a3931a2ee645ebc903f5fcb6b5bd00f03e5877845460837254e94ba",
   "internal/store/purchase.go": "0e9214cce832faa8d6be6f2a19686622e71bf491608c5d7917531469b560c9a8",
   "internal/store/reconciliation.go": "d7598d683a6a15a659e40a1b94984853fa15cb535afbbc6d9a43bb3a514439c4",
   "internal/transport/access.go": "a50b7eb87b321f563544dfde6c140aa53c921ed348d6143159d2ecaee2d477dd",
@@ -49,5 +54,7 @@
   "internal/workload/workload.go": "61c1ccc5e1f1cd0e54fcbdd6dab55e7e5fd8731f81411546a4472e6584528c21",
   "migrations/019_effect_series.sql": "d2a6424175043a30471af55ada15ae02badf32afa5bc255f92db38b35f1e92b2",
   "migrations/020_effect_approval.sql": "390ec829f405db5130274971c1089e89339dfaeec59e63dbbd79c496fc195472",
-  "sdk/go/effect/provider.go": "549decd589f098f2c65695b4313c52f1c3f6b2c3abc5136a98b47ed3e56bd3e3"
+  "migrations/021_pack_permit.sql": "7886ac9e804d6bfa980454ecb642587c86fa98a3db14f1cae38ebca7b44634b5",
+  "sdk/go/effect/provider.go": "549decd589f098f2c65695b4313c52f1c3f6b2c3abc5136a98b47ed3e56bd3e3",
+  "sdk/go/pack/release.go": "387e43ab9261bd0c85bc956f8d34d8d745f0e387826ef16733d06ae2dd2d378b"
 }

@@ -167,6 +167,9 @@ func main() {
 	if db.WorkflowRecovery && (os.Getenv("TESSORA_OIDC_ISSUER") == "" || os.Getenv("TESSORA_TENANT") != service.Tenant || os.Getenv("TESSORA_NAMESPACE") != service.Namespace) {
 		log.Fatal("workflow recovery requires scoped OIDC")
 	}
+	if os.Getenv("TESSORA_PACK_FILE") != "" && pack.Permit().Digest == "" && os.Getenv("TESSORA_PACK_LEGACY_DEV") != "1" {
+		log.Fatal("unsigned external packs require explicit legacy development mode")
+	}
 	if os.Getenv("TESSORA_PACK_FILE") != "" && os.Getenv("TESSORA_PACK_MANAGEMENT") != "1" {
 		log.Fatal("external packs require managed activation")
 	}

@@ -93,6 +93,24 @@ func (w Worker) WithTask(t pack.Task, fn func(context.Context, Object) (Object, 
 	return w, nil
 }
 
+// WithReleaseTask uses the same signed task identity as the host.
+func (w Worker) WithReleaseTask(v pack.Verified, uses string, fn func(context.Context, Object) (Object, error)) (Worker, error) {
+	t, _, digest, err := v.Binding(uses)
+	permit := v.Permit()
+	if err != nil || permit.Tenant != w.Tenant || permit.Namespace != w.Namespace || w.Pool != "" {
+		return Worker{}, errors.New("release scope mismatch")
+	}
+	w, err = w.WithTask(t, fn)
+	if err != nil {
+		return Worker{}, err
+	}
+	cap := w.catalog.Providers[uses]
+	cap.Digest = digest
+	w.catalog.Providers[uses] = cap
+	w.Pool = "dp_" + digest
+	return w, nil
+}
+
 type Worker struct {
 	catalog *registry.Catalog
 	uses    string

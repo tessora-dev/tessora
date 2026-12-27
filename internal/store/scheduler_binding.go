@@ -13,6 +13,12 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND NOT pg_has_role((SELECT relowner FROM pg_class WHERE oid='wf_security.binding'::regclass), 'MEMBER')
  AND NOT has_table_privilege('wf_security.binding','INSERT,UPDATE,DELETE,TRUNCATE')
  AND NOT has_table_privilege('wf_security.reference','INSERT,UPDATE,DELETE,TRUNCATE')
+ AND has_table_privilege('wf.pack_permit','SELECT') AND has_column_privilege('wf.pack_permit','lock_marker','UPDATE')
+ AND NOT has_any_column_privilege('wf.pack_permit','INSERT')
+ AND NOT has_table_privilege('wf.pack_permit','DELETE,TRUNCATE')
+ AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='wf.pack_permit'::regclass
+ AND attnum>0 AND NOT attisdropped AND attname<>'lock_marker' AND has_column_privilege(attrelid,attnum,'UPDATE'))
+ AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.pack_permit'::regclass AND tgname='guard_permit' AND tgenabled IN ('O','A'))
  AND to_regclass('wf.effect_approval') IS NOT NULL AND to_regclass('wf.effect_series') IS NOT NULL AND to_regclass('wf.effect_event') IS NOT NULL
  AND to_regclass('wf.effect_attestation') IS NOT NULL AND to_regclass('wf.workflow_referral') IS NOT NULL
  AND NOT has_any_column_privilege('wf.effect_approval','INSERT')

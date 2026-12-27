@@ -40,6 +40,14 @@ jobs:
           for test in IndependentPack DomainPackRoutes PackNativeEffect T30 UnknownOrderNoResend EffectCommitLoss; do
             grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/packs.log"
           done
+      - name: Test signed releases, revocation and isolated workers
+        shell: bash
+        run: |
+          sh tests/upgrade_015.sh
+          sh tests/signed-pack.sh | tee "$RUNNER_TEMP/signed.log"
+          for test in OutputBoundary Container Orphan SignedPack; do
+            grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/signed.log"
+          done
       - name: Probe legacy routes with PostgreSQL, JetStream and SeaweedFS
         shell: bash
         run: |
@@ -49,7 +57,7 @@ jobs:
         if: always()
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          Integration selection covers route parity, the independent pack and five overlay checks.
+          Integration selection covers route parity, independent and signed packs, migration, container isolation and five overlay checks.
           The remaining integration tests, tests/m2.sh (default, approved and revoked),
           tests/shadow.sh and tests/restore.sh are skipped and UNVERIFIED.
           EOF
