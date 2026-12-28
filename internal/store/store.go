@@ -291,6 +291,9 @@ func (db Store) startTx(ctx context.Context, tx pgx.Tx, p Principal, release, bu
 	if err != nil {
 		return Run{}, err
 	}
+	if err = indexRoot(ctx, tx, p, run.ID); err != nil {
+		return Run{}, err
+	}
 	if err = pinInputs(ctx, tx, p, plan, run.ID, "", p.Actor, input); err != nil {
 		return Run{}, err
 	}

@@ -61,6 +61,14 @@ func (db Store) Published(ctx context.Context, p Principal, d Delivery) error {
 // dispatch retains its ID. Claimed and terminal work is never reset.
 func (db Store) Rebuild(ctx context.Context, p Principal) error {
 	return db.scoped(ctx, p, func(tx pgx.Tx) error {
+		// Index integrity applies to every writer, including hosts without operator routes.
+		var complete bool
+		if err := tx.QueryRow(ctx, "SELECT wf.chain_complete()").Scan(&complete); err != nil {
+			return err
+		}
+		if !complete {
+			return ErrEvidence
+		}
 		_, err := tx.Exec(ctx, `UPDATE wf.outbox o SET published_at=NULL FROM wf.agent_turn a
  WHERE o.tenant=$1 AND o.ns=$2 AND o.subject=$3 AND o.published_at IS NOT NULL
  AND (a.tenant,a.ns,a.id,a.state)=(o.tenant,o.ns,o.envelope->>'turn',o.envelope->>'stage')

@@ -116,8 +116,8 @@ func (db Store) PlannedCheckpoint(ctx context.Context, p Principal, epoch, expec
 		// No input, session or receipt bytes are printed or retained in the manifest.
 		h := sha256.New()
 		fmt.Fprintf(h, "tessora/pure/v2 %q %q %q %q %d %q %q %q", origin, p.Tenant, p.Namespace, epoch, source, authority, inventory, db.Pack.Manifest().Digest)
-		for _, table := range []string{"releases", "runs", "visits", "tokens", "arrivals", "tasks", "attempts", "outputs", "history", "children", "timers", "signals", "human_task", "decision", "inbox", "outbox", "quarantine", "grants", "retirement", "sweep_retry", "trigger_cursor", "trigger_version", "trigger_budget", "trigger_capacity", "trigger_keys", "trigger_firing", "trigger_archive", "trigger_decision", "trigger_consent", "member", "artifacts", "case_record", "case_document", "lineage", "invalidation", "artifact_root", "evidence_incident", "incident_policy", "reconciliation_record", "pack_event", "pack_permit", "pack_publisher", "auth_session", "action_session", "audit", "authority", "delegation", "flow_object", "flow_pin"} {
-			if table == "flow_object" || table == "flow_pin" {
+		for _, table := range []string{"releases", "runs", "visits", "tokens", "arrivals", "tasks", "attempts", "outputs", "history", "children", "timers", "signals", "human_task", "decision", "inbox", "outbox", "quarantine", "grants", "retirement", "sweep_retry", "trigger_cursor", "trigger_version", "trigger_budget", "trigger_capacity", "trigger_keys", "trigger_firing", "trigger_archive", "trigger_decision", "trigger_consent", "member", "artifacts", "case_record", "case_document", "lineage", "invalidation", "artifact_root", "evidence_incident", "incident_policy", "reconciliation_record", "pack_event", "pack_permit", "pack_publisher", "auth_session", "action_session", "audit", "authority", "delegation", "flow_object", "flow_pin", "chain_position", "chain_batch"} {
+			if table == "flow_object" || table == "flow_pin" || table == "chain_position" || table == "chain_batch" {
 				// Preserve existing seal bytes when the extension contains no rows.
 				var present bool
 				if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf."+table+" WHERE tenant=$1 AND ns=$2)", p.Tenant, p.Namespace).Scan(&present); err != nil {
@@ -137,7 +137,11 @@ func (db Store) PlannedCheckpoint(ctx context.Context, p Principal, epoch, expec
 				}
 			}
 			fmt.Fprintf(h, "/%s/", table)
-			rows, e := tx.Query(ctx, "SELECT sha256(convert_to(to_jsonb(r)::text,'UTF8')) FROM wf."+table+" r WHERE tenant=$1 AND ns=$2 ORDER BY 1", p.Tenant, p.Namespace)
+			projection := "to_jsonb(r)"
+			if table == "history" {
+				projection = "(to_jsonb(r)-'chain_prev_id'-'chain_next_id')"
+			}
+			rows, e := tx.Query(ctx, "SELECT sha256(convert_to("+projection+"::text,'UTF8')) FROM wf."+table+" r WHERE tenant=$1 AND ns=$2 ORDER BY 1", p.Tenant, p.Namespace)
 			if e != nil {
 				return e
 			}

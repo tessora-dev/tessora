@@ -77,6 +77,7 @@ services:
       - ./migrations/026_distributed.sql:/docker-entrypoint-initdb.d/026.sql:ro
       - ./migrations/027_handoff.sql:/docker-entrypoint-initdb.d/027.sql:ro
       - ./migrations/028_dataflow.sql:/docker-entrypoint-initdb.d/028.sql:ro
+      - ./migrations/029_chain.sql:/docker-entrypoint-initdb.d/029.sql:ro
       - ./deploy/tenant-isolation.sql:/docker-entrypoint-initdb.d/029.sql:ro
       - ./deploy/local/tenant-binding.sql:/docker-entrypoint-initdb.d/030.sql:ro
       - ./deploy/local/role.sh:/docker-entrypoint-initdb.d/009.sh:ro

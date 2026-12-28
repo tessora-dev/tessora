@@ -42,10 +42,7 @@ type chainFrame struct {
 const eventArray = `(SELECT jsonb_agg(jsonb_build_object('sequence',h.sequence,'type',h.event_type,'id',h.id,'data',h.payload) ORDER BY h.sequence)
  FROM wf.history h WHERE (h.tenant,h.ns,h.run_id)=(r.tenant,r.ns,r.id))`
 
-func readFrame(ctx context.Context, tx pgx.Tx, p Principal, id string, lock bool) (chainFrame, error) {
-	var f chainFrame
-	f.ID = id
-	query := `SELECT r.business_key,r.release_id,r.revision,r.state,h.actor,progress.total,progress.done,
+const frameSQL = `SELECT r.id,r.business_key,r.release_id,r.revision,r.state,h.actor,progress.total,progress.done,
  r.snapshot ? 'HistoryRef',COALESCE(r.snapshot->>'HistoryRef',''),
  COALESCE(r.input=r.snapshot->'Input' AND l.digest=r.snapshot->>'Digest'
  AND NOT EXISTS(SELECT FROM wf.children c WHERE (c.tenant,c.ns,c.child_id)=(r.tenant,r.ns,r.id))
@@ -59,14 +56,21 @@ func readFrame(ctx context.Context, tx pgx.Tx, p Principal, id string, lock bool
  FROM wf.children c JOIN wf.runs child ON (child.tenant,child.ns,child.id)=(c.tenant,c.ns,c.child_id)
  WHERE (c.tenant,c.ns,c.run_id)=(r.tenant,r.ns,r.id) AND ` + latestChild + `) progress
  CROSS JOIN LATERAL (SELECT ` + eventArray + ` AS events) ledger
- WHERE r.tenant=$1 AND r.ns=$2 AND r.id=$3`
+`
+
+func readFrame(ctx context.Context, tx pgx.Tx, p Principal, id string, lock bool) (chainFrame, error) {
+	query := frameSQL + ` WHERE r.tenant=$1 AND r.ns=$2 AND r.id=$3`
 	if lock {
 		query += " FOR UPDATE OF r"
 	}
+	return scanFrame(tx.QueryRow(ctx, query, p.Tenant, p.Namespace, id))
+}
+func scanFrame(row pgx.Row) (chainFrame, error) {
+	var f chainFrame
 	var raw []byte
 	var ref string
 	var valid bool
-	err := tx.QueryRow(ctx, query, p.Tenant, p.Namespace, id).Scan(&f.business, &f.Release, &f.Revision, &f.Status, &f.owner, &f.Children, &f.CompletedChildren, &f.Compacted, &ref, &valid, &raw)
+	err := row.Scan(&f.ID, &f.business, &f.Release, &f.Revision, &f.Status, &f.owner, &f.Children, &f.CompletedChildren, &f.Compacted, &ref, &valid, &raw)
 	if err == pgx.ErrNoRows {
 		return f, ErrEvidence
 	}
@@ -208,8 +212,8 @@ func traceChain(ctx context.Context, tx pgx.Tx, p Principal, anchor, owner strin
 	err = tx.QueryRow(ctx, `SELECT r.revision=$4 AND $6::bigint=(SELECT count(*) FROM wf.audit
  WHERE tenant=$1 AND ns=$2 AND action='compactWorkflow' AND subject_ref=$7),
  (SELECT count(*) FROM wf.history h WHERE h.tenant=$1 AND h.ns=$2 AND
- ((h.event_type='SEGMENT_STARTED' AND h.payload->>'previous'=ANY($5::text[])) OR
- (h.event_type='SEGMENT_CLOSED' AND h.payload->>'next'=ANY($5::text[]))))
+ ((h.event_type='SEGMENT_STARTED' AND h.chain_prev_id=ANY($5::text[])) OR
+ (h.event_type='SEGMENT_CLOSED' AND h.chain_next_id=ANY($5::text[]))))
  FROM wf.runs r WHERE r.tenant=$1 AND r.ns=$2 AND r.id=$3`, p.Tenant, p.Namespace, c.Latest, c.Revision, ids, c.RetentionRevision, hash(c.Root)).Scan(&stable, &links)
 	if err != nil {
 		return c, err
@@ -248,28 +252,17 @@ func retainChain(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, 
 	for i, f := range c.Segments {
 		ids[i] = f.ID
 	}
-	var unsafe bool
-	err = tx.QueryRow(ctx, `WITH RECURSIVE tree(id) AS (
- SELECT unnest($3::text[]) UNION SELECT c.child_id FROM tree x JOIN wf.children c
- ON (c.tenant,c.ns,c.run_id)=($1,$2,x.id))
- SELECT EXISTS(SELECT FROM tree x LEFT JOIN wf.runs r ON (r.tenant,r.ns,r.id)=($1,$2,x.id)
- WHERE r.id IS NULL OR r.state NOT IN ('COMPLETED','CONTINUED')
- OR r.snapshot->>'Status' IS DISTINCT FROM r.state
- OR (NOT (r.id=ANY($3::text[])) AND r.state<>'COMPLETED')
- OR r.snapshot ?| ARRAY['Service','Undo','AfterUndo']
- OR EXISTS(SELECT FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=x.id AND fired_at IS NULL AND NOT cancelled)
- OR EXISTS(SELECT FROM wf.human_task WHERE tenant=$1 AND ns=$2 AND run_id=x.id)
- OR EXISTS(SELECT FROM wf.reconciliation_record WHERE tenant=$1 AND ns=$2 AND run_id=x.id)
- OR EXISTS(SELECT FROM wf.effect_approval WHERE tenant=$1 AND ns=$2 AND run_id=x.id)
- OR EXISTS(SELECT FROM wf.effect_series WHERE tenant=$1 AND ns=$2 AND run_id=x.id)
- OR EXISTS(SELECT FROM wf.tasks t WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=x.id AND
- (t.state IN ('QUEUED','RUNNING') OR EXISTS(SELECT FROM wf.attempts a WHERE a.tenant=$1 AND a.ns=$2 AND a.task_id=t.id AND (a.disposition IS NULL OR a.disposition NOT IN ('success','failure','EXPIRED')))
- OR EXISTS(SELECT FROM wf.effects e WHERE e.tenant=$1 AND e.ns=$2 AND e.task_id=t.id))))`, p.Tenant, p.Namespace, ids).Scan(&unsafe)
-	if err != nil {
+	if err = eligibleTree(ctx, tx, p, ids); err != nil {
 		return err
 	}
-	if unsafe {
-		return kernel.ErrConflict
+	changed := 0
+	for i, f := range c.Segments[:n] {
+		if f.Compacted != (i < n-*cmd.Keep) {
+			changed++
+		}
+	}
+	if err = legacyBatch(ctx, tx, p, c.Root, n, changed, cmd); err != nil {
+		return err
 	}
 	compacted, restored := 0, 0
 	for i, f := range c.Segments[:n] {
@@ -311,5 +304,32 @@ func retainChain(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, 
 	out["keep"] = *cmd.Keep
 	out["reference"] = cmd.Reference
 	out["target"] = cmd.Target
+	return nil
+}
+
+func eligibleTree(ctx context.Context, tx pgx.Tx, p Principal, ids []string) error {
+	var unsafe bool
+	err := tx.QueryRow(ctx, `WITH RECURSIVE tree(id) AS (
+ SELECT unnest($3::text[]) UNION SELECT c.child_id FROM tree x JOIN wf.children c
+ ON (c.tenant,c.ns,c.run_id)=($1,$2,x.id))
+ SELECT EXISTS(SELECT FROM tree x LEFT JOIN wf.runs r ON (r.tenant,r.ns,r.id)=($1,$2,x.id)
+ WHERE r.id IS NULL OR r.state NOT IN ('COMPLETED','CONTINUED')
+ OR r.snapshot->>'Status' IS DISTINCT FROM r.state
+ OR (NOT (r.id=ANY($3::text[])) AND r.state<>'COMPLETED')
+ OR r.snapshot ?| ARRAY['Service','Undo','AfterUndo']
+ OR EXISTS(SELECT FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=x.id AND fired_at IS NULL AND NOT cancelled)
+ OR EXISTS(SELECT FROM wf.human_task WHERE tenant=$1 AND ns=$2 AND run_id=x.id)
+ OR EXISTS(SELECT FROM wf.reconciliation_record WHERE tenant=$1 AND ns=$2 AND run_id=x.id)
+ OR EXISTS(SELECT FROM wf.effect_approval WHERE tenant=$1 AND ns=$2 AND run_id=x.id)
+ OR EXISTS(SELECT FROM wf.effect_series WHERE tenant=$1 AND ns=$2 AND run_id=x.id)
+ OR EXISTS(SELECT FROM wf.tasks t WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=x.id AND
+ (t.state IN ('QUEUED','RUNNING') OR EXISTS(SELECT FROM wf.attempts a WHERE a.tenant=$1 AND a.ns=$2 AND a.task_id=t.id AND (a.disposition IS NULL OR a.disposition NOT IN ('success','failure','EXPIRED')))
+ OR EXISTS(SELECT FROM wf.effects e WHERE e.tenant=$1 AND e.ns=$2 AND e.task_id=t.id))))`, p.Tenant, p.Namespace, ids).Scan(&unsafe)
+	if err != nil {
+		return err
+	}
+	if unsafe {
+		return kernel.ErrConflict
+	}
 	return nil
 }

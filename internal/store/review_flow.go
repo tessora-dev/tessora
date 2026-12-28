@@ -46,5 +46,8 @@ func (db Store) reviewFlow(ctx context.Context, tx pgx.Tx, p Principal, id strin
 	if err != nil {
 		return err
 	}
+	if err = indexRoot(ctx, tx, p, run); err != nil {
+		return err
+	}
 	return db.persist(ctx, tx, p, run, kernel.State{}, s)
 }

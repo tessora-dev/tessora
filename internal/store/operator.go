@@ -10,6 +10,10 @@ import (
 )
 
 type RecoveryCommand struct {
+	From      *int   `json:"from,omitempty"`
+	Through   *int   `json:"through,omitempty"`
+	Limit     int    `json:"limit,omitempty"`
+	Cursor    string `json:"cursor,omitempty"`
 	Keep      *int   `json:"keep,omitempty"`
 	Release   string `json:"release,omitempty"`
 	Action    string `json:"action"`
@@ -27,7 +31,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 	if !db.WorkflowRecovery {
 		return nil, ErrHidden
 	}
-	if cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
+	if cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
 		raw, e := json.Marshal(cmd)
 		if e != nil || !registry.Decode("recoverWorkflow", raw, &RecoveryCommand{}) {
 			return nil, kernel.ErrInput
@@ -51,6 +55,17 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		if owner == p.Actor || child || service {
 			return nil, ErrDenied
 		}
+		if cmd.Action == "segments" || cmd.Action == "events" {
+			page, e := readPage(ctx, tx, p, run, owner, cmd)
+			if e != nil {
+				return nil, e
+			}
+			if !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
+			}
+			return page, nil
+		}
+		retention := cmd.Action == "compact" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch"
 		if cmd.Action == "trace" {
 			chain, e := traceChain(ctx, tx, p, run, owner, false)
 			if e != nil {
@@ -134,11 +149,15 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		data := Object{"target": cmd.Target, "reason": cmd.Reason, "reference": cmd.Reference, "revision": cmd.Revision}
 		out := Object{"revision": r.revision + 1, "action": cmd.Action}
 		switch {
-		case cmd.Action == "compact":
+		case retention:
 			if s.Status != "COMPLETED" {
 				return nil, kernel.ErrConflict
 			}
-			if e := retainChain(ctx, tx, p, run, owner, cmd, out); e != nil {
+			apply := retainChain
+			if cmd.Action != "compact" {
+				apply = advanceBatch
+			}
+			if e := apply(ctx, tx, p, run, owner, cmd, out); e != nil {
 				return nil, e
 			}
 			if !db.now().Before(i.expiry) {
@@ -188,14 +207,14 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		default:
 			return nil, kernel.ErrInput
 		}
-		if cmd.Action != "compact" && s.Status != "CONTINUED" {
+		if !retention && s.Status != "CONTINUED" {
 			if e := db.persist(ctx, tx, p, run, r.state, s); e != nil {
 				return nil, e
 			}
 		}
 		out["status"] = s.Status
 		_, err = tx.Exec(ctx, "INSERT INTO wf.inbox(tenant,ns,source,id,digest,disposition) VALUES($1,$2,$3,$4,$5,$6)", p.Tenant, p.Namespace, src, key, digest, out)
-		if err == nil && cmd.Action == "compact" {
+		if err == nil && retention {
 			// Bind the exact decision and before-image fingerprint to an append-only audit event.
 			event := db.ID()
 			_, err = tx.Exec(ctx, `INSERT INTO wf.audit(tenant,ns,event_id,actor,action,subject_ref,digest,outcome,rule_id,trace_id,at)

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Disposable 0.10 -> 0.24 database. All connections stay inside the container.
+# Disposable 0.10 -> 0.29 database. All connections stay inside the container.
 set -eu
 cid=$(docker run -d --rm --network none --tmpfs=/var/lib/postgresql/data:rw,size=512m -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:16-alpine)
 trap 'docker stop -t 3 "$cid" >/dev/null' EXIT
@@ -98,6 +98,38 @@ apply_as_migration migrations/025_trigger_governance.sql
 apply_as_migration migrations/026_distributed.sql
 apply_as_migration migrations/027_handoff.sql
 apply_as_migration migrations/028_dataflow.sql
+sql <<'SQL'
+INSERT INTO wf.runs(tenant,ns,id,release_id,business_key,input,state,snapshot)
+ VALUES ('a','lab','svc','r','service','{}','WAITING','{"Service":"sample"}'),('a','lab','g0','r','chain','{}','CONTINUED','{}'),('a','lab','g1','r','chain','{}','WAITING','{}');
+INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload) VALUES
+ ('a','lab','svc',1,'svc-start','RUN_STARTED','owner','{"service":"sample"}'),
+ ('a','lab','g0',1,'start','RUN_STARTED','owner','{}'),
+ ('a','lab','g0',2,'close','SEGMENT_CLOSED','owner','{"next":"g1"}'),
+ ('a','lab','g1',1,'resume','SEGMENT_STARTED','owner','{"previous":"g0","generation":1}');
+SQL
+apply_as_migration migrations/029_chain.sql
+sql <<'SQL'
+BEGIN;
+SET LOCAL ROLE tessora_runtime;
+SET LOCAL wf.tenant='a';
+SET LOCAL wf.ns='lab';
+DO $$ BEGIN
+ IF wf.chain_complete() THEN RAISE EXCEPTION 'unindexed chain'; END IF;
+ PERFORM wf.index_chains();
+ PERFORM wf.index_chains();
+ IF NOT wf.chain_complete() OR EXISTS(SELECT FROM wf.chain_position WHERE run_id='svc') OR (SELECT count(*) FROM wf.chain_position WHERE root='g0')<>2
+ OR NOT EXISTS(SELECT FROM wf.chain_position WHERE generation=1 AND previous='g0' AND run_id='g1')
+ OR has_table_privilege('wf.chain_position','UPDATE,DELETE,TRUNCATE')
+ OR has_table_privilege('wf.chain_batch','UPDATE,DELETE,TRUNCATE')
+ THEN RAISE EXCEPTION 'index drift'; END IF;
+END $$;
+SET LOCAL wf.tenant='b';
+DO $$ BEGIN
+ IF EXISTS(SELECT FROM wf.chain_position) THEN RAISE EXCEPTION 'cross-scope index'; END IF;
+END $$;
+COMMIT;
+SQL
+echo "PASS migration 029, old chain backfill twice, scoped immutable positions"
 sql <<'SQL'
 BEGIN;
 SET LOCAL ROLE tessora_runtime;
@@ -318,7 +350,7 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 028, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 029, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
 sql <<'SQL'
 INSERT INTO wf.flow_object
 SELECT tenant,'lab',id,'owner','text/plain','x',encode(sha256('x'::bytea),'hex'),now()-age

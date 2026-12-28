@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Long workflow chains 0.29.0](design/stabilization/long-chains-0.29.0.md)
+adds indexed generation lookup, scoped cursors, incremental event summaries
+and resumable compaction and restore. Existing installations need migration
+029 and scoped position backfill before enabling recovery.
+
 [Workflow chain retention 0.28.0](design/stabilization/chain-0.28.0.md)
 lets operators trace a root workflow from any generation and reversibly
 compact duplicate history in completed chains. Every checkpoint and the

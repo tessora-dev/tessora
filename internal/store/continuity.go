@@ -323,6 +323,20 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 	if err = pinInputs(ctx, tx, p, c.plan, id, c.run, c.owner, next.Input); err != nil {
 		return "", err
 	}
+	if next.Segment.Number == 1 {
+		if err = indexRoot(ctx, tx, p, c.run); err != nil {
+			return "", err
+		}
+	}
+	tag, err := tx.Exec(ctx, `INSERT INTO wf.chain_position(tenant,ns,root,generation,run_id,previous)
+ SELECT tenant,ns,root,generation+1,$4,run_id FROM wf.chain_position
+ WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND generation=$5`, p.Tenant, p.Namespace, c.run, id, next.Segment.Number-1)
+	if err != nil {
+		return "", err
+	}
+	if tag.RowsAffected() != 1 {
+		return "", ErrEvidence
+	}
 	return id, db.persist(ctx, tx, p, id, kernel.State{}, next)
 }
 
