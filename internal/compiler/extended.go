@@ -270,6 +270,12 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 				return n.invalid("/maxVisits", "cycle requires a finite visit budget")
 			}
 		}
+		if p.data != nil {
+			if err := p.bindData(n, avail[id]); err != nil {
+				return err
+			}
+			continue
+		}
 		if n.Kind == "task" {
 			if err := p.bind(cat, n, avail[id]); err != nil {
 				return err

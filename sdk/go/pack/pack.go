@@ -49,13 +49,18 @@ func (p Ports) valid() bool {
 		return false
 	}
 	for k, v := range p {
-		if !id.MatchString(k) || (v != "string" && v != "boolean") {
+		if _, ok := ParsePort(v); !id.MatchString(k) || !ok {
 			return false
 		}
 	}
 	return true
 }
 func (t Task) Valid() bool {
+	for _, v := range t.Outputs {
+		if s, ok := ParsePort(v); !ok || s.Type == "artifact" {
+			return false
+		}
+	}
 	name, v, _ := strings.Cut(t.Uses, "@")
 	owner, op, _ := strings.Cut(name, ".")
 	switch owner {

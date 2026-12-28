@@ -240,6 +240,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"025_trigger_governance.sql", "SELECT to_regclass('wf.trigger_capacity') IS NOT NULL AND to_regclass('wf.trigger_keys') IS NOT NULL AND to_regclass('wf.trigger_archive') IS NOT NULL"},
 		{"026_distributed.sql", "SELECT to_regclass('wf.trigger_transition') IS NOT NULL AND to_regclass('wf.trigger_replica') IS NOT NULL AND to_regclass('wf.trigger_drain') IS NOT NULL AND to_regclass('wf.restore_check') IS NOT NULL"},
 		{"027_handoff.sql", "SELECT to_regclass('wf.restore_target') IS NOT NULL AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.restore_check'::regclass AND attname='authority')"},
+		{"028_dataflow.sql", "SELECT to_regclass('wf.flow_object') IS NOT NULL AND to_regclass('wf.flow_pin') IS NOT NULL"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {

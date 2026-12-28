@@ -1,0 +1,41 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Tessora Flow data declaration v1",
+  "$comment":"Apply to the top-level data member. Semantic checks in pack.Inputs enforce canonical defaults, depth, placement, size and reference count.",
+  "$ref":"#/$defs/fields",
+  "$defs":{
+    "fields":{
+      "type":"object","minProperties":1,"maxProperties":64,
+      "propertyNames":{"pattern":"^[a-zA-Z_][a-zA-Z0-9_]{0,62}$"},
+      "additionalProperties":{"$ref":"#/$defs/field"}
+    },
+    "field":{
+      "type":"object","additionalProperties":false,"required":["type"],
+      "properties":{
+        "type":{"enum":["object","array","string","boolean","number","integer","artifact"]},
+        "nullable":{"const":true},
+        "minLength":{"type":"integer","minimum":1,"maximum":65536},
+        "properties":{"$ref":"#/$defs/fields"},
+        "items":{"$ref":"#/$defs/field"},
+        "maxItems":{"type":"integer","minimum":1,"maximum":1024},
+        "default":{"type":["string","number","boolean","null"]}
+      },
+      "allOf":[
+        {"if":{"properties":{"type":{"const":"object"}}},"then":{"required":["properties"]},"else":{"not":{"required":["properties"]}}},
+        {"if":{"properties":{"type":{"const":"array"}}},"then":{"required":["items","maxItems"]},"else":{"properties":{"items":false,"maxItems":false}}},
+        {"if":{"properties":{"type":{"const":"artifact"}}},"then":{"properties":{"nullable":false}}},
+        {"if":{"properties":{"type":{"enum":["object","array","artifact"]}}},"then":{"properties":{"default":false}}},
+        {"if":{"required":["minLength"]},"then":{"properties":{"type":{"const":"string"}}}}
+      ]
+    },
+    "descriptor":{
+      "type":"object","additionalProperties":false,"required":["id","sha256","media","size"],
+      "properties":{
+        "id":{"type":"string","pattern":"^[A-Za-z0-9_-]{16,128}$"},
+        "media":{"enum":["text/plain","application/json","application/octet-stream"]},
+        "size":{"type":"integer","minimum":1,"maximum":1048576},
+        "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+      }
+    }
+  }
+}

@@ -295,10 +295,11 @@ func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
 	defer compute.End()
 	work, cancel := context.WithCancel(work)
 	defer cancel()
+	initialLease := l
 	done := make(chan execution, 1)
 	go func() {
 		if w.execute != nil {
-			w.invoke(work, d.Input, done)
+			w.invoke(w.inputContext(work, d, initialLease), d.Input, done)
 			return
 		}
 		text := d.Input["text"].(string)

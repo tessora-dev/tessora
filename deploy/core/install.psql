@@ -26,3 +26,4 @@
 \ir ../../migrations/025_trigger_governance.sql
 \ir ../../migrations/026_distributed.sql
 \ir ../../migrations/027_handoff.sql
+\ir ../../migrations/028_dataflow.sql

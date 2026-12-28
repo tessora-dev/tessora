@@ -49,8 +49,12 @@ func releaseVersion(s string) ([3]uint64, bool) {
 func (p *Plan) CanUpgrade(next *Plan, wait string, visited map[string]int) bool {
 	var a, b struct{ Name, Version string }
 	if !p.Segmentable() || !next.Segmentable() || p.Namespace() != next.Namespace() || p.start != next.start ||
-		!reflect.DeepEqual(p.required, next.required) || p.Node(wait).Kind != "wait" || visited[wait] != 1 ||
+		!reflect.DeepEqual(p.data, next.data) || !reflect.DeepEqual(p.required, next.required) || p.Node(wait).Kind != "wait" || visited[wait] != 1 ||
 		json.Unmarshal(p.graph, &a) != nil || json.Unmarshal(next.graph, &b) != nil || a.Name != b.Name {
+		return false
+	}
+	// A suffix edit cannot grant a new worker access to an inherited object.
+	if !p.permitsReaders(next) {
 		return false
 	}
 	x, ok := releaseVersion(a.Version)

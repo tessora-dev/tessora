@@ -25,6 +25,9 @@ func TestRouteRegistrations(t *testing.T) {
 	want := append(evidence.Excluded,
 		// The two apiMux forwarding calls use their pattern parameter.
 		"pattern", "pattern",
+		// Dataflow v1 upload, lease-bound read and fallback.
+		"POST /v1/namespaces/{namespace}/flow-objects",
+		"GET /v1/namespaces/{namespace}/tasks/{id}/inputs/{port}", "/",
 		// Forwarding mounts in control, server and AccessWithAdapter.
 		"/", "/", "/", "/", "/", "/auth/", "/auth/",
 		"/v1/namespaces/{namespace}/agent/",

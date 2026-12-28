@@ -1,5 +1,5 @@
 #!/bin/sh
-# Disposable 0.10 -> 0.20 database. All connections stay inside the container.
+# Disposable 0.10 -> 0.24 database. All connections stay inside the container.
 set -eu
 cid=$(docker run -d --rm --network none --tmpfs=/var/lib/postgresql/data:rw,size=512m -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:16-alpine)
 trap 'docker stop -t 3 "$cid" >/dev/null' EXIT
@@ -97,6 +97,7 @@ echo "PASS migration 024, 023 receipt retained and immutable"
 apply_as_migration migrations/025_trigger_governance.sql
 apply_as_migration migrations/026_distributed.sql
 apply_as_migration migrations/027_handoff.sql
+apply_as_migration migrations/028_dataflow.sql
 sql <<'SQL'
 BEGIN;
 SET LOCAL ROLE tessora_runtime;
@@ -317,4 +318,21 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 027, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 028, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+sql <<'SQL'
+INSERT INTO wf.flow_object
+SELECT tenant,'lab',id,'owner','text/plain','x',encode(sha256('x'::bytea),'hex'),now()-age
+FROM (VALUES ('a','pinned',interval '2 days'),('a','expired',interval '2 days'),
+             ('a','fresh',interval '1 hour'),('b','other',interval '2 days')) v(tenant,id,age);
+INSERT INTO wf.flow_pin VALUES('a','lab','parent','file','pinned');
+SQL
+docker exec -i "$cid" psql -X -q -U postgres -v tenant=a -v ns=lab < deploy/flow-object-gc.sql
+sql <<'SQL'
+DO $$
+BEGIN
+ IF (SELECT array_agg(id ORDER BY id) FROM wf.flow_object) IS DISTINCT FROM ARRAY['fresh','other','pinned']
+ OR has_table_privilege('tessora_runtime','wf.flow_object','DELETE,UPDATE,TRUNCATE')
+ THEN RAISE EXCEPTION 'unsafe staging expiry'; END IF;
+END $$;
+SQL
+echo "PASS scoped staging expiry preserves fresh, pinned and other tenant objects"

@@ -3,6 +3,7 @@
 package kernel
 
 import (
+	"encoding/json"
 	"errors"
 	"maps"
 	"slices"
@@ -101,6 +102,13 @@ func (r Reducer) emit(s *State, kind string, data Object) {
 }
 
 func (r Reducer) Start(input Object) (State, error) {
+	if normalizer, ok := r.Plan.(interface{ NormalizeStart(Object) (Object, bool) }); ok {
+		var valid bool
+		input, valid = normalizer.NormalizeStart(input)
+		if !valid {
+			return State{}, ErrInput
+		}
+	}
 	if input == nil || !r.Plan.AcceptsStart(input) {
 		return State{}, ErrInput
 	}
@@ -239,7 +247,20 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		return
 	}
 	v := Visit{Ordinal: ordinal, ID: r.ID(), Node: target, State: "SUCCEEDED", Scope: scope, Input: s.project(n)}
+	if n.Typed {
+		if v.Input == nil {
+			r.incident(s, "", "MISSING_EVIDENCE")
+			return
+		}
+		if b, e := json.Marshal(v.Input); e != nil || len(b) > 64<<10 {
+			r.incident(s, "", "LIMIT_EXCEEDED")
+			return
+		}
+	}
 	for _, ref := range n.Reads {
+		if n.Typed {
+			continue
+		}
 		if key, ok := strings.CutPrefix(ref, "$input."); ok && s.Input[key] == nil {
 			r.incident(s, "", "MISSING_EVIDENCE")
 			return
@@ -309,6 +330,28 @@ func (s State) project(n graph.Node) Object {
 	for key, v := range n.Bind {
 		str, _ := v.(string)
 		switch {
+		case n.Typed && strings.HasPrefix(str, "$") && !strings.HasPrefix(str, "$$"):
+			parts := strings.Split(str, ".")
+			v = s.Input
+			rest := parts[1:]
+			if parts[0] == "$nodes" {
+				out, exists := s.Outputs[parts[1]]
+				if !exists {
+					return nil
+				}
+				v = out
+				rest = parts[3:]
+			}
+			for _, field := range rest {
+				obj, ok := v.(Object)
+				if !ok {
+					return nil
+				}
+				v, ok = obj[field]
+				if !ok {
+					return nil
+				}
+			}
 		case strings.HasPrefix(str, "$$"):
 			v = str[1:]
 		case str == "$input":

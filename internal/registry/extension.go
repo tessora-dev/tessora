@@ -12,7 +12,7 @@ func Extend(tasks []pack.Task) (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Catalog{base.Workflow, maps.Clone(base.Providers)}
+	c := &Catalog{Workflow: base.Workflow, Providers: maps.Clone(base.Providers), Tasks: map[string]pack.Task{}}
 	for _, t := range tasks {
 		if _, ok := c.Providers[t.Uses]; ok || !t.Valid() {
 			return nil, errors.New("invalid task")
@@ -25,6 +25,9 @@ func Extend(tasks []pack.Task) (*Catalog, error) {
 		if e != nil {
 			return nil, e
 		}
+		t.Inputs = maps.Clone(t.Inputs)
+		t.Outputs = maps.Clone(t.Outputs)
+		c.Tasks[t.Uses] = t
 		c.Providers[t.Uses] = Capability{t.Digest(), in, out}
 	}
 	return c, nil
@@ -34,11 +37,8 @@ func portDocument(ports pack.Ports) any {
 	props := map[string]any{}
 	required := []any{}
 	for key, typ := range ports {
-		field := map[string]any{"type": typ}
-		if typ == "string" {
-			field["minLength"] = float64(1)
-		}
-		props[key] = field
+		shape, _ := pack.ParsePort(typ)
+		props[key] = shape.Schema()
 		required = append(required, key)
 	}
 	return map[string]any{"type": "object", "properties": props, "required": required, "additionalProperties": false}

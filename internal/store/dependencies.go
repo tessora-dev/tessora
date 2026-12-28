@@ -60,6 +60,9 @@ func (db Store) admitGraphs(ctx context.Context, tx pgx.Tx, p Principal, root *c
 	text := false
 	var walk func(*compiler.Plan, int, int) error
 	walk = func(plan *compiler.Plan, depth, weight int) error {
+		if depth > 0 && len(plan.Artifacts()) != 0 {
+			return ErrDenied
+		}
 		if rule != nil {
 			if !rule.Workflow && !plan.Triggerable() || rule.Workflow && !plan.TriggerWorkflow(rule.Case) {
 				return ErrDenied

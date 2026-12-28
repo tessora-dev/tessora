@@ -3,8 +3,10 @@ package compiler
 
 import (
 	"encoding/json"
+	"example.com/tessora/sdk/go/pack"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -24,6 +26,7 @@ func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 func (p *Plan) Visible(at, source string) bool { return p.visible[at][source] }
 
 type Plan struct {
+	data                                 *pack.Shape
 	structured                           bool
 	early                                map[string]bool
 	visible                              map[string]map[string]bool
@@ -41,6 +44,9 @@ type Plan struct {
 // Triggerable permits pure leaf tasks including structured Domain Pack inputs.
 // No calls, approvals, native effects or custom join handlers.
 func (p *Plan) Triggerable() bool {
+	if len(p.Artifacts()) > 0 {
+		return false
+	}
 	for _, n := range p.nodes {
 		switch n.Kind {
 		case "task":
@@ -62,6 +68,9 @@ func (p *Plan) Triggerable() bool {
 // TriggerWorkflow checks every node. The store repeats this for every
 // transitive pinned dependency before starting the root.
 func (p *Plan) TriggerWorkflow(withCase bool) bool {
+	if len(p.Artifacts()) > 0 {
+		return false
+	}
 	for _, n := range p.nodes {
 		switch n.Kind {
 		case "task":
@@ -132,6 +141,8 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 	if err != nil {
 		return nil, err
 	}
+	data, typed := m["data"]
+	delete(m, "data")
 	if err := cat.Workflow.Validate(m); err != nil {
 		return nil, structural(m, err)
 	}
@@ -139,6 +150,20 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		catalog: cat, start: m["start"].(string), namespace: m["namespace"].(string),
 		nodes: map[string]Node{}, lock: map[string]string{},
 		contracts: map[string]Contract{}, decisions: map[string]Decision{}, required: Ports{},
+	}
+	if typed {
+		shape, ok := pack.Inputs(data)
+		if !ok {
+			return nil, issue("INVALID_SCHEMA", "", "/data", "invalid closed workflow input contract")
+		}
+		for _, name := range []string{"caseId", "revision"} {
+			if shape.Properties[name].Default != nil {
+				return nil, issue("INVALID_SCHEMA", "", "/data/"+name, "no defaults on case identity")
+			}
+		}
+		p.data = &shape
+		p.extended = true
+		m["data"] = data
 	}
 	nodes := m["nodes"].([]any)
 	for i, raw := range nodes {
@@ -149,6 +174,16 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 			return nil, err
 		}
 		n.Path = fmt.Sprintf("/nodes/%d", i)
+		n.Typed = typed
+		if typed && n.Kind != "task" && n.Kind != "wait" && n.Kind != "end" && n.Kind != "fork" && n.Kind != "join" {
+			return nil, n.invalid("/kind", "unsupported typed node")
+		}
+		if typed && n.Kind == "wait" {
+			fields := p.data.Properties
+			if fields["caseId"].MinLength < 1 || fields["caseId"].Type != "string" || fields["revision"].Type != "integer" || fields["caseId"].Nullable || fields["revision"].Nullable || fields["caseId"].Default != nil || fields["revision"].Default != nil {
+				return nil, n.invalid("/bind", "wait requires caseId and revision")
+			}
+		}
 		if _, ok := p.nodes[n.ID]; ok {
 			return nil, n.invalid("/id", "duplicate node ID")
 		}
@@ -174,6 +209,17 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 			if external && !strings.HasPrefix(n.Uses, "text.") {
 				p.extended = true
 				p.structured = true
+			}
+			if task, declared := cat.Tasks[n.Uses]; declared && !typed {
+				for _, ports := range []pack.Ports{task.Inputs, task.Outputs} {
+					for _, typ := range ports {
+						if typ != "string" && typ != "boolean" {
+							return nil, n.invalid("/uses", "typed ports require data")
+						}
+					}
+				}
+			} else if typed && !declared && n.Uses != "text.echo@1.0.0" && n.Uses != "text.length@1.0.0" {
+				return nil, n.invalid("/uses", "missing dataflow port contract")
 			}
 			p.lock[n.Uses] = cap.Digest
 		case "end":
@@ -215,7 +261,7 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		}
 		p.nodes[n.ID] = n
 	}
-	if p.structured {
+	if p.structured && !typed {
 		for _, n := range p.nodes {
 			if n.Kind == "task" {
 				for k, v := range n.Bind {
@@ -451,6 +497,10 @@ func compatibleScalar(source, target *schema.Schema) bool {
 
 // Input and output policy belongs to the reader that selected the catalog.
 func (p *Plan) AcceptsStart(input map[string]any) bool {
+	if p.data != nil {
+		normalized, ok := p.NormalizeStart(input)
+		return ok && reflect.DeepEqual(input, normalized)
+	}
 	if p.structured && len(input) != len(p.required) {
 		return false
 	}

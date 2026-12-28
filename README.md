@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow dataflow 0.24.0](design/stabilization/dataflow-0.24.0.md)
+adds typed nested mappings, missing-only defaults and lease-bound
+object inputs for Go workers. See [the example](examples/dataflow.yaml).
+Apply migration 028 and refresh tenant isolation before enabling new graphs.
+
 [Workflow continuity 0.23.0](design/stabilization/continuity-0.23.0.md)
 adds operator migration at a signal wait, automatic segmentation and
 targeted retry of confirmed pure task failures. Upgrade all writers before

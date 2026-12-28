@@ -1,0 +1,26 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: dataflow
+version: 1.0.0
+start: greet
+data:
+  user:
+    type: object
+    properties:
+      name: {type: string, minLength: 1}
+      active: {type: boolean, default: true}
+      tags: {type: array, maxItems: 8, items: {type: string}}
+      score: {type: number, default: 0}
+      note: {type: string, nullable: true, default: pending}
+nodes:
+  - id: greet
+    kind: task
+    uses: text.echo@1.0.0
+    bind: {text: $input.user.name}
+    edges: {ok: done}
+  - id: done
+    kind: end
+    outcome: COMPLETED
+    bind: {name: $nodes.greet.output.text, tags: $input.user.tags, active: $input.user.active, score: $input.user.score, note: $input.user.note}
+    edges: {}

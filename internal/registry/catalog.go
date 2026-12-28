@@ -12,6 +12,7 @@ import (
 
 	"example.com/tessora/contracts"
 	"example.com/tessora/internal/canonical"
+	"example.com/tessora/sdk/go/pack"
 )
 
 //go:embed echo.json length.json
@@ -51,6 +52,7 @@ type Capability struct {
 	Inputs, Outputs *schema.Schema
 }
 type Catalog struct {
+	Tasks     map[string]pack.Task
 	Workflow  *schema.Schema
 	Providers map[string]Capability
 }
@@ -66,7 +68,7 @@ var Development = sync.OnceValues(func() (*Catalog, error) {
 	if err != nil {
 		return nil, err
 	}
-	cat := &Catalog{workflow, map[string]Capability{}}
+	cat := &Catalog{Workflow: workflow, Providers: map[string]Capability{}}
 	for _, file := range []string{"echo.json", "length.json"} {
 		b, err := textManifests.ReadFile(file)
 		if err != nil {

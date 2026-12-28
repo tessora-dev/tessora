@@ -284,9 +284,13 @@ func (db Store) startTx(ctx context.Context, tx pgx.Tx, p Principal, release, bu
 	if err != nil {
 		return Run{}, err
 	}
+	input = s.Input
 	run := Run{db.ID(), s.Status, 1}
 	_, err = tx.Exec(ctx, "INSERT INTO wf.runs(tenant,ns,id,release_id,business_key,input,state,snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", p.Tenant, p.Namespace, run.ID, release, business, input, s.Status, s)
 	if err != nil {
+		return Run{}, err
+	}
+	if err = pinInputs(ctx, tx, p, plan, run.ID, "", p.Actor, input); err != nil {
 		return Run{}, err
 	}
 	if len(s.Opened) > 0 {

@@ -42,6 +42,8 @@ func TestPureHandoff(t *testing.T) {
 		check(t, e)
 		return run
 	}
+	meta, e := b.DB.PutFlowObject(ctx, b.Service, rand.Text(), "text/plain", bytes.Repeat([]byte("z"), 100000))
+	check(t, e)
 	root := launch(task.ID, obj{"text": "lost"})
 	check(t, b.Relay(ctx, nil))
 	work, e := b.JS.Consumer(ctx, "WORK", "work-handoff-echo")
@@ -171,6 +173,12 @@ func TestPureHandoff(t *testing.T) {
 			t.Fatalf("restore %v %.280s", e, out)
 		}
 		return dbFor(strings.Replace(os.Getenv("TESSORA_TEST_RECOVERY"), "/postgres?", "/"+name+"?", 1)), dbFor(strings.Replace(os.Getenv("TESSORA_TEST_ADMIN"), "/postgres?", "/"+name+"?", 1))
+	}
+	missing, dbMissing := fresh("missing_object")
+	_, e = dbMissing.Pool.Exec(ctx, "DELETE FROM wf.flow_object WHERE id=$1", meta["id"])
+	check(t, e)
+	if _, e = missing.PureCheckpoint(ctx, p, "cut", digest); !errors.Is(e, store.ErrEvidence) {
+		t.Fatal("missing object accepted", e)
 	}
 	bad, admin := fresh("damaged")
 	_, e = admin.Pool.Exec(ctx, "UPDATE wf.trigger_archive SET receipt=jsonb_set(receipt,'{revision}','777')")

@@ -287,6 +287,9 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 	if err != nil {
 		return "", err
 	}
+	if err = pinInputs(ctx, tx, p, c.plan, id, c.run, c.owner, next.Input); err != nil {
+		return "", err
+	}
 	return id, db.persist(ctx, tx, p, id, kernel.State{}, next)
 }
 
