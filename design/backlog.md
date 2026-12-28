@@ -3515,3 +3515,83 @@ de596d96b8fa1fac52311ba64a58ae68ae12d4063191dae3b80f372721b9a6d5  final-review.l
 dfd91f42ec2a6676507e8ac9a4e209a4357056a2ce5c0dc748a5bd42f627bdb7  delta.log
 43cdd4bc4baa69bc262f0c2993a88b4f8dff9f054d0629eefaa00520a052de01  extra/edges.log
 ```
+
+## 0.27.0 K05 / B03 · Checkpoints at settled child barriers
+
+2026-12-28. Local implementation 08dbf53a67fde1b924c4e240575ca9bfa9d3e57f on bb930df.
+See [ADR-017](stabilization/barriers-0.27.0.md) for operation and downgrade limits.
+A root waiting on a typed call or a bounded Map may continue on the same
+release after a successful batch. Segment.Barrier carries the visit, absolute
+deadline and ordered results. WAIT_OPENED records the carried count. The
+existing recovery command and automatic event threshold share the scoped
+transaction that closes the predecessor, creates the successor and moves
+the timer. Child attempts and receipts remain with their original segment.
+No new API, database migration, domain dependency or worker protocol.
+
+The baseline failed manual and automatic continuation. Intermediate guard
+tests caught altered root input and an open fork. Both now block the cut.
+Seven TestBarrier cases passed against PostgreSQL 16 and JetStream with the
+race detector. A scheduler stopped before COMMIT left the original wait intact.
+After a consumer exited between commit and DoubleAck, competing ticks and
+redelivery produced one continuation and ordered output. The five-item Map
+preserved the deadline over two cuts and restarted only the failed item.
+The service run passed 350 top-level tests including those seven, with 61
+skips. Separate handoff and isolated core runs passed 7 and 6 tests.
+Go vet, Go race tests, Compose config, four CLI validations, offline verification,
+40 Python tests, core profile and supported route parity (43/43) passed.
+The historical strict profile still fails at 43/44 because resolveIncident
+is retired (legacy.log).
+
+Claude reviewed the design in the existing Orca tab and code in three static
+passes via Commander. Commander executed the checks. Five additional overlay
+probes passed for overflow, cancellation, loop reentry, lease expiry and
+sibling failure. A lost sibling's lease expired and its replacement succeeded
+while the first item awaited restart. The subsequent cut left no open attempts.
+The local evidence bundle includes the overlay and reproduction in review.md.
+
+Live children, unresolved failures, open forks and external writes cannot be
+transferred. The aggregate remains bounded at 64 KiB. No physical failover,
+long soak, browser, deployment or release qualification was performed.
+Next K05 work is chain-wide progress inspection and retention of checkpoints
+without discarding pinned evidence.
+
+Reproduce from the implementation tree with cached dependencies, local Docker
+and nats-server.
+
+```sh
+export GOFLAGS=-p=3 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none GOMAXPROCS=4
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -count=1 -timeout 4m -v -run '^TestBarrier'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+git diff --check
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/control.yaml
+go run ./cmd/tessora validate examples/echo-row.yaml
+go run ./cmd/tessora validate examples/ordered-batch.yaml
+go vet ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+go test -race -count=1 ./...
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+```
+
+Local log SHA-256 digests
+
+```
+d2207e279b6d8c9ad1a4a9cc65e42af88982f0d010d848f9e8c0f1041ce5cf6d  offline.log
+36e86c8ea21381a3ad6ccec34104c9153927a313397e64f43ba3817fa8ce3024  race.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+95d52ac92b3f5a97bf28f9aeaec43bfebcf621affb29a388621fb71f8b1d670f  service.log
+4acf968d2185781a50f6e45b3d4a6c92738e2f61676cbdfb7d93b79c2366037c  handoff.log
+03013d80f8b70ef6a261dacfb273ebfa0ac064665cdd5c72e610e7e1d5777409  core.log
+17ed1a231dc893e74704b237fc384b5e1727c54d21ea294dba58d2c53dbb8b68  baseline.log
+3a25317af927495cfb4425cf1abd46ac00003ba401df48a52ba2e5874402dca0  guard.log
+2d017a44b0c3efd0b24339fcac0f9e6d710d7d8a34e1c7245b512d2adaf7f96c  guard2.log
+bfeb7e5e3c6e577b781ad92bd2d0185cc6dcf81956a9774c05ca759e02d1ef06  probe.log
+b061f36dc8ed27839b51cc5da65a4eda7ccf4fb1c2f3d91d0e16958355e6feaf  first.log
+62484b7190e35cf305d2380503a9383a99dc54b56e588d766c9f2e6d4117410c  review.log
+18289594782c355ff8b10cacf6a93bf649d1c3dfb107afafe6b26dd53fa75b49  delta.log
+```
