@@ -3303,3 +3303,112 @@ a49db7b6527a5b1005b3626ec8d1bd4ba0f123d83478814245b6dfc89ac60279  typing-review.
 69ee8bd67d9970199c510fb153b7b154d824dc6d7a534398e524609c43a2ed88  objects-review.log
 96088289ffb3a61721f67f3b0a685ee1c3bb9a625edee0eacf49e472e612297d  final-review.log
 ```
+
+## 0.25.0 K05 / B03 · Generic workflow control
+
+2026-12-28. Local integration on `codex/managed-rollout` from `f7deb9e`.
+Implementation `f19674dc8abfe72806f91cf287be545da5787db4`. [ADR-015 and usage](stabilization/control-0.25.0.md)
+define the opt-in control schema, deterministic expressions, bounded
+iteration, fork-scoped variables and the control digest in persisted
+snapshots and history. No new storage migration or HTTP route.
+
+### Evidence
+
+* The compiler and reducer checks exercised both parallel completion
+  orders, explicit merge selection, a direct branch into a loop barrier,
+  nested cancellation and late results, null versus missing, short-circuit
+  comparisons, nested loops, empty collections, break, continue and limits.
+  Replaying the first task after the second iteration accepts its original
+  output and rejects the newer value. Oversized fork frames leave the
+  previous digest intact.
+* On PostgreSQL 16 and JetStream a subprocess committed an iteration and
+  exited before acknowledging its result. Redelivery of the same stream
+  sequence was delivery two. After rebuild there was one queued successor,
+  exactly two saves, count two, last value two and the original execution
+  ID. Retrying a known failure reissued only the second item. An unknown
+  outcome stayed in incident handling and the outbox stayed at two.
+  Changing the persisted count caused an evidence error.
+* A Do While signal wait rejected cross-release migration. The first
+  signal split the run with one live timer. The next signal completed it
+  with two consumed signals and no live timers. These are fixture-backed
+  local observations with isolated PostgreSQL, SeaweedFS and JetStream.
+* The service race run passed 332 top-level tests, including 13 control
+  cases. 61 skipped in this mode. Dedicated subcommands covered seven
+  handoff tests and six independent Pack and application checks. Counts
+  remain separate per invocation. Browser, edition and sustained-load
+  harnesses were outside this slice.
+* Formatting, diff checks, Compose rendering, three CLI examples, vet,
+  standalone race run, offline verifier, schema validation, 40 Python tests,
+  core profile and supported parity passed. Baseline strict parity remains
+  43/44 due to retired resolveIncident. Supported parity is 43/43.
+* W76 in the existing Orca Claude tab assessed design counterexamples.
+  Claude CLI in Commander reviewed compiler and runtime excerpts, then
+  reviewed the changes. No blocker remained in the excerpts.
+  The fixes cover direct loop joins, contested writes, restoring the last
+  sealed frame on size failure, and checking the plan digest before
+  continuation. A separate Go test overlay in the local evidence bundle
+  verified the opposite any-join order, an incident before a sibling
+  dispatch and rejection of an array of artifact references.
+  All 120 tracked implementation hashes matched.
+  Commander ran all tests.
+
+### Reproduce locally
+
+```sh
+export GOFLAGS=-p=3 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none GOMAXPROCS=4
+git diff --check
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/dataflow.yaml
+go run ./cmd/tessora validate examples/control.yaml
+go vet ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B - <<'PY'
+from pathlib import Path
+import yaml, json, jsonschema
+schema=json.loads(Path('contracts/workflow-control.schema.json').read_text())
+jsonschema.Draft202012Validator.check_schema(schema)
+doc=yaml.safe_load(Path('examples/control.yaml').read_text())
+jsonschema.validate(doc,schema)
+for k in ('control','data'):
+    assert not jsonschema.Draft202012Validator(schema).is_valid({key:val for key,val in doc.items() if key!=k})
+print('PASS control schema and example, missing control/data denied')
+PY
+go test -race -count=1 ./...
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+go test -count=1 -race -v -run '^TestControl' ./internal/compiler
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 4m -v -run '^TestControl'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+```
+
+### Limits and next work
+
+The control profile uses scalar variables and sequential iteration.
+Its pure workers and typed waits can resume under the pinned plan.
+Cross-release migration, effectful steps, child calls, human actions
+and parallel Map inside the new profile remain excluded. The earlier
+profiles retain their separate capabilities. Next K05 work can extend
+typed bindings to child workflows and bounded parallel Map with explicit
+result ordering and per-item recovery. Deployment, signing, physical host
+failure and sustained load were not assessed.
+
+Local SHA-256 digests follow. Share summaries and test names only.
+
+```
+63846ea3240bd2bcaaa735ceaa95dad0427aaad304e0cee7465912530fb14110  offline-verified.log
+d084695831add934931b48526cdba12565487a5f10097912889566b6e80c5b47  race-verified.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+e4482c0181db4752ad73b92b55642eae071cbfd268b348c3d301bf6ad9043d08  service-verified.log
+59bc99b25c594c4aa8f63fefb32d8c79282e705444d1bb5ed25523d8bb7c64d9  unit3.log
+75e5a272adaa087bffc41a2961937ed51aea5ae24de7c1bec653eb3ea01d1b52  target2.log
+0b945cf9b09b48863a8f4efae8eef3cd49ba6ae837ed4333810ca5e3a3d8bf56  handoff-verified.log
+119fcec5b639e57c98d5fa99e1a08ba60b35047b5adab4dc232cf6cf01183c49  core-verified.log
+bd5cbd16866092716cc74d6e92d2c5a182f27f74a3526952f587c213525a32e2  compiler-review.log
+22ec6ded5d39495ea05669290940bcb8d3f569b5f56f0ee82cfa0fb6c8393aa4  runtime-review.log
+4e0140ec9fa13bab3e37193a8b27f5526822a803d360dcf8a0f9bf73273a27fe  final-review.log
+3c79d59cd7f28fdc5cbfcca5071bd74e27a2bdae89c7db9f3a8bfc5bf1960953  edges.log
+```
