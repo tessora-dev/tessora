@@ -174,6 +174,8 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 			offset = v.Spawned - n.Window
 		}
 	}
+	prefix := s.Prefix(v.ID)
+	offset = max(offset, len(prefix))
 	rows, err := w.tx.Query(w.ctx, `SELECT c.ordinal,r.id,r.state,r.snapshot->'Summary' FROM wf.children c JOIN wf.runs r
  ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.child_id) WHERE c.tenant=$1 AND c.ns=$2 AND c.run_id=$3 AND c.visit_id=$4 AND c.ordinal >= $5 AND `+latestChild+` ORDER BY c.ordinal FOR UPDATE OF r`, w.p.Tenant, w.p.Namespace, w.run, s.Pending, offset)
 	if err != nil {
@@ -218,6 +220,7 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 		return w.reducer.Block(s, "MISSING_CHILD"), nil
 	}
 	results := make([]Object, count)
+	copy(results, prefix)
 	failed := false
 	known := true
 	for i, c := range children {
@@ -238,7 +241,7 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 		if expected < count || total > 64<<10 {
 			continue
 		}
-		if err = json.Unmarshal(c.Output, &results[i]); err != nil {
+		if err = json.Unmarshal(c.Output, &results[c.Index]); err != nil {
 			return s, err
 		}
 	}

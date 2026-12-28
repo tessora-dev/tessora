@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 
 	"example.com/tessora/internal/compiler"
@@ -26,7 +27,7 @@ func invocationInput(n compiler.Node, plan *compiler.Plan, parent Object, item a
 // Check the original visit against its committed binding and history before
 // advancing the window or replacing a single ordinal. The same parent run
 // lock protects the generation set, and children are locked in input order.
-func (w transition) verifyBatch(v kernel.Visit, n compiler.Node) error {
+func (w transition) verifyBatch(s kernel.State, v kernel.Visit, n compiler.Node) error {
 	if !n.Control {
 		return nil
 	}
@@ -38,7 +39,7 @@ func (w transition) verifyBatch(v kernel.Visit, n compiler.Node) error {
 	err = w.tx.QueryRow(w.ctx, `SELECT EXISTS(SELECT FROM wf.visits v JOIN wf.history h USING(tenant,ns,run_id)
  WHERE v.tenant=$1 AND v.ns=$2 AND v.run_id=$3 AND v.id=$4 AND v.node=$5 AND v.state='WAITING'
  AND v.binding->'Input'=$6::jsonb AND h.event_type='WAIT_OPENED' AND h.payload->>'visit'=v.id
- AND h.payload->>'release'=$7 AND h.payload->>'inputDigest'=$8)`, w.p.Tenant, w.p.Namespace, w.run, v.ID, v.Node, v.Input, n.Uses, d).Scan(&valid)
+ AND h.payload->>'release'=$7 AND h.payload->>'inputDigest'=$8 AND COALESCE(h.payload->>'carried','0')=$9::text)`, w.p.Tenant, w.p.Namespace, w.run, v.ID, v.Node, v.Input, n.Uses, d, strconv.Itoa(len(s.Prefix(v.ID)))).Scan(&valid)
 	if err != nil {
 		return err
 	}
@@ -61,6 +62,9 @@ func (w transition) verifyBatch(v kernel.Visit, n compiler.Node) error {
 			return ErrEvidence
 		}
 	}
+	if err := w.verifyPrefix(s, v); err != nil {
+		return err
+	}
 	rows, err := w.tx.Query(w.ctx, `SELECT c.ordinal, r.input, COALESCE(started.payload->>'inputDigest',''),
  COALESCE(rel.digest=$5 AND r.snapshot->>'Digest'=$5 AND r.snapshot->>'Status'=r.state
  AND r.input=r.snapshot->'Input'
@@ -80,7 +84,7 @@ func (w transition) verifyBatch(v kernel.Visit, n compiler.Node) error {
 		return err
 	}
 	defer rows.Close()
-	i := 0
+	i := len(s.Prefix(v.ID))
 	for rows.Next() {
 		var ordinal int
 		var input Object

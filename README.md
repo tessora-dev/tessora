@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Subworkflow checkpoints 0.27.0](design/stabilization/barriers-0.27.0.md)
+lets a root continue on the same release after a typed call or Map batch
+succeeds. The next run retains input order, completed work and the original
+deadline. Recovery can be operator-driven or automatic.
+
 [Subworkflows and parallel data processing 0.26.0](design/stabilization/composition-0.26.0.md)
 adds typed calls, bounded parallel Map batches, ordered results and operator
 restarts for individual failed items. Start with [the child](examples/echo-row.yaml)

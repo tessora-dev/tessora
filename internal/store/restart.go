@@ -88,7 +88,7 @@ func (w transition) restart(s kernel.State, target string) (kernel.State, error)
 	if s.Status != "WAITING" || v.State != "WAITING" || n.Restarts == 0 {
 		return s, kernel.ErrConflict
 	}
-	if err := w.verifyBatch(v, n); err != nil {
+	if err := w.verifyBatch(s, v, n); err != nil {
 		return s, err
 	}
 	failed, err := w.failures(v, n.Restarts)

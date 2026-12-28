@@ -150,12 +150,17 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 		}
 		w := db.transition(ctx, tx, p, run, plan)
 		if v := r.state.Visits[visit]; kind == "children" {
-			if e := w.verifyBatch(v, plan.Node(v.Node)); e != nil {
+			if e := w.verifyBatch(r.state, v, plan.Node(v.Node)); e != nil {
 				if !errors.Is(e, ErrEvidence) {
 					return e
 				}
 				next := w.reducer.Block(r.state, "MISSING_EVIDENCE")
 				return db.persist(ctx, tx, p, run, r.state, next)
+			}
+		}
+		if v := r.state.Visits[visit]; kind == "children" && plan.Step(v.Node).Control && now.Before(due) && db.WorkflowRecovery && db.ContinueAfter >= 4 && len(r.state.Events) >= db.ContinueAfter && r.state.Status == "WAITING" {
+			if cut, e := w.autoBarrier(r); cut || e != nil {
+				return e
 			}
 		}
 		if v := r.state.Visits[visit]; kind == "children" && now.Before(due) && plan.Step(v.Node).Restarts > 0 {

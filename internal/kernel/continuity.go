@@ -8,6 +8,7 @@ import (
 // Segment retains loop budgets even when the old event stream and visits
 // stay behind. Counts exclude visits copied into this segment.
 type Segment struct {
+	Barrier                 *Barrier `json:",omitempty"`
 	Previous                string
 	Number, Retries, Manual int
 	Prior                   map[string]int
@@ -22,6 +23,21 @@ func (s State) Counts() map[string]int {
 		counts[v.Node]++
 	}
 	return counts
+}
+
+// Barrier carries a completed prefix only. The visit and deadline belong
+// to the successor. Historical children remain owned by their original run.
+type Barrier struct {
+	Visit     string
+	DueMicros int64
+	Results   []Object
+}
+
+func (s State) Prefix(visit string) []Object {
+	if s.Segment != nil && s.Segment.Barrier != nil && s.Segment.Barrier.Visit == visit {
+		return s.Segment.Barrier.Results
+	}
+	return nil
 }
 
 // ContinueAt resumes one root checkpoint. A failed branch may keep an
@@ -115,7 +131,7 @@ func (r Reducer) ContinueAt(s State, previous, visit string, action string) (Sta
 	if n.Control != (next.Control != nil) {
 		return State{}, ErrConflict
 	}
-	if v.State == "WAITING" && n.Kind == "wait" && !retry {
+	if v.State == "WAITING" && !retry && (n.Kind == "wait" || n.Control && (n.Kind == "call" || n.Kind == "map") && s.Digest == r.Plan.Digest() && (action == "continue" || action == "automatic")) {
 		next.Status = "WAITING"
 		next.Pending = v.ID
 	} else if n.Kind == "task" && ((retry && v.State == "FAILED") || (!retry && v.State == "QUEUED")) && r.Plan.AcceptsInput(n.Uses, v.Input) {

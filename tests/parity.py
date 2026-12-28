@@ -183,6 +183,7 @@ def inventory():
         "internal/compiler/composition.go",
         "internal/kernel/composition.go",
         "internal/store/composition.go",
+        "internal/store/barrier.go",
         "internal/store/children.go",
         "internal/store/restart.go",
         "internal/compiler/control.go",

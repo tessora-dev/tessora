@@ -19,6 +19,7 @@ import (
 const initiatorSQL = `CASE WHEN h.event_type='SEGMENT_STARTED' THEN h.payload->>'initiator' ELSE h.actor END`
 
 type cut struct {
+	barrier                                       bool
 	run, owner, release, action, reference, visit string
 	plan                                          *compiler.Plan
 }
@@ -26,7 +27,7 @@ type cut struct {
 func (c cut) isolated(ctx context.Context, tx pgx.Tx, p Principal) (bool, error) {
 	var ok bool
 	err := tx.QueryRow(ctx, `SELECT
- NOT EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND (child_id=$3 OR run_id=$3))
+ NOT EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND (child_id=$3 OR (run_id=$3 AND NOT $4)))
  AND NOT EXISTS(SELECT FROM wf.trigger_firing WHERE tenant=$1 AND ns=$2 AND run_id=$3)
  AND NOT EXISTS(SELECT FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND child_id=$3)
  AND NOT EXISTS(SELECT FROM wf.human_task WHERE tenant=$1 AND ns=$2 AND run_id=$3)
@@ -34,7 +35,7 @@ func (c cut) isolated(ctx context.Context, tx pgx.Tx, p Principal) (bool, error)
  AND NOT EXISTS(SELECT FROM wf.workflow_referral WHERE tenant=$1 AND ns=$2 AND run_id=$3)
  AND NOT EXISTS(SELECT FROM wf.effect_approval WHERE tenant=$1 AND ns=$2 AND run_id=$3)
  AND NOT EXISTS(SELECT FROM wf.tasks t JOIN wf.effects e ON (t.tenant,t.ns,t.id)=(e.tenant,e.ns,e.task_id)
- WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=$3)`, p.Tenant, p.Namespace, c.run).Scan(&ok)
+ WHERE t.tenant=$1 AND t.ns=$2 AND t.run_id=$3)`, p.Tenant, p.Namespace, c.run, c.barrier).Scan(&ok)
 	return ok, err
 }
 
@@ -50,7 +51,14 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 	if err != nil {
 		return "", err
 	}
-	if !old.Segmentable() || old.Digest() != s.Digest {
+	node := old.Node(s.Visits[s.Pending].Node)
+	c.barrier = node.Control && (node.Kind == "call" || node.Kind == "map") && (cmd.Action == "continue" || cmd.Action == "automatic")
+	// A fork can have several valid waits. It must finish locally, never
+	// enter the single-checkpoint evidence checks below.
+	if c.barrier && s.Visits[s.Pending].Scope.ForkVisit != "" {
+		return "", kernel.ErrConflict
+	}
+	if (!old.Segmentable() && !c.barrier) || old.Digest() != s.Digest {
 		return "", kernel.ErrConflict
 	}
 	c.plan = old
@@ -83,15 +91,20 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 			}
 		}
 	}
-	if err = activeRelease(ctx, tx, p, c.release); err != nil {
-		return "", err
-	}
-	if err = db.admitTree(ctx, tx, p, c.plan); err != nil {
-		return "", err
+	if c.action != "automatic" {
+		if err = activeRelease(ctx, tx, p, c.release); err != nil {
+			return "", err
+		}
+		if err = db.admitTree(ctx, tx, p, c.plan); err != nil {
+			return "", err
+		}
 	}
 	if id, ok := s.Input["caseId"]; ok && old.Extended() {
 		var revision int64
 		if err = tx.QueryRow(ctx, `SELECT revision FROM wf.case_record WHERE tenant=$1 AND ns=$2 AND id=$3 AND owner_id=$4 AND status='ACTIVE' FOR SHARE`, p.Tenant, p.Namespace, id, owner).Scan(&revision); err != nil {
+			if err == pgx.ErrNoRows && c.barrier {
+				return "", kernel.ErrConflict
+			}
 			return "", err
 		}
 		if s.Input["revision"] != float64(revision) {
@@ -129,6 +142,13 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 	next, err := (kernel.Reducer{Plan: c.plan, ID: db.ID}).ContinueAt(s, run, c.visit, cmd.Action)
 	if err != nil {
 		return "", err
+	}
+	if c.barrier {
+		w := db.transition(ctx, tx, p, run, old)
+		next.Segment.Barrier, err = w.captureBarrier(s, node, next.Pending)
+		if err != nil {
+			return "", err
+		}
 	}
 	return db.commitCut(ctx, tx, p, c, s, s, next)
 }
@@ -208,7 +228,7 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 	id := db.ID()
 	var due time.Time
 	var correlation string
-	if next.Pending != "" {
+	if next.Pending != "" && !c.barrier {
 		// Signal takes the correlation lock before the run lock. Never wait in
 		// the reverse order. A conflicting transfer rolls back in full.
 		var held bool
@@ -273,7 +293,11 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 	} else {
 		db.event(&next, "SEGMENT_STARTED", Object{"previous": c.run, "checkpoint": digest, "initiator": c.owner, "action": c.action, "release": next.Digest, "generation": next.Segment.Number})
 	}
-	if next.Pending != "" {
+	if c.barrier {
+		if err := db.moveBarrier(ctx, tx, p, c, id, v, &next); err != nil {
+			return "", err
+		}
+	} else if next.Pending != "" {
 		tag, e := tx.Exec(ctx, `UPDATE wf.timers SET cancelled=true WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND kind='timeout' AND NOT cancelled AND fired_at IS NULL`, p.Tenant, p.Namespace, c.run, c.visit)
 		if e != nil {
 			return "", e
@@ -332,10 +356,25 @@ func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kern
 	} else if s.Events[0].Type != "RUN_STARTED" {
 		return ErrEvidence
 	}
+	// The caller compared the entire event stream with wf.history.
+	// Each collection event commits the output envelope for that visit.
+	collected := map[string]string{}
+	for _, e := range s.Events {
+		if e.Type == "CHILDREN_COLLECTED" {
+			visit, _ := e.Data["visit"].(string)
+			digest, _ := e.Data["digest"].(string)
+			if visit == "" || digest == "" || collected[visit] != "" {
+				return ErrEvidence
+			}
+			collected[visit] = digest
+		}
+	}
+	latest := map[string]int{}
 	remaining := make(map[string]kernel.Visit)
 	for id, v := range s.Visits {
 		if v.State == "SUCCEEDED" {
 			remaining[id] = v
+			latest[v.Node] = max(latest[v.Node], v.Ordinal)
 		}
 	}
 	rows, err := tx.Query(ctx, `SELECT v.id,v.node,v.ordinal,o.payload,o.digest,f.payload_ref,m.fired_at IS NOT NULL
@@ -375,6 +414,17 @@ func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kern
 			outputs[node] = Object{"receipt": *ref}
 		case kind == "wait" && timedOut && ref == nil && digest == nil:
 			outputs[node] = Object{}
+		case (kind == "call" || kind == "map") && plan.Step(node).Control && digest == nil && ref == nil && !timedOut:
+			if collected[id] == "" {
+				return ErrEvidence
+			}
+			if latest[node] == ordinal {
+				d, e := registry.Digest(s.Outputs[node])
+				if e != nil || d != collected[id] {
+					return ErrEvidence
+				}
+				outputs[node] = s.Outputs[node]
+			}
 		case (kind == "join" || control.IsStep(kind)) && digest == nil && ref == nil && !timedOut:
 			// Joins release a barrier without producing a variable.
 		default:
