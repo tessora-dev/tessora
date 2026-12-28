@@ -3412,3 +3412,106 @@ bd5cbd16866092716cc74d6e92d2c5a182f27f74a3526952f587c213525a32e2  compiler-revie
 4e0140ec9fa13bab3e37193a8b27f5526822a803d360dcf8a0f9bf73273a27fe  final-review.log
 3c79d59cd7f28fdc5cbfcca5071bd74e27a2bdae89c7db9f3a8bfc5bf1960953  edges.log
 ```
+
+## 0.26.0 K05 / B03 · Typed subworkflows and parallel collections
+
+2026-12-28. Local integration on codex/managed-rollout from 59b1297.
+The tested implementation is `3de5fcf63a553160280d9dfb3250d1cf7883ae11`.
+[ADR-016 and the examples](stabilization/composition-0.26.0.md) document
+the typed control schema addition. Call and Map use published release
+digests, typed input projection and declared successful result fields.
+The existing child generation table, timers and operator API provide
+bounded, ordered recovery without a new migration.
+
+The service run passed 343 top-level tests and skipped 61. Its 11
+composition tests passed, including 3 compiler and 8 transport tests.
+Separate lanes passed 7 handoff tests and 6 independent pack and application
+tests. Counts describe invocations and can overlap. The local race run,
+vet, Compose validation, five CLI validations, offline verifier, 40 Python
+tests, control schema checks and core profile passed. Current route parity
+passed 43/43. Historical 1.0.0 parity remains 43/44 with the deprecated
+resolveIncident route absent. The default parity check still exits 1.
+
+PostgreSQL and JetStream tests used disposable local fixtures. A five-item
+Map completed in groups of two, two and one in both completion orders with
+a scheduler rebuild between items. The broker case replayed both results
+after negative acknowledgements and checked the final acknowledgement
+floor and output counts under concurrent processing. Other cases exercised
+empty input, re-entry with defaults, two failures in one batch, old attempts,
+unknown results, deadlines, disabled recovery, namespace mismatch,
+over-limit output and inconsistent history. No raw service logs are bundled.
+
+The existing Claude tab provided a design review. Commander used Claude CLI
+for read-only review of selected implementation and test excerpts. The
+review prompted a per-child normalized input digest and bounded retention
+of summaries. A PostgreSQL counterexample first reproduced a missing
+evidence check when a completed child was relabelled FAILED in both state
+and snapshot. The final query checks terminal history against both status
+and output. The regression passed and Claude confirmed the specific fix.
+The compiler rejects compensation on typed calls, so their children cannot
+build an undo stack via legacy calls. Two additional overlay probes in the
+Commander bundle exercised nested call → Map → Map with seven completed
+runs, rejection of a distinct compensation pin and zero restart events or
+pending timers after the forged status. Claude did not run the tests.
+
+Reproduce from this implementation with Docker, Go, nats-server and the
+offline Python dependencies installed. The bundle's review.md reproduces
+the additional probes.
+
+```sh
+export GOFLAGS=-p=3 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none GOMAXPROCS=4
+go test -race -count=1 -v -run '^TestComposition' ./internal/compiler
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 4m -v -run '^TestComposition'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+git diff --check
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/dataflow.yaml
+go run ./cmd/tessora validate examples/control.yaml
+go run ./cmd/tessora validate examples/echo-row.yaml
+go run ./cmd/tessora validate examples/ordered-batch.yaml
+go vet ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B - <<'PY'
+from pathlib import Path
+import yaml, json, jsonschema
+schema=json.loads(Path('contracts/workflow-control.schema.json').read_text())
+jsonschema.Draft202012Validator.check_schema(schema)
+doc=yaml.safe_load(Path('examples/ordered-batch.yaml').read_text())
+jsonschema.validate(doc,schema)
+for k in ('control','data'):
+    assert not jsonschema.Draft202012Validator(schema).is_valid({key:val for key,val in doc.items() if key!=k})
+print('PASS control schema and example, missing control/data denied')
+PY
+go test -race -count=1 ./...
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+```
+
+The result covers local engine integration. It excludes deployment,
+signing, browser checks, long-running load and physical failure tests.
+Only successful batches emit results. Operator restart requires a confirmed
+pure leaf failure. Next K05 work can extend checkpoint and continuation
+support to child barriers while retaining pins, generations and deadlines.
+
+Local SHA-256 digests follow.
+
+```
+b6d4ddb69925e22c3160747a57b8fa7520e38c32a3b245bf73504d56849235a2  offline-verified.log
+07bdd0c33400dbff65069ff3945354e6b7b00767d73a271808dc05cc8e837481  race-verified.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+580ac4e125f23a4cff29ba4a20a4cc2f9715a23e4fef2ab5daa887240939ce71  service-verified.log
+80f381fffe461ad865a9eda08c5f16b2dc29a72263be1ce10573eac6247beea9  unit-final.log
+d3e8298690e680c6ea994324d8a9072ccc119569ceb846b69dbbe66075fe7f36  target-final.log
+ae859d80858c383e6ffc80d5df78919716043dc040d56d63bb62e97451d1949e  status-red.log
+9b0d4ec976dcce9feaf1010320f810873e3b6c367e3f0d9cb79b507e851b040d  handoff-verified.log
+3476903104e9eef688435077aab076ee9a7890d89464e6e9fdc1940667cef9db  core-verified.log
+58c49c1106e1df722dd526b2352538e51bbe8ea9eaf95e38342b3a99c030cbcd  types.log
+caa1761a43b337c8419cfc2b89b0175d5c5cb680e17514c9ed6bb1f823821024  storage.log
+de596d96b8fa1fac52311ba64a58ae68ae12d4063191dae3b80f372721b9a6d5  final-review.log
+dfd91f42ec2a6676507e8ac9a4e209a4357056a2ce5c0dc748a5bd42f627bdb7  delta.log
+43cdd4bc4baa69bc262f0c2993a88b4f8dff9f054d0629eefaa00520a052de01  extra/edges.log
+```
