@@ -1,0 +1,29 @@
+apiVersion: wf/v1
+kind: Workflow
+name: inspect
+version: 1.0.0
+namespace: lab
+start: first
+control:
+  version: 1
+  vars: {count: 0, last: none}
+data:
+  items: {type: array, maxItems: 12, items: {type: string, minLength: 1}}
+nodes:
+- {id: first, kind: forEach, bind: {items: $input.items, limit: 12}, edges: {body: choose, done: finish}}
+- id: choose
+  kind: switch
+  bind: {value: $item, cases: {skip: skip, stop: stop}}
+  edges: {skip: next, stop: leave, default: work}
+- {id: next, kind: continue, edges: {ok: first}}
+- {id: leave, kind: break, edges: {ok: finish}}
+- {id: work, kind: task, uses: text.echo@1.0.0, bind: {text: $item}, edges: {ok: save}}
+- id: save
+  kind: set
+  bind: {last: $nodes.work.output.text, count: {add: [$vars.count, 1]}}
+  edges: {ok: first}
+- id: finish
+  kind: end
+  outcome: COMPLETED
+  bind: {count: $vars.count, last: $vars.last, execution: $execution.id}
+  edges: {}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"example.com/tessora/internal/compiler"
+	"example.com/tessora/internal/control"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 	"github.com/jackc/pgx/v5"
@@ -263,7 +264,15 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 	if err != nil {
 		return "", err
 	}
-	db.event(&next, "SEGMENT_STARTED", Object{"previous": c.run, "checkpoint": digest, "initiator": c.owner, "action": c.action, "release": next.Digest, "generation": next.Segment.Number})
+	if next.Control != nil {
+		d, e := registry.Digest(next.Control)
+		if e != nil {
+			return "", ErrEvidence
+		}
+		db.event(&next, "SEGMENT_STARTED", Object{"control": d, "previous": c.run, "checkpoint": digest, "initiator": c.owner, "action": c.action, "release": next.Digest, "generation": next.Segment.Number})
+	} else {
+		db.event(&next, "SEGMENT_STARTED", Object{"previous": c.run, "checkpoint": digest, "initiator": c.owner, "action": c.action, "release": next.Digest, "generation": next.Segment.Number})
+	}
 	if next.Pending != "" {
 		tag, e := tx.Exec(ctx, `UPDATE wf.timers SET cancelled=true WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND kind='timeout' AND NOT cancelled AND fired_at IS NULL`, p.Tenant, p.Namespace, c.run, c.visit)
 		if e != nil {
@@ -366,7 +375,7 @@ func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kern
 			outputs[node] = Object{"receipt": *ref}
 		case kind == "wait" && timedOut && ref == nil && digest == nil:
 			outputs[node] = Object{}
-		case kind == "join" && digest == nil && ref == nil && !timedOut:
+		case (kind == "join" || control.IsStep(kind)) && digest == nil && ref == nil && !timedOut:
 			// Joins release a barrier without producing a variable.
 		default:
 			return ErrEvidence

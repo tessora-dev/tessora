@@ -10,6 +10,10 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow control 0.25.0](design/stabilization/control-0.25.0.md)
+adds typed conditions, bounded loops, branch variables and recovery
+within an iteration. See [the runnable example](examples/control.yaml).
+
 [Workflow dataflow 0.24.0](design/stabilization/dataflow-0.24.0.md)
 adds typed nested mappings, missing-only defaults and lease-bound
 object inputs for Go workers. See [the example](examples/dataflow.yaml).

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"example.com/tessora/internal/canonical"
+	"example.com/tessora/internal/control"
 	"example.com/tessora/internal/graph"
 )
 
@@ -64,8 +65,9 @@ type Undo struct {
 }
 
 type State struct {
-	Segment   *Segment `json:",omitempty"`
-	Service   string   `json:",omitempty"`
+	Control   *ControlState `json:",omitempty"`
+	Segment   *Segment      `json:",omitempty"`
+	Service   string        `json:",omitempty"`
 	Pending   string
 	Undo      []Undo `json:",omitempty"`
 	AfterUndo string `json:",omitempty"`
@@ -87,6 +89,7 @@ var ErrInput = errors.New("INVALID_SCHEMA")
 // Share immutable values, copying only the collections changed on a step.
 func (s State) clone() State {
 	s.Opened = nil
+	s.Control = s.Control.clone()
 	s.Undo = slices.Clip(s.Undo)
 	s.Visits = maps.Clone(s.Visits)
 	s.Tasks = maps.Clone(s.Tasks)
@@ -101,7 +104,9 @@ func (r Reducer) emit(s *State, kind string, data Object) {
 	s.Events = append(s.Events, Event{r.ID(), kind, len(s.Events) + 1, data})
 }
 
-func (r Reducer) Start(input Object) (State, error) {
+func (r Reducer) Start(input Object) (State, error) { return r.StartExecution(input, "") }
+func (r Reducer) StartExecution(input Object, execution string) (State, error) {
+	submitted := input
 	if normalizer, ok := r.Plan.(interface{ NormalizeStart(Object) (Object, bool) }); ok {
 		var valid bool
 		input, valid = normalizer.NormalizeStart(input)
@@ -114,6 +119,21 @@ func (r Reducer) Start(input Object) (State, error) {
 	}
 	s := State{Digest: r.Plan.Digest(), Status: "RUNNING", Input: maps.Clone(input), Visits: map[string]Visit{}, Tasks: map[string]Task{}, Outputs: map[string]Object{}}
 	r.emit(&s, "RUN_STARTED", Object{})
+	if provider, ok := r.Plan.(interface{ ControlVariables() Object }); ok {
+		if vars := provider.ControlVariables(); vars != nil {
+			if execution == "" {
+				execution = r.ID()
+			}
+			c := &ControlState{Execution: execution, Present: map[string]bool{}, Frames: map[string]Frame{frameKey(Branch{}): {Vars: vars}}}
+			for k := range submitted {
+				c.Present[k] = true
+			}
+			s.Control = c
+			if !r.recordControl(&s, Visit{}, "start") {
+				return State{}, ErrInput
+			}
+		}
+	}
 	r.advance(&s, "", "start", r.Plan.Start(), Branch{})
 	s.Settle()
 	return s, nil
@@ -128,6 +148,18 @@ func (r Reducer) Success(prev State, id string, payload Object) (State, error) {
 	}
 	if t.State == "SUCCEEDED" {
 		a, err := canonical.Digest(payload)
+		// A later loop visit may already own the visible node output.
+		if prev.Control != nil {
+			for _, event := range prev.Events {
+				if event.Type == "TASK_SUCCEEDED" && event.Data["taskId"] == id {
+					if err == nil && event.Data["outputDigest"] == a {
+						return prev, nil
+					}
+					break
+				}
+			}
+			return prev, ErrConflict
+		}
 		b, _ := canonical.Digest(prev.Outputs[t.Node])
 		if err == nil && a == b {
 			return prev, nil
@@ -147,7 +179,15 @@ func (r Reducer) Success(prev State, id string, payload Object) (State, error) {
 	v.State = t.State
 	s.Visits[v.ID] = v
 	s.Outputs[t.Node] = maps.Clone(payload)
-	r.emit(&s, "TASK_SUCCEEDED", Object{"taskId": id, "node": t.Node})
+	event := Object{"taskId": id, "node": t.Node}
+	if s.Control != nil {
+		digest, err := canonical.Digest(payload)
+		if err != nil {
+			return r.Fail(prev, id, "INVALID_SCHEMA")
+		}
+		event["outputDigest"] = digest
+	}
+	r.emit(&s, "TASK_SUCCEEDED", event)
 	r.advance(&s, v.ID, "ok", r.Plan.Step(t.Node).Edges["ok"], v.Scope)
 	s.Settle()
 	return s, nil
@@ -206,6 +246,10 @@ func (r Reducer) incident(s *State, id, code string) {
 // through every task and is restored from the fork on nested join release.
 func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 	n := r.Plan.Step(target)
+	if n.Control != (s.Control != nil) {
+		r.incident(s, "", "MISSING_EVIDENCE")
+		return
+	}
 	s.Tokens = append(s.Tokens, Token{r.ID(), from, edge, target, r.Now.UTC()})
 	if n.Kind == "join" {
 		fork := s.Visits[scope.ForkVisit]
@@ -225,7 +269,17 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		if need < len(fork.Expected) {
 			s.closeBranches(fork.ID)
 		}
-		if n.Threshold != 0 {
+		if n.Control {
+			before := s.Control.clone()
+			if !s.mergeFrames(fork, n) {
+				r.incident(s, "", "MISSING_EVIDENCE")
+				return
+			}
+			if !r.recordControl(s, fork, "join") {
+				s.Control = before
+				return
+			}
+		} else if n.Threshold != 0 {
 			s.Outputs[target] = Object{"branches": labels}
 		}
 		fork.State = "RELEASED"
@@ -246,7 +300,28 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		r.incident(s, "", "LOOP_LIMIT")
 		return
 	}
-	v := Visit{Ordinal: ordinal, ID: r.ID(), Node: target, State: "SUCCEEDED", Scope: scope, Input: s.project(n)}
+	v := Visit{Ordinal: ordinal, ID: r.ID(), Node: target, State: "SUCCEEDED", Scope: scope, Input: s.project(n, scope)}
+	if control.IsStep(n.Kind) {
+		if !n.Control {
+			r.incident(s, "", "MISSING_EVIDENCE")
+			return
+		}
+		before := s.Control.clone()
+		selected, failure := s.choose(n, v)
+		if failure != "" {
+			v.State = "FAILED"
+			s.Visits[v.ID] = v
+			r.incident(s, "", failure)
+			return
+		}
+		s.Visits[v.ID] = v
+		if !r.recordControl(s, v, selected) {
+			s.Control = before
+			return
+		}
+		r.advance(s, v.ID, selected, n.Edges[selected], scope)
+		return
+	}
 	if n.Typed {
 		if v.Input == nil {
 			r.incident(s, "", "MISSING_EVIDENCE")
@@ -293,6 +368,17 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		v.Expected = slices.Sorted(maps.Keys(n.Edges))
 		v.State = "OPEN"
 		s.Visits[v.ID] = v
+		if n.Control {
+			before := s.Control.clone()
+			if !s.openFrames(v) {
+				r.incident(s, "", "MISSING_EVIDENCE")
+				return
+			}
+			if !r.recordControl(s, v, "fork") {
+				s.Control = before
+				return
+			}
+		}
 		r.emit(s, "FORK_OPENED", Object{"forkVisit": v.ID, "branches": v.Expected})
 		for _, label := range v.Expected {
 			r.advance(s, v.ID, label, n.Edges[label], Branch{v.ID, label})
@@ -325,11 +411,20 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 	}
 }
 
-func (s State) project(n graph.Node) Object {
+func (s State) project(n graph.Node, scope Branch) Object {
+	if n.Control && (control.IsStep(n.Kind) || n.Kind == "join") {
+		return Object{}
+	}
 	result := Object{}
 	for key, v := range n.Bind {
 		str, _ := v.(string)
 		switch {
+		case n.Control && strings.HasPrefix(str, "$") && !strings.HasPrefix(str, "$$"):
+			var ok bool
+			v, ok = s.controlLookup(scope, str)
+			if !ok {
+				return nil
+			}
 		case n.Typed && strings.HasPrefix(str, "$") && !strings.HasPrefix(str, "$$"):
 			parts := strings.Split(str, ".")
 			v = s.Input

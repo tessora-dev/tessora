@@ -12,6 +12,7 @@ import (
 
 	schema "github.com/santhosh-tekuri/jsonschema/v6"
 
+	"example.com/tessora/internal/control"
 	"example.com/tessora/internal/graph"
 	"example.com/tessora/internal/registry"
 )
@@ -26,6 +27,8 @@ func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 func (p *Plan) Visible(at, source string) bool { return p.visible[at][source] }
 
 type Plan struct {
+	variables                            map[string]any
+	blocks                               map[string][]string
 	data                                 *pack.Shape
 	structured                           bool
 	early                                map[string]bool
@@ -53,7 +56,7 @@ func (p *Plan) Triggerable() bool {
 			if strings.HasPrefix(n.Uses, "agent.") || strings.HasPrefix(n.Uses, "effect.") {
 				return false
 			}
-		case "end", "fork":
+		case "end", "fork", "if", "switch", "set", "while", "doWhile", "forEach", "break", "continue":
 		case "join":
 			if n.Uses != "" {
 				return false
@@ -89,7 +92,7 @@ func (p *Plan) TriggerWorkflow(withCase bool) bool {
 			if n.Uses != "" {
 				return false
 			}
-		case "fork", "end", "decision":
+		case "fork", "end", "decision", "if", "switch", "set", "while", "doWhile", "forEach", "break", "continue":
 		default:
 			return false
 		}
@@ -142,14 +145,35 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		return nil, err
 	}
 	data, typed := m["data"]
-	delete(m, "data")
-	if err := cat.Workflow.Validate(m); err != nil {
+	spec, controlled := m["control"]
+	workflow := cat.Workflow
+	if controlled {
+		workflow, err = registry.ControlSchema()
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		delete(m, "data")
+	}
+	if err := workflow.Validate(m); err != nil {
 		return nil, structural(m, err)
 	}
 	p := &Plan{
 		catalog: cat, start: m["start"].(string), namespace: m["namespace"].(string),
 		nodes: map[string]Node{}, lock: map[string]string{},
 		contracts: map[string]Contract{}, decisions: map[string]Decision{}, required: Ports{},
+	}
+	if controlled {
+		p.variables = spec.(map[string]any)["vars"].(map[string]any)
+		raw, _ := json.Marshal(p.variables)
+		if len(raw) > 8192 {
+			return nil, issue("LIMIT_EXCEEDED", "", "/control/vars", "maximum 8 KiB")
+		}
+		for _, v := range p.variables {
+			if _, ok := control.Scalar(v); !ok {
+				return nil, issue("INVALID_SCHEMA", "", "/control/vars", "unsafe variable")
+			}
+		}
 	}
 	if typed {
 		shape, ok := pack.Inputs(data)
@@ -175,7 +199,8 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		}
 		n.Path = fmt.Sprintf("/nodes/%d", i)
 		n.Typed = typed
-		if typed && n.Kind != "task" && n.Kind != "wait" && n.Kind != "end" && n.Kind != "fork" && n.Kind != "join" {
+		n.Control = controlled
+		if typed && !(controlled && control.IsStep(n.Kind)) && n.Kind != "task" && n.Kind != "wait" && n.Kind != "end" && n.Kind != "fork" && n.Kind != "join" {
 			return nil, n.invalid("/kind", "unsupported typed node")
 		}
 		if typed && n.Kind == "wait" {
@@ -189,6 +214,11 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		}
 		allowed := []string{"kind", "id", "edges"}
 		switch n.Kind {
+		case "if", "switch", "set", "while", "doWhile", "forEach", "break", "continue":
+			if !controlled {
+				return nil, n.invalid("/kind", "requires control profile")
+			}
+			allowed = append(allowed, "bind")
 		case "agent", "decision", "human", "wait", "map", "call":
 			p.extended = true
 			if err := p.options(&n, profile); err != nil {
@@ -235,6 +265,9 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		case "fork", "join":
 			allowed = append(allowed, "pair", "maxVisits")
 			if n.Kind == "join" {
+				if controlled {
+					allowed = append(allowed, "bind")
+				}
 				allowed = append(allowed, "uses")
 				if n.Uses != "" {
 					p.extended = true

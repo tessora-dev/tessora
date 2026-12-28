@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"example.com/tessora/internal/control"
 	"example.com/tessora/internal/registry"
 )
 
@@ -241,6 +242,11 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			b = owner[b.fork]
 		}
 	}
+	if p.variables != nil {
+		if err := p.checkBlocks(owner); err != nil {
+			return err
+		}
+	}
 	avail := p.availability(owner)
 	p.visible = avail
 	for _, id := range ids {
@@ -248,7 +254,7 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 		if avail[id] == nil {
 			return n.invalid("/id", "unreachable node")
 		}
-		if n.MaxVisits > 100 {
+		if p.variables == nil && n.MaxVisits > 100 {
 			return n.invalid("/maxVisits", "maximum 100 visits")
 		}
 		if n.MaxVisits == 0 {
@@ -269,6 +275,12 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			if cyclic(id) {
 				return n.invalid("/maxVisits", "cycle requires a finite visit budget")
 			}
+		}
+		if n.Control && (control.IsStep(n.Kind) || n.Kind == "join") {
+			if err := p.checkControl(n); err != nil {
+				return err
+			}
+			continue
 		}
 		if p.data != nil {
 			if err := p.bindData(n, avail[id]); err != nil {

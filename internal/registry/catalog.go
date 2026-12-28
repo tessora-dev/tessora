@@ -101,3 +101,5 @@ var Development = sync.OnceValues(func() (*Catalog, error) {
 	}
 	return cat, nil
 })
+
+var ControlSchema = sync.OnceValues(func() (*schema.Schema, error) { return contract("workflow-control") })

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/telemetry"
 )
 
@@ -130,6 +131,19 @@ type locked struct {
 func lockRun(ctx context.Context, tx pgx.Tx, p Principal, id string) (locked, error) {
 	var r locked
 	err := tx.QueryRow(ctx, "SELECT snapshot,release_id,revision FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 FOR UPDATE", p.Tenant, p.Namespace, id).Scan(&r.state, &r.release, &r.revision)
+	if err == nil && r.state.Control != nil {
+		digest, e := registry.Digest(r.state.Control)
+		if e != nil {
+			return locked{}, ErrEvidence
+		}
+		var expected string
+		err = tx.QueryRow(ctx, `SELECT COALESCE((SELECT CASE event_type WHEN 'CONTROL_STEP' THEN payload->>'digest' ELSE payload->>'control' END
+   FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND event_type IN ('CONTROL_STEP','SEGMENT_STARTED')
+   ORDER BY sequence DESC LIMIT 1),'')`, p.Tenant, p.Namespace, id).Scan(&expected)
+		if err == nil && expected != digest {
+			return locked{}, ErrEvidence
+		}
+	}
 	if err == nil {
 		err = tx.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&r.now)
 	}

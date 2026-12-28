@@ -149,32 +149,25 @@ func (p *Plan) bindData(n Node, available map[string]bool) error {
 			}
 			continue
 		}
-		parts := strings.Split(s, ".")
-		var source pack.Shape
-		var rest []string
-		switch {
-		case parts[0] == "$input":
-			source = *p.data
-			rest = parts[1:]
-			if len(rest) == 0 && len(p.Artifacts()) != 0 {
-				return n.invalid(path, "project artifact fields explicitly")
+		source, ok := p.source(n, s)
+		if !ok {
+			parts := strings.Split(s, ".")
+			switch parts[0] {
+			case "$input":
+				if len(parts) == 1 && len(p.Artifacts()) != 0 {
+					return n.invalid(path, "project artifact fields explicitly")
+				}
+			case "$nodes":
+				if len(parts) < 3 || parts[2] != "output" || !available[parts[1]] {
+					return issue("PATH_UNAVAILABLE", n.ID, n.Path+path, "reference outside producer scope")
+				}
+				if kind := p.nodes[parts[1]].Kind; kind != "task" && kind != "wait" {
+					return n.invalid(path, "no typed output")
+				}
+			default:
+				return issue("PATH_UNAVAILABLE", n.ID, n.Path+path, "reference outside producer scope")
 			}
-		case len(parts) >= 3 && parts[0] == "$nodes" && parts[2] == "output" && available[parts[1]]:
-			src := p.nodes[parts[1]]
-			if src.Kind != "task" && src.Kind != "wait" {
-				return n.invalid(path, "no typed output")
-			}
-			source = pack.Shape{Type: "object", Properties: p.ports(src, true)}
-			rest = parts[3:]
-		default:
-			return issue("PATH_UNAVAILABLE", n.ID, n.Path+path, "reference outside producer scope")
-		}
-		for _, key := range rest {
-			f, ok := source.Properties[key]
-			if !ok || source.Nullable || source.Type != "object" {
-				return issue("UNKNOWN_PORT", n.ID, n.Path+path, "unknown field or unsafe traversal")
-			}
-			source = f
+			return issue("UNKNOWN_PORT", n.ID, n.Path+path, "unknown field or unsafe traversal")
 		}
 		if declared && !compatibleShape(source, target) {
 			return n.invalid(path, "incompatible data types")

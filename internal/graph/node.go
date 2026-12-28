@@ -2,6 +2,7 @@
 package graph
 
 type Node struct {
+	Control                       bool `json:"-"`
 	Typed                         bool `json:"-"`
 	Assign, Correlate, Deadline   string
 	MaxVisits                     int

@@ -302,6 +302,15 @@ func TestSegmentTamper(t *testing.T) {
 
 func TestSegmentBroker(t *testing.T) {
 	l := operatorLab(t)
+	root := l.startFlow(`- {id: first, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: second}}
+- {id: second, kind: task, uses: text.echo@1.0.0, bind: {text: $nodes.first.output.text}, edges: {ok: done}}
+- {id: done, kind: end, outcome: COMPLETED, edges: {}}
+`, obj{"text": "start"})
+	l.segmentCrash(root.ID, "start", "carried")
+}
+
+func (l *lab) segmentCrash(rootID, text, expected string) {
+	t := l.t
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 	url := localNATS(t)
@@ -318,11 +327,7 @@ func TestSegmentBroker(t *testing.T) {
 	cfg.AckWait = time.Second
 	c, e = b.JS.UpdateConsumer(ctx, "RESULTS", cfg)
 	check(t, e)
-	root := l.startFlow(`- {id: first, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: second}}
-- {id: second, kind: task, uses: text.echo@1.0.0, bind: {text: $nodes.first.output.text}, edges: {ok: done}}
-- {id: done, kind: end, outcome: COMPLETED, edges: {}}
-`, obj{"text": "start"})
-	p, f := l.claimEcho("start")
+	p, f := l.claimEcho(text)
 	b.Workers["echo"] = p
 	id := rand.Text()
 	raw, e := json.Marshal(obj{"id": id, "kind": "result", "version": 1, "tenant": p.Tenant, "namespace": p.Namespace, "pool": p.Pool, "executionId": f.Run, "taskId": f.Task, "dispatchId": f.Dispatch, "attemptId": f.Attempt, "epoch": f.Epoch, "status": "success", "payload": obj{"text": "carried"}})
@@ -336,7 +341,7 @@ func TestSegmentBroker(t *testing.T) {
 	if !errors.As(e, &exit) || exit.ExitCode() != 76 {
 		t.Fatal("missing post-commit crash", e)
 	}
-	successor := l.segmentStatus(root.ID)["next"]
+	successor := l.segmentStatus(rootID)["next"]
 	if successor == nil {
 		t.Fatal("crash preceded successor")
 	}
@@ -357,10 +362,18 @@ func TestSegmentBroker(t *testing.T) {
 	l.count("runs WHERE ns=$1", 2)
 	l.count("history WHERE ns=$1 AND event_type='SEGMENT_STARTED'", 1)
 	l.count("tasks WHERE ns=$1 AND state='QUEUED'", 1)
-	l.count("outbox WHERE ns=$1 AND envelope->'input'->>'text'='carried'", 1)
-	p, f = l.claimEcho("start")
+	var matches int
+	check(t, l.admin.QueryRow(ctx, "SELECT count(*) FROM wf.outbox WHERE ns=$1 AND envelope->'input'->>'text'=$2", l.scope.Namespace, expected).Scan(&matches))
+	if matches != 1 {
+		t.Fatal("unexpected dispatch count", matches)
+	}
+	l.count("outbox WHERE ns=$1", 2)
+	p, f = l.claimEcho(text)
 	if f.Run != successor {
 		t.Fatal("orphan task")
+	}
+	if text == "" {
+		f.Payload = obj{"text": expected}
 	}
 	check(t, b.DB.Apply(ctx, p, rand.Text(), f))
 	l.count("runs WHERE ns=$1 AND state='COMPLETED'", 1)

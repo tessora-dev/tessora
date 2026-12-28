@@ -27,6 +27,9 @@ func (s State) Counts() map[string]int {
 // ContinueAt resumes one root checkpoint. A failed branch may keep an
 // all-of barrier only if every sibling has already arrived.
 func (r Reducer) ContinueAt(s State, previous, visit string, action string) (State, error) {
+	if s.Control != nil && s.Digest != r.Plan.Digest() {
+		return State{}, ErrConflict
+	}
 	retry := action == "retry"
 	v, ok := s.Visits[visit]
 	if !ok || v.ID != visit || len(s.Undo) != 0 || s.AfterUndo != "" || s.Service != "" || !r.Plan.AcceptsStart(s.Input) {
@@ -47,7 +50,7 @@ func (r Reducer) ContinueAt(s State, previous, visit string, action string) (Sta
 	if seg.Manual > 64 || seg.Retries > 3 {
 		return State{}, ErrConflict
 	}
-	next := State{Digest: r.Plan.Digest(), Status: "RUNNING", Input: s.Input, Outputs: maps.Clone(s.Outputs), Visits: map[string]Visit{}, Tasks: map[string]Task{}, Segment: seg}
+	next := State{Control: s.Control.clone(), Digest: r.Plan.Digest(), Status: "RUNNING", Input: s.Input, Outputs: maps.Clone(s.Outputs), Visits: map[string]Visit{}, Tasks: map[string]Task{}, Segment: seg}
 	for id, other := range s.Visits {
 		if id == visit {
 			continue
@@ -93,11 +96,25 @@ func (r Reducer) ContinueAt(s State, previous, visit string, action string) (Sta
 		}
 		next.Visits[f.ID] = f
 		seg.Prior[f.Node]--
+		if next.Control != nil {
+			for _, label := range f.Expected {
+				old := frameKey(Branch{v.Scope.ForkVisit, label})
+				frame, ok := next.Control.Frames[old]
+				if !ok {
+					return State{}, ErrConflict
+				}
+				delete(next.Control.Frames, old)
+				next.Control.Frames[frameKey(Branch{f.ID, label})] = frame
+			}
+		}
 		v.Scope.ForkVisit = f.ID
 	}
 	v.ID = r.ID()
 	seg.Prior[v.Node]--
 	n := r.Plan.Step(v.Node)
+	if n.Control != (next.Control != nil) {
+		return State{}, ErrConflict
+	}
 	if v.State == "WAITING" && n.Kind == "wait" && !retry {
 		next.Status = "WAITING"
 		next.Pending = v.ID

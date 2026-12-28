@@ -16,7 +16,7 @@ func (p *Plan) Segmentable() bool {
 			if p.lock[n.Uses] == "" || strings.HasPrefix(n.Uses, "agent.") || strings.HasPrefix(n.Uses, "effect.") {
 				return false
 			}
-		case "fork", "end", "wait":
+		case "fork", "end", "wait", "if", "switch", "set", "while", "doWhile", "forEach", "break", "continue":
 		case "join":
 			if n.Uses != "" {
 				return false
@@ -48,7 +48,7 @@ func releaseVersion(s string) ([3]uint64, bool) {
 // subscription, already consumed edges, input contract or executed prefix.
 func (p *Plan) CanUpgrade(next *Plan, wait string, visited map[string]int) bool {
 	var a, b struct{ Name, Version string }
-	if !p.Segmentable() || !next.Segmentable() || p.Namespace() != next.Namespace() || p.start != next.start ||
+	if p.variables != nil || next.variables != nil || !p.Segmentable() || !next.Segmentable() || p.Namespace() != next.Namespace() || p.start != next.start ||
 		!reflect.DeepEqual(p.data, next.data) || !reflect.DeepEqual(p.required, next.required) || p.Node(wait).Kind != "wait" || visited[wait] != 1 ||
 		json.Unmarshal(p.graph, &a) != nil || json.Unmarshal(next.graph, &b) != nil || a.Name != b.Name {
 		return false
