@@ -3690,3 +3690,137 @@ d01c643ebf97a17ac955ae68eddf6076c9180808b570db5bff160193c440b30c  negative.log
 d10b95010d7f7a497942732638603a57d7a4c2f3472698a3abecee8f37170b44  delta.log
 0d2000b824cf062d5f3af4339ae04c5a3084057220bdc430d5eebca6b6508386  final-review.log
 ```
+
+## 0.29.0 K05 / B03 · Indexed long workflows and resumable retention
+
+2026-12-29. Local implementation 0f698439daba672acc5380814cd81bcf1807ff06 on 68aaba3.
+[ADR-019](stabilization/long-chains-0.29.0.md) and
+[recoverWorkflow](../contracts/workflow-recovery.schema.json) add scoped
+segments, events, compactBatch and abortBatch. No new worker permission,
+domain rule or runtime iteration budget. Migration 029 adds indexed
+positions, generated reverse link keys and append-only progress. Apply
+with old writers drained, refresh login policies and run scoped backfill.
+The planned handoff inventory covers both tables. Keep keys and history
+together. Recovery checks index completeness before republishing work.
+
+Claude W80 used its existing Orca tab for design counterexamples. Claude
+CLI in Commander reviewed the implementation and the revisions read-only.
+The review identified an upgrade gap and a possible same-sequence fork
+after restore. Rebuild now checks positions even with the feature disabled.
+Tests exercise missing positions, repeated backfill, a changed prefix,
+same-key retries, distinct keys racing on a stale target, audit failure,
+interruption and restart with a separate pool. Manual and automatic cuts
+apply the child exclusion. The tail lock precedes the target check. The
+target includes epoch, phase and next generation. Accepted batches including
+abort advance the audit revision. Stopping preserves committed batches.
+
+The review also raised retained child effects. PrepareEffects excludes
+children and the example adapter creates separate service executions.
+A different case was reproducible for a completed tail. TestChainLateEffect
+prepared a series after preflight and received 200 on the first apply.
+The revised apply checks the tail tree on every write under the same lock
+as the decision. The counterexample now returns 409 without changing a
+snapshot or advancing progress. Claude confirmed this exclusion in the last static review. No external
+submission is required. If eligibility changes partway through apply, prior
+committed batches remain readable. Stop the job with abortBatch.
+
+Commander measured local PostgreSQL results. The original expression
+indexes left the JSON field comparison as a filter under RLS. The initial
+scale run was stopped after compaction to replace those indexes with
+generated-column probes. A redundant run was stopped after the last guard change. Only the final completed run is reported below.
+This fixture loads synthetic sealed history with two events per generation,
+then walks every segment and event in order. It checks the original
+authoritative history digest after both operations and the snapshot digest
+after restoration. While an actual PostgreSQL lock blocks the first apply
+batch, reads and a separate live Map complete. Another real echo run completes
+while restore waits. All use the same tenant and namespace.
+
+```
+synthetic 10001 generations indexed in 2m21.138736334s including fixture
+seek from 5000 to 9876 1.015207375s
+read and live execution with blocked batch keep=0 elapsed=2.4196165s
+keep 0 changed 10000 in 80 requests 39.988373041s
+segments read 10001 in 10.693609166s
+events read 20002 in 11.586595s
+read and live execution with blocked batch keep=10001 elapsed=1.093615042s
+keep 10001 changed 10000 in 80 requests 34.32657275s
+```
+
+Top-level test counts overlap across these invocations.
+
+- Isolated service regression with race detection over two invocations,
+  367 passed, 62 skipped.
+  The earlier tree before the last apply guard passed 366 and skipped
+  62 in a single run. On the final tree the package-wide eight minute
+  deadline expired one second into TestDomainPackRelease after 243 passes
+  and 45 skips across packages. No assertion failed. A fresh isolated run
+  selected all 141 remaining transport tests starting at that test. Comparing
+  test names gives the complete earlier inventory plus TestChainLateEffect.
+  The second run passed 124 and skipped 17. It used the same isolated
+  service script with -timeout 30m and an anchored alternation generated
+  from go test -race -list '^Test' ./internal/transport starting at
+  TestDomainPackRelease, inclusive. Both test orders used Go race detection.
+  No duplicate passes are counted. No claim of a single uninterrupted run.
+- Chain, segment, migration and barrier focus, 36 passed, 1 skipped.
+  TestChainScale is opt-in and passed separately.
+- Handoff, 7 passed, 0 skipped. Independent core and pack, 6 passed, 0 skipped.
+  Those dedicated runs preceded the last apply-only guard.
+- Upgrade 015 through 029 passed as a restricted migration role, including
+  duplicate backfill, service exclusion, immutability and a second tenant.
+- gofmt, diff checks, Docker Compose config, fork/control/echo-row/ordered-batch
+  validation, vet, go test -race -count=1 ./..., offline verification, 40 Python
+  tests, core profile and supported parity 43/43 passed. Frozen legacy parity
+  remains 43/44 because resolveIncident is retired.
+
+Reproduce from the checkout with local images and nats-server.
+
+```sh
+export GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none GOWORK=off GOMAXPROCS=4 GOFLAGS=-p=3
+git diff --check
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/control.yaml
+go run ./cmd/tessora validate examples/echo-row.yaml
+go run ./cmd/tessora validate examples/ordered-batch.yaml
+go vet ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+go test -race -count=1 ./...
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 30m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 6m -v -run '^Test(Chain|DataflowMigration|Barrier|Segment)'
+TESSORA_CHAIN_SCALE=1 TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 12m -v -run '^TestChainScale$'
+```
+
+These are local fixture measurements. No production throughput, long soak,
+host-failure, old-database PITR, deployment, signing or release claim.
+The scope check can scan history at startup. Every page validates its
+local range and neighboring seals. Very dense individual generations
+still cost a full per-segment reconstruction. Next K05 work is bounded
+event reads inside a dense generation with long-duration mixed load.
+
+Local log SHA-256 digests
+
+```
+20bfc7b58f6b20c6a75a25dbeabe3000a168debb9aedacf3a589944e5c466934  accepted-offline.log
+1147f5230034bec926179bbb40685d0f3741b2b62f9beb34a998b2b18ade2f8d  accepted-race.log
+f58eb1a124376ef5b47e9f6068ba0f7a80e364bbcb2bcee0d12c04afe520c7e5  accepted-service.log
+3d5c7da3ff70ec0e441c3971e09873d365debfac3294c4dd7d4f86698b51021e  resume.log
+1b023ab7f32a5505b2cfadc31c1376e76b6d767ec99ea9d0ddb4d087bc43f4d6  final-service.log
+a5fa004f0e452addfe595667b7bb088217932549cfff63e247d4c62d94a9da25  final-core.log
+c3bc109da940224b707328f4fa7cd7f7b217d488f5c4dad6d891f99b4268c8b2  final-handoff.log
+78e21cbedc4c3d430ccfc9e5db79fd28a65816a59add525af43d8d755bb13669  upgrade.log
+715c98ecf99d8de2a25749fe9cf8296b0714fd130e74cd68cc7705a5685c4f41  accepted-focus.log
+fdac336c8fde3fc748e1e1f4e4b7c967dfb95076f63151da431fb04ad53a4d98  accepted-scale.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+38e2104a4a0a10ba0a5d14e77c5ed7cedfcf8b135bfd5414d778307a1530b66d  review.log
+67ef57f59b8dc574d34168d25e59835e719660df3a3df3d5a4f0f1b1d1ac2de0  delta.log
+02153c206507af51f2299997091b6de4110cc8cb81dfc76af16929e1ff43b621  final-review.log
+63a7dd99b57c7a3a36e59ca897bf5c63564209b9f604ce1b0cb5f0ee0bc1801e  closure.log
+4fec2392242acea3d7e7cdfb70a8c40c380dd644ca3204bcf2534c919f34c46e  tail-review.log
+8ffd30bad5bda928ef573c43f40a5a7b78109e9b54a89153e443ccc0398af138  late-before.log
+```
