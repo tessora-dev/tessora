@@ -3595,3 +3595,98 @@ b061f36dc8ed27839b51cc5da65a4eda7ccf4fb1c2f3d91d0e16958355e6feaf  first.log
 62484b7190e35cf305d2380503a9383a99dc54b56e588d766c9f2e6d4117410c  review.log
 18289594782c355ff8b10cacf6a93bf649d1c3dfb107afafe6b26dd53fa75b49  delta.log
 ```
+
+## 0.28.0 K05 / B03 · Workflow chains and reversible history retention
+
+2026-12-28. Local implementation 4766c5b97d6bc57c66045fa51e0aa096058f846d on c628699.
+[ADR-018](stabilization/chain-0.28.0.md) extends the recovery command
+with trace, compact and a keep count. The operator can inspect a scoped
+root chain from any generation without locking the active run. A completed
+tail serializes retention choices under READ COMMITTED. An audit revision
+protects the decision even after restoration to an earlier layout. Replace
+only duplicate predecessor Events with a digest and rebuild from history.
+No migration, new worker authority, change to the event ledger or domain logic.
+
+Before implementation the two new entry tests returned HTTP 422. An
+intermediate build accepted a terminal input changed in both the run and
+snapshot. The final version compares across generations and checks terminal
+output against the completion event. Standalone tests exercise branch and
+seal integrity, sibling links, dropped history, lost leases, pending work,
+operator separation, expiry of old decisions and active reader concurrency.
+A forced duplicate audit event after the snapshot and receipt writes rolled
+both back. Concurrent same-key retry returned a single decision. A migrated
+workflow kept three pins to the original 80,000-byte object after compaction.
+
+Commander executed the following local checks with disposable PostgreSQL 16,
+SeaweedFS and JetStream. The service run passed 358 top-level tests and skipped 61.
+The separate focused run passed 27 with no skips, including eight TestChain
+groups and 13 TestChainEvidence subcases. These overlap the full run.
+Seven handoff tests and six isolated core and application tests passed.
+Go vet, Go race tests, Compose config, four CLI validations, offline
+verification, 40 Python tests, core profile and 127 source pins passed.
+The supported route inventory passed 43/43. Historical strict parity
+(`python3 -B tests/parity.py --write`) still exits 1 at 43/44 for the
+retired resolveIncident operation. No route was re-enabled.
+
+Measurement on a synthetic 12-generation chain with two predecessors kept
+in full and nine compacted is in checked-probe.log. The sum of JSON text
+lengths changed from 29,890 to 19,556 bytes. The sum of pg_column_size for
+the snapshot columns changed from 19,822 to 18,822 bytes. The full history
+digest stayed unchanged, all restored snapshots matched and dispatch and
+output counts stayed at 12. The Commander evidence bundle includes the Go
+overlay and reproduction. These numbers do not measure disk reclamation.
+
+Claude reviewed design counterexamples in the existing Orca tab W79 and
+performed static source reviews via Commander. Changes included checking
+a current fingerprint for the child incident rejection, measuring the limit
+per segment, avoiding active row locks, tracking retention decisions and
+rejecting stale fingerprints after rehydration. The final isolation check
+and explicit cycle classification were tested by Commander after that review.
+Cross-namespace requests returned 404. The review did not run tests.
+
+Reproduce from the implementation tree with cached modules and Python
+packages, local Docker and nats-server.
+
+```sh
+export GOFLAGS=-p=3 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none GOMAXPROCS=4
+git diff --check
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/control.yaml
+go run ./cmd/tessora validate examples/echo-row.yaml
+go run ./cmd/tessora validate examples/ordered-batch.yaml
+go vet ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+go test -race -count=1 ./...
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 8m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -count=1 -timeout 5m -v -run '^Test(Chain|DataflowMigration|Barrier|Segment)'
+```
+
+The chain view is bounded to 4096 segments and 64 MiB per reconstructed
+snapshot before Go decoding. Active, failed and ambiguous trees retain all
+copies, including superseded child incidents. No automatic deletion, production
+capacity, physical failover, signing or release claim. Next K05 work is indexed
+and paginated inspection for larger chains with stable retention revisions.
+
+Local log SHA-256 digests
+
+```
+195821e046ae31b70205337a66ed4cc385d407b64838aefec55adc56cd09f168  checked-offline.log
+50be8dc757cadaa588687a38036a59c9672520f10c92a085c1224aca1dbedccd  checked-race.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+46a0fa193df52be9c73dd70fffd482dbe03fe89e0f9fb86f32fa4525af9e54f8  checked-service.log
+cf6411168cb930b07f2d96657444cb2e6e3aae09fa0c3865b8926f7df064843f  checked-handoff.log
+378623dd82b1246280c7db816c9bcf20afe83ec520c471fe8eac7adec597e2f2  checked-core.log
+4c07a26e61c6d2818ae2629706f94e7027ea200fc674ca62c00d0bc336161177  checked-focus.log
+f0b7707a70d4f9775b325894ae7c2fc619f1656dac11b2f19e45301b0f240e06  checked-probe.log
+33f27cc132348874ae114a2a632be7d8e5f9a6cc0ec777dca40b1f8c84e21388  red.log
+d01c643ebf97a17ac955ae68eddf6076c9180808b570db5bff160193c440b30c  negative.log
+6a59943c497c6b0c523d705dd1fc2b56063efdcdfa6b9bae4f90841cb1fad9d7  first.log
+d10b95010d7f7a497942732638603a57d7a4c2f3472698a3abecee8f37170b44  delta.log
+0d2000b824cf062d5f3af4339ae04c5a3084057220bdc430d5eebca6b6508386  final-review.log
+```
