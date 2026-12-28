@@ -3824,3 +3824,119 @@ fdac336c8fde3fc748e1e1f4e4b7c967dfb95076f63151da431fb04ad53a4d98  accepted-scale
 4fec2392242acea3d7e7cdfb70a8c40c380dd644ca3204bcf2534c919f34c46e  tail-review.log
 8ffd30bad5bda928ef573c43f40a5a7b78109e9b54a89153e443ccc0398af138  late-before.log
 ```
+
+## 2026-12-29 · K05 / B03 · 0.30.0 dense event history and background retention
+
+Local integration on codex/managed-rollout from 904afdd. Implementation
+and guide 153b61a0245603badf2cadabd910fd3a7646ad4e. No production rollout.
+See [ADR-020](stabilization/dense-history-0.30.0.md) for compatibility,
+ownership, recovery and the 030 exclusive table rewrite.
+
+### Behavior and counterexamples
+
+The existing events operation now checks a signed view of a verified
+generation and its neighbors. Stable pages use ordered sequence ranges
+and an incremental keyed prefix. First reads, old cursors and changed
+layouts still validate against authoritative history. The cold path keeps
+the 64 MiB frame guard. Startup uses a partial index for structural events
+and checks both directions. A separate chain-maintainer process executes
+one authorized decision, with deterministic request keys and durable
+server receipts. It neither chooses chains nor removes ledger rows.
+
+Claude returned a design pre-review on the existing Orca tab and reviewed
+the code and fixes statically in Commander. TestDenseTruncateGuard and
+TestDenseConcurrentAppend reproduced failures before the fixes. Both now
+pass. A statement trigger rejects TRUNCATE. A normal append racing the
+header yields REVISION_CONFLICT and the same cursor resumes without an
+evidence incident. Mutating a consumed event invalidates the view. A
+trace probe after a pool reset observed ten ranges, seventy event rows
+and no second frame load until the layout changed. The HTTPS job tests
+cover interruption, a lost response after commit, restart, restore,
+abort and authorization failure.
+
+### Local evidence
+
+- Compose init order 029 through 032, four graph validations, go vet,
+  offline bundle checks, 40 Python tests, core profile and Go race
+  suite passed. Supported legacy parity 43/43. Frozen 1.0.0 remains
+  43/44 with resolveIncident retired.
+- Service harness 374 top-level passes and 63 skips. This includes
+  TestUpgrade calling the control migrate function twice under the
+  staging migration role. The separate SQL drill stamped existing runs.
+  The dense/chain race selection recorded 43 passes and one opt-in skip
+  (TestChainScale passed separately). Independent packs 6 passes and
+  handoff 7 passes. Counts overlap between runs. Skips are not passes.
+- Synthetic PostgreSQL data under the race detector on tmpfs. One
+  generation of 100,000 events read in 391 pages, 27.022 s total.
+  Scoped rebuild 90.529 ms. Cold page 7.252 s, warm p50 14.362 ms,
+  p99 316.660 ms. Checked every sequence, event type and output shape.
+  Separately, 10,001 generations and 20,002 events, seek from 5000 to
+  9876 in 161.671 ms. Compaction and restore each changed 10,000
+  generations in 80 calls (21.033 s and 15.721 s).
+- Paced mixed exercise on tmpfs with PostgreSQL and JetStream, race
+  detector enabled. Two active tenants plus a third reading 100,000
+  ordered synthetic events. Duration 30m0.073983917s, 594 cycles,
+  5940 roots, 5940 results, 4158 scheduler rounds, cycle p99
+  4.102974958s, longest 8.179131916s. Both receiver kills landed between
+  commit and ACK, with zero broker backlog at completion.
+- Excluded the interrupted pre-fix run (deadline at cycle 182) and a
+  disk-backed run that failed the hard-stop assertion (child exit 1,
+  underlying cause undetermined). The tmpfs run kept the same thresholds.
+  A separate disk-backed 30 s probe observed both kills, 9 cycles
+  and zero backlog. The subsequent complete disk-backed run passed in
+  30m0.048787542s with 599 cycles, 5990 roots, 5990 results,
+  4193 scheduler rounds, cycle p99 1.362371416s, longest 7.112155042s,
+  100,000 ordered reads, two verified receiver kills and zero backlog.
+  Both 30-minute tests required at least 540 cycles and p99 <= 5 s.
+
+### Reproduction
+
+```sh
+export GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none GOWORK=off GOMAXPROCS=4 GOFLAGS=-p=3
+docker compose config -q
+for f in fork control echo-row ordered-batch; do go run ./cmd/tessora validate examples/$f.yaml; done
+go vet ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+go test -race -count=1 ./...
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 30m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 8m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -timeout 8m -v -run '^TestIndependentPack$'
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments TESSORA_DENSE_SCALE=1 sh tests/integration.sh -race -timeout 10m -v -run '^Test(Dense|Chain|DataflowMigration|Barrier|Segment)'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments TESSORA_CHAIN_SCALE=1 sh tests/integration.sh -race -timeout 15m -v -run '^TestChainScale$'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=mixed TESSORA_GOVERNANCE=1 TESSORA_DENSE_MIX=1 TESSORA_MIXED_DURATION=30m sh tests/integration.sh -race -timeout 40m -v -run '^TestMixedSoak$'
+TESSORA_LOAD=mixed TESSORA_GOVERNANCE=1 TESSORA_DENSE_MIX=1 TESSORA_MIXED_DURATION=30s sh tests/integration.sh -race -timeout 4m -v -run '^TestMixedSoak$'
+TESSORA_LOAD=mixed TESSORA_GOVERNANCE=1 TESSORA_DENSE_MIX=1 TESSORA_MIXED_DURATION=30m sh tests/integration.sh -race -timeout 40m -v -run '^TestMixedSoak$'
+```
+
+Local measurements depend on load. No peak capacity, production role
+validation, upgrade downtime, physical-host failure, signing or release
+claim. Next K05 work is limiting verification and snapshot write costs
+on continuously changing histories, with a sustained concurrent reader
+and writer test.
+
+Local log SHA-256 digests, including failed probes and excluded attempts
+
+```
+d595ddaea4dd01f65a6c79ff8f0a4a68ebccd5b3390876ef1f94f4a04021b879  red.log
+d07037412c6519b07e9d2c42418b14678e289aab95ed2219e19b98d135969d90  append-red.log
+ee567f3c5474fa0cebcf142dc7823819d0cb68a608bfcf128bd5623d79c2f312  review.log
+1285ef40437a05c86944d752090869d0307989ece776e7296a18769b32fe7bb1  delta.log
+ba98591806400d32d626fae8a282b4e35bba321664f9a3da5d7a085f2afc97d2  closure.log
+e72304206767ca2bd7962a3c2c07fbd55196850a092fa89e6afbc19395f422ed  offline.log
+9cbb27855b9c0fb43e24ac923f2247a5171c30a417039b713e3e26c48ee54f5f  race.log
+c399cfa9b1ce55e0e0a6a6c61c1fce88c96b24cfb2481488405135b12d232e12  upgrade-final.log
+140600425a87e9bbba49d74c4014235752b6a2d63aac0693f1519447765cb590  service.log
+a7c36ceb4a45cad4ea1f53fc1b0e8881d48001ba4da07555bf615aba22a28f6a  core.log
+d215f8412781caa6d5674ae2231f8af8a16f88b7580a2001f10d00daf8be1fac  handoff.log
+4187859a71ee456d6a00146e70a9dedf8a4d98fe89754dd58d1752a6c93dd9ed  focus.log
+d7d9cd4b49fc4af8a7fbd591c3da81fa9440ba7209c260c09ad2cc1b48cae4ed  scale.log
+55c5b3fa4fbd15fae8b2459c2370db3f5eaab3d4991db8412ddb7917369c8fe3  mixed.log
+63c941d4a96dabdcf744f1e987a9f78c08ddb76777c716cd990cf6d4593d9a36  mixed-final.log
+10f95e71c6df7faf44e41ea09592f50bda81e6e77587e06214a3235f430ab667  mixed-timed.log
+1aaee77088796aae57603f49c4c8e36f0b309ebc0c3e69d38fd6b69aa707dfee  mixed-disk-recheck.log
+80e18e9a05f226a7dbabc2ab00ce77ef41e6cbea9cac25b4b86ef0188050fe85  mixed-disk-full.log
+```
