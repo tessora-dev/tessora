@@ -284,6 +284,16 @@ nodes:
 	f.Payload = obj{"text": "sample"}
 	check(t, l.db.Apply(ctx, p, rand.Text(), f))
 	l.count("flow_pin WHERE ns=$1", 3)
+	trace := l.chainTrace(r.ID, 200)
+	tail := trace["latest"].(string)
+	segments := trace["segments"].([]any)
+	if segments[1].(obj)["action"] != "migrate" || segments[2].(obj)["action"] != "automatic" {
+		t.Fatal(trace)
+	}
+	l.call("ops", "registry/runs/"+tail+"/recovery", retentionBody(trace, 0), 200)
+	l.count("runs WHERE ns=$1 AND snapshot ? 'HistoryRef'", 2)
+	l.count("flow_pin p JOIN wf.flow_object f ON (p.tenant,p.ns,p.object_id)=(f.tenant,f.ns,f.id) WHERE p.ns=$1 AND octet_length(f.payload)=80000 AND encode(sha256(f.payload),'hex')=f.digest", 3)
+	l.chainTrace(r.ID, 200)
 	l.count("runs WHERE ns=$1 AND state='CONTINUED'", 2)
 	l.count("runs WHERE ns=$1 AND state='COMPLETED' AND snapshot->'Summary'->>'saved'='sample' AND snapshot->'Summary'->'file'=snapshot->'Input'->'file'", 1)
 }

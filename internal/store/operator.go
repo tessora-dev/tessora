@@ -10,6 +10,7 @@ import (
 )
 
 type RecoveryCommand struct {
+	Keep      *int   `json:"keep,omitempty"`
 	Release   string `json:"release,omitempty"`
 	Action    string `json:"action"`
 	Target    string `json:"target,omitempty"`
@@ -26,7 +27,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 	if !db.WorkflowRecovery {
 		return nil, ErrHidden
 	}
-	if cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
+	if cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
 		raw, e := json.Marshal(cmd)
 		if e != nil || !registry.Decode("recoverWorkflow", raw, &RecoveryCommand{}) {
 			return nil, kernel.ErrInput
@@ -40,21 +41,34 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		if key == "" || len(key) > 128 {
 			return nil, kernel.ErrInput
 		}
+		var owner string
+		var child, service bool
+		err := tx.QueryRow(ctx, `SELECT `+initiatorSQL+`,EXISTS(SELECT FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 AND coalesce(snapshot->>'Service','')<>''),EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
+ FROM wf.history h WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1`, p.Tenant, p.Namespace, run).Scan(&owner, &service, &child)
+		if err != nil {
+			return nil, err
+		}
+		if owner == p.Actor || child || service {
+			return nil, ErrDenied
+		}
+		if cmd.Action == "trace" {
+			chain, e := traceChain(ctx, tx, p, run, owner, false)
+			if e != nil {
+				return nil, e
+			}
+			if !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
+			}
+			return chain, nil
+		}
 		r, err := lockRun(ctx, tx, p, run)
 		if err != nil {
 			return nil, err
 		}
-		var owner string
-		var child bool
-		err = tx.QueryRow(ctx, `SELECT `+initiatorSQL+`,EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
- FROM wf.history h WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1`, p.Tenant, p.Namespace, run).Scan(&owner, &child)
-		if err != nil {
-			return nil, err
-		}
-		if owner == p.Actor || child || r.state.Service != "" {
+		s := r.state
+		if s.Service != "" {
 			return nil, ErrDenied
 		}
-		s := r.state
 		if cmd.Action == "status" {
 			out := Object{"revision": r.revision, "status": s.Status}
 			if s.Segment != nil {
@@ -120,6 +134,16 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		data := Object{"target": cmd.Target, "reason": cmd.Reason, "reference": cmd.Reference, "revision": cmd.Revision}
 		out := Object{"revision": r.revision + 1, "action": cmd.Action}
 		switch {
+		case cmd.Action == "compact":
+			if s.Status != "COMPLETED" {
+				return nil, kernel.ErrConflict
+			}
+			if e := retainChain(ctx, tx, p, run, owner, cmd, out); e != nil {
+				return nil, e
+			}
+			if !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
+			}
 		case cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry":
 			id, e := db.checkpointRun(ctx, tx, p, run, owner, r, cmd)
 			if e != nil {
@@ -164,13 +188,19 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		default:
 			return nil, kernel.ErrInput
 		}
-		if s.Status != "CONTINUED" {
+		if cmd.Action != "compact" && s.Status != "CONTINUED" {
 			if e := db.persist(ctx, tx, p, run, r.state, s); e != nil {
 				return nil, e
 			}
 		}
 		out["status"] = s.Status
 		_, err = tx.Exec(ctx, "INSERT INTO wf.inbox(tenant,ns,source,id,digest,disposition) VALUES($1,$2,$3,$4,$5,$6)", p.Tenant, p.Namespace, src, key, digest, out)
+		if err == nil && cmd.Action == "compact" {
+			// Bind the exact decision and before-image fingerprint to an append-only audit event.
+			event := db.ID()
+			_, err = tx.Exec(ctx, `INSERT INTO wf.audit(tenant,ns,event_id,actor,action,subject_ref,digest,outcome,rule_id,trace_id,at)
+ VALUES($1,$2,$3,$4,'compactWorkflow',$5,$6,'allow','recovery/retention',$3,$7)`, p.Tenant, p.Namespace, event, p.Actor, hash(out["root"].(string)), digest, db.now())
+		}
 		return out, err
 	})
 }

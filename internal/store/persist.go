@@ -130,7 +130,15 @@ type locked struct {
 
 func lockRun(ctx context.Context, tx pgx.Tx, p Principal, id string) (locked, error) {
 	var r locked
-	err := tx.QueryRow(ctx, "SELECT snapshot,release_id,revision FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 FOR UPDATE", p.Tenant, p.Namespace, id).Scan(&r.state, &r.release, &r.revision)
+	var packed bool
+	err := tx.QueryRow(ctx, "SELECT snapshot,release_id,revision,snapshot ? 'HistoryRef' FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 FOR UPDATE", p.Tenant, p.Namespace, id).Scan(&r.state, &r.release, &r.revision, &packed)
+	if err == nil && packed {
+		frame, e := readFrame(ctx, tx, p, id, false)
+		if e != nil {
+			return locked{}, e
+		}
+		r.state = frame.state
+	}
 	if err == nil && r.state.Control != nil {
 		digest, e := registry.Digest(r.state.Control)
 		if e != nil {

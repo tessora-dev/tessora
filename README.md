@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow chain retention 0.28.0](design/stabilization/chain-0.28.0.md)
+lets operators trace a root workflow from any generation and reversibly
+compact duplicate history in completed chains. Every checkpoint and the
+authoritative event ledger remain available.
+
 [Subworkflow checkpoints 0.27.0](design/stabilization/barriers-0.27.0.md)
 lets a root continue on the same release after a typed call or Map batch
 succeeds. The next run retains input order, completed work and the original

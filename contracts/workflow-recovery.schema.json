@@ -3,7 +3,8 @@
   "title":"recoverWorkflow v1",
   "type":"object","additionalProperties":false,"required":["action"],
   "properties":{
-    "action":{"enum":["status","restart","waive","continue","migrate","retry"]},
+    "action":{"enum":["status","restart","waive","continue","migrate","retry","trace","compact"]},
+    "keep":{"type":"integer","minimum":0,"maximum":4096},
     "release":{"type":"string","minLength":1,"maxLength":128},
     "target":{"type":"string","minLength":1,"maxLength":128},
     "revision":{"type":"integer","minimum":1,"maximum":9007199254740991},
@@ -11,7 +12,10 @@
     "reference":{"type":"string","pattern":"^[A-Z][A-Z0-9]{1,15}-[0-9]{1,20}$"}
   },
   "if":{"properties":{"action":{"const":"migrate"}}},"else":{"not":{"required":["release"]}},
+  "allOf":[{"if":{"properties":{"action":{"const":"compact"}}},"else":{"not":{"required":["keep"]}}}],
   "oneOf":[
+    {"properties":{"action":{"const":"trace"}},"maxProperties":1},
+    {"properties":{"action":{"const":"compact"},"reason":{"const":"history_limit"},"target":{"pattern":"^[a-f0-9]{64}$"}},"required":["target","revision","keep","reason","reference"]},
     {"properties":{"action":{"const":"continue"},"reason":{"const":"history_limit"}},"required":["target","revision","reason","reference"]},
     {"properties":{"action":{"const":"migrate"},"reason":{"const":"version_upgrade"}},"required":["target","revision","reason","reference","release"]},
     {"properties":{"action":{"const":"status"}},"maxProperties":1},

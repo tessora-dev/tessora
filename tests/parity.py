@@ -172,6 +172,7 @@ def inventory():
         "internal/kernel/continuity.go",
         "internal/kernel/reducer.go",
         "internal/store/continuity.go",
+        "internal/store/chain.go",
         "internal/store/operator.go",
         "internal/store/leases.go",
         "internal/store/signals.go",
