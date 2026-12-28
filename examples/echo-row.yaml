@@ -1,0 +1,12 @@
+apiVersion: wf/v1
+kind: Workflow
+name: echo_row
+version: 1.0.0
+namespace: lab
+start: first
+data:
+  text: {type: string, minLength: 1}
+  position: {type: integer}
+nodes:
+- {id: first, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: done}}
+- {id: done, kind: end, outcome: COMPLETED, bind: {text: $nodes.first.output.text, position: $input.position}, edges: {}}

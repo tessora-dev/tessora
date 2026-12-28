@@ -54,6 +54,14 @@ func (p *Plan) ArtifactInput(node, port string) string {
 
 func (p *Plan) ports(n Node, output bool) map[string]pack.Shape {
 	fields := map[string]pack.Shape{}
+	if link, ok := p.links[n.ID]; ok && output {
+		if n.Kind == "call" {
+			fields["result"] = link.output
+		} else {
+			fields["results"] = pack.Shape{Type: "array", Items: &link.output, MaxItems: n.Limit}
+		}
+		return fields
+	}
 	if n.Kind == "task" {
 		if task, ok := p.catalog.Tasks[n.Uses]; ok {
 			ports := task.Inputs

@@ -169,7 +169,7 @@ func (p *Plan) source(n Node, s string) (pack.Shape, bool) {
 			return src, false
 		}
 		producer := p.nodes[parts[1]]
-		if producer.Kind != "task" && producer.Kind != "wait" {
+		if producer.Kind != "task" && producer.Kind != "wait" && !(producer.Control && (producer.Kind == "call" || producer.Kind == "map")) {
 			return src, false
 		}
 		src = pack.Shape{Type: "object", Properties: p.ports(producer, true)}

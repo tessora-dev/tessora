@@ -96,7 +96,10 @@ func (db Store) admitGraphs(ctx context.Context, tx pgx.Tx, p Principal, root *c
 				plans[digest] = pinned
 				child = pinned
 			}
-			if plan.RestartTarget(digest) && (!db.WorkflowRecovery || child.Extended()) {
+			if !plan.AcceptsChild(child) || depth > 0 && plan.ControlVariables() != nil && plan.RestartTarget(digest) {
+				return kernel.ErrInput
+			}
+			if plan.RestartTarget(digest) && (!db.WorkflowRecovery || child.Extended() && (plan.ControlVariables() == nil || !child.RestartableLeaf())) {
 				return ErrDenied
 			}
 			if err := walk(child, depth+1, weight*count); err != nil {

@@ -276,6 +276,15 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 				return n.invalid("/maxVisits", "cycle requires a finite visit budget")
 			}
 		}
+		if n.Control && (n.Kind == "call" || n.Kind == "map") {
+			if err := p.bindChild(n); err != nil {
+				return err
+			}
+			continue
+		}
+		if n.Typed && n.Kind == "end" && n.Outcome == "COMPLETED" {
+			p.captureExports(n)
+		}
 		if n.Control && (control.IsStep(n.Kind) || n.Kind == "join") {
 			if err := p.checkControl(n); err != nil {
 				return err

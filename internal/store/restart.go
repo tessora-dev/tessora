@@ -88,6 +88,9 @@ func (w transition) restart(s kernel.State, target string) (kernel.State, error)
 	if s.Status != "WAITING" || v.State != "WAITING" || n.Restarts == 0 {
 		return s, kernel.ErrConflict
 	}
+	if err := w.verifyBatch(v, n); err != nil {
+		return s, err
+	}
 	failed, err := w.failures(v, n.Restarts)
 	if err != nil {
 		return s, err
@@ -101,7 +104,7 @@ func (w transition) restart(s kernel.State, target string) (kernel.State, error)
 		if err != nil {
 			return s, err
 		}
-		if plan.Extended() || digest != w.reducer.Plan.Lock()[n.Uses] {
+		if (plan.Extended() && (!n.Control || !plan.RestartableLeaf())) || digest != w.reducer.Plan.Lock()[n.Uses] {
 			return s, ErrDenied
 		}
 		if usesText(plan.Lock()) {
@@ -123,8 +126,16 @@ func (w transition) restart(s kernel.State, target string) (kernel.State, error)
 		} else if n.Kind != "call" || f.Index != 0 {
 			return s, ErrEvidence
 		}
-		input, ok := childInput(plan, s.Input, item)
-		if !ok || id != old.release || old.state.Digest != digest || !reflect.DeepEqual(input, old.state.Input) {
+		input, ok := invocationInput(n, plan, s.Input, item)
+		normalized := input
+		execution := ""
+		if n.Control && ok {
+			normalized, ok = plan.NormalizeStart(input)
+			if old.state.Control != nil {
+				execution = old.state.Control.Execution
+			}
+		}
+		if !ok || id != old.release || old.state.Digest != digest || !reflect.DeepEqual(normalized, old.state.Input) {
 			return s, ErrEvidence
 		}
 		tag, err := w.tx.Exec(w.ctx, `UPDATE wf.timers SET restart_pending=false WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4
@@ -136,7 +147,7 @@ func (w transition) restart(s kernel.State, target string) (kernel.State, error)
 			return s, kernel.ErrConflict
 		}
 		w.event(&s, "CHILD_RESTARTED", Object{"visit": v.ID, "previous": target, "index": f.Index, "generation": f.Generation + 1})
-		return w.launchGeneration(s, n, v, plan, id, []Object{input}, f.Index, f.Generation+1)
+		return w.launchGeneration(s, n, v, plan, id, []Object{input}, f.Index, f.Generation+1, execution)
 	}
 	return s, kernel.ErrConflict
 }

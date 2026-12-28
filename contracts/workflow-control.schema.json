@@ -47,6 +47,8 @@
               "while",
               "doWhile",
               "forEach",
+              "call",
+              "map",
               "set",
               "break",
               "continue"

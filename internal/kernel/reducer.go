@@ -300,7 +300,17 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		r.incident(s, "", "LOOP_LIMIT")
 		return
 	}
-	v := Visit{Ordinal: ordinal, ID: r.ID(), Node: target, State: "SUCCEEDED", Scope: scope, Input: s.project(n, scope)}
+	v := Visit{Ordinal: ordinal, ID: r.ID(), Node: target, State: "SUCCEEDED", Scope: scope}
+	if n.Control && (n.Kind == "map" || n.Kind == "call") {
+		var code string
+		v.Input, code = s.projectChildren(n, scope)
+		if code != "" {
+			r.incident(s, "", code)
+			return
+		}
+	} else {
+		v.Input = s.project(n, scope)
+	}
 	if control.IsStep(n.Kind) {
 		if !n.Control {
 			r.incident(s, "", "MISSING_EVIDENCE")
@@ -362,7 +372,17 @@ func (r Reducer) advance(s *State, from, edge, target string, scope Branch) {
 		v.State = "WAITING"
 		s.Opened = append(s.Opened, v.ID)
 		s.Visits[v.ID] = v
-		r.emit(s, "WAIT_OPENED", Object{"visit": v.ID, "node": target, "kind": n.Kind})
+		opened := Object{"visit": v.ID, "node": target, "kind": n.Kind}
+		if n.Control && (n.Kind == "map" || n.Kind == "call") {
+			d, e := canonical.Digest(v.Input)
+			if e != nil {
+				r.incident(s, "", "MISSING_EVIDENCE")
+				return
+			}
+			opened["inputDigest"] = d
+			opened["release"] = n.Uses
+		}
+		r.emit(s, "WAIT_OPENED", opened)
 
 	case "fork":
 		v.Expected = slices.Sorted(maps.Keys(n.Edges))

@@ -10,6 +10,7 @@ import (
 
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/registry"
 )
 
 // Only the legacy lab aliases project an item to text.
@@ -30,6 +31,9 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 			return w.reducer.Block(s, "MAP_LIMIT"), nil
 		}
 		if len(items) == 0 {
+			if n.Control {
+				return w.finishBatch(s, v, n, nil)
+			}
 			return w.resume(s, "ok", Object{"results": []any{}})
 		}
 	}
@@ -47,7 +51,7 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 			items[0] = v.Input["input"]
 		}
 		for i, item := range items {
-			input, valid := childInput(plan, s.Input, item)
+			input, valid := invocationInput(n, plan, s.Input, item)
 			if !valid {
 				return w.reducer.Block(s, "INVALID_SCHEMA"), nil
 			}
@@ -86,10 +90,10 @@ func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kern
 }
 
 func (w transition) launch(s kernel.State, n compiler.Node, v kernel.Visit, plan *compiler.Plan, release string, inputs []Object) (kernel.State, error) {
-	return w.launchGeneration(s, n, v, plan, release, inputs, v.Spawned, 0)
+	return w.launchGeneration(s, n, v, plan, release, inputs, v.Spawned, 0, "")
 }
 
-func (w transition) launchGeneration(s kernel.State, n compiler.Node, v kernel.Visit, plan *compiler.Plan, release string, inputs []Object, start, generation int) (kernel.State, error) {
+func (w transition) launchGeneration(s kernel.State, n compiler.Node, v kernel.Visit, plan *compiler.Plan, release string, inputs []Object, start, generation int, execution string) (kernel.State, error) {
 	t, ns := w.p.Tenant, w.p.Namespace
 	if generation == 0 && n.Kind == "map" && len(inputs) > n.Window {
 		end := min(start+n.Window, len(inputs))
@@ -104,11 +108,15 @@ func (w transition) launchGeneration(s kernel.State, n compiler.Node, v kernel.V
 	child := w.reducer
 	child.Plan = plan
 	for i, input := range inputs {
-		state, err := child.Start(input)
+		id := w.ID()
+		stable := execution
+		if stable == "" {
+			stable = id
+		}
+		state, err := child.StartExecution(input, stable)
 		if err != nil {
 			return s, err
 		}
-		id := w.ID()
 		_, err = w.tx.Exec(w.ctx, "INSERT INTO wf.runs(tenant,ns,id,release_id,business_key,input,state,snapshot) VALUES($1,$2,$3,$4,$5,$6,$7,$8)", t, ns, id, release, id, state.Input, state.Status, state)
 		if err != nil {
 			return s, err
@@ -132,7 +140,17 @@ func (w transition) launchGeneration(s kernel.State, n compiler.Node, v kernel.V
 		if err = w.persist(w.ctx, w.tx, w.p, id, kernel.State{}, state); err != nil {
 			return s, err
 		}
-		w.event(&s, "CHILD_STARTED", Object{"visit": v.ID, "index": start + i, "child": id})
+		event := Object{"visit": v.ID, "index": start + i, "child": id}
+		if n.Control {
+			d, e := registry.Digest(state.Input)
+			if e != nil {
+				return s, ErrEvidence
+			}
+			event["inputDigest"] = d
+			event["generation"] = generation
+			event["digest"] = plan.Digest()
+		}
+		w.event(&s, "CHILD_STARTED", event)
 	}
 	return s, nil
 }
@@ -166,7 +184,29 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 		ID, State string
 		Output    json.RawMessage
 	}
-	children, err := pgx.CollectRows(rows, pgx.RowToStructByPos[result])
+	// Bound retained summaries while scanning. Still check every ordinal
+	// and prioritize failures over a partial oversized aggregate.
+	total := 0
+	children, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (result, error) {
+		c, e := pgx.RowToStructByPos[result](row)
+		if e != nil || !n.Control {
+			return c, e
+		}
+		if c.State != "COMPLETED" || (v.Spawned > 0 && v.Spawned < count) || total > 64<<10 {
+			c.Output = nil
+			return c, nil
+		}
+		var value Object
+		if err := json.Unmarshal(c.Output, &value); err != nil {
+			return c, err
+		}
+		c.Output, e = json.Marshal(value)
+		total += len(c.Output)
+		if total > 64<<10 {
+			c.Output = nil
+		}
+		return c, e
+	})
 	if err != nil {
 		return s, err
 	}
@@ -195,7 +235,7 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 			w.event(&s, "CHILD_FAILED", Object{"visit": v.ID, "index": c.Index, "status": c.State})
 			continue
 		}
-		if expected < count {
+		if expected < count || total > 64<<10 {
 			continue
 		}
 		if err = json.Unmarshal(c.Output, &results[i]); err != nil {
@@ -214,6 +254,9 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 		}
 		return w.reducer.Block(s, "CHILD_FAILED"), nil
 	}
+	if total > 64<<10 {
+		return w.reducer.Block(s, "LIMIT_EXCEEDED"), nil
+	}
 	if expected < count {
 		if timeout {
 			return w.reducer.Block(s, "MAP_DEADLINE"), nil
@@ -222,6 +265,9 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 	}
 	if s.Status == "COMPENSATING" {
 		return w.undoComplete(s, children[0].ID)
+	}
+	if n.Control {
+		return w.finishBatch(s, v, n, results)
 	}
 	if n.Kind == "call" {
 		if n.Compensate != "" {

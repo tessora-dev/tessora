@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Subworkflows and parallel data processing 0.26.0](design/stabilization/composition-0.26.0.md)
+adds typed calls, bounded parallel Map batches, ordered results and operator
+restarts for individual failed items. Start with [the child](examples/echo-row.yaml)
+and [the batch workflow](examples/ordered-batch.yaml).
+
 [Workflow control 0.25.0](design/stabilization/control-0.25.0.md)
 adds typed conditions, bounded loops, branch variables and recovery
 within an iteration. See [the runnable example](examples/control.yaml).

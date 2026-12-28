@@ -27,6 +27,8 @@ func (n Node) EdgeID(label string) string { return n.ID + "/" + label }
 func (p *Plan) Visible(at, source string) bool { return p.visible[at][source] }
 
 type Plan struct {
+	links                                map[string]childContract
+	exports                              []pack.Shape
 	variables                            map[string]any
 	blocks                               map[string][]string
 	data                                 *pack.Shape
@@ -111,6 +113,7 @@ func (p *Plan) Graph() []byte           { return slices.Clone(p.graph) }
 func (p *Plan) Node(id string) Node {
 	n := p.nodes[id]
 	n.Edges = maps.Clone(n.Edges)
+	n.Project = maps.Clone(n.Project)
 	n.Reads = slices.Clone(n.Reads)
 	n.Bind = maps.Clone(n.Bind)
 	for k, v := range n.Bind {
@@ -200,7 +203,7 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		n.Path = fmt.Sprintf("/nodes/%d", i)
 		n.Typed = typed
 		n.Control = controlled
-		if typed && !(controlled && control.IsStep(n.Kind)) && n.Kind != "task" && n.Kind != "wait" && n.Kind != "end" && n.Kind != "fork" && n.Kind != "join" {
+		if typed && !(controlled && (control.IsStep(n.Kind) || n.Kind == "call" || n.Kind == "map")) && n.Kind != "task" && n.Kind != "wait" && n.Kind != "end" && n.Kind != "fork" && n.Kind != "join" {
 			return nil, n.invalid("/kind", "unsupported typed node")
 		}
 		if typed && n.Kind == "wait" {
@@ -223,6 +226,11 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 			p.extended = true
 			if err := p.options(&n, profile); err != nil {
 				return nil, err
+			}
+			if controlled && (n.Kind == "call" || n.Kind == "map") {
+				if err := p.childOptions(&n); err != nil {
+					return nil, err
+				}
 			}
 			extra, err := p.extension(n, profile)
 			if err != nil {

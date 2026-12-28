@@ -2,8 +2,9 @@
 package graph
 
 type Node struct {
-	Control                       bool `json:"-"`
-	Typed                         bool `json:"-"`
+	Project                       map[string]string `json:"-"`
+	Control                       bool              `json:"-"`
+	Typed                         bool              `json:"-"`
 	Assign, Correlate, Deadline   string
 	MaxVisits                     int
 	Window, Limit                 int    `json:"-"`
