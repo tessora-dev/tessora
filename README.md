@@ -10,6 +10,12 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Dense workflow history 0.30.0](design/stabilization/dense-history-0.30.0.md)
+adds verified same-generation event ranges, a structural startup index
+and a resumable background compaction and restore command. Apply migration
+030 before upgrading readers or writers. Reserve a maintenance window
+for the runs table rewrite.
+
 [Long workflow chains 0.29.0](design/stabilization/long-chains-0.29.0.md)
 adds indexed generation lookup, scoped cursors, incremental event summaries
 and resumable compaction and restore. Existing installations need migration

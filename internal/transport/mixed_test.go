@@ -67,6 +67,12 @@ func TestMixedSoak(t *testing.T) {
 	}
 	s, e := NewTenantScheduler(brokers)
 	check(t, e)
+	var dense *denseWalk
+	if os.Getenv("TESSORA_DENSE_MIX") == "1" {
+		dense = &denseWalk{l: operatorLab(t), n: 100000}
+		dense.l.seedDense(dense.n)
+		t.Logf("first dense page with verification %s", dense.page(192))
+	}
 	start := time.Now()
 	var longest time.Duration
 	var timings []time.Duration
@@ -96,6 +102,9 @@ func TestMixedSoak(t *testing.T) {
 			if cycles%10 == 0 {
 				check(t, l.b.DB.Rebuild(ctx, l.b.Service))
 			}
+		}
+		if dense != nil {
+			dense.page(192)
 		}
 		for i := 0; ; i++ {
 			if i >= 20 {
@@ -195,6 +204,12 @@ func TestMixedSoak(t *testing.T) {
 		}
 		if l.count != cycles*(l.n+1+extra) || testSQL(t, l.b, "SELECT count(*) FROM wf.outputs") != l.count || testSQL(t, l.b, "SELECT count(*) FROM wf.history WHERE event_type='COMPENSATION_COMPLETED'") != cycles {
 			t.Fatal("incomplete or duplicate results", l.count)
+		}
+	}
+	if dense != nil {
+		t.Logf("mixed dense ordered=%d", dense.seen)
+		if dur >= 30*time.Minute && dense.seen != dense.n {
+			t.Fatal("incomplete dense walk")
 		}
 	}
 	roots := 8

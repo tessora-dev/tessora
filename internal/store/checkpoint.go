@@ -138,6 +138,10 @@ func (db Store) PlannedCheckpoint(ctx context.Context, p Principal, epoch, expec
 			}
 			fmt.Fprintf(h, "/%s/", table)
 			projection := "to_jsonb(r)"
+			if table == "runs" {
+				// A restore may issue fresh layout nonces. Seal application data only.
+				projection = "(to_jsonb(r)-'event_stamp'-'service_run')"
+			}
 			if table == "history" {
 				projection = "(to_jsonb(r)-'chain_prev_id'-'chain_next_id')"
 			}

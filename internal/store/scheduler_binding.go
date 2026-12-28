@@ -13,6 +13,10 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND NOT pg_has_role((SELECT relowner FROM pg_class WHERE oid='wf_security.binding'::regclass), 'MEMBER')
  AND NOT has_table_privilege('wf_security.binding','INSERT,UPDATE,DELETE,TRUNCATE')
  AND NOT has_table_privilege('wf_security.reference','INSERT,UPDATE,DELETE,TRUNCATE')
+ AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='protect_ledger' AND tgenabled IN ('O','A') AND tgfoid='wf.protect_ledger()'::regprocedure)
+ AND NOT has_any_column_privilege('wf.history','UPDATE') AND NOT has_table_privilege('wf.history','DELETE,TRUNCATE')
+ AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='stamp_layout' AND tgenabled IN ('O','A') AND tgfoid='wf.stamp_layout()'::regprocedure)
+ AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='invalidate_layout' AND tgenabled IN ('O','A') AND tgfoid='wf.invalidate_layout()'::regprocedure)
  AND has_table_privilege('wf.trigger_cursor','SELECT')
  AND NOT has_table_privilege('wf.trigger_cursor','DELETE,TRUNCATE')
  AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='wf.trigger_cursor'::regclass

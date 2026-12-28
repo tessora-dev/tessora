@@ -47,7 +47,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		}
 		var owner string
 		var child, service bool
-		err := tx.QueryRow(ctx, `SELECT `+initiatorSQL+`,EXISTS(SELECT FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 AND coalesce(snapshot->>'Service','')<>''),EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
+		err := tx.QueryRow(ctx, `SELECT `+initiatorSQL+`,EXISTS(SELECT FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 AND service_run),EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=$3)
  FROM wf.history h WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=1`, p.Tenant, p.Namespace, run).Scan(&owner, &service, &child)
 		if err != nil {
 			return nil, err

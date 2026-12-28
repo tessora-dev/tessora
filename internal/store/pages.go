@@ -127,6 +127,7 @@ func (h chainHead) span(ctx context.Context, tx pgx.Tx, p Principal, owner strin
 type pageMark struct {
 	Gen, Seq, End int
 	Proof         string
+	Stamp         string `json:",omitempty"`
 }
 
 func (h chainHead) sign(p Principal, action string, m pageMark) string {
@@ -135,6 +136,18 @@ func (h chainHead) sign(p Principal, action string, m pageMark) string {
 	mac.Write(data)
 	raw, _ := json.Marshal(m)
 	return base64.RawURLEncoding.EncodeToString(append(raw, mac.Sum(nil)...))
+}
+
+func eventSeed(run string) string { return hash("dense-events/v1/" + run) }
+func (m pageMark) matches(h chainHead, run string, events []kernel.Event) bool {
+	var proof string
+	var err error
+	if m.Stamp == "" {
+		proof, err = registry.Digest([]any{run, events})
+	} else {
+		proof, err = h.foldEvents(eventSeed(run), events)
+	}
+	return err == nil && proof == m.Proof
 }
 
 type eventInfo struct {
@@ -199,6 +212,29 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 			return out, err
 		}
 	}
+	if cmd.Action == "events" && hi == lo {
+		// A normal append or cut between the two reads can make a frame
+		// temporarily disagree with the original header. Resolve that race
+		// before classifying a durable evidence fault.
+		err = h.densePage(ctx, tx, p, owner, cmd, &out, m)
+		if err != nil && err != ErrEvidence {
+			return out, err
+		}
+		now, e := headFor(ctx, tx, p, id, owner)
+		if e != nil {
+			return out, e
+		}
+		if now.Target != h.Target {
+			return out, kernel.ErrConflict
+		}
+		if err != nil {
+			return out, err
+		}
+		if hi < end && !out.More {
+			return out, ErrEvidence
+		}
+		return out, nil
+	}
 	invalid := false
 	stale := false
 	var emitted []kernel.Event
@@ -221,8 +257,7 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 				invalid = true
 				return
 			}
-			proof, e := registry.Digest([]any{f.ID, f.state.Events[:m.Seq]})
-			if e != nil || proof != m.Proof {
+			if !m.matches(h, f.ID, f.state.Events[:m.Seq]) {
 				stale = true
 				return
 			}
@@ -256,7 +291,8 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 		return out, ErrEvidence
 	}
 	if len(out.Events) > 0 {
-		m.Proof, err = registry.Digest([]any{out.Events[len(out.Events)-1].Run, emitted})
+		m.Stamp = "span"
+		m.Proof, err = h.foldEvents(eventSeed(out.Events[len(out.Events)-1].Run), emitted)
 		if err != nil {
 			return out, ErrEvidence
 		}

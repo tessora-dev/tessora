@@ -1,5 +1,5 @@
 #!/bin/sh
-# Disposable 0.10 -> 0.29 database. All connections stay inside the container.
+# Disposable 0.10 -> 0.30 database. All connections stay inside the container.
 set -eu
 cid=$(docker run -d --rm --network none --tmpfs=/var/lib/postgresql/data:rw,size=512m -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" postgres:16-alpine)
 trap 'docker stop -t 3 "$cid" >/dev/null' EXIT
@@ -108,12 +108,16 @@ INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload) VA
  ('a','lab','g1',1,'resume','SEGMENT_STARTED','owner','{"previous":"g0","generation":1}');
 SQL
 apply_as_migration migrations/029_chain.sql
+apply_as_migration migrations/030_dense.sql
 sql <<'SQL'
 BEGIN;
 SET LOCAL ROLE tessora_runtime;
 SET LOCAL wf.tenant='a';
 SET LOCAL wf.ns='lab';
 DO $$ BEGIN
+ IF to_regclass('wf.chain_structural') IS NULL OR (SELECT count(DISTINCT event_stamp) FROM wf.runs)<3
+ OR has_table_privilege('wf.history','UPDATE,DELETE,TRUNCATE')
+ THEN RAISE EXCEPTION 'missing upgrade stamps or mutable history'; END IF;
  IF wf.chain_complete() THEN RAISE EXCEPTION 'unindexed chain'; END IF;
  PERFORM wf.index_chains();
  PERFORM wf.index_chains();
@@ -129,6 +133,7 @@ DO $$ BEGIN
 END $$;
 COMMIT;
 SQL
+echo "PASS migration 030, stamped existing runs and immutable history"
 echo "PASS migration 029, old chain backfill twice, scoped immutable positions"
 sql <<'SQL'
 BEGIN;

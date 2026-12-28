@@ -28,3 +28,4 @@
 \ir ../../migrations/027_handoff.sql
 \ir ../../migrations/028_dataflow.sql
 \ir ../../migrations/029_chain.sql
+\ir ../../migrations/030_dense.sql

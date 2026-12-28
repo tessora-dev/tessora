@@ -242,6 +242,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"027_handoff.sql", "SELECT to_regclass('wf.restore_target') IS NOT NULL AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.restore_check'::regclass AND attname='authority')"},
 		{"028_dataflow.sql", "SELECT to_regclass('wf.flow_object') IS NOT NULL AND to_regclass('wf.flow_pin') IS NOT NULL"},
 		{"029_chain.sql", "SELECT to_regclass('wf.chain_position') IS NOT NULL AND to_regclass('wf.chain_batch') IS NOT NULL AND to_regprocedure('wf.chain_complete()') IS NOT NULL AND to_regclass('wf.chain_next') IS NOT NULL"},
+		{"030_dense.sql", "SELECT to_regclass('wf.chain_structural') IS NOT NULL AND to_regprocedure('wf.stamp_layout()') IS NOT NULL AND to_regprocedure('wf.invalidate_layout()') IS NOT NULL AND to_regprocedure('wf.protect_ledger()') IS NOT NULL"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
