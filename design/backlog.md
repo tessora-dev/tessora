@@ -3209,3 +3209,97 @@ ef91bc121df12c481d618ee84ced76fb5eba14159651a82ea1ff748710070be0  final-review.l
 d1664677c26ac62820fa5213ef7feaec91039d2daa887926056529a83b59819e  negative.log
 126030064067829126dfb36e455fcc353641c74003d5d462bb4a751a414a186d  evidence-review.log
 ```
+
+## 0.24.0 K05 · Typed dataflow and retained workflow inputs
+
+2026-12-28. Local integration on `codex/managed-rollout` from `a664137`.
+Implementation `416a97ebdcce8a74c956e65e2b95719041a12123`. [ADR-014 and usage](stabilization/dataflow-0.24.0.md)
+describe the opt-in data declaration, Go Pack ports, task input reader,
+two execution API routes and PostgreSQL migration 028. Existing workflow
+graphs and the frozen legacy API inventory keep their earlier wire forms.
+
+### Evidence
+
+* The compiler and SDK tests cover closed nested values, typed producer
+  paths, invalid projections, missing versus explicit null, false, zero,
+  bounded defaults, changed readers, both parallel completion orders,
+  digest mismatch and refused redirect. The live transport tests verified
+  an HTTP upload and JetStream task reading 125,014 bytes of JSON while
+  keeping the dispatch below 64 KiB. A separate 160,000-byte fixture
+  survived renewal and selective retry. Cross-scope, wrong worker, changed
+  descriptor, stale attempt, tampered bytes and revoked access failed.
+* The wait migration test aged an input by two days, denied a fresh
+  attachment, rejected a changed default and preserved the pin through
+  migration and automatic continuation. Three runs shared the input.
+  The first draft of this test filtered for a root text field absent from
+  this fixture. The corrected lookup inspects the queued task and the final
+  persisted output. The migration drill removed only expired unpinned data.
+  Seven isolated handoff tests passed including rejection of a restored
+  database missing an object. Six core and application checks also passed.
+* Service-backed race run on disposable PostgreSQL 16, SeaweedFS and
+  JetStream passed 319 top-level tests including nine TestDataflow
+  cases. 61 top-level tests skipped in this mode, including dedicated
+  harnesses, edition fixtures, browsers and sustained load. Counts are
+  per invocation. Specialized runs are recorded separately.
+* gofmt, diff checks, vet, standalone race run, both CLI examples,
+  declaration schema, offline verifier, 40 Python tests and core profile
+  passed. Initial registration drift was resolved by recording exactly
+  two new routes and one fallback. Compose mount inspection exposed a
+  duplicate init target. Rendered migration 028, isolation and login binding
+  now have separate targets. Supported contract parity passed 43/43.
+  Historical strict parity still fails 43/44 for retired resolveIncident.
+* Existing Orca Claude tab W75 reviewed the design. Claude CLI in Commander
+  statically reviewed types and storage and rechecked the fixes. No blocking
+  finding remained in reviewed excerpts. The previous SDK limited short
+  ports to string and boolean. Artifact outputs fail task validation.
+  PostgreSQL enforces a non-cascading pin foreign key. The maintainer
+  respects restore fences. Claude did not run the tests.
+
+### Reproduce locally
+
+```sh
+export GOFLAGS=-p=3 GOTOOLCHAIN=local GOWORK=off GOPROXY=off GONOPROXY=none GOMAXPROCS=4
+git diff --check
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+go vet ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+go run ./cmd/tessora validate examples/dataflow.yaml
+go test -race -count=1 ./...
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 7m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 4m -v -run '^TestDataflow'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 6m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+```
+
+### Limits and next work
+
+Bounded input objects only. Eight top-level references at most and
+1 MiB per object. No external streaming, output-object creation, trigger
+or child attachments, automatic unpin or tenant storage quotas. Reads
+hold the run lock while validating and auditing. Next K05 work can add
+quota accounting and retention-aware unpinning with recovery tests.
+No deployment, release signing, host failure or sustained load claim.
+
+Local SHA-256 log digests follow. Export only summaries and test names.
+
+```
+6a9dc7b92749c87eb12a853c1f4e5c73c34bc0e71bd8c4579b67a22b822bcde5  offline-verified.log
+9c276cab4d7f577df025f704f944f3f2e47afa87101a1eb5385ca025ea63d9d1  race-verified.log
+0a68a967f89f4917a6cb408853677a9208777c63c1b1b509e074fb664d291b3b  legacy.log
+f8246868a7cf1ff9c5b84817e8af56170124aeab60346dee31e05684252c42e8  service-verified.log
+83ca9d4353039f9097ed44c291a1681923b4019d211645ece2ec90e440c5158a  finaltarget.log
+18b3176818180587f3f39cf4601d3b09991985f00b463b1a457d0d03db4c31d8  typed-final.log
+38673f525d8019f631ee916f39c4d6083fa74bc0a24cf07b34c2745c3fc06344  handoff.log
+669ff4a9fb5903885154c1e1d481a491667bbde790ab072ab350c3d303133e29  core.log
+cb4d244f1e8b62fccd9dadaa2276fbd629da81779762ff59a1747d4434ce6c9a  upgrade-final.log
+903f491cb8a98e76b56ec4d016cab9d00a300fd7680b9c2bd84dc6894ade28df  registration.log
+20b7d5db4a7e4ea441e6d171c7511a1bcc936a74dd64683431a194cb91df283a  compose.log
+a49db7b6527a5b1005b3626ec8d1bd4ba0f123d83478814245b6dfc89ac60279  typing-review.log
+69ee8bd67d9970199c510fb153b7b154d824dc6d7a534398e524609c43a2ed88  objects-review.log
+96088289ffb3a61721f67f3b0a685ee1c3bb9a625edee0eacf49e472e612297d  final-review.log
+```
