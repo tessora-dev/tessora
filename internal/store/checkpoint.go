@@ -140,10 +140,10 @@ func (db Store) PlannedCheckpoint(ctx context.Context, p Principal, epoch, expec
 			projection := "to_jsonb(r)"
 			if table == "runs" {
 				// A restore may issue fresh layout nonces. Seal application data only.
-				projection = "(to_jsonb(r)-'event_stamp'-'service_run')"
+				projection = "(to_jsonb(r)-'event_stamp'-'service_run'-'live_epoch')"
 			}
 			if table == "history" {
-				projection = "(to_jsonb(r)-'chain_prev_id'-'chain_next_id')"
+				projection = "(CASE WHEN r.live_prefix IS NULL THEN to_jsonb(r)-'live_prefix' ELSE to_jsonb(r) END -'chain_prev_id'-'chain_next_id')"
 			}
 			rows, e := tx.Query(ctx, "SELECT sha256(convert_to("+projection+"::text,'UTF8')) FROM wf."+table+" r WHERE tenant=$1 AND ns=$2 ORDER BY 1", p.Tenant, p.Namespace)
 			if e != nil {

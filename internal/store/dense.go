@@ -12,32 +12,38 @@ import (
 )
 
 // The signed page mark caches a successful span check, not application data.
-// Each layout change (including restore), administrative mutation of an old
-// event, append, change of adjacency or new reverse edge invalidates that
-// check. Capture it on both sides of each READ COMMITTED read.
+// A verified active append preserves the epoch and prior position proof.
+// A layout change, history edit or different adjacency forces revalidation.
+// Capture the view on both sides of each READ COMMITTED read.
 type eventView struct {
 	Run, Stamp string
 	Count      int
+	Edge       string
 }
 
-func (h chainHead) eventView(ctx context.Context, tx pgx.Tx, p Principal, g int) (eventView, error) {
+func (h chainHead) eventView(ctx context.Context, tx pgx.Tx, p Principal, g, seq int) (eventView, error) {
 	var v eventView
 	lo, hi := max(0, g-1), min(h.Last, g+1)
 	var n int
 	err := tx.QueryRow(ctx, `SELECT count(*),coalesce(max(x.run_id) FILTER(WHERE x.generation=$6),''),
+ coalesce(max((SELECT live_prefix FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=x.run_id AND sequence=$8)) FILTER(WHERE x.generation=$6 AND r.live_epoch IS NOT NULL),''),
  coalesce(max(last.sequence) FILTER(WHERE x.generation=$6),0),
  coalesce(encode(sha256(convert_to(jsonb_agg(jsonb_build_array(x.generation,x.run_id,x.previous,
- r.event_stamp,l.digest,last.sequence) ORDER BY x.generation)::text,'UTF8')),'hex'),'')
+ CASE WHEN x.generation=$6 AND r.live_epoch IS NOT NULL THEN r.live_epoch ELSE r.event_stamp END,l.digest,
+ CASE WHEN x.generation=$6 AND r.live_epoch IS NOT NULL THEN 0 ELSE last.sequence END) ORDER BY x.generation)::text,'UTF8')),'hex'),'')
  FROM wf.chain_position x JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(x.tenant,x.ns,x.run_id)
  JOIN wf.releases l ON (l.tenant,l.ns,l.id)=(r.tenant,r.ns,r.release_id)
- CROSS JOIN LATERAL (SELECT sequence FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=x.run_id
+ CROSS JOIN LATERAL (SELECT sequence,live_prefix FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=x.run_id
  ORDER BY sequence DESC LIMIT 1) last
  WHERE x.tenant=$1 AND x.ns=$2 AND x.root=$3 AND x.generation BETWEEN $4 AND $5
+ AND CASE WHEN r.live_epoch IS NOT NULL THEN
+   r.snapshot#>>'{Live,Count}'=last.sequence::text AND r.snapshot#>>'{Live,Proof}'=last.live_prefix AND r.state=r.snapshot->>'Status'
+   AND r.snapshot->>'Digest'=l.digest AND r.snapshot->'Input'=r.input ELSE true END
  AND NOT r.service_run AND NOT EXISTS(SELECT FROM wf.children WHERE tenant=$1 AND ns=$2 AND child_id=x.run_id)
  AND (SELECT count(*) FROM wf.history e WHERE e.tenant=$1 AND e.ns=$2 AND e.event_type='SEGMENT_STARTED'
  AND e.chain_prev_id=x.run_id)=CASE WHEN x.generation<$7 THEN 1 ELSE 0 END
  AND (SELECT count(*) FROM wf.history e WHERE e.tenant=$1 AND e.ns=$2 AND e.event_type='SEGMENT_CLOSED'
- AND e.chain_next_id=x.run_id)=CASE WHEN x.generation>0 THEN 1 ELSE 0 END`, p.Tenant, p.Namespace, h.Root, lo, hi, g, h.Last).Scan(&n, &v.Run, &v.Count, &v.Stamp)
+ AND e.chain_next_id=x.run_id)=CASE WHEN x.generation>0 THEN 1 ELSE 0 END`, p.Tenant, p.Namespace, h.Root, lo, hi, g, h.Last, seq).Scan(&n, &v.Run, &v.Edge, &v.Count, &v.Stamp)
 	if err == nil && (n != hi-lo+1 || v.Count < 1) {
 		return v, ErrEvidence
 	}
@@ -63,14 +69,14 @@ func (h chainHead) foldEvents(proof string, events []kernel.Event) (string, erro
 }
 
 func (h chainHead) densePage(ctx context.Context, tx pgx.Tx, p Principal, owner string, cmd RecoveryCommand, out *chainPage, m pageMark) error {
-	v, err := h.eventView(ctx, tx, p, m.Gen)
+	v, err := h.eventView(ctx, tx, p, m.Gen, m.Seq)
 	if err != nil {
 		return err
 	}
 
 	stop := min(v.Count, m.Seq+cmd.Limit)
 	var events []kernel.Event
-	if m.Stamp != v.Stamp {
+	if m.Seq > v.Count || m.Stamp != h.positionStamp(v) {
 		// A cold read, a pre-030 cursor or a writer changed the verified span.
 		err = h.span(ctx, tx, p, owner, m.Gen, m.Gen, false, func(f chainFrame) {
 			if f.ID == v.Run && f.Events == v.Count {
@@ -100,11 +106,7 @@ func (h chainHead) densePage(ctx context.Context, tx pgx.Tx, p Principal, owner 
 		if e != nil {
 			return e
 		}
-		events, e = pgx.CollectRows(rows, func(row pgx.CollectableRow) (kernel.Event, error) {
-			var ev kernel.Event
-			err := row.Scan(&ev.Sequence, &ev.ID, &ev.Type, &ev.Data)
-			return ev, err
-		})
+		events, e = pgx.CollectRows(rows, readEvent)
 		if e != nil {
 			return e
 		}
@@ -122,15 +124,32 @@ func (h chainHead) densePage(ctx context.Context, tx pgx.Tx, p Principal, owner 
 	if err != nil {
 		return err
 	}
-	m.Stamp, m.Seq = v.Stamp, stop
-	after, err := h.eventView(ctx, tx, p, m.Gen)
+	after, err := h.eventView(ctx, tx, p, m.Gen, stop)
 	if err != nil {
 		return err
 	}
-	if after != v {
+	if after.Run != v.Run || after.Stamp != v.Stamp || after.Count != v.Count {
 		return kernel.ErrConflict
 	}
+	m.Stamp, m.Seq = h.positionStamp(after), stop
 	out.More = stop < v.Count
 	out.Cursor = h.sign(p, "events", m)
 	return nil
+}
+
+func readEvent(row pgx.CollectableRow) (kernel.Event, error) {
+	var ev kernel.Event
+	err := row.Scan(&ev.Sequence, &ev.ID, &ev.Type, &ev.Data)
+	return ev, err
+}
+
+// An epoch survives a physical backup. Match the prefix at the cursor
+// position too, so distinct branches with equal lengths cannot alias.
+func (h chainHead) positionStamp(v eventView) string {
+	if v.Edge == "" {
+		return v.Stamp
+	}
+	mac := hmac.New(sha256.New, []byte(h.key))
+	mac.Write([]byte("active-position/v1/" + v.Stamp + v.Edge))
+	return hex.EncodeToString(mac.Sum(nil))
 }

@@ -1,0 +1,126 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+
+	"example.com/tessora/internal/kernel"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// A live snapshot refers only to the authority in wf.history. Keep the
+// reducer and its event numbering unchanged on every full-state path.
+const liveThreshold = 256
+
+type livePrefix struct {
+	Count int
+	Proof string
+}
+type liveImage struct {
+	kernel.State
+	Live *livePrefix
+}
+
+func (v *livePrefix) extend(events []kernel.Event) error {
+	if v.Count == 0 {
+		v.Proof = hash("tessora/active-history/v1")
+	}
+	for _, ev := range events {
+		if ev.Sequence != v.Count+1 {
+			return ErrEvidence
+		}
+		b, err := json.Marshal(ev)
+		if err != nil {
+			return ErrEvidence
+		}
+		v.Proof = hash(v.Proof + string(b))
+		v.Count++
+	}
+	return nil
+}
+
+// Normalize typed reducer payloads to the same JSON representation as
+// the event reader. Only new events need normalization on an append.
+func normalized(events []kernel.Event) ([]kernel.Event, error) {
+	b, e := json.Marshal(events)
+	var out []kernel.Event
+	if e != nil || json.Unmarshal(b, &out) != nil {
+		return nil, ErrEvidence
+	}
+	return out, nil
+}
+
+func (v livePrefix) matches(events []kernel.Event) bool {
+	var got livePrefix
+	return got.extend(events) == nil && got == v
+}
+
+func active(s kernel.State) bool {
+	return s.Service == "" && (s.Status == "RUNNING" || s.Status == "PAUSED" || s.Status == "PAUSING" || s.Status == "WAITING")
+}
+
+// Only Claim and pause/resume without pending waits are allowed to append
+// without interpreting old events. No reducer can receive a truncated list.
+func (db Store) persistSimple(ctx context.Context, tx pgx.Tx, p Principal, run string, r locked, s kernel.State) error {
+	if r.live == nil {
+		return db.persist(ctx, tx, p, run, r.state, s)
+	}
+	if !active(s) || len(s.Events) != 1 || len(r.state.Events) != 0 {
+		return ErrEvidence
+	}
+	s.Events[0].Sequence = r.live.Count + 1
+	return db.writeDelta(ctx, tx, p, run, r.state, s, r.live)
+}
+
+func queueSnapshot(ctx context.Context, tx pgx.Tx, b *pgx.Batch, p Principal, run string, old, s kernel.State, base *livePrefix, proofs []any) error {
+	if base == nil && active(s) && len(old.Events) >= liveThreshold && len(s.Events) > len(old.Events) {
+		// Convert an inline root only after proving equality. Full reducer
+		// transitions on a live run already rehydrated and checked its prefix.
+		var root, valid bool
+		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.chain_position WHERE tenant=$1 AND ns=$2 AND run_id=$3),
+  CASE WHEN snapshot ? 'Live' THEN live_epoch IS NOT NULL
+   ELSE coalesce(snapshot->'Events'=`+eventArray+`,false) END
+  FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, run).Scan(&root, &valid)
+		if err != nil {
+			return err
+		}
+		if root {
+			if !valid {
+				return ErrEvidence
+			}
+			base = &livePrefix{}
+			if err = base.extend(old.Events); err != nil {
+				return err
+			}
+		}
+	}
+	if base == nil {
+		b.Queue("UPDATE wf.runs SET snapshot=$4,state=$5,revision=revision+1 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, run, s, s.Status)
+		return nil
+	}
+	next := *base
+	delta, err := normalized(s.Events[len(old.Events):])
+	if err != nil {
+		return err
+	}
+	for i := range delta {
+		if err = next.extend(delta[i : i+1]); err != nil {
+			return err
+		}
+		proofs[i] = next.Proof
+	}
+	s.Events = nil
+	// The run lock serializes writers. Check the previous watermark before
+	// any new row goes in. A failed insert rolls back the stamp and snapshot.
+	b.Queue(`UPDATE wf.runs SET snapshot=$4,state=$5,revision=revision+1,live_epoch=event_stamp
+ WHERE tenant=$1 AND ns=$2 AND id=$3 AND
+ (SELECT sequence FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence DESC LIMIT 1)=$6`,
+		p.Tenant, p.Namespace, run, liveImage{s, &next}, s.Status, base.Count).Exec(func(tag pgconn.CommandTag) error {
+		if tag.RowsAffected() != 1 {
+			return ErrEvidence
+		}
+		return nil
+	})
+	return nil
+}

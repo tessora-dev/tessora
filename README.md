@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Active workflow history 0.31.0](design/stabilization/live-history-0.31.0.md)
+keeps long-running roots small by storing the event prefix once in the
+ledger. Verified cursors follow new events across ordinary appends.
+Drain old readers and writers before applying migration 031.
+
 [Dense workflow history 0.30.0](design/stabilization/dense-history-0.30.0.md)
 adds verified same-generation event ranges, a structural startup index
 and a resumable background compaction and restore command. Apply migration

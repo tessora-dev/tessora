@@ -60,7 +60,7 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 	}
 	db.permitMaintenance = action == "cancel"
 	return command(ctx, db, p, "action", id, key, []any{action, reason, revision}, func(tx pgx.Tx) (Run, error) {
-		r, err := lockRun(ctx, tx, p, id)
+		r, err := lockState(ctx, tx, p, id, action == "pause" || action == "resume")
 		if err != nil {
 			return Run{}, err
 		}
@@ -137,7 +137,7 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 			status = "COMPENSATING"
 		}
 		db.event(&s, "RUN_"+status, Object{"action": action})
-		return Run{id, status, r.revision + 1}, db.persist(ctx, tx, p, id, r.state, s)
+		return Run{id, status, r.revision + 1}, db.persistSimple(ctx, tx, p, id, r, s)
 	})
 }
 

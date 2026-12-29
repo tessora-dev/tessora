@@ -19,7 +19,7 @@ type denseProbe struct {
 type rangeKey struct{}
 
 func (p *denseProbe) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.TraceQueryStartData) context.Context {
-	if p.beforeView != nil && strings.Contains(q.SQL, "r.event_stamp,l.digest") {
+	if p.beforeView != nil && strings.Contains(q.SQL, "r.event_stamp END,l.digest") {
 		p.beforeView()
 	}
 	if strings.Contains(q.SQL, "ledger.events") {

@@ -113,7 +113,7 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 	}
 	var valid bool
 	err = tx.QueryRow(ctx, `SELECT r.input=$4::jsonb AND r.state=$5 AND
- r.snapshot->'Events'=(SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'type',event_type,'id',id,'data',payload) ORDER BY sequence)
+ (CASE WHEN r.snapshot ? 'Live' THEN $9::jsonb ELSE r.snapshot->'Events' END)=(SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'type',event_type,'id',id,'data',payload) ORDER BY sequence)
  FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3)
  AND (SELECT count(*) FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND NOT cancelled AND fired_at IS NULL)=CASE WHEN r.state='WAITING' THEN 1 ELSE 0 END
  AND (SELECT count(*) FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND run_id=$3)=$6
@@ -132,7 +132,7 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
  OR v.binding->'Scope' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Scope'
  OR v.binding->'Ordinal' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Ordinal'
  OR v.binding->'Input' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Input'))
- FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, run, s.Input, s.Status, len(s.Tasks), len(s.Visits), len(s.Arrivals)).Scan(&valid)
+ FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, run, s.Input, s.Status, len(s.Tasks), len(s.Visits), len(s.Arrivals), s.Events).Scan(&valid)
 	if err != nil {
 		return "", err
 	}

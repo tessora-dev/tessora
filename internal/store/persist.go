@@ -17,6 +17,9 @@ import (
 // The run snapshot is the reducer's restart image. Append only the delta
 // to constrained relational tables in the same transaction.
 func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string, old, s kernel.State) error {
+	return db.writeDelta(ctx, tx, p, run, old, s, nil)
+}
+func (db Store) writeDelta(ctx context.Context, tx pgx.Tx, p Principal, run string, old, s kernel.State, base *livePrefix) error {
 	if err := db.armUndo(ctx, tx, p, run, &s); err != nil {
 		return err
 	}
@@ -51,8 +54,11 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 		defer span.End()
 		ctx = linked
 	}
+	proofs := make([]any, len(s.Events)-len(old.Events))
 	if old.Digest != "" {
-		b.Queue("UPDATE wf.runs SET snapshot=$4,state=$5,revision=revision+1 WHERE tenant=$1 AND ns=$2 AND id=$3", tenant, ns, run, s, s.Status)
+		if err := queueSnapshot(ctx, tx, b, p, run, old, s, base, proofs); err != nil {
+			return err
+		}
 	}
 	// Use a stable parent visit order before taking descendant locks.
 	for _, id := range slices.Sorted(maps.Keys(s.Visits)) {
@@ -104,8 +110,8 @@ func (db Store) persist(ctx context.Context, tx pgx.Tx, p Principal, run string,
 		}
 	}
 	traceparent := telemetry.Headers(ctx).Get("traceparent")
-	for _, e := range s.Events[len(old.Events):] {
-		b.Queue("INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload,traceparent) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)", tenant, ns, run, e.Sequence, e.ID, e.Type, p.Actor, e.Data, traceparent)
+	for i, e := range s.Events[len(old.Events):] {
+		b.Queue("INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload,traceparent,live_prefix) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", tenant, ns, run, e.Sequence, e.ID, e.Type, p.Actor, e.Data, traceparent, proofs[i])
 	}
 	return tx.SendBatch(ctx, b).Close()
 }
@@ -122,6 +128,7 @@ func queue(ctx context.Context, b *pgx.Batch, p Principal, run, id, dispatch, po
 }
 
 type locked struct {
+	live     *livePrefix
 	state    kernel.State
 	release  string
 	revision int
@@ -129,9 +136,51 @@ type locked struct {
 }
 
 func lockRun(ctx context.Context, tx pgx.Tx, p Principal, id string) (locked, error) {
+	return lockState(ctx, tx, p, id, false)
+}
+func lockState(ctx context.Context, tx pgx.Tx, p Principal, id string, simple bool) (locked, error) {
 	var r locked
-	var packed bool
-	err := tx.QueryRow(ctx, "SELECT snapshot,release_id,revision,snapshot ? 'HistoryRef' FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 FOR UPDATE", p.Tenant, p.Namespace, id).Scan(&r.state, &r.release, &r.revision, &packed)
+	var image liveImage
+	var packed, live, valid bool
+	err := tx.QueryRow(ctx, `SELECT snapshot,release_id,revision,snapshot ? 'HistoryRef',snapshot ? 'Live',
+ CASE WHEN snapshot ? 'Live' THEN live_epoch IS NOT NULL AND snapshot->>'Status'=state
+ AND snapshot->'Events'='null'::jsonb AND snapshot->'Input'=input
+ ELSE live_epoch IS NULL END IS TRUE FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 FOR UPDATE`, p.Tenant, p.Namespace, id).Scan(&image, &r.release, &r.revision, &packed, &live, &valid)
+	r.state = image.State
+	if err == nil && (!valid || live && (packed || image.Live == nil || image.Live.Count < liveThreshold || len(image.Live.Proof) != 64 || !active(r.state))) {
+		return locked{}, ErrEvidence
+	}
+	if err == nil && live {
+		// Use a new statement snapshot after any wait for the run lock.
+		var count int
+		var proof string
+		if e := tx.QueryRow(ctx, `SELECT sequence,coalesce(live_prefix,'') FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence DESC LIMIT 1`, p.Tenant, p.Namespace, id).Scan(&count, &proof); e != nil {
+			if e == pgx.ErrNoRows {
+				return locked{}, ErrEvidence
+			}
+			return locked{}, e
+		}
+		if count != image.Live.Count || proof != image.Live.Proof {
+			return locked{}, ErrEvidence
+		}
+		if simple && r.state.Pending == "" {
+			r.live = image.Live
+		} else {
+			// Execution has no paging budget. Stream the ledger instead of building
+			// the page API's size-limited JSON aggregate, even on cancellation.
+			rows, e := tx.Query(ctx, `SELECT sequence,id,event_type,payload FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence`, p.Tenant, p.Namespace, id)
+			if e != nil {
+				return locked{}, e
+			}
+			r.state.Events, e = pgx.CollectRows(rows, readEvent)
+			if e != nil {
+				return locked{}, e
+			}
+			if !image.Live.matches(r.state.Events) {
+				return locked{}, ErrEvidence
+			}
+		}
+	}
 	if err == nil && packed {
 		frame, e := readFrame(ctx, tx, p, id, false)
 		if e != nil {

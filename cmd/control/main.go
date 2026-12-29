@@ -243,6 +243,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"028_dataflow.sql", "SELECT to_regclass('wf.flow_object') IS NOT NULL AND to_regclass('wf.flow_pin') IS NOT NULL"},
 		{"029_chain.sql", "SELECT to_regclass('wf.chain_position') IS NOT NULL AND to_regclass('wf.chain_batch') IS NOT NULL AND to_regprocedure('wf.chain_complete()') IS NOT NULL AND to_regclass('wf.chain_next') IS NOT NULL"},
 		{"030_dense.sql", "SELECT to_regclass('wf.chain_structural') IS NOT NULL AND to_regprocedure('wf.stamp_layout()') IS NOT NULL AND to_regprocedure('wf.invalidate_layout()') IS NOT NULL AND to_regprocedure('wf.protect_ledger()') IS NOT NULL"},
+		{"031_live.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.history'::regclass AND attname='live_prefix' AND NOT attisdropped) AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='guard_live' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.guard_live()')) AND EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.runs'::regclass AND attname='live_epoch' AND NOT attisdropped)"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
