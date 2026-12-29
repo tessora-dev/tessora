@@ -151,7 +151,7 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 		w := db.transition(ctx, tx, p, run, plan)
 		if v := r.state.Visits[visit]; kind == "children" {
 			if plan.Step(v.Node).Control {
-				if e := r.expand(ctx, tx, p, run, nil); e != nil {
+				if e := r.prepareCut(ctx, tx, p, run, nil); e != nil {
 					return e
 				}
 			}

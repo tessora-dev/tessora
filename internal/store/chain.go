@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"encoding/json"
 	"reflect"
 
 	"example.com/tessora/internal/kernel"
@@ -11,7 +10,7 @@ import (
 )
 
 // A chain summary never includes event payloads, inputs or business keys.
-// Bound both navigation and the amount of evidence decoded per request.
+// Bound navigation and the size of one header or payload at a time.
 const maxSegments = 4096
 const maxSegmentBytes = 64 << 20
 
@@ -33,94 +32,20 @@ type segmentInfo struct {
 
 type chainFrame struct {
 	segmentInfo
+	live            bool
+	first, last     kernel.Event
 	state           kernel.State
 	business, owner string
 }
 
-// HistoryRef replaces only the duplicate Events array. Build exactly the
+// Only an inline write needs a complete duplicate Events array. Build the
 // original event objects from the immutable, scoped sequence, including null data.
 const eventArray = `(SELECT jsonb_agg(jsonb_build_object('sequence',h.sequence,'type',h.event_type,'id',h.id,'data',h.payload) ORDER BY h.sequence)
  FROM wf.history h WHERE (h.tenant,h.ns,h.run_id)=(r.tenant,r.ns,r.id))`
 
-const frameSQL = `SELECT r.id,r.business_key,r.release_id,r.revision,r.state,h.actor,progress.total,progress.done,
- r.snapshot ? 'HistoryRef',COALESCE(r.snapshot->>'HistoryRef',''),
- COALESCE(r.input=r.snapshot->'Input' AND l.digest=r.snapshot->>'Digest'
- AND NOT EXISTS(SELECT FROM wf.children c WHERE (c.tenant,c.ns,c.child_id)=(r.tenant,r.ns,r.id))
- AND CASE WHEN r.snapshot ? 'Closed' THEN ` + validClosed + ` WHEN r.snapshot ? 'Live' THEN r.live_epoch IS NOT NULL AND NOT (r.snapshot ? 'HistoryRef')
- AND r.snapshot->'Events'='null'::jsonb AND jsonb_typeof(r.snapshot->'Live')='object'
- WHEN r.snapshot ? 'HistoryRef' THEN r.state='CONTINUED' AND NOT (r.snapshot ? 'Events')
- ELSE r.snapshot->'Events'=ledger.events END,false),
- CASE WHEN r.snapshot ?| ARRAY['HistoryRef','Live','Closed'] THEN (r.snapshot-'HistoryRef') || jsonb_build_object('Events',ledger.events)
- ELSE r.snapshot END
- FROM wf.runs r JOIN wf.releases l ON (l.tenant,l.ns,l.id)=(r.tenant,r.ns,r.release_id)
- JOIN wf.history h ON (h.tenant,h.ns,h.run_id,h.sequence)=(r.tenant,r.ns,r.id,1)
- CROSS JOIN LATERAL (SELECT count(*) AS total,count(*) FILTER(WHERE child.state='COMPLETED') AS done
- FROM wf.children c JOIN wf.runs child ON (child.tenant,child.ns,child.id)=(c.tenant,c.ns,c.child_id)
- WHERE (c.tenant,c.ns,c.run_id)=(r.tenant,r.ns,r.id) AND ` + latestChild + `) progress
- CROSS JOIN LATERAL (SELECT ` + eventArray + ` AS events) ledger
-`
-
-func readFrame(ctx context.Context, tx pgx.Tx, p Principal, id string, lock bool) (chainFrame, error) {
-	query := frameSQL + ` WHERE r.tenant=$1 AND r.ns=$2 AND r.id=$3`
-	if lock {
-		query += " FOR UPDATE OF r"
-	}
-	return scanFrame(tx.QueryRow(ctx, query, p.Tenant, p.Namespace, id))
-}
-func scanFrame(row pgx.Row) (chainFrame, error) {
-	var f chainFrame
-	var raw []byte
-	var ref string
-	var valid bool
-	err := row.Scan(&f.ID, &f.business, &f.Release, &f.Revision, &f.Status, &f.owner, &f.Children, &f.CompletedChildren, &f.Compacted, &ref, &valid, &raw)
-	if err == pgx.ErrNoRows {
-		return f, ErrEvidence
-	}
-	if err != nil {
-		return f, err
-	}
-	if len(raw) > maxSegmentBytes {
-		return f, kernel.ErrConflict
-	}
-	var image liveImage
-	if !valid || json.Unmarshal(raw, &image) != nil {
-		return f, ErrEvidence
-	}
-	f.state = image.State
-	s := &f.state
-	if image.Closed != nil && (!finalRoot(*s) || !image.Closed.matches(s.Events)) {
-		return f, ErrEvidence
-	}
-	if image.Live != nil && (!active(*s) || !image.Live.matches(s.Events)) {
-		return f, ErrEvidence
-	}
-	if s.Status != f.Status || len(s.Events) == 0 || s.Service != "" {
-		return f, ErrEvidence
-	}
-	f.Events = len(s.Events)
-	for i, e := range s.Events {
-		if e.Sequence != i+1 || (e.Type == "SEGMENT_STARTED" && i != 0) || (e.Type == "SEGMENT_CLOSED" && i != f.Events-1) {
-			return f, ErrEvidence
-		}
-	}
-	f.Checkpoint, err = registry.Digest(s)
-	if err != nil || f.Compacted && ref != f.Checkpoint {
-		return f, ErrEvidence
-	}
-	if s.Segment != nil {
-		f.Generation = s.Segment.Number
-		f.Action, _ = s.Events[0].Data["action"].(string)
-		if b := s.Segment.Barrier; b != nil {
-			f.Carried = len(b.Results)
-			f.DueMicros = b.DueMicros
-		}
-	}
-	return f, nil
-}
-
 func (f chainFrame) links(prev chainFrame, owner string, gen int) bool {
 	s := f.state
-	first, last := s.Events[0], s.Events[f.Events-1]
+	first, last := f.first, f.last
 	if (last.Type == "SEGMENT_CLOSED") != (f.Status == "CONTINUED") {
 		return false
 	}
@@ -133,7 +58,7 @@ func (f chainFrame) links(prev chainFrame, owner string, gen int) bool {
 	if s.Segment == nil || f.Generation != gen || s.Segment.Previous != prev.ID || first.Type != "SEGMENT_STARTED" || f.business != prev.business || !reflect.DeepEqual(s.Input, prev.state.Input) {
 		return false
 	}
-	seal := prev.state.Events[prev.Events-1].Data
+	seal := prev.last.Data
 	budget, err := registry.Digest(s.Segment)
 	return err == nil && seal["budget"] == budget && seal["release"] == s.Digest && seal["next"] == f.ID &&
 		f.Action != "" && seal["action"] == f.Action && first.Data["initiator"] == owner && first.Data["previous"] == prev.ID &&
@@ -151,7 +76,7 @@ type workflowChain struct {
 }
 
 // Locate the root using only persisted history. Validate both directions
-// on the way down and retain at most two full snapshots at a time.
+// on the way down and retain only neighboring frame summaries and link evidence.
 func traceChain(ctx context.Context, tx pgx.Tx, p Principal, anchor, owner string, lock bool) (workflowChain, error) {
 	var c workflowChain
 	var depth int
@@ -213,7 +138,7 @@ func traceChain(ctx context.Context, tx pgx.Tx, p Principal, anchor, owner strin
 			break
 		}
 		prev = f
-		id, _ = f.state.Events[f.Events-1].Data["next"].(string)
+		id, _ = f.last.Data["next"].(string)
 	}
 	if !seen[anchor] {
 		return c, ErrEvidence

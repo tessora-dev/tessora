@@ -16,12 +16,12 @@ import (
 // A layout change, history edit or different adjacency forces revalidation.
 // Capture the view on both sides of each READ COMMITTED read.
 type eventView struct {
-	Run, Stamp     string
-	Count          int
-	Edge           string
-	Revision       int
-	Status         string
-	Active, Closed bool
+	Run, Stamp string
+	Count      int
+	Edge       string
+	Revision   int
+	Status     string
+	Active     bool
 }
 
 func (h chainHead) eventView(ctx context.Context, tx pgx.Tx, p Principal, g, seq int) (eventView, error) {
@@ -33,7 +33,6 @@ func (h chainHead) eventView(ctx context.Context, tx pgx.Tx, p Principal, g, seq
  coalesce(max(last.sequence) FILTER(WHERE x.generation=$6),0),
  coalesce(max(r.revision) FILTER(WHERE x.generation=$6),0),
  coalesce(max(r.state) FILTER(WHERE x.generation=$6),''),
- coalesce(bool_or(r.snapshot ? 'Closed') FILTER(WHERE x.generation=$6),false),
  coalesce(bool_or(r.live_epoch IS NOT NULL) FILTER(WHERE x.generation=$6),false),
  coalesce(encode(sha256(convert_to(jsonb_agg(jsonb_build_array(x.generation,x.run_id,x.previous,
  CASE WHEN x.generation=$6 AND r.live_epoch IS NOT NULL THEN r.live_epoch ELSE r.event_stamp END,l.digest,
@@ -50,7 +49,7 @@ func (h chainHead) eventView(ctx context.Context, tx pgx.Tx, p Principal, g, seq
  AND (SELECT count(*) FROM wf.history e WHERE e.tenant=$1 AND e.ns=$2 AND e.event_type='SEGMENT_STARTED'
  AND e.chain_prev_id=x.run_id)=CASE WHEN x.generation<$7 THEN 1 ELSE 0 END
  AND (SELECT count(*) FROM wf.history e WHERE e.tenant=$1 AND e.ns=$2 AND e.event_type='SEGMENT_CLOSED'
- AND e.chain_next_id=x.run_id)=CASE WHEN x.generation>0 THEN 1 ELSE 0 END`, p.Tenant, p.Namespace, h.Root, lo, hi, g, h.Last, seq).Scan(&n, &v.Run, &v.Edge, &v.Count, &v.Revision, &v.Status, &v.Closed, &v.Active, &v.Stamp)
+ AND e.chain_next_id=x.run_id)=CASE WHEN x.generation>0 THEN 1 ELSE 0 END`, p.Tenant, p.Namespace, h.Root, lo, hi, g, h.Last, seq).Scan(&n, &v.Run, &v.Edge, &v.Count, &v.Revision, &v.Status, &v.Active, &v.Stamp)
 	if err == nil && (n != hi-lo+1 || v.Count < 1) {
 		return v, ErrEvidence
 	}
@@ -84,38 +83,34 @@ func (h chainHead) densePage(ctx context.Context, tx pgx.Tx, p Principal, owner 
 	// A verified cursor may read a stable prefix as of this first view.
 	// Keep its header and lookahead at the same revision, even on an empty page.
 	warm := m.Seq <= v.Count && m.Stamp == h.positionStamp(v)
-	follow := warm && v.Active && m.Gen == h.Last && v.Run == h.Latest && v.Revision >= h.Revision
+	follow := (warm || cmd.Cursor == "") && v.Active && m.Gen == h.Last && v.Run == h.Latest && v.Revision >= h.Revision
 	stop := min(v.Count, m.Seq+cmd.Limit)
-	var events []kernel.Event
-	if !warm && v.Closed && h.Last == 0 && v.Run == h.Root && (m.Seq == 0 || m.Stamp != "") {
-		events, err = h.closedRange(ctx, tx, p, owner, v, &m, stop)
-		if err != nil {
-			return err
+	if !warm {
+		w := &eventWindow{head: h, start: m, end: m.Gen, limit: cmd.Limit}
+		if follow {
+			w.coldTail = &v
 		}
-	} else if !warm {
-		// A cold read, a pre-030 cursor or a writer changed the verified span.
-		err = h.span(ctx, tx, p, owner, m.Gen, m.Gen, false, func(f chainFrame) {
-			if f.ID == v.Run && f.Events == v.Count {
-				events = f.state.Events
+		count := 0
+		err = h.readSpan(ctx, tx, p, owner, m.Gen, m.Gen, false, w, func(f chainFrame) {
+			if f.ID == v.Run {
+				count = f.Events
 			}
 		})
 		if err != nil {
 			return err
 		}
-		if events == nil {
+		stop = min(v.Count, m.Seq+cmd.Limit)
+		if count != v.Count {
 			return kernel.ErrConflict
 		}
-		if m.Seq > v.Count || m.Seq > 0 && !m.matches(h, v.Run, events[:m.Seq]) {
-			return kernel.ErrConflict
+		if err = w.apply(out, &m); err != nil {
+			return err
 		}
-		if m.Stamp == "" {
-			m.Proof, err = h.foldEvents(eventSeed(v.Run), events[:m.Seq])
-			if err != nil {
-				return err
-			}
+		if m.Seq != stop {
+			return ErrEvidence
 		}
-		events = events[m.Seq:stop]
 	} else {
+		var events []kernel.Event
 		rows, e := tx.Query(ctx, `SELECT sequence,id,event_type,payload FROM wf.history
    WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence>$4 AND sequence<=$5
    ORDER BY sequence LIMIT $6`, p.Tenant, p.Namespace, v.Run, m.Seq, stop, cmd.Limit)
@@ -126,19 +121,19 @@ func (h chainHead) densePage(ctx context.Context, tx pgx.Tx, p Principal, owner 
 		if e != nil {
 			return e
 		}
-	}
-	if len(events) != stop-m.Seq {
-		return ErrEvidence
-	}
-	for i, ev := range events {
-		if ev.Sequence != m.Seq+i+1 {
+		if len(events) != stop-m.Seq {
 			return ErrEvidence
 		}
-		out.Events = append(out.Events, eventInfo{m.Gen, v.Run, ev.Sequence, ev.Type})
-	}
-	m.Proof, err = h.foldEvents(m.Proof, events)
-	if err != nil {
-		return err
+		for i, ev := range events {
+			if ev.Sequence != m.Seq+i+1 {
+				return ErrEvidence
+			}
+			out.Events = append(out.Events, eventInfo{m.Gen, v.Run, ev.Sequence, ev.Type})
+		}
+		m.Proof, err = h.foldEvents(m.Proof, events)
+		if err != nil {
+			return err
+		}
 	}
 	after, err := h.eventView(ctx, tx, p, m.Gen, stop)
 	if err != nil {

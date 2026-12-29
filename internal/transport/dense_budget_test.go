@@ -13,8 +13,8 @@ import (
 // Count relational rows actually returned by the warm read path, rather
 // than relying on a timing threshold that changes across machines.
 type denseProbe struct {
-	frames, ranges, rows atomic.Int64
-	beforeView           func()
+	frames, ranges, rows    atomic.Int64
+	beforeView, beforeFrame func()
 }
 type rangeKey struct{}
 
@@ -22,8 +22,11 @@ func (p *denseProbe) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.Tra
 	if p.beforeView != nil && strings.Contains(q.SQL, "r.event_stamp END,l.digest") {
 		p.beforeView()
 	}
-	if strings.Contains(q.SQL, "ledger.events") {
+	if strings.Contains(q.SQL, "ledger.sequence, ledger.id, ledger.event_type, ledger.payload") {
 		p.frames.Add(1)
+		if p.beforeFrame != nil {
+			p.beforeFrame()
+		}
 	}
 	if strings.Contains(q.SQL, "SELECT sequence,id,event_type,payload FROM wf.history") {
 		p.ranges.Add(1)

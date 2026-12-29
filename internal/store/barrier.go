@@ -183,7 +183,7 @@ func (w transition) autoBarrier(r locked) (bool, error) {
 		return false, nil
 	case ErrEvidence:
 		blocked := w.reducer.Block(r.state, "MISSING_EVIDENCE")
-		return true, w.persist(w.ctx, w.tx, w.p, w.run, r.state, blocked)
+		return true, w.persistTransition(w.ctx, w.tx, w.p, w.run, r, blocked)
 	default:
 		return false, err
 	}

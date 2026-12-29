@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"encoding/json"
 	"maps"
 	"slices"
 	"time"
@@ -19,6 +18,7 @@ import (
 const initiatorSQL = `CASE WHEN h.event_type='SEGMENT_STARTED' THEN h.payload->>'initiator' ELSE h.actor END`
 
 type cut struct {
+	live                                          *livePrefix
 	barrier                                       bool
 	run, owner, release, action, reference, visit string
 	plan                                          *compiler.Plan
@@ -43,7 +43,10 @@ func (c cut) isolated(ctx context.Context, tx pgx.Tx, p Principal) (bool, error)
 // the snapshot as a checkpoint. No replacement input comes from the request.
 func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, owner string, r locked, cmd RecoveryCommand) (string, error) {
 	s := r.state
-	c := cut{run: run, owner: owner, action: cmd.Action, reference: cmd.Reference, release: r.release, visit: s.Pending}
+	c := cut{live: r.live, run: run, owner: owner, action: cmd.Action, reference: cmd.Reference, release: r.release, visit: s.Pending}
+	if r.live != nil && !r.cutVerified {
+		return "", ErrEvidence
+	}
 	if len(s.Events) == 0 || !db.WorkflowRecovery {
 		return "", kernel.ErrConflict
 	}
@@ -112,9 +115,13 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 		}
 	}
 	var valid bool
+	var evidence any = s.Events
+	if r.live != nil {
+		evidence = r.live
+	}
 	err = tx.QueryRow(ctx, `SELECT r.input=$4::jsonb AND r.state=$5 AND
- (CASE WHEN r.snapshot ? 'Live' THEN $9::jsonb ELSE r.snapshot->'Events' END)=(SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'type',event_type,'id',id,'data',payload) ORDER BY sequence)
- FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3)
+ CASE WHEN $10::boolean THEN r.snapshot->'Live'=$9::jsonb ELSE (CASE WHEN r.snapshot ? 'Live' THEN $9::jsonb ELSE r.snapshot->'Events' END)=(SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'type',event_type,'id',id,'data',payload) ORDER BY sequence)
+ FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3) END
  AND (SELECT count(*) FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND NOT cancelled AND fired_at IS NULL)=CASE WHEN r.state='WAITING' THEN 1 ELSE 0 END
  AND (SELECT count(*) FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND run_id=$3)=$6
  AND (SELECT count(*) FROM wf.visits WHERE tenant=$1 AND ns=$2 AND run_id=$3)=$7
@@ -132,7 +139,7 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
  OR v.binding->'Scope' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Scope'
  OR v.binding->'Ordinal' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Ordinal'
  OR v.binding->'Input' IS DISTINCT FROM r.snapshot->'Visits'->v.id->'Input'))
- FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, run, s.Input, s.Status, len(s.Tasks), len(s.Visits), len(s.Arrivals), s.Events).Scan(&valid)
+ FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, run, s.Input, s.Status, len(s.Tasks), len(s.Visits), len(s.Arrivals), evidence, r.live != nil).Scan(&valid)
 	if err != nil {
 		return "", err
 	}
@@ -186,9 +193,10 @@ func (db Store) saveProgress(ctx context.Context, tx pgx.Tx, p Principal, run st
 	}
 	// ContinueAt and isolation depend on visits and scoped rows. Only
 	// an eligible checkpoint needs the entire ordered ledger for its seal.
-	if err := r.expand(ctx, tx, p, run, &s); err != nil {
+	if err := r.prepareCut(ctx, tx, p, run, &s); err != nil {
 		return err
 	}
+	c.live = r.live
 	// A missing or inconsistent first event is checkpoint evidence failure.
 	// Keep database errors distinct so a transient outage remains retryable.
 	first := s.Events[0]
@@ -218,7 +226,7 @@ func (db Store) saveProgress(ctx context.Context, tx pgx.Tx, p Principal, run st
 		}
 		s.Pending = c.visit
 		blocked := (kernel.Reducer{Plan: plan, ID: db.ID}).Block(s, "MISSING_EVIDENCE")
-		return db.persist(ctx, tx, p, run, r.state, blocked)
+		return db.persistTransition(ctx, tx, p, run, r, blocked)
 	}
 	if err != nil {
 		return err
@@ -259,7 +267,7 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 		}
 		if !held || !db.now().Before(due) {
 			if c.action == "automatic" {
-				return "", db.persist(ctx, tx, p, c.run, old, s)
+				return "", db.writeDelta(ctx, tx, p, c.run, old, s, c.live)
 			}
 			return "", kernel.ErrConflict
 		}
@@ -279,13 +287,25 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 		return "", err
 	}
 	db.event(&closed, "SEGMENT_CLOSED", Object{"budget": budget, "action": c.action, "visit": c.visit, "next": id, "release": next.Digest, "reference": c.reference})
-	if err := db.persist(ctx, tx, p, c.run, old, closed); err != nil {
+	if err := db.writeDelta(ctx, tx, p, c.run, old, closed, c.live); err != nil {
 		return "", err
 	}
 	if err = verifyCarry(ctx, tx, p, c.run, closed, c.plan); err != nil {
 		return "", err
 	}
-	digest, err := registry.Digest(closed)
+	var digest string
+	if c.live != nil {
+		f, e := readFrame(ctx, tx, p, c.run, false)
+		if e != nil {
+			return "", e
+		}
+		if f.Events != c.live.Count+len(closed.Events)-len(old.Events) || f.last.Type != "SEGMENT_CLOSED" || f.last.Data["next"] != id {
+			return "", ErrEvidence
+		}
+		digest = f.Checkpoint
+	} else {
+		digest, err = registry.Digest(closed)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -350,28 +370,19 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kernel.State, plan *compiler.Plan) error {
 	outputs := map[string]kernel.Object{}
 	if s.Segment != nil {
-		var prev kernel.State
-		var raw []byte
-		err := tx.QueryRow(ctx, "SELECT snapshot FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 AND state='CONTINUED'", p.Tenant, p.Namespace, s.Segment.Previous).Scan(&raw)
-		if err == pgx.ErrNoRows {
+		prev, e := readFrame(ctx, tx, p, s.Segment.Previous, false)
+		if e != nil {
+			return e
+		}
+		if prev.Status != "CONTINUED" || len(s.Events) == 0 || s.Events[0].Type != "SEGMENT_STARTED" || s.Events[0].Data["checkpoint"] != prev.Checkpoint {
 			return ErrEvidence
 		}
-		if err != nil {
-			return err
-		}
-		if json.Unmarshal(raw, &prev) != nil {
-			return ErrEvidence
-		}
-		seal, e := registry.Digest(prev)
-		if e != nil || len(prev.Events) == 0 || s.Events[0].Type != "SEGMENT_STARTED" || s.Events[0].Data["checkpoint"] != seal {
-			return ErrEvidence
-		}
-		link := prev.Events[len(prev.Events)-1]
+		link := prev.last
 		budget, e := registry.Digest(s.Segment)
 		if e != nil || link.Type != "SEGMENT_CLOSED" || link.Data["next"] != run || link.Data["budget"] != budget || link.Data["release"] != s.Digest {
 			return ErrEvidence
 		}
-		maps.Copy(outputs, prev.Outputs)
+		maps.Copy(outputs, prev.state.Outputs)
 	} else if s.Events[0].Type != "RUN_STARTED" {
 		return ErrEvidence
 	}

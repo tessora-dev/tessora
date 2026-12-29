@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"reflect"
 	"slices"
 
 	"example.com/tessora/internal/kernel"
@@ -44,13 +43,14 @@ type historyMode int
 const (
 	fullHistory historyMode = iota
 	singleEvent
+	cutHistory
 	execution
 )
 
 // Ordinary execution needs prior successes for loop replay and trace links,
 // open waits for resume links, and missing-reader notices for deduplication.
-// Their number is bounded by the visit budget. Never project a checkpoint,
-// carried barrier or incident review. Sequence numbers on the new suffix
+// Their number is bounded by the visit budget. A checkpoint or carried barrier needs
+// the additional receipts in prepareCut. Never project incident review. Sequence numbers on the new suffix
 // are assigned from the authoritative count in writeDelta.
 func projectEvents(ctx context.Context, tx pgx.Tx, p Principal, id string) ([]kernel.Event, error) {
 	rows, err := tx.Query(ctx, `SELECT sequence,id,event_type,
@@ -71,7 +71,7 @@ func (r locked) count(s kernel.State) int {
 	return r.live.Count + len(s.Events) - len(r.state.Events)
 }
 
-// Expand only on an actual cut or on a path that needs the original
+// Expand only on a path that needs the original
 // evidence shape. Keep the tentative events separate from committed rows.
 func (r *locked) expand(ctx context.Context, tx pgx.Tx, p Principal, id string, s *kernel.State) error {
 	if r.live == nil {
@@ -104,70 +104,55 @@ func (db Store) persistTransition(ctx context.Context, tx pgx.Tx, p Principal, r
 	return db.writeDelta(ctx, tx, p, run, r.state, s, r.live)
 }
 
-// A standalone sealed root has no neighbor checkpoint. Verify its entire
-// ledger on a cold read without building an unbounded JSON array. Return
-// nothing until both the stored fold and any prior cursor have matched.
-func (h chainHead) closedRange(ctx context.Context, tx pgx.Tx, p Principal, owner string, v eventView, m *pageMark, stop int) ([]kernel.Event, error) {
-	var image liveImage
-	err := tx.QueryRow(ctx, `SELECT r.snapshot FROM wf.runs r JOIN wf.releases l
- ON (l.tenant,l.ns,l.id)=(r.tenant,r.ns,r.release_id)
- WHERE r.tenant=$1 AND r.ns=$2 AND r.id=$3 AND r.state=$4 AND r.revision=$5
- AND r.snapshot->>'Digest'=l.digest AND `+validClosed, p.Tenant, p.Namespace, v.Run, h.Status, h.Revision).Scan(&image)
-	if err == pgx.ErrNoRows {
-		return nil, ErrEvidence
+// A continuation needs the initiator and collection receipts in addition
+// to the ordinary execution projection. Validate every committed event
+// under the run lock. Keep the tentative suffix outside the proof.
+func (r *locked) prepareCut(ctx context.Context, tx pgx.Tx, p Principal, run string, next *kernel.State) error {
+	if r.live == nil || r.cutVerified {
+		return nil
 	}
+	rows, err := tx.Query(ctx, `SELECT sequence,id,event_type,payload FROM wf.history
+ WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence`, p.Tenant, p.Namespace, run)
 	if err != nil {
-		return nil, err
-	}
-	c := image.Closed
-	if c == nil || c.Count != v.Count || c.Root != v.Run || c.Generation != 0 || image.Segment != nil || !finalRoot(image.State) {
-		return nil, ErrEvidence
-	}
-	if m.Seq > v.Count {
-		return nil, kernel.ErrConflict
-	}
-	rows, err := tx.Query(ctx, `SELECT sequence,id,event_type,payload,CASE WHEN sequence=1 THEN actor ELSE '' END
- FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence`, p.Tenant, p.Namespace, v.Run)
-	if err != nil {
-		return nil, err
+		return err
 	}
 	defer rows.Close()
-	var got livePrefix
-	prior := eventSeed(v.Run)
-	var events []kernel.Event
+	var prefix livePrefix
+	var selected []kernel.Event
 	for rows.Next() {
-		var ev kernel.Event
-		var actor string
-		if err = rows.Scan(&ev.Sequence, &ev.ID, &ev.Type, &ev.Data, &actor); err != nil {
-			return nil, err
+		ev, e := readEvent(rows)
+		if e != nil {
+			return e
 		}
-		if err = got.extend([]kernel.Event{ev}); err != nil {
-			return nil, err
+		if err = prefix.extend([]kernel.Event{ev}); err != nil {
+			return err
 		}
-		if ev.Sequence == 1 && (ev.Type != "RUN_STARTED" || actor != owner) || ev.Type == "SEGMENT_STARTED" || ev.Type == "SEGMENT_CLOSED" {
-			return nil, ErrEvidence
-		}
-		if ev.Sequence == v.Count && h.Status == "COMPLETED" && (ev.Type != "RUN_COMPLETED" || ev.Data["outcome"] != "COMPLETED" || !reflect.DeepEqual(ev.Data["output"], image.Summary)) {
-			return nil, ErrEvidence
-		}
-		if ev.Sequence <= m.Seq {
-			prior, err = h.foldEvents(prior, []kernel.Event{ev})
-			if err != nil {
-				return nil, err
+		if ev.Sequence == 1 || ev.Type == "CHILDREN_COLLECTED" || ev.Type == "TASK_SUCCEEDED" || ev.Type == "WAIT_OPENED" || ev.Type == "PINNED_READER_REQUIRED" {
+			// One opener, then at most one of each receipt type per
+			// visit. The extended graph limit alone excludes legacy plans.
+			if len(selected) >= 1+4*maxTreeVisits {
+				return ErrEvidence
 			}
-		} else if ev.Sequence <= stop {
-			events = append(events, ev)
+			if ev.Sequence != 1 {
+				ev.Data = Object{"visit": ev.Data["visit"], "taskId": ev.Data["taskId"],
+					"outputDigest": ev.Data["outputDigest"], "digest": ev.Data["digest"]}
+			}
+			selected = append(selected, ev)
 		}
 	}
 	if err = rows.Err(); err != nil {
-		return nil, err
+		return err
 	}
-	if got != c.livePrefix {
-		return nil, ErrEvidence
+	if prefix != *r.live {
+		return ErrEvidence
 	}
-	if m.Seq > 0 && prior != m.Proof {
-		return nil, kernel.ErrConflict
+	if next != nil {
+		if len(next.Events) < len(r.state.Events) {
+			return ErrEvidence
+		}
+		next.Events = append(slices.Clip(selected), next.Events[len(r.state.Events):]...)
 	}
-	m.Proof = prior
-	return events, nil
+	r.state.Events = selected
+	r.cutVerified = true
+	return nil
 }

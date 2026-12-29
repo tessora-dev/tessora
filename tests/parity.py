@@ -173,6 +173,8 @@ def inventory():
         "internal/kernel/reducer.go",
         "internal/store/continuity.go",
         "internal/store/chain.go",
+        "internal/store/frame.go",
+        "internal/store/frame_hash.go",
         "internal/store/pages.go",
         "internal/store/dense.go",
         "internal/store/live.go",

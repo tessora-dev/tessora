@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Streaming workflow history 0.33.0](design/stabilization/streaming-history-0.33.0.md)
+verifies large generations in ledger order. Cold pages, tracing and
+checkpoint verification can now read more than 64 MiB of events in
+one generation. It uses the existing 032 storage format.
+
 [Workflow execution and terminal history 0.32.0](design/stabilization/terminal-history-0.32.0.md)
 reads selected events during ordinary execution and keeps eligible closed
 roots compact. Verified readers can follow a growing prefix without

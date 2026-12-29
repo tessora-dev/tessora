@@ -221,8 +221,8 @@ func TestLiveLargeCancel(t *testing.T) {
 	r, e := l.flip(r, rand.Text())
 	check(t, e)
 	t.Logf("inline bytes=%d live bytes=%d", before, l.liveSize(r.ID))
-	if l.page(r.ID, obj{"action": "events", "limit": 1}, 409)["code"] != "REVISION_CONFLICT" {
-		t.Fatal("cold guard")
+	if page := l.page(r.ID, obj{"action": "events", "limit": 1}, 200); len(page["events"].([]any)) != 1 || page["more"] != true {
+		t.Fatal("cold active read", page)
 	}
 	done, e := l.db.Action(t.Context(), l.scope, rand.Text(), r.ID, "cancel", "stop", r.Revision)
 	check(t, e)

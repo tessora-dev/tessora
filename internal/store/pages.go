@@ -80,6 +80,9 @@ func headFor(ctx context.Context, tx pgx.Tx, p Principal, id, owner string) (cha
 // Read one adjoining seal on each side. Stream rows so that only consecutive
 // decoded frames need to be retained. Check for extra edges outside the page.
 func (h chainHead) span(ctx context.Context, tx pgx.Tx, p Principal, owner string, lo, hi int, lock bool, visit func(chainFrame)) error {
+	return h.readSpan(ctx, tx, p, owner, lo, hi, lock, nil, visit)
+}
+func (h chainHead) readSpan(ctx context.Context, tx pgx.Tx, p Principal, owner string, lo, hi int, lock bool, w *eventWindow, visit func(chainFrame)) error {
 	start, end := max(0, lo-1), min(h.Last, hi+1)
 	q := frameSQL + ` JOIN wf.chain_position pos ON (pos.tenant,pos.ns,pos.run_id)=(r.tenant,r.ns,r.id)
  WHERE pos.tenant=$1 AND pos.ns=$2 AND pos.root=$3 AND pos.generation BETWEEN $4 AND $5
@@ -88,7 +91,7 @@ func (h chainHead) span(ctx context.Context, tx pgx.Tx, p Principal, owner strin
  AND e.chain_prev_id=pos.run_id)=CASE WHEN pos.generation<$6 THEN 1 ELSE 0 END
  AND (SELECT count(*) FROM wf.history e WHERE e.tenant=$1 AND e.ns=$2 AND e.event_type='SEGMENT_CLOSED'
  AND e.chain_next_id=pos.run_id)=CASE WHEN pos.generation>0 THEN 1 ELSE 0 END
- ORDER BY pos.generation`
+ ORDER BY pos.generation,ledger.sequence`
 	if lock {
 		q += " FOR UPDATE OF r"
 	}
@@ -100,16 +103,30 @@ func (h chainHead) span(ctx context.Context, tx pgx.Tx, p Principal, owner strin
 	var prev chainFrame
 	g := start
 	for rows.Next() {
-		f, e := scanFrame(rows)
+		f, e := scanFrame(rows, w)
 		if e != nil {
 			return e
+		}
+		// For a first live page the ordered statement, including its
+		// header, is the snapshot. Only a strictly newer append on
+		// this same tail can replace the initial view. densePage still
+		// checks the epoch and adjacency after the stream is consumed.
+		if w != nil && w.coldTail != nil && g == h.Last && f.live && f.ID == h.Latest {
+			v := w.coldTail
+			if f.Revision < v.Revision || f.Events < v.Count ||
+				(f.Events != v.Count && f.Revision == v.Revision) ||
+				(f.Revision == v.Revision && f.Status != v.Status) {
+				return kernel.ErrConflict
+			}
+			v.Count, v.Revision, v.Status = f.Events, f.Revision, f.Status
+			h.Revision, h.Status = f.Revision, f.Status
 		}
 		if f.Generation != g || (g == 0 && f.ID != h.Root) || (g < h.Last) != (f.Status == "CONTINUED") ||
 			(g == h.Last && (f.ID != h.Latest || f.Status != h.Status || f.Revision != h.Revision)) ||
 			((g == 0 || g > start) && !f.links(prev, owner, g)) {
 			return ErrEvidence
 		}
-		if g >= lo && g <= hi {
+		if visit != nil && g >= lo && g <= hi {
 			visit(f)
 		}
 		prev = f
@@ -139,16 +156,6 @@ func (h chainHead) sign(p Principal, action string, m pageMark) string {
 }
 
 func eventSeed(run string) string { return hash("dense-events/v1/" + run) }
-func (m pageMark) matches(h chainHead, run string, events []kernel.Event) bool {
-	var proof string
-	var err error
-	if m.Stamp == "" {
-		proof, err = registry.Digest([]any{run, events})
-	} else {
-		proof, err = h.foldEvents(eventSeed(run), events)
-	}
-	return err == nil && proof == m.Proof
-}
 
 type eventInfo struct {
 	Generation int    `json:"generation"`
@@ -225,7 +232,7 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 		if e != nil {
 			return out, e
 		}
-		// A successful warm page was sampled at a committed tail revision.
+		// A successful page was sampled at a committed tail revision.
 		// Only a newer revision of that same active tail may be ignored.
 		if err == nil && out.follow && now.Revision >= out.Revision && now.key == h.key &&
 			(now.Status == "RUNNING" || now.Status == "WAITING" || now.Status == "PAUSING" || now.Status == "PAUSED") {
@@ -243,45 +250,25 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 		}
 		return out, nil
 	}
-	invalid := false
 	stale := false
-	var emitted []kernel.Event
-	err = h.span(ctx, tx, p, owner, lo, hi, false, func(f chainFrame) {
-		if cmd.Action == "segments" {
-			if f.Generation == lo && cmd.Cursor != "" {
-				proof, _ := registry.Digest([]any{h.Target, f.state.Events[0].Data["checkpoint"]})
-				if m.Proof != proof {
-					stale = true
-				}
-			}
-			m.Proof, _ = registry.Digest([]any{h.Target, f.Checkpoint})
-			out.Segments = append(out.Segments, f.segmentInfo)
-			m.Gen = f.Generation + 1
-			out.More = m.Gen <= end
+	var w *eventWindow
+	if cmd.Action == "events" {
+		w = &eventWindow{head: h, start: m, end: hi, limit: cmd.Limit}
+	}
+	err = h.readSpan(ctx, tx, p, owner, lo, hi, false, w, func(f chainFrame) {
+		if w != nil {
 			return
 		}
-		if f.Generation == lo && m.Seq > 0 {
-			if m.Seq > f.Events {
-				invalid = true
-				return
-			}
-			if !m.matches(h, f.ID, f.state.Events[:m.Seq]) {
+		if f.Generation == lo && cmd.Cursor != "" {
+			proof, _ := registry.Digest([]any{h.Target, f.first.Data["checkpoint"]})
+			if m.Proof != proof {
 				stale = true
-				return
 			}
 		}
-		for _, ev := range f.state.Events {
-			if f.Generation == m.Gen && ev.Sequence <= m.Seq {
-				continue
-			}
-			if len(out.Events) == cmd.Limit {
-				out.More = true
-				break
-			}
-			out.Events = append(out.Events, eventInfo{f.Generation, f.ID, ev.Sequence, ev.Type})
-			m.Gen, m.Seq = f.Generation, ev.Sequence
-			emitted = f.state.Events[:ev.Sequence]
-		}
+		m.Proof, _ = registry.Digest([]any{h.Target, f.Checkpoint})
+		out.Segments = append(out.Segments, f.segmentInfo)
+		m.Gen = f.Generation + 1
+		out.More = m.Gen <= end
 	})
 	// A writer may have advanced the tail or completed a retention batch
 	// between the header and the range read. A retry keeps the original cursor.
@@ -295,13 +282,11 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 	if err != nil {
 		return out, err
 	}
-	if invalid || cmd.Action == "events" && hi < end && !out.More {
-		return out, ErrEvidence
-	}
-	if len(out.Events) > 0 {
-		m.Stamp = "span"
-		m.Proof, err = h.foldEvents(eventSeed(out.Events[len(out.Events)-1].Run), emitted)
-		if err != nil {
+	if w != nil {
+		if err = w.apply(&out, &m); err != nil {
+			return out, err
+		}
+		if hi < end && !out.More {
 			return out, ErrEvidence
 		}
 	}

@@ -27,17 +27,32 @@ func TestDenseUpgrade(t *testing.T) {
 	check(t, l.admin.QueryRow(t.Context(), `SELECT cursor_key::text,snapshot FROM wf.chain_position x
  JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(x.tenant,x.ns,x.run_id)
  WHERE x.ns=$1 AND x.run_id='0'`, l.scope.Namespace).Scan(&key, &s))
-	proof, e := registry.Digest([]any{"0", s.Events[:19]})
-	check(t, e)
-	mark := struct {
-		Gen, Seq, End int
-		Proof         string
-	}{0, 19, -1, proof}
-	raw, _ := json.Marshal(mark)
-	signed, _ := json.Marshal([]any{"chain-page/v1", "acme", l.scope.Namespace, "ops", "0", "events", mark})
-	mac := hmac.New(sha256.New, []byte(key))
-	mac.Write(signed)
-	cursor := base64.RawURLEncoding.EncodeToString(append(raw, mac.Sum(nil)...))
+	oldCursor := func(seq int) string {
+		t.Helper()
+		proof, e := registry.Digest([]any{"0", s.Events[:seq]})
+		check(t, e)
+		mark := struct {
+			Gen, Seq, End int
+			Proof         string
+		}{0, seq, -1, proof}
+		raw, _ := json.Marshal(mark)
+		signed, _ := json.Marshal([]any{"chain-page/v1", "acme", l.scope.Namespace, "ops", "0", "events", mark})
+		mac := hmac.New(sha256.New, []byte(key))
+		mac.Write(signed)
+		return base64.RawURLEncoding.EncodeToString(append(raw, mac.Sum(nil)...))
+	}
+	// A legacy cursor already at the tail must migrate even on an
+	// empty page. Force another cold read to check the returned proof.
+	cursor := oldCursor(len(s.Events))
+	for range 2 {
+		empty := l.page("0", obj{"action": "events", "limit": 1, "cursor": cursor}, 200)
+		if empty["more"] != false || empty["events"] != nil || empty["cursor"] == "" {
+			t.Fatal(empty)
+		}
+		cursor = empty["cursor"].(string)
+		l.exec("UPDATE wf.runs SET snapshot=snapshot WHERE ns=$1 AND id='0'")
+	}
+	cursor = oldCursor(19)
 	w := denseWalk{l: l, n: 513, seen: 19, cursor: cursor}
 	w.page(41)
 	w.page(200)

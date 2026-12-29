@@ -9,6 +9,8 @@ import (
 	"reflect"
 )
 
+const maxTreeVisits = 8192
+
 func liveChild(status string) bool {
 	switch status {
 	case "RUNNING", "WAITING", "PAUSING", "PAUSED":
@@ -56,7 +58,7 @@ func (db Store) admitTree(ctx context.Context, tx pgx.Tx, p Principal, root *com
 }
 func (db Store) admitGraphs(ctx context.Context, tx pgx.Tx, p Principal, root *compiler.Plan, rule *Trigger) error {
 	plans := map[string]*compiler.Plan{}
-	remaining, visits := 513, 8192
+	remaining, visits := 513, maxTreeVisits
 	text := false
 	var walk func(*compiler.Plan, int, int) error
 	walk = func(plan *compiler.Plan, depth, weight int) error {

@@ -27,7 +27,7 @@ func (db Store) writeDelta(ctx context.Context, tx pgx.Tx, p Principal, run stri
 		return ErrEvidence
 	}
 	if base != nil {
-		if !active(s) && !finalRoot(s) {
+		if !active(s) && !finalRoot(s) && s.Status != "CONTINUED" {
 			r := locked{state: old, live: base}
 			if err := r.expand(ctx, tx, p, run, &s); err != nil {
 				return err
@@ -144,11 +144,13 @@ func queue(ctx context.Context, b *pgx.Batch, p Principal, run, id, dispatch, po
 }
 
 type locked struct {
-	live     *livePrefix
-	state    kernel.State
-	release  string
-	revision int
-	now      time.Time
+	continuedNext string
+	cutVerified   bool
+	live          *livePrefix
+	state         kernel.State
+	release       string
+	revision      int
+	now           time.Time
 }
 
 func lockRun(ctx context.Context, tx pgx.Tx, p Principal, id string) (locked, error) {
@@ -158,7 +160,7 @@ func lockState(ctx context.Context, tx pgx.Tx, p Principal, id string, mode hist
 	var r locked
 	var image liveImage
 	var packed, live, valid bool
-	err := tx.QueryRow(ctx, `SELECT snapshot,release_id,revision,snapshot ? 'HistoryRef',snapshot ? 'Live',
+	err := tx.QueryRow(ctx, `SELECT CASE WHEN state='CONTINUED' THEN snapshot-'Events' ELSE snapshot END,release_id,revision,state='CONTINUED' OR snapshot ? 'HistoryRef',snapshot ? 'Live',
  CASE WHEN snapshot ? 'Closed' THEN jsonb_typeof(snapshot->'Closed')='object' WHEN snapshot ? 'Live' THEN live_epoch IS NOT NULL AND snapshot->>'Status'=state
  AND snapshot->'Events'='null'::jsonb AND snapshot->'Input'=input
  ELSE live_epoch IS NULL END IS TRUE FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3 FOR UPDATE`, p.Tenant, p.Namespace, id).Scan(&image, &r.release, &r.revision, &packed, &live, &valid)
@@ -192,7 +194,9 @@ func lockState(ctx context.Context, tx pgx.Tx, p Principal, id string, mode hist
 		r.live = image.Live
 		switch {
 		case mode == singleEvent && r.state.Pending == "":
-		case mode == execution && (r.state.Segment == nil || r.state.Segment.Barrier == nil):
+		case mode == cutHistory || mode == execution && r.state.Segment != nil && r.state.Segment.Barrier != nil:
+			err = r.prepareCut(ctx, tx, p, id, nil)
+		case mode == execution:
 			r.state.Events, err = projectEvents(ctx, tx, p, id)
 			if err == nil && len(r.state.Events) > 4096 {
 				err = r.expand(ctx, tx, p, id, nil)
@@ -207,6 +211,7 @@ func lockState(ctx context.Context, tx pgx.Tx, p Principal, id string, mode hist
 			return locked{}, e
 		}
 		r.state = frame.state
+		r.continuedNext, _ = frame.last.Data["next"].(string)
 	}
 	if err == nil && r.state.Control != nil {
 		digest, e := registry.Digest(r.state.Control)

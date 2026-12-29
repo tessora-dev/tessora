@@ -113,6 +113,23 @@ func queueSnapshot(ctx context.Context, tx pgx.Tx, b *pgx.Batch, p Principal, ru
 		b.Queue("UPDATE wf.runs SET snapshot=$4,state=$5,revision=revision+1 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, run, s, s.Status)
 		return nil
 	}
+	// A continued image remains inline until an authorized retention
+	// decision. Build the old wire shape in PostgreSQL, with the new
+	// suffix in the same transaction. Only the suffix crosses the wire.
+	if s.Status == "CONTINUED" {
+		delta := s.Events[len(old.Events):]
+		s.Events = nil
+		b.Queue(`UPDATE wf.runs r SET state='CONTINUED',revision=revision+1,
+ snapshot=jsonb_set($4::jsonb,'{Events}',`+eventArray+` || $5::jsonb)
+ WHERE tenant=$1 AND ns=$2 AND id=$3 AND live_epoch IS NOT NULL
+ AND snapshot->'Live'=$6::jsonb`, p.Tenant, p.Namespace, run, s, delta, base).Exec(func(tag pgconn.CommandTag) error {
+			if tag.RowsAffected() != 1 {
+				return ErrEvidence
+			}
+			return nil
+		})
+		return nil
+	}
 	next := *base
 	delta, err := normalized(s.Events[len(old.Events):])
 	if err != nil {

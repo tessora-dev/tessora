@@ -76,7 +76,11 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			}
 			return chain, nil
 		}
-		r, err := lockRun(ctx, tx, p, run)
+		mode := fullHistory
+		if cmd.Action == "continue" || cmd.Action == "migrate" || cmd.Action == "status" {
+			mode = cutHistory
+		}
+		r, err := lockState(ctx, tx, p, run, mode)
 		if err != nil {
 			return nil, err
 		}
@@ -90,6 +94,9 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 				out["previous"] = s.Segment.Previous
 				out["generation"] = s.Segment.Number
 				out["retries"] = s.Segment.Retries
+			}
+			if r.continuedNext != "" {
+				out["next"] = r.continuedNext
 			}
 			if len(s.Events) > 0 {
 				last := s.Events[len(s.Events)-1]
