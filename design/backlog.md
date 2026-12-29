@@ -4782,3 +4782,72 @@ given directly to an old program. No production deployment, migration
 crash recovery, multi-host outage, partition arbitration, or #18 historical
 certification was tested. Next gate is a second human operator following
 the handbook on a separately provisioned internal cell.
+
+## 2026-12-30 · K05 / B03 · 0.38.0 advanced composition
+
+Integrated the 0.34–0.37 pilot series and the separate #16 / #18 follow-up
+at 6d062fc, preserving the two evidence histories. The candidate under
+test was aa5b1a7. See [advanced composition](stabilization/composition-0.38.0.md)
+for the additive control schema, execution rules and deployment boundary.
+
+- A typed call or Map can explicitly inherit the active case and revision.
+  The parent input is checked at launch, including later windows. The
+  projection cannot supply either identifier. A typed human decision can
+  join a scoped signal and a task at a quorum without starting outside work.
+- Nested loops retain per-item recovery on pure leaves. An inherited case
+  or compensated call rejects a restart allowance. Mixed child checkpoints
+  remain on the original run. No migration or role change was required.
+- A sequential root can register a pinned handler on each successful call.
+  Before dispatch, the control path verifies the outstanding order and the
+  settled child's return against both queued inputs. An unknown outcome
+  keeps the incident open. No external provider gained a replay path.
+
+### Reproduction and observations
+
+With the local Go cache, Python requirements, Docker images, nats-server,
+browser and archive prerequisites described in the test guides, run from a
+clean checkout. The final kit argument may point at an independently saved
+0.36 export. Omit it to rebuild the kit without comparing the saved zip.
+
+```sh
+go vet ./...
+go test -race -count=1 -v ./...
+python3 -B tests/verify.py
+python3 -B tests/parity.py --known
+python3 -B tests/parity.py --profile legacy-supported-v2
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/nested-batch.yaml
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 5m -v -run '^TestAdvanced'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+sh tests/pilot/accept.sh --kit "$KIT"
+sh tests/compat16/replay.sh
+```
+
+- Vet, offline verifier and both CLI validations passed. Standalone race
+  run had 242 top-level passes and 233 skips. Service-backed race run had
+  437 top-level passes and 38 skips. Counts overlap. The supported route
+  profile passed 43/43. Legacy remains 43/44 due to retired resolveIncident.
+- All 18 focused service scenarios passed. Six quorum cases check ordinary
+  arrival, cancellation, expiry, stale evidence and racing votes. Ten undo
+  cases cover rejection, ambiguity, cancellation, handler failure, lost or
+  reordered entries, corrupt inputs and a cancelled in-flight pure child.
+  The other two cases verify nested item replacement after restart and
+  reversed completion of two case-bound Map items. Compiler tests also
+  check the 192-leaf maximum and reject incompatible or untyped handlers.
+- The pilot ran twice on fresh disposable cells, with seven handoff tests,
+  fifteen portability cases, ten segment tests and both independent Pack
+  lifecycles. The saved developer kit matched SHA-256
+  `02bad0846a3f11f03079ecdaffc3fc15f30a67b44725b4a1f1af90260859f276`.
+  The earlier compatibility replay at 6d062fc reproduced old code writing
+  with a current login in the isolated clone. Keep #16 conditional.
+- Claude reviewed the implementation and counterexamples statically in
+  the existing review terminal. Follow-ups checked the compiler rejection
+  location, exact incident code, outstanding order, cancellation and
+  catalog restrictions. No open integration blocker was identified.
+  The local coordinator ran the tests separately.
+
+Trust still depends on admitted pure workers respecting their contract.
+The new history checks apply to typed control calls. No new production
+load measurements, independent historical certification (#18), physical
+host failover or public release was attempted. Next unblocked gate is an
+independent human operator running the pilot handbook on a separate cell.
