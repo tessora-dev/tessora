@@ -26,9 +26,11 @@ func TestLiveFollow(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 8*time.Minute)
 	defer cancel()
 	original := l.liveSize(r.ID)
+	end := capacityPhase(l, "dense-convert")
 	start := time.Now()
 	r, e := l.flip(r, rand.Text())
 	check(t, e)
+	end()
 	small := l.liveSize(r.ID)
 	if small >= original/4 {
 		t.Fatal("no savings")
@@ -89,7 +91,9 @@ func TestLiveFollow(t *testing.T) {
 		}
 		reads++
 	}
+	end = capacityPhase(l, "dense-page", pool)
 	page()
+	end()
 	if seen != 256 {
 		t.Fatal("cold count")
 	}

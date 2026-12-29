@@ -148,13 +148,16 @@ func TestChainScale(t *testing.T) {
 	original := ledger()
 	view := obj{"action": "segments", "from": 9876, "limit": 1}
 	start = time.Now()
+	end := capacityPhase(l, "chain-seek")
 	p := l.page("5000", view, 200)
+	end()
 	if p["root"] != "0" || p["latest"] != "10000" || p["segments"].([]any)[0].(obj)["id"] != "9876" {
 		t.Fatal(p)
 	}
 	t.Logf("seek from 5000 to 9876 %v", time.Since(start))
 	_, _, live := l.chainFixture()
 	for _, keep := range []int{0, n} {
+		end = capacityPhase(l, fmt.Sprintf("chain-keep-%d", keep))
 		start = time.Now()
 		for step := 1; ; step++ {
 			if step > 82 {
@@ -176,6 +179,7 @@ func TestChainScale(t *testing.T) {
 				break
 			}
 		}
+		end()
 		if original != ledger() {
 			t.Fatal("authoritative history changed")
 		}
