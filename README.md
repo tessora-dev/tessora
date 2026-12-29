@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Long workflow capacity 0.35.0](design/stabilization/capacity-0.35.0.md)
+checks each inline event against the scoped history in place. The
+disposable comparison covers 100,000 events, a 65 MiB history,
+10,001 generations and a two-tenant 30-minute soak.
+
 [Workflow failure recovery 0.34.0](design/stabilization/portability-0.34.0.md)
 tests lost external replies, budget and report recovery, and guarded
 rollback in 15 isolated scenarios. Run `sh tests/portability/run.sh`.

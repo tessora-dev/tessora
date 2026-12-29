@@ -94,7 +94,7 @@ func queueSnapshot(ctx context.Context, tx pgx.Tx, b *pgx.Batch, p Principal, ru
 		var root, valid bool
 		err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.chain_position WHERE tenant=$1 AND ns=$2 AND run_id=$3),
   CASE WHEN snapshot ? 'Live' THEN live_epoch IS NOT NULL
-   ELSE coalesce(snapshot->'Events'=`+eventArray+`,false) END
+   ELSE `+snapshotMatches+` END
   FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, run).Scan(&root, &valid)
 		if err != nil {
 			return err

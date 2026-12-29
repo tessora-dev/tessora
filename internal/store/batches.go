@@ -99,7 +99,7 @@ func advanceBatch(ctx context.Context, tx pgx.Tx, p Principal, id, owner string,
 		if apply && len(changing) > 0 {
 			tag, e := tx.Exec(ctx, `UPDATE wf.runs r SET snapshot=CASE WHEN v.pack
     THEN (r.snapshot-'Events')||jsonb_build_object('HistoryRef',v.digest)
-    ELSE (r.snapshot-'HistoryRef')||jsonb_build_object('Events',`+eventArray+`) END
+    ELSE jsonb_set(r.snapshot-'HistoryRef','{Events}',`+eventArray+`) END
     FROM unnest($3::text[],$4::text[],$5::boolean[]) v(id,digest,pack)
     WHERE r.tenant=$1 AND r.ns=$2 AND r.id=v.id AND r.state='CONTINUED'`, p.Tenant, p.Namespace, changing, digests, desired)
 			if e != nil {

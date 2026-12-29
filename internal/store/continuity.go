@@ -120,8 +120,8 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 		evidence = r.live
 	}
 	err = tx.QueryRow(ctx, `SELECT r.input=$4::jsonb AND r.state=$5 AND
- CASE WHEN $10::boolean THEN r.snapshot->'Live'=$9::jsonb ELSE (CASE WHEN r.snapshot ? 'Live' THEN $9::jsonb ELSE r.snapshot->'Events' END)=(SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'type',event_type,'id',id,'data',payload) ORDER BY sequence)
- FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3) END
+ CASE WHEN $10::boolean THEN r.snapshot->'Live'=$9::jsonb ELSE `+matchesInline+
+		`CASE WHEN r.snapshot ? 'Live' THEN $9::jsonb ELSE r.snapshot->'Events' END`+inlineSource+` END
  AND (SELECT count(*) FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND NOT cancelled AND fired_at IS NULL)=CASE WHEN r.state='WAITING' THEN 1 ELSE 0 END
  AND (SELECT count(*) FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND run_id=$3)=$6
  AND (SELECT count(*) FROM wf.visits WHERE tenant=$1 AND ns=$2 AND run_id=$3)=$7

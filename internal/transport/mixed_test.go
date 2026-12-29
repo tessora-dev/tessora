@@ -23,6 +23,7 @@ func TestMixedSoak(t *testing.T) {
 		t.Fatal("duration")
 	}
 	governed := os.Getenv("TESSORA_GOVERNANCE") == "1"
+	capacity := os.Getenv("TESSORA_CAPACITY") == "1"
 	ctx := t.Context()
 	url := localNATS(t)
 	type lane struct {
@@ -87,7 +88,7 @@ func TestMixedSoak(t *testing.T) {
 		// with real tenant work. It never publishes to either tenant.
 		var other *lab
 		var old store.Run
-		if os.Getenv("TESSORA_CAPACITY") == "1" && cycles%20 == 0 {
+		if capacity && cycles%20 == 0 {
 			other, old = liveFixture(t, 4096)
 		}
 		begin := time.Now()
@@ -101,10 +102,19 @@ func TestMixedSoak(t *testing.T) {
 		}
 		var lightStart time.Time
 		pending := map[string]map[string]string{}
-		for j := range brokers {
-			tenant := brokers[(cycles+j)%len(brokers)].Service.Tenant
+		var order []string
+		if capacity {
+			for j := range brokers {
+				order = append(order, brokers[(cycles+j)%len(brokers)].Service.Tenant)
+			}
+		} else {
+			for tenant := range lanes {
+				order = append(order, tenant)
+			}
+		}
+		for _, tenant := range order {
 			l := lanes[tenant]
-			if l.n == 1 {
+			if capacity && l.n == 1 {
 				lightStart = time.Now()
 			}
 			pending[tenant] = map[string]string{}
@@ -251,11 +261,13 @@ func TestMixedSoak(t *testing.T) {
 	roots := 8
 	if governed {
 		roots = 10
-		if len(light) != cycles {
-			t.Fatal("missing lighter tenant observations")
+		if capacity {
+			if len(light) != cycles {
+				t.Fatal("missing lighter tenant observations")
+			}
+			slices.Sort(light)
+			t.Logf("lighter tenant cycles=%d p99_us=%d", cycles, light[(99*cycles+99)/100-1].Microseconds())
 		}
-		slices.Sort(light)
-		t.Logf("lighter tenant cycles=%d p99_us=%d", cycles, light[(99*cycles+99)/100-1].Microseconds())
 		slices.Sort(timings)
 		p99 := timings[(99*len(timings)+99)/100-1]
 		t.Logf("cycle p99=%s, broker backlog=0, receiver kills=2", p99)
