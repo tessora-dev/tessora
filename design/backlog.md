@@ -4414,6 +4414,92 @@ checks passed after priming. Claude reviewed the integration and CI
 delta statically. No engine, dependency version or public API changed.
 The next check is the complete Linux verification job on the new commit.
 
+### 2026-12-29 · #16 compatibility and #18 stabilization follow-up
+
+Local acceptance branch off integrated f27ab8e. #13 and #17 were closed for the
+pilot. No deployment, frozen profile change or release approval.
+
+**#16 · conditional.** Keep incompatible semantics behind a separately approved
+profile. The rehearsal builds two Go probes against 7cf9a75 (0.7.0) and f27ab8e
+(0.33.0) from git objects. PostgreSQL 16 ran a real WAITING parent with a
+queued child. The old kernel schema and migrations through 013 compared equal.
+Drain the old program, disable its login and revoke runtime membership, verify
+zero sessions and refused reconnects, then apply 014–032, install tenant
+isolation, bind the replacement login and index existing chains. The rehearsal
+used an administrative migration account and restricted execution accounts.
+
+Both maintenance readers reproduced the pinned release digest. Reject a wrong
+pack, adopt 1.0.0, stage and adopt 1.1.0. The stale reader's Tick and Claim
+returned conflict. Repeating the applied result and submitting it under a
+different key (stale) left history, attempt and output counts unchanged.
+The parent completed with one successful attempt and one output. To downgrade,
+stage the compatible 1.0.0 pin at the current revision and adopt it, verify
+that 1.1.0 is fenced, read the unchanged terminal state and history, then
+start a fresh case on the original release. This is a pack downgrade only.
+Never reuse the replacement login in a pre-management executable. In a
+disposable clone the old code could still write with that login. Keep old
+processes drained and credentials isolated. No database downgrade or physical
+host failover was exercised.
+
+**#18 · partial.** A 64-run invalid OpenAPI probe on f27ab8e returned four
+different first failures (a 7, b 9, c 10, d 38). The verifier now sorts
+reference objects, paths, methods, media, examples and response codes.
+The stabilization.2 verifier selected a 64/64 and unresolved_reference
+64/64. The existing two-invalid-controls evidence ID check passed. Compare
+IDs within a verifier version only. No public API or authority change.
+
+* F5. A denied cancellation stops the pass at the first entry. A transient
+  lock and a separate bad row still permit the later eligible row to expire.
+  Revoking receipt INSERT after preparing cases caused SQLSTATE 42501 after
+  case cancellation. Restoring the grant and running a fresh planner twice
+  recovered one expiry receipt, one closure and one outbox entry. Stop on
+  missing authority. No automatic supervisor restart is claimed. An early
+  probe exhausted PostgreSQL slots (53300). Reusing test clients and closing
+  fresh ones promptly fixed it without raising the connection limit.
+* F8. Missing receipt verification blocked delivery and authorized recovery
+  before provider I/O. Shadow rejected a bit-flipped enrolled signature in
+  a separate database with one write, one lookup and MANUAL_REVIEW. All four
+  TestProviderLoss cases passed. Fixture trust only.
+* Go vet, offline verifier, fork validation and the race run (234 top-level
+  passes, 227 skips) passed. Full service integration with race passed 424
+  and skipped 37. M2 passed 7 with zero skips. Shadow passed 13 with two
+  subprocess-only entry points skipped in the outer run. The integration
+  run preceded the last M2-only assertion and packaging of the #16 probes.
+  The final M2, offline race and compatibility runs covered those changes.
+  On the base, 14 selected service checks passed after provisioning S3,
+  plus the 12-cell smoke matrix. No endurance claim. Claude reviewed the
+  diffs statically in the existing Orca tab. Tests were run separately.
+* Frozen edition 0.6.0 from the consolidated 0.6.1 archive on stabilization.2
+  passed schemas. Histories returned 1 (68 trials, 936 rows). At sequence 11
+  history-publish-lost expects EffectObserved and sees IncidentClaimed.
+  ADR-001's explicit comparison matches but keeps strict failure. Signatures
+  returned 2, independent_trust_required, 23 bindings. Archived 0.6.3
+  evidence is separately verifiable and its policy expired 2026-12-25.
+  Next for #18 is independently sourced historical public bindings with
+  their authenticated pin and owner disposition of the frozen discrepancy.
+
+Reproduce from the repository root with both git objects, cached dependencies,
+fixture images, nats-server and the original extracted spec and parent ZIP.
+The last two commands intentionally return 1 and 2 on these inputs.
+
+```sh
+export GOPROXY=off GOWORK=off
+: "${TESSORA_VERIFY_ROOT:?extracted spec}" "${TESSORA_PARENT:?parent ZIP}"
+sh tests/compat16/replay.sh
+go vet ./...
+python3 -B tests/verify.py
+go run ./cmd/tessora validate examples/fork.yaml
+go test -count=1 -race -v ./...
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+sh tests/m2.sh
+sh tests/shadow.sh
+out=$(mktemp -d)
+go build -o "$out/tessora" ./cmd/tessora
+"$out/tessora" verify schemas --root "$TESSORA_VERIFY_ROOT" --report "$out/schemas.json"
+"$out/tessora" verify histories --root "$TESSORA_VERIFY_ROOT" --sandbox docker-local --schedule-correction confirm-before-claim-v1 --report "$out/compare.json"
+"$out/tessora" verify signatures --root "$TESSORA_VERIFY_ROOT" --parent "$TESSORA_PARENT" --report "$out/signatures.json"
+```
+
 ## 2026-12-29 · A02 / #15 · 0.34.0 workflow failure recovery
 
 [Recovery guide](stabilization/portability-0.34.0.md). Local test commit

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jackc/pgx/v5/pgconn"
 	"os"
 	"slices"
 	"strings"
@@ -14,6 +13,8 @@ import (
 
 	"example.com/tessora/internal/native"
 	"example.com/tessora/internal/verify"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func TestSweepRetriesOnlyTransientFailures(t *testing.T) {
@@ -35,6 +36,21 @@ type failCancellation struct {
 func (f failCancellation) cancel(ctx context.Context, a preparation) error {
 	if a.Activation == f.activation {
 		return &pgconn.PgError{Code: "23505"}
+	}
+	return f.provisioner.cancel(ctx, a)
+}
+
+// One case denies cancellation. The planner must not retry it as contention.
+type refusedCancellation struct {
+	provisioner
+	first string
+	seen  []string
+}
+
+func (f *refusedCancellation) cancel(ctx context.Context, a preparation) error {
+	f.seen = append(f.seen, a.Activation)
+	if a.Activation == f.first {
+		return denied
 	}
 	return f.provisioner.cancel(ctx, a)
 }
@@ -163,6 +179,20 @@ func (l *lab) waveE() {
 	if e = unauthorized.sweep(ctx); e != denied {
 		t.Fatal("cancellation authority failure suppressed", e)
 	}
+
+	refused := p
+	probe := &refusedCancellation{provisioner: refused.cases, first: busy.Activation}
+	refused.cases = probe
+	if err := refused.sweepPages(ctx, 1); err != denied {
+		t.Fatal("first denial ignored", err)
+	}
+	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 0)
+	// ready is sorted after busy and is already expired. The subsequent
+	// sweep must retire this exact activation without changing its inputs.
+	if !slices.Equal(probe.seen, []string{busy.Activation}) || busy.Activation >= ready.Activation {
+		t.Fatal("unexpected cancellation order", probe.seen)
+	}
+	t.Log("F5 a denied cancellation stopped this pass before later pages")
 	sweeper := makePlanner()
 	locker, err := l.client("case").begin(ctx)
 	check(t, err)
@@ -208,12 +238,59 @@ func (l *lab) waveE() {
 	if _, e = p.prepare(ctx, ready.intent); e != expired {
 		t.Fatal("expired business key")
 	}
+	// Revoke actual INSERT only in this test's throwaway isolated database.
+	// Cancel commits on the case connection before the planner writes its receipt.
+	cfg := l.cfg.Copy()
+	cfg.Database = "isolated"
+	testAdmin, connErr := pgx.ConnectConfig(ctx, cfg)
+	check(t, connErr)
+	defer testAdmin.Close(ctx)
+	_, errDeny := testAdmin.Exec(ctx, "REVOKE INSERT ON tessora_dynamic.receipts FROM m2_planner")
+	check(t, errDeny)
+	defer testAdmin.Exec(context.Background(), "GRANT INSERT ON tessora_dynamic.receipts TO m2_planner")
+	fault := sweeper
+	fault.idle = func(a preparation) bool { return a.Activation == busy.Activation }
+	bounded, stop := context.WithTimeout(ctx, 10*time.Second)
+	defer stop()
+	expect(t, fault.runSweeper(bounded), "42501")
+	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 1)
+	checkOnce := func(receipts int) {
+		var confirmed bool
+		var actual int
+		check(t, l.run("planner", func(tx *transaction) error {
+			return tx.row("select count(*) from tessora_dynamic.receipts where operation='expire' and target=$1", busy.Activation).Scan(&actual)
+		}))
+		if actual != receipts {
+			t.Fatal("expiry receipt count", actual, receipts)
+		}
+		check(t, testAdmin.QueryRow(ctx, `select
+          (select count(*) from tessora_m2.cases where id=$1 and state='CANCELLED')=1
+          and (select count(*) from tessora_m2.journal where case_id=$1 and kind='CaseClosed')=1
+          and (select count(*) from tessora_m2.outbox where case_id=$1 and body->>'state'='CANCELLED')=1`, busy.Case).Scan(&confirmed))
+		if !confirmed {
+			t.Fatal("cancel not committed exactly once")
+		}
+	}
+	checkOnce(0)
+	_, grantErr := testAdmin.Exec(ctx, "GRANT INSERT ON tessora_dynamic.receipts TO m2_planner")
+	check(t, grantErr)
+	t.Log("F5 real grant loss 42501 stopped sweeper after cancellation without its expiry receipt")
+
 	check(t, l.sql("case", "update cases set state='OPEN',version=version+1 where id=$1", blocked.Case))
-	check(t, p.sweep(ctx))
-	check(t, p.sweep(ctx))
+	restarted := makePlanner()
+	defer restarted.db.Close(ctx)
+	hostClients := restarted.cases.(hostCases)
+	defer hostClients.cases.db.Close(ctx)
+	defer hostClients.funding.db.Close(ctx)
+	check(t, restarted.sweep(ctx))
+	check(t, restarted.sweep(ctx))
 	count("case", "select count(*) from cases where state='CANCELLED' and business_key like 'dyn-%'", 3)
 	count("planner", "select count(*) from tessora_dynamic.receipts where operation='expire'", 3)
 	count("planner", "select count(distinct target) from tessora_dynamic.receipts where operation='expire'", 3)
+
+	checkOnce(1)
+	t.Log("F5 restored planner rights and fresh session recovered unique receipt with one closure and one outbox entry")
+
 	t.Log("F5 locked, busy and blocked preparations deferred across pages, later expiry cleaned, retry expired all three once")
 	count("planner", "select count(*) from tessora_dynamic.queue where topic='admitted'", 1)
 	start := make(chan struct{})

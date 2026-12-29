@@ -60,6 +60,18 @@ func (l *lab) inconclusiveEffect(b humanBoundary, g gate, form []byte) {
 				return err
 			},
 		}
+
+		unconfigured := s
+		unconfigured.verifyReceipt = nil
+		sends, reads := p.writes, p.lookups
+		if r, e := unconfigured.deliver(l.ctx, g, form, 3, i); r != "" || e != denied {
+			t.Fatal("missing send verifier", e)
+		}
+		if sends != p.writes || reads != p.lookups {
+			t.Fatal("provider contacted without verifier")
+		}
+		t.Log("F8 missing receipt verifier denies delivery without provider IO")
+
 		receipt, err := s.deliver(ctx, g, form, 3, i)
 		if err != want || receipt != "" {
 			t.Fatalf("expected %v, got receipt=%q err=%v", want, receipt, err)
@@ -192,6 +204,19 @@ func (l *lab) expiredSend(b humanBoundary, g gate, form []byte, bin string) {
 			return tx.exec(`select pg_sleep(greatest(0,extract(epoch from (response->>'sendUntil')::timestamptz-clock_timestamp())))
 			 from receipts where operation='effect_intent' and target=$1`, i.Key)
 		}))
+
+		if crash {
+			without := second
+			without.verifyReceipt = nil
+			if p.writes != 1 || p.lookups != 0 {
+				t.Fatal("expected existing unconfirmed intent")
+			}
+			if r, e := without.recoverEffect(ctx, i); e != denied || r != "" || p.lookups != 0 || p.writes != 1 {
+				t.Fatal("missing recovery verifier", e)
+			}
+			t.Log("F8 authorized recovery without verifier denied before lookup")
+		}
+
 		ref, e := second.recoverEffect(ctx, i)
 		if !crash {
 			if e != effectManualReview || ref != "" {
