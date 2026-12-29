@@ -203,14 +203,11 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		n.Path = fmt.Sprintf("/nodes/%d", i)
 		n.Typed = typed
 		n.Control = controlled
-		if typed && !(controlled && (control.IsStep(n.Kind) || n.Kind == "call" || n.Kind == "map")) && n.Kind != "task" && n.Kind != "wait" && n.Kind != "end" && n.Kind != "fork" && n.Kind != "join" {
+		if typed && !(controlled && (control.IsStep(n.Kind) || n.Kind == "human" || n.Kind == "call" || n.Kind == "map")) && n.Kind != "task" && n.Kind != "wait" && n.Kind != "end" && n.Kind != "fork" && n.Kind != "join" {
 			return nil, n.invalid("/kind", "unsupported typed node")
 		}
-		if typed && n.Kind == "wait" {
-			fields := p.data.Properties
-			if fields["caseId"].MinLength < 1 || fields["caseId"].Type != "string" || fields["revision"].Type != "integer" || fields["caseId"].Nullable || fields["revision"].Nullable || fields["caseId"].Default != nil || fields["revision"].Default != nil {
-				return nil, n.invalid("/bind", "wait requires caseId and revision")
-			}
+		if typed && (n.Kind == "wait" || n.Kind == "human") && !p.caseIdentity() {
+			return nil, n.invalid("/bind", n.Kind+" requires caseId and revision")
 		}
 		if _, ok := p.nodes[n.ID]; ok {
 			return nil, n.invalid("/id", "duplicate node ID")

@@ -1,6 +1,7 @@
 package compiler
 
 import (
+	"maps"
 	"strings"
 
 	"example.com/tessora/internal/control"
@@ -13,9 +14,39 @@ type childContract struct {
 	input, output pack.Shape
 }
 
+func (p *Plan) caseIdentity() bool {
+	if p.data == nil {
+		return false
+	}
+	id, rev := p.data.Properties["caseId"], p.data.Properties["revision"]
+	return id.Type == "string" && id.MinLength > 0 && !id.Nullable && id.Default == nil &&
+		rev.Type == "integer" && !rev.Nullable && rev.Default == nil
+}
+
+// Mixed human and compensation graphs must stay with their existing run.
+// A prefix of child results cannot carry a pending approval or undo stack.
+func (p *Plan) MixedComposition() bool {
+	for _, n := range p.nodes {
+		if n.Control && (n.InheritCase || n.Kind == "human" || n.Compensate != "") {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *Plan) childOptions(n *Node) error {
-	if !releaseRef.MatchString(n.Uses) || n.Compensate != "" {
-		return n.invalid("/uses", "typed children require a pinned release without compensation")
+	if !releaseRef.MatchString(n.Uses) {
+		return n.invalid("/uses", "typed children require a pinned release")
+	}
+	if n.Compensate != "" && n.Restarts != 0 {
+		return n.invalid("/bind/restarts", "compensated calls cannot replay")
+	}
+	if raw, present := n.Bind["inheritCase"]; present {
+		if raw != true || !p.caseIdentity() || n.Restarts != 0 {
+			return n.invalid("/bind/inheritCase", "require true, a case-bound parent and no child replay")
+		}
+		n.InheritCase = true
+		delete(n.Bind, "inheritCase")
 	}
 	result, ok := pack.Inputs(n.Bind["returns"])
 	if !ok || !plainResult(result) {
@@ -128,6 +159,12 @@ func (p *Plan) bindChild(n Node) error {
 		}
 	}
 	contract := p.links[n.ID]
+	if n.InheritCase {
+		in.Properties = maps.Clone(in.Properties)
+		for _, name := range []string{"caseId", "revision"} {
+			in.Properties[name] = p.data.Properties[name]
+		}
+	}
 	contract.input = in
 	p.links[n.ID] = contract
 	return nil
@@ -166,14 +203,29 @@ func fitsInput(given, want pack.Shape) bool {
 func (p *Plan) AcceptsChild(child *Plan) bool {
 	for id, link := range p.links {
 		n := p.nodes[id]
+		// The handler receives exactly the committed forward result. No case
+		// authority, nested operations, untyped inputs or artifact readers.
+		if n.Compensate != "" && p.lock[n.Compensate] == child.Digest() {
+			if child.data == nil || !child.Triggerable() || !fitsInput(link.output, *child.data) {
+				return false
+			}
+			for _, key := range []string{"caseId", "revision"} {
+				if _, ok := child.data.Properties[key]; ok {
+					return false
+				}
+			}
+		}
 		if p.lock[n.Uses] != child.Digest() {
 			continue
 		}
 		if child.data == nil || len(child.Artifacts()) != 0 || len(child.exports) == 0 || !fitsInput(link.input, *child.data) {
 			return false
 		}
+		if n.InheritCase && !child.caseIdentity() {
+			return false
+		}
 		for _, key := range []string{"caseId", "revision"} {
-			if _, ok := child.data.Properties[key]; ok {
+			if _, ok := child.data.Properties[key]; ok != n.InheritCase {
 				return false
 			}
 		}

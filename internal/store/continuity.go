@@ -58,7 +58,7 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 	c.barrier = node.Control && (node.Kind == "call" || node.Kind == "map") && (cmd.Action == "continue" || cmd.Action == "automatic")
 	// A fork can have several valid waits. It must finish locally, never
 	// enter the single-checkpoint evidence checks below.
-	if c.barrier && s.Visits[s.Pending].Scope.ForkVisit != "" {
+	if c.barrier && (old.MixedComposition() || s.Visits[s.Pending].Scope.ForkVisit != "") {
 		return "", kernel.ErrConflict
 	}
 	if (!old.Segmentable() && !c.barrier) || old.Digest() != s.Digest {

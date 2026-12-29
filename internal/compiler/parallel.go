@@ -96,7 +96,7 @@ func (p *Plan) CheckCancellation(child bool, startsWork func(string) bool) error
 		if child && n.Compensate != "" {
 			return n.invalid("/bind/compensate", "compensation requires a root workflow")
 		}
-		if !child && !p.early[id] {
+		if !child && !p.early[id] && !n.Control {
 			continue
 		}
 		if n.Kind == "human" && startsWork(n.Assign) {

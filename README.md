@@ -10,6 +10,12 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Advanced composition 0.38.0](design/stabilization/composition-0.38.0.md)
+combines typed case-bound calls and Map windows with human decisions,
+signals and quorum joins. Run `go run ./cmd/tessora validate examples/nested-batch.yaml`
+for a bounded nested loop with per-item recovery. Sequential root calls
+can register a pinned handler for each settled result.
+
 [Internal pilot 0.37.0](design/stabilization/pilot-0.37.0.md)
 rehearses a drained database upgrade, an in-flight application change,
 a Pack downgrade and a witnessed restore on disposable local services.

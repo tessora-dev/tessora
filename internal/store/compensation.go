@@ -68,11 +68,40 @@ func (w transition) startUndo(s kernel.State, queued time.Time) (kernel.State, e
 	if n.Kind != "call" || n.Compensate == "" || n.Compensate != top.Handler || forward.State != "SUCCEEDED" || v.Node != "$undo/"+forward.Node || v.Ordinal != forward.Ordinal {
 		return w.reducer.Block(s, "COMPENSATION_INVALID"), nil
 	}
+	if n.Control {
+		// Both copies of the queued input must agree with the settled child.
+		// A corrupt snapshot cannot invent a different reversal payload.
+		order := make([]string, len(s.Undo))
+		for i, u := range s.Undo {
+			order[i] = u.Visit
+		}
+		var valid bool
+		if err := w.tx.QueryRow(w.ctx, `SELECT EXISTS(SELECT FROM wf.history h
+ JOIN wf.children c ON (c.tenant,c.ns,c.run_id,c.visit_id)=(h.tenant,h.ns,h.run_id,h.payload->>'visit')
+ JOIN wf.history done ON (done.tenant,done.ns,done.run_id)=(c.tenant,c.ns,c.child_id)
+ WHERE h.tenant=$1 AND h.ns=$2 AND h.run_id=$3 AND h.event_type='COMPENSATION_REGISTERED'
+ AND h.payload->>'visit'=$4 AND h.payload->>'handler'=$5 AND h.payload->>'child'=c.child_id
+ AND ARRAY(SELECT reg.payload->>'visit' FROM wf.history reg
+   WHERE (reg.tenant,reg.ns,reg.run_id)=(h.tenant,h.ns,h.run_id)
+   AND reg.event_type='COMPENSATION_REGISTERED' AND NOT EXISTS (
+     SELECT FROM wf.history fin WHERE (fin.tenant,fin.ns,fin.run_id)=(reg.tenant,reg.ns,reg.run_id)
+     AND fin.event_type='COMPENSATION_COMPLETED' AND fin.payload->>'forward'=reg.payload->>'visit')
+   ORDER BY reg.sequence)=$8::text[]
+ AND c.ordinal=0 AND c.generation=0 AND done.event_type='RUN_COMPLETED'
+ AND done.payload->>'outcome'='COMPLETED' AND done.payload->'output'=$6::jsonb
+ AND done.payload->'output'=$7::jsonb)`, w.p.Tenant, w.p.Namespace, w.run, forward.ID, n.Compensate, top.Input, v.Input["input"], order).Scan(&valid); err != nil {
+			return s, err
+		}
+		if !valid {
+			return w.reducer.Block(s, "COMPENSATION_INVALID"), nil
+		}
+	}
 	deadline := queued.Add(n.Timeout())
 	if !w.reducer.Now.Before(deadline) {
 		return w.reducer.Block(s, "COMPENSATION_EXPIRED"), nil
 	}
 	n.Uses = top.Handler
+	n.InheritCase = false // Handlers get the forward result alone.
 	n.Deadline = deadline.Sub(w.reducer.Now).String()
 	w.event(&s, "COMPENSATION_STARTED", Object{"operation": v.ID, "forward": forward.ID, "deadline": deadline.UTC()})
 	return w.spawn(s, n, v)
