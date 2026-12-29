@@ -156,8 +156,8 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 // Split only at a newly opened, solitary checkpoint. No publish or claim
 // exists for the next task. Unsupported workflows progress as before.
 func (db Store) saveProgress(ctx context.Context, tx pgx.Tx, p Principal, run string, r locked, plan *compiler.Plan, s kernel.State) error {
-	normal := func() error { return db.persist(ctx, tx, p, run, r.state, s) }
-	if !db.WorkflowRecovery || db.ContinueAfter < 4 || len(s.Events) < db.ContinueAfter || !plan.Segmentable() || s.Digest != plan.Digest() {
+	normal := func() error { return db.persistTransition(ctx, tx, p, run, r, s) }
+	if !db.WorkflowRecovery || db.ContinueAfter < 4 || r.count(s) < db.ContinueAfter || len(s.Events) == 0 || !plan.Segmentable() || s.Digest != plan.Digest() {
 		return normal()
 	}
 	c := cut{run: run, release: r.release, action: "automatic", plan: plan}
@@ -183,6 +183,11 @@ func (db Store) saveProgress(ctx context.Context, tx pgx.Tx, p Principal, run st
 		return e
 	} else if !ok {
 		return normal()
+	}
+	// ContinueAt and isolation depend on visits and scoped rows. Only
+	// an eligible checkpoint needs the entire ordered ledger for its seal.
+	if err := r.expand(ctx, tx, p, run, &s); err != nil {
+		return err
 	}
 	// A missing or inconsistent first event is checkpoint evidence failure.
 	// Keep database errors distinct so a transient outage remains retryable.

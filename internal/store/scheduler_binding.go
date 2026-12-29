@@ -16,6 +16,7 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='protect_ledger' AND tgenabled IN ('O','A') AND tgfoid='wf.protect_ledger()'::regprocedure)
  AND NOT has_any_column_privilege('wf.history','UPDATE') AND NOT has_table_privilege('wf.history','DELETE,TRUNCATE')
  AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='guard_live' AND tgenabled IN ('O','A') AND tgfoid='wf.guard_live()'::regprocedure)
+ AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='freeze_closed' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.freeze_closed()')) AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='check_closed_append' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.check_closed_append()'))
  AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='stamp_layout' AND tgenabled IN ('O','A') AND tgfoid='wf.stamp_layout()'::regprocedure)
  AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='invalidate_layout' AND tgenabled IN ('O','A') AND tgfoid='wf.invalidate_layout()'::regprocedure)
  AND has_table_privilege('wf.trigger_cursor','SELECT')

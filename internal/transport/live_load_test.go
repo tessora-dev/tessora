@@ -138,8 +138,8 @@ func TestLiveFollow(t *testing.T) {
 			}
 		}
 	}
-	if seen != n+1+writes || during <= n+1 || trace.frames.Load() != 1 || len(result.times) != writes {
-		t.Fatal("progress", seen, during, trace.frames.Load())
+	if seen != n+1+writes || during <= n+1 || trace.frames.Load() != 1 || len(result.times) != writes || conflicts != 0 {
+		t.Fatal("progress", seen, during, trace.frames.Load(), conflicts)
 	}
 	s := l.liveSize(r.ID)
 	if s > small+32 {

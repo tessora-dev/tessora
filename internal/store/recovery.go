@@ -113,7 +113,7 @@ func (db Store) expire(ctx context.Context, p Principal, progress *bool, sweep *
 		}
 		sweep.selected = id
 		sweep.generation = int64(epoch)
-		r, err := lockRun(ctx, tx, p, run)
+		r, err := lockState(ctx, tx, p, run, execution)
 		if err != nil {
 			return err
 		}
@@ -153,7 +153,7 @@ func (db Store) expire(ctx context.Context, p Principal, progress *bool, sweep *
 				}
 			}
 		}
-		return db.persist(ctx, tx, p, run, r.state, s)
+		return db.persistTransition(ctx, tx, p, run, r, s)
 	})
 	return db.backoff(ctx, p, "lease", *sweep, err)
 }

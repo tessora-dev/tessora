@@ -46,11 +46,11 @@ const frameSQL = `SELECT r.id,r.business_key,r.release_id,r.revision,r.state,h.a
  r.snapshot ? 'HistoryRef',COALESCE(r.snapshot->>'HistoryRef',''),
  COALESCE(r.input=r.snapshot->'Input' AND l.digest=r.snapshot->>'Digest'
  AND NOT EXISTS(SELECT FROM wf.children c WHERE (c.tenant,c.ns,c.child_id)=(r.tenant,r.ns,r.id))
- AND CASE WHEN r.snapshot ? 'Live' THEN r.live_epoch IS NOT NULL AND NOT (r.snapshot ? 'HistoryRef')
+ AND CASE WHEN r.snapshot ? 'Closed' THEN ` + validClosed + ` WHEN r.snapshot ? 'Live' THEN r.live_epoch IS NOT NULL AND NOT (r.snapshot ? 'HistoryRef')
  AND r.snapshot->'Events'='null'::jsonb AND jsonb_typeof(r.snapshot->'Live')='object'
  WHEN r.snapshot ? 'HistoryRef' THEN r.state='CONTINUED' AND NOT (r.snapshot ? 'Events')
  ELSE r.snapshot->'Events'=ledger.events END,false),
- CASE WHEN r.snapshot ? 'HistoryRef' OR r.snapshot ? 'Live' THEN (r.snapshot-'HistoryRef') || jsonb_build_object('Events',ledger.events)
+ CASE WHEN r.snapshot ?| ARRAY['HistoryRef','Live','Closed'] THEN (r.snapshot-'HistoryRef') || jsonb_build_object('Events',ledger.events)
  ELSE r.snapshot END
  FROM wf.runs r JOIN wf.releases l ON (l.tenant,l.ns,l.id)=(r.tenant,r.ns,r.release_id)
  JOIN wf.history h ON (h.tenant,h.ns,h.run_id,h.sequence)=(r.tenant,r.ns,r.id,1)
@@ -88,6 +88,9 @@ func scanFrame(row pgx.Row) (chainFrame, error) {
 	}
 	f.state = image.State
 	s := &f.state
+	if image.Closed != nil && (!finalRoot(*s) || !image.Closed.matches(s.Events)) {
+		return f, ErrEvidence
+	}
 	if image.Live != nil && (!active(*s) || !image.Live.matches(s.Events)) {
 		return f, ErrEvidence
 	}

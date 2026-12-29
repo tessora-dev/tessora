@@ -63,7 +63,7 @@ func (db Store) Signal(ctx context.Context, p Principal, f Signal) (Object, erro
 		if err != nil {
 			return nil, err
 		}
-		r, err := lockRun(ctx, tx, p, run)
+		r, err := lockState(ctx, tx, p, run, execution)
 		if err != nil {
 			return nil, err
 		}

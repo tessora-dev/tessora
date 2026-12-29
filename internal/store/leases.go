@@ -34,7 +34,7 @@ func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string
 		if err != nil {
 			return Lease{}, err
 		}
-		r, err := lockState(ctx, tx, p, run, true)
+		r, err := lockState(ctx, tx, p, run, singleEvent)
 		if err != nil {
 			return Lease{}, err
 		}
@@ -64,7 +64,7 @@ func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string
 		}
 		s := r.state
 		db.event(&s, "TASK_CLAIMED", Object{"taskId": id, "workerId": p.Actor, "attemptId": l.Attempt, "dispatchId": dispatch, "epoch": l.Epoch})
-		return l, db.persistSimple(ctx, tx, p, run, r, s)
+		return l, db.persistTransition(ctx, tx, p, run, r, s)
 	})
 }
 
@@ -79,7 +79,7 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 		return ErrDenied
 	}
 	_, err := command(ctx, db, p, "result", "", key, f, func(tx pgx.Tx) (bool, error) {
-		r, err := lockRun(ctx, tx, p, f.Run)
+		r, err := lockState(ctx, tx, p, f.Run, execution)
 		if err != nil {
 			return false, err
 		}

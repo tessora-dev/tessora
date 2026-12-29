@@ -110,12 +110,14 @@ SQL
 apply_as_migration migrations/029_chain.sql
 apply_as_migration migrations/030_dense.sql
 apply_as_migration migrations/031_live.sql
+apply_as_migration migrations/032_closed.sql
 sql <<'SQL'
 BEGIN;
 SET LOCAL ROLE tessora_runtime;
 SET LOCAL wf.tenant='a';
 SET LOCAL wf.ns='lab';
 DO $$ BEGIN
+ IF NOT (EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='freeze_closed' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.freeze_closed()')) AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='check_closed_append' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.check_closed_append()'))) OR to_regclass('wf.transition_events') IS NULL THEN RAISE EXCEPTION 'bad 032 upgrade'; END IF;
  IF EXISTS(SELECT FROM wf.runs WHERE live_epoch IS NOT NULL)
  OR NOT EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='guard_live' AND tgenabled='O')
  THEN RAISE EXCEPTION 'bad 031 upgrade'; END IF;
@@ -137,6 +139,7 @@ DO $$ BEGIN
 END $$;
 COMMIT;
 SQL
+echo "PASS migration 032, closure guards and transition index"
 echo "PASS migration 031, existing snapshots retained"
 echo "PASS migration 030, stamped existing runs and immutable history"
 echo "PASS migration 029, old chain backfill twice, scoped immutable positions"

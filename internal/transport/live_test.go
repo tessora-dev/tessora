@@ -21,13 +21,16 @@ func liveFixture(t *testing.T, n int) (*lab, store.Run) {
 	t.Helper()
 	l := operatorLab(t)
 	r := l.startFlow(undoChild, obj{"text": "live"})
+	l.seedInline(r, n)
+	return l, r
+}
+func (l *lab) seedInline(r store.Run, n int) {
 	l.exec(`INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload)
  SELECT 'acme',$1,$2,i,'pad-'||i,'STEP','kernel',jsonb_build_object('i',i)
  FROM generate_series(1+(SELECT max(sequence) FROM wf.history WHERE ns=$1 AND run_id=$2),$3::bigint) i`, r.ID, n)
 	l.exec(`UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Events}',(
  SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'id',id,'type',event_type,'data',payload) ORDER BY sequence)
  FROM wf.history WHERE ns=$1 AND run_id=$2)) WHERE ns=$1 AND id=$2`, r.ID)
-	return l, r
 }
 func (l *lab) flip(r store.Run, key string) (store.Run, error) {
 	action := "pause"
@@ -227,6 +230,28 @@ func TestLiveLargeCancel(t *testing.T) {
 		t.Fatal(done.Status)
 	}
 	l.count("history WHERE ns=$1", 1102)
+	if size := l.liveSize(r.ID); size > 4096 {
+		t.Fatal("terminal rewrite", size)
+	}
+	l.db.Pool.Reset()
+	page := l.page(r.ID, obj{"action": "events", "limit": 128}, 200)
+	seen := 0
+	for {
+		for _, ev := range page["events"].([]any) {
+			seen++
+			if ev.(obj)["sequence"] != float64(seen) {
+				t.Fatal("wrong event", seen)
+			}
+		}
+		if page["more"] == false {
+			break
+		}
+		page = l.page(r.ID, obj{"action": "events", "limit": 128, "cursor": page["cursor"]}, 200)
+	}
+	if seen != 1102 {
+		t.Fatal(seen)
+	}
+
 }
 
 // Build the entire live prefix via public store operations, then continue

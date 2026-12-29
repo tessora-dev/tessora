@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow execution and terminal history 0.32.0](design/stabilization/terminal-history-0.32.0.md)
+reads selected events during ordinary execution and keeps eligible closed
+roots compact. Verified readers can follow a growing prefix without
+retrying each append. Drain old binaries before applying migration 032.
+
 [Active workflow history 0.31.0](design/stabilization/live-history-0.31.0.md)
 keeps long-running roots small by storing the event prefix once in the
 ledger. Verified cursors follow new events across ordinary appends.

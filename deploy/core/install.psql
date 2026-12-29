@@ -30,3 +30,4 @@
 \ir ../../migrations/029_chain.sql
 \ir ../../migrations/030_dense.sql
 \ir ../../migrations/031_live.sql
+\ir ../../migrations/032_closed.sql

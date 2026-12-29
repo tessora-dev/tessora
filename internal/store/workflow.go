@@ -148,7 +148,7 @@ func (w transition) open(s kernel.State) (kernel.State, error) {
 
 func (db Store) finishHuman(ctx context.Context, tx pgx.Tx, p Principal, h human, action string) error {
 	a := h.evidence
-	r, err := lockRun(ctx, tx, p, a.Run)
+	r, err := lockState(ctx, tx, p, a.Run, execution)
 	if err != nil {
 		return err
 	}
@@ -168,5 +168,5 @@ func (db Store) finishHuman(ctx context.Context, tx pgx.Tx, p Principal, h human
 	if err != nil {
 		return err
 	}
-	return db.persist(ctx, tx, p, a.Run, r.state, next)
+	return db.persistTransition(ctx, tx, p, a.Run, r, next)
 }

@@ -157,6 +157,7 @@ type eventInfo struct {
 	Type       string `json:"type"`
 }
 type chainPage struct {
+	follow bool
 	chainHead
 	Segments []segmentInfo `json:"segments,omitempty"`
 	Events   []eventInfo   `json:"events,omitempty"`
@@ -223,6 +224,13 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 		now, e := headFor(ctx, tx, p, id, owner)
 		if e != nil {
 			return out, e
+		}
+		// A successful warm page was sampled at a committed tail revision.
+		// Only a newer revision of that same active tail may be ignored.
+		if err == nil && out.follow && now.Revision >= out.Revision && now.key == h.key &&
+			(now.Status == "RUNNING" || now.Status == "WAITING" || now.Status == "PAUSING" || now.Status == "PAUSED") {
+			now.Revision, now.Status = h.Revision, h.Status
+			now.Target = now.target(p)
 		}
 		if now.Target != h.Target {
 			return out, kernel.ErrConflict

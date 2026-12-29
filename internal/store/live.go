@@ -19,7 +19,8 @@ type livePrefix struct {
 }
 type liveImage struct {
 	kernel.State
-	Live *livePrefix
+	Live   *livePrefix   `json:",omitempty"`
+	Closed *closedPrefix `json:",omitempty"`
 }
 
 func (v *livePrefix) extend(events []kernel.Event) error {
@@ -48,7 +49,33 @@ func normalized(events []kernel.Event) ([]kernel.Event, error) {
 	if e != nil || json.Unmarshal(b, &out) != nil {
 		return nil, ErrEvidence
 	}
+	for i := range out {
+		canonicalZeros(out[i].Data)
+	}
 	return out, nil
+}
+
+// PostgreSQL jsonb stores numeric negative zero as zero. Work only on
+// the normalized copy so the reducer input and strings are untouched.
+func canonicalZeros(value any) {
+	switch x := value.(type) {
+	case Object:
+		for k, v := range x {
+			if n, ok := v.(float64); ok && n == 0 {
+				x[k] = float64(0)
+			} else {
+				canonicalZeros(v)
+			}
+		}
+	case []any:
+		for i, v := range x {
+			if n, ok := v.(float64); ok && n == 0 {
+				x[i] = float64(0)
+			} else {
+				canonicalZeros(v)
+			}
+		}
+	}
 }
 
 func (v livePrefix) matches(events []kernel.Event) bool {
@@ -60,21 +87,8 @@ func active(s kernel.State) bool {
 	return s.Service == "" && (s.Status == "RUNNING" || s.Status == "PAUSED" || s.Status == "PAUSING" || s.Status == "WAITING")
 }
 
-// Only Claim and pause/resume without pending waits are allowed to append
-// without interpreting old events. No reducer can receive a truncated list.
-func (db Store) persistSimple(ctx context.Context, tx pgx.Tx, p Principal, run string, r locked, s kernel.State) error {
-	if r.live == nil {
-		return db.persist(ctx, tx, p, run, r.state, s)
-	}
-	if !active(s) || len(s.Events) != 1 || len(r.state.Events) != 0 {
-		return ErrEvidence
-	}
-	s.Events[0].Sequence = r.live.Count + 1
-	return db.writeDelta(ctx, tx, p, run, r.state, s, r.live)
-}
-
 func queueSnapshot(ctx context.Context, tx pgx.Tx, b *pgx.Batch, p Principal, run string, old, s kernel.State, base *livePrefix, proofs []any) error {
-	if base == nil && active(s) && len(old.Events) >= liveThreshold && len(s.Events) > len(old.Events) {
+	if base == nil && (active(s) || finalRoot(s)) && len(old.Events) >= liveThreshold && len(s.Events) > len(old.Events) {
 		// Convert an inline root only after proving equality. Full reducer
 		// transitions on a live run already rehydrated and checked its prefix.
 		var root, valid bool
@@ -111,12 +125,25 @@ func queueSnapshot(ctx context.Context, tx pgx.Tx, b *pgx.Batch, p Principal, ru
 		proofs[i] = next.Proof
 	}
 	s.Events = nil
+	image := liveImage{State: s, Live: &next}
+	if finalRoot(s) {
+		c := &closedPrefix{livePrefix: next, Tenant: p.Tenant, Namespace: p.Namespace, Run: run}
+		err = tx.QueryRow(ctx, "SELECT root,generation FROM wf.chain_position WHERE tenant=$1 AND ns=$2 AND run_id=$3", p.Tenant, p.Namespace, run).Scan(&c.Root, &c.Generation)
+		if err == pgx.ErrNoRows {
+			return ErrEvidence
+		}
+		if err != nil {
+			return err
+		}
+		image.Live = nil
+		image.Closed = c
+	}
 	// The run lock serializes writers. Check the previous watermark before
 	// any new row goes in. A failed insert rolls back the stamp and snapshot.
 	b.Queue(`UPDATE wf.runs SET snapshot=$4,state=$5,revision=revision+1,live_epoch=event_stamp
  WHERE tenant=$1 AND ns=$2 AND id=$3 AND
  (SELECT sequence FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence DESC LIMIT 1)=$6`,
-		p.Tenant, p.Namespace, run, liveImage{s, &next}, s.Status, base.Count).Exec(func(tag pgconn.CommandTag) error {
+		p.Tenant, p.Namespace, run, image, s.Status, base.Count).Exec(func(tag pgconn.CommandTag) error {
 		if tag.RowsAffected() != 1 {
 			return ErrEvidence
 		}

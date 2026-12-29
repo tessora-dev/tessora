@@ -16,9 +16,12 @@ import (
 // A layout change, history edit or different adjacency forces revalidation.
 // Capture the view on both sides of each READ COMMITTED read.
 type eventView struct {
-	Run, Stamp string
-	Count      int
-	Edge       string
+	Run, Stamp     string
+	Count          int
+	Edge           string
+	Revision       int
+	Status         string
+	Active, Closed bool
 }
 
 func (h chainHead) eventView(ctx context.Context, tx pgx.Tx, p Principal, g, seq int) (eventView, error) {
@@ -28,6 +31,10 @@ func (h chainHead) eventView(ctx context.Context, tx pgx.Tx, p Principal, g, seq
 	err := tx.QueryRow(ctx, `SELECT count(*),coalesce(max(x.run_id) FILTER(WHERE x.generation=$6),''),
  coalesce(max((SELECT live_prefix FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=x.run_id AND sequence=$8)) FILTER(WHERE x.generation=$6 AND r.live_epoch IS NOT NULL),''),
  coalesce(max(last.sequence) FILTER(WHERE x.generation=$6),0),
+ coalesce(max(r.revision) FILTER(WHERE x.generation=$6),0),
+ coalesce(max(r.state) FILTER(WHERE x.generation=$6),''),
+ coalesce(bool_or(r.snapshot ? 'Closed') FILTER(WHERE x.generation=$6),false),
+ coalesce(bool_or(r.live_epoch IS NOT NULL) FILTER(WHERE x.generation=$6),false),
  coalesce(encode(sha256(convert_to(jsonb_agg(jsonb_build_array(x.generation,x.run_id,x.previous,
  CASE WHEN x.generation=$6 AND r.live_epoch IS NOT NULL THEN r.live_epoch ELSE r.event_stamp END,l.digest,
  CASE WHEN x.generation=$6 AND r.live_epoch IS NOT NULL THEN 0 ELSE last.sequence END) ORDER BY x.generation)::text,'UTF8')),'hex'),'')
@@ -43,7 +50,7 @@ func (h chainHead) eventView(ctx context.Context, tx pgx.Tx, p Principal, g, seq
  AND (SELECT count(*) FROM wf.history e WHERE e.tenant=$1 AND e.ns=$2 AND e.event_type='SEGMENT_STARTED'
  AND e.chain_prev_id=x.run_id)=CASE WHEN x.generation<$7 THEN 1 ELSE 0 END
  AND (SELECT count(*) FROM wf.history e WHERE e.tenant=$1 AND e.ns=$2 AND e.event_type='SEGMENT_CLOSED'
- AND e.chain_next_id=x.run_id)=CASE WHEN x.generation>0 THEN 1 ELSE 0 END`, p.Tenant, p.Namespace, h.Root, lo, hi, g, h.Last, seq).Scan(&n, &v.Run, &v.Edge, &v.Count, &v.Stamp)
+ AND e.chain_next_id=x.run_id)=CASE WHEN x.generation>0 THEN 1 ELSE 0 END`, p.Tenant, p.Namespace, h.Root, lo, hi, g, h.Last, seq).Scan(&n, &v.Run, &v.Edge, &v.Count, &v.Revision, &v.Status, &v.Closed, &v.Active, &v.Stamp)
 	if err == nil && (n != hi-lo+1 || v.Count < 1) {
 		return v, ErrEvidence
 	}
@@ -74,9 +81,18 @@ func (h chainHead) densePage(ctx context.Context, tx pgx.Tx, p Principal, owner 
 		return err
 	}
 
+	// A verified cursor may read a stable prefix as of this first view.
+	// Keep its header and lookahead at the same revision, even on an empty page.
+	warm := m.Seq <= v.Count && m.Stamp == h.positionStamp(v)
+	follow := warm && v.Active && m.Gen == h.Last && v.Run == h.Latest && v.Revision >= h.Revision
 	stop := min(v.Count, m.Seq+cmd.Limit)
 	var events []kernel.Event
-	if m.Seq > v.Count || m.Stamp != h.positionStamp(v) {
+	if !warm && v.Closed && h.Last == 0 && v.Run == h.Root && (m.Seq == 0 || m.Stamp != "") {
+		events, err = h.closedRange(ctx, tx, p, owner, v, &m, stop)
+		if err != nil {
+			return err
+		}
+	} else if !warm {
 		// A cold read, a pre-030 cursor or a writer changed the verified span.
 		err = h.span(ctx, tx, p, owner, m.Gen, m.Gen, false, func(f chainFrame) {
 			if f.ID == v.Run && f.Events == v.Count {
@@ -128,8 +144,14 @@ func (h chainHead) densePage(ctx context.Context, tx pgx.Tx, p Principal, owner 
 	if err != nil {
 		return err
 	}
-	if after.Run != v.Run || after.Stamp != v.Stamp || after.Count != v.Count {
+	if after.Run != v.Run || after.Stamp != v.Stamp || after.Count < v.Count ||
+		(after.Count != v.Count && (!follow || !after.Active || after.Revision <= v.Revision)) {
 		return kernel.ErrConflict
+	}
+	if follow && after.Active {
+		out.follow = true
+		out.Revision, out.Status = v.Revision, v.Status
+		out.Target = out.chainHead.target(p)
 	}
 	m.Stamp, m.Seq = h.positionStamp(after), stop
 	out.More = stop < v.Count

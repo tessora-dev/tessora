@@ -23,6 +23,22 @@ func (db Store) writeDelta(ctx context.Context, tx pgx.Tx, p Principal, run stri
 	if err := db.armUndo(ctx, tx, p, run, &s); err != nil {
 		return err
 	}
+	if len(s.Events) < len(old.Events) {
+		return ErrEvidence
+	}
+	if base != nil {
+		if !active(s) && !finalRoot(s) {
+			r := locked{state: old, live: base}
+			if err := r.expand(ctx, tx, p, run, &s); err != nil {
+				return err
+			}
+			old, base = r.state, nil
+		} else {
+			for i := len(old.Events); i < len(s.Events); i++ {
+				s.Events[i].Sequence = base.Count + i - len(old.Events) + 1
+			}
+		}
+	}
 	b := &pgx.Batch{}
 	tenant, ns := p.Tenant, p.Namespace
 	// Reconnect branch completions and long waits from durable history.
@@ -136,19 +152,29 @@ type locked struct {
 }
 
 func lockRun(ctx context.Context, tx pgx.Tx, p Principal, id string) (locked, error) {
-	return lockState(ctx, tx, p, id, false)
+	return lockState(ctx, tx, p, id, fullHistory)
 }
-func lockState(ctx context.Context, tx pgx.Tx, p Principal, id string, simple bool) (locked, error) {
+func lockState(ctx context.Context, tx pgx.Tx, p Principal, id string, mode historyMode) (locked, error) {
 	var r locked
 	var image liveImage
 	var packed, live, valid bool
 	err := tx.QueryRow(ctx, `SELECT snapshot,release_id,revision,snapshot ? 'HistoryRef',snapshot ? 'Live',
- CASE WHEN snapshot ? 'Live' THEN live_epoch IS NOT NULL AND snapshot->>'Status'=state
+ CASE WHEN snapshot ? 'Closed' THEN jsonb_typeof(snapshot->'Closed')='object' WHEN snapshot ? 'Live' THEN live_epoch IS NOT NULL AND snapshot->>'Status'=state
  AND snapshot->'Events'='null'::jsonb AND snapshot->'Input'=input
- ELSE live_epoch IS NULL END IS TRUE FROM wf.runs WHERE tenant=$1 AND ns=$2 AND id=$3 FOR UPDATE`, p.Tenant, p.Namespace, id).Scan(&image, &r.release, &r.revision, &packed, &live, &valid)
+ ELSE live_epoch IS NULL END IS TRUE FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3 FOR UPDATE`, p.Tenant, p.Namespace, id).Scan(&image, &r.release, &r.revision, &packed, &live, &valid)
 	r.state = image.State
 	if err == nil && (!valid || live && (packed || image.Live == nil || image.Live.Count < liveThreshold || len(image.Live.Proof) != 64 || !active(r.state))) {
 		return locked{}, ErrEvidence
+	}
+	if err == nil && image.Closed != nil {
+		// FOR UPDATE can wait for a closer and return its new row while a
+		// subquery still sees the pre-close ledger. Verify after the wait.
+		if e := tx.QueryRow(ctx, `SELECT (`+validClosed+`) IS TRUE FROM wf.runs r WHERE tenant=$1 AND ns=$2 AND id=$3`, p.Tenant, p.Namespace, id).Scan(&valid); e != nil {
+			return locked{}, e
+		}
+		if !valid || !finalRoot(r.state) {
+			return locked{}, ErrEvidence
+		}
 	}
 	if err == nil && live {
 		// Use a new statement snapshot after any wait for the run lock.
@@ -163,22 +189,16 @@ func lockState(ctx context.Context, tx pgx.Tx, p Principal, id string, simple bo
 		if count != image.Live.Count || proof != image.Live.Proof {
 			return locked{}, ErrEvidence
 		}
-		if simple && r.state.Pending == "" {
-			r.live = image.Live
-		} else {
-			// Execution has no paging budget. Stream the ledger instead of building
-			// the page API's size-limited JSON aggregate, even on cancellation.
-			rows, e := tx.Query(ctx, `SELECT sequence,id,event_type,payload FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence`, p.Tenant, p.Namespace, id)
-			if e != nil {
-				return locked{}, e
+		r.live = image.Live
+		switch {
+		case mode == singleEvent && r.state.Pending == "":
+		case mode == execution && (r.state.Segment == nil || r.state.Segment.Barrier == nil):
+			r.state.Events, err = projectEvents(ctx, tx, p, id)
+			if err == nil && len(r.state.Events) > 4096 {
+				err = r.expand(ctx, tx, p, id, nil)
 			}
-			r.state.Events, e = pgx.CollectRows(rows, readEvent)
-			if e != nil {
-				return locked{}, e
-			}
-			if !image.Live.matches(r.state.Events) {
-				return locked{}, ErrEvidence
-			}
+		default:
+			err = r.expand(ctx, tx, p, id, nil)
 		}
 	}
 	if err == nil && packed {

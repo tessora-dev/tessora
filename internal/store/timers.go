@@ -79,7 +79,7 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 			return err
 		}
 		sweep.selected = id
-		r, err := lockRun(ctx, tx, p, run)
+		r, err := lockState(ctx, tx, p, run, execution)
 		if err != nil {
 			return err
 		}
@@ -124,7 +124,7 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 			if _, e := tx.Exec(ctx, "INSERT INTO wf.outbox(tenant,ns,id,subject,envelope) VALUES($1,$2,$3,$4,$5)", p.Tenant, p.Namespace, alert, "notify.v1."+p.Tenant+".human", Object{"kind": "reader_required", "id": alert, "namespace": p.Namespace, "runId": run, "visit": visit}); e != nil {
 				return e
 			}
-			return db.persist(ctx, tx, p, run, r.state, next)
+			return db.persistTransition(ctx, tx, p, run, r, next)
 		}
 		if errors.Is(err, errBrokenPin) {
 			// Retire this visit atomically with the incident. A stranded
@@ -143,22 +143,27 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 				}
 			}
 			next := (kernel.Reducer{ID: db.ID}).Block(r.state, "PINNED_PLAN_UNAVAILABLE")
-			return db.persist(ctx, tx, p, run, r.state, next)
+			return db.persistTransition(ctx, tx, p, run, r, next)
 		}
 		if err != nil {
 			return err
 		}
 		w := db.transition(ctx, tx, p, run, plan)
 		if v := r.state.Visits[visit]; kind == "children" {
+			if plan.Step(v.Node).Control {
+				if e := r.expand(ctx, tx, p, run, nil); e != nil {
+					return e
+				}
+			}
 			if e := w.verifyBatch(r.state, v, plan.Node(v.Node)); e != nil {
 				if !errors.Is(e, ErrEvidence) {
 					return e
 				}
 				next := w.reducer.Block(r.state, "MISSING_EVIDENCE")
-				return db.persist(ctx, tx, p, run, r.state, next)
+				return db.persistTransition(ctx, tx, p, run, r, next)
 			}
 		}
-		if v := r.state.Visits[visit]; kind == "children" && plan.Step(v.Node).Control && now.Before(due) && db.WorkflowRecovery && db.ContinueAfter >= 4 && len(r.state.Events) >= db.ContinueAfter && r.state.Status == "WAITING" {
+		if v := r.state.Visits[visit]; kind == "children" && plan.Step(v.Node).Control && now.Before(due) && db.WorkflowRecovery && db.ContinueAfter >= 4 && r.count(r.state) >= db.ContinueAfter && r.state.Status == "WAITING" {
 			if cut, e := w.autoBarrier(r); cut || e != nil {
 				return e
 			}
@@ -169,7 +174,7 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 				return e
 			}
 			if held {
-				return db.persist(ctx, tx, p, run, r.state, next)
+				return db.persistTransition(ctx, tx, p, run, r, next)
 			}
 		}
 		// A window is a checkpoint, not a new parent deadline. Keep the
@@ -180,7 +185,7 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 				if e != nil {
 					return e
 				}
-				return db.persist(ctx, tx, p, run, r.state, next)
+				return db.persistTransition(ctx, tx, p, run, r, next)
 			}
 		}
 		tag, err := tx.Exec(ctx, "UPDATE wf.timers SET fired_at=$4 WHERE tenant=$1 AND ns=$2 AND id=$3 AND fired_at IS NULL AND NOT cancelled", p.Tenant, p.Namespace, id, now)

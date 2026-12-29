@@ -21,7 +21,7 @@ func (db Store) Renew(ctx context.Context, p Principal, key, id, attempt string,
 		if err != nil {
 			return time.Time{}, err
 		}
-		r, err := lockRun(ctx, tx, p, run)
+		r, err := lockState(ctx, tx, p, run, singleEvent)
 		if err != nil {
 			return time.Time{}, err
 		}
@@ -60,7 +60,11 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 	}
 	db.permitMaintenance = action == "cancel"
 	return command(ctx, db, p, "action", id, key, []any{action, reason, revision}, func(tx pgx.Tx) (Run, error) {
-		r, err := lockState(ctx, tx, p, id, action == "pause" || action == "resume")
+		mode := execution
+		if action == "pause" || action == "resume" {
+			mode = singleEvent
+		}
+		r, err := lockState(ctx, tx, p, id, mode)
 		if err != nil {
 			return Run{}, err
 		}
@@ -137,7 +141,7 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 			status = "COMPENSATING"
 		}
 		db.event(&s, "RUN_"+status, Object{"action": action})
-		return Run{id, status, r.revision + 1}, db.persistSimple(ctx, tx, p, id, r, s)
+		return Run{id, status, r.revision + 1}, db.persistTransition(ctx, tx, p, id, r, s)
 	})
 }
 
