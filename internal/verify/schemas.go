@@ -52,7 +52,8 @@ func local(v, doc any) {
 			local(x, doc)
 		}
 	case object:
-		for k, x := range a {
+		for _, k := range slices.Sorted(maps.Keys(a)) {
+			x := a[k]
 			if k == "$ref" {
 				s := x.(string)
 				require(strings.HasPrefix(s, "#"), "external_reference")
@@ -296,8 +297,11 @@ func checkAPI(api object, ev object, operations, exampleCount *int) {
 	ops, examples := 0, 0
 	require(strings.HasPrefix(api["openapi"].(string), "3.1."), "openapi_version")
 	local(api, api)
-	for _, item := range api["paths"].(object) {
-		for method, op := range item.(object) {
+	paths := api["paths"].(object)
+	for _, path := range slices.Sorted(maps.Keys(paths)) {
+		item := paths[path].(object)
+		for _, method := range slices.Sorted(maps.Keys(item)) {
+			op := item[method]
 			if method == "parameters" {
 				continue
 			}
@@ -306,7 +310,8 @@ func checkAPI(api object, ev object, operations, exampleCount *int) {
 			ops++
 			check := func(body any) {
 				content, _ := body.(object)["content"].(object)
-				for _, v := range content {
+				for _, mediaType := range slices.Sorted(maps.Keys(content)) {
+					v := content[mediaType]
 					media := v.(object)
 					schema, e := compile(object{"components": api["components"], "allOf": []any{media["schema"]}})
 					require(e == nil, "openapi_schema")
@@ -315,7 +320,8 @@ func checkAPI(api object, ev object, operations, exampleCount *int) {
 						valid(x)
 					}
 					xs, _ := media["examples"].(object)
-					for _, x := range xs {
+					for _, name := range slices.Sorted(maps.Keys(xs)) {
+						x := xs[name]
 						valid(x.(object)["value"])
 					}
 				}
@@ -323,8 +329,9 @@ func checkAPI(api object, ev object, operations, exampleCount *int) {
 			if body, ok := a["requestBody"]; ok {
 				check(body)
 			}
-			for _, response := range a["responses"].(object) {
-				check(response)
+			responses := a["responses"].(object)
+			for _, code := range slices.Sorted(maps.Keys(responses)) {
+				check(responses[code])
 			}
 		}
 	}
