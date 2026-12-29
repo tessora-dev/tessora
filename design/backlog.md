@@ -4570,3 +4570,74 @@ production, physical failover, deployment or release claim.
 
 Next unblocked work is the 0.36.0 independent developer pack kit.
 Track the writer tail and full-image rollover separately.
+
+## 2026-12-29 · K05 / R01 · 0.36.0 independent Domain Pack kit
+
+Implementation 90460b5 on the local 0.35.0 baseline e1e0d4e.
+[Developer guide](../examples/pack-kit/README.md) and
+[operator lab](stabilization/developer-kit-0.36.0.md). Added public
+pack/author Pair and Serve, the allowlisted offline source exporter,
+independent inspection and classification modules, a canonical pair
+checker and optional enrollment/approval duties in pack-registrar.sql.
+The historical combined default stays available. Updated its reviewed
+pin. No runtime host registration, kernel, migration or wire change.
+
+Reproduce with Go 1.24+, Python 3.11+, the cached dependencies and local
+integration services described in the operator lab. Use a fresh path.
+The broad runs used Chrome and the existing offline 0.6.1 verifier
+fixtures where available. Counts are top-level tests for each command,
+with overlapping cases counted separately across commands.
+
+```sh
+python3 -B tests/export_pack_kit.py kit.zip
+python3 -B tests/pack_kit.py --kit kit.zip
+sh tests/upgrade_015.sh
+(umask 077 && sh tests/signed-pack.sh)
+go vet ./...
+go test -race -count=1 -v ./...
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+go run ./cmd/tessora validate examples/fork.yaml
+python3 -B tests/parity.py --profile legacy-supported-v2
+```
+
+Observed locally on darwin/arm64, Go 1.25.3 and Python 3.15.2.
+
+- Repeated exports matched SHA-256
+  `02bad0846a3f11f03079ecdaffc3fc15f30a67b44725b4a1f1af90260859f276`.
+  A different ZIP failed before extraction. A removed dependency blocked
+  the build. Two clean modules and rebuilds from their separate source
+  archives matched byte for byte, including four Linux image contexts.
+  Each pair of no-cache builds produced matching local image IDs.
+- The kit lab passed both TestDeveloperKit subtests and five follow-up
+  regressions. It exercised local Docker tasks, PostgreSQL and JetStream
+  with synthetic identities, ephemeral Ed25519 keys and real scoped SQL
+  sessions. Each domain completed one old task after adoption of the
+  newer reader and one new task before downgrade. Downgrade with active
+  newer work conflicted. The restored reader accepted new work.
+- Swapped source and bundle, self-attestation, wrong key, expired release,
+  wrong namespace, repeated enrollment in a used scope, wrong duty and
+  designer staging were rejected. After revocation the live lease could
+  neither renew nor submit success and the queued task stayed unclaimed.
+  Reactivation was rejected. Retirement preserved the two completed runs.
+  The used-scope test exercises the combined guard, without isolating
+  each table. Recovery of deliberately interrupted work is outside this lab.
+- Upgrade regression passed. The legacy signed fixture failed three
+  container tests with umask 077 because /task was owner-only. With
+  an explicit 0555 mode on that fixture, all ten tests passed under 077.
+  The integration run passed 431 and skipped 38. The standalone race run
+  passed 238 and skipped 231 with optional fixtures. A clean-environment
+  repeat passed 212 and skipped 257. The dedicated labs exercised the
+  otherwise skipped kit and signed-pack paths. The broad runs preceded
+  the final test-only re-enrollment assertion and ZIP option, both covered
+  by the final kit lab. Vet, offline verifier, fork validation and all 144
+  reviewed pins passed. The supported profile passed 43/43. Historical
+  1.0.0 remains 43/44 with deprecated resolveIncident unmounted.
+- Claude reviewed code and negative cases in the existing Orca session,
+  built classification in a clean extraction and ran the exact kit lab
+  with exit 0. Commander checked its individual results. This same-host
+  rehearsal does not certify an independent human handoff, key custody
+  or reproducibility across machines. No deployment or public release.
+
+Next unblocked work is the 0.37.0 internal deployment rehearsal, including
+the #16 isolation checks. Keep independent human acceptance open.
