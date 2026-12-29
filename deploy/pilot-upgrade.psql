@@ -1,0 +1,42 @@
+-- Only for a quiescent dedicated cell at 013. Each migration commits
+-- independently. Run with psql -X -f in a new session. On failure isolate
+-- the entire cell and inspect it before choosing a recovery point.
+\set ON_ERROR_STOP on
+SET search_path=pg_catalog;
+SET lock_timeout='5s';
+SET statement_timeout='5min';
+DO $lock$
+BEGIN
+ IF NOT pg_try_advisory_lock(hashtextextended(current_database()||'/pilot-upgrade',1)) THEN
+  RAISE EXCEPTION 'concurrent pilot upgrade';
+ END IF;
+END $lock$;
+\ir pilot-preflight.sql
+DO $base$
+BEGIN
+ IF to_regclass('wf.workflow_version') IS NULL OR to_regclass('wf.pack_event') IS NOT NULL THEN
+  RAISE EXCEPTION 'expected a verified 013 baseline';
+ END IF;
+END $base$;
+\ir ../migrations/014_pack_lifecycle.sql
+\ir ../migrations/015_reliability.sql
+\ir ../migrations/016_sweep_cleanup.sql
+\ir ../migrations/017_retry_policy.sql
+\ir ../migrations/018_incident_review.sql
+\ir ../migrations/019_effect_series.sql
+\ir ../migrations/020_effect_approval.sql
+\ir ../migrations/021_pack_permit.sql
+\ir ../migrations/022_pack_publisher.sql
+\ir ../migrations/023_triggers.sql
+\ir ../migrations/024_trigger_events.sql
+\ir ../migrations/025_trigger_governance.sql
+\ir ../migrations/026_distributed.sql
+\ir ../migrations/027_handoff.sql
+\ir ../migrations/028_dataflow.sql
+\ir ../migrations/029_chain.sql
+\ir ../migrations/030_dense.sql
+\ir ../migrations/031_live.sql
+\ir ../migrations/032_closed.sql
+\ir tenant-isolation.sql
+\ir pilot-preflight.sql
+SELECT pg_advisory_unlock(hashtextextended(current_database()||'/pilot-upgrade',1));
