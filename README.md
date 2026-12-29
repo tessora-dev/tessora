@@ -10,6 +10,12 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Internal pilot 0.37.0](design/stabilization/pilot-0.37.0.md)
+rehearses a drained database upgrade, an in-flight application change,
+a Pack downgrade and a witnessed restore on disposable local services.
+Run `sh tests/pilot/accept.sh` from a clean checkout with the listed prerequisites.
+Independent human acceptance remains open.
+
 [Independent developer kit 0.36.0](design/stabilization/developer-kit-0.36.0.md)
 exports two offline Go modules for equipment inspection and document
 classification. Run `python3 -B tests/export_pack_kit.py kit.zip` with a

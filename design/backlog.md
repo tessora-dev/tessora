@@ -4641,3 +4641,58 @@ Observed locally on darwin/arm64, Go 1.25.3 and Python 3.15.2.
 
 Next unblocked work is the 0.37.0 internal deployment rehearsal, including
 the #16 isolation checks. Keep independent human acceptance open.
+
+## 2026-12-29 · A01 / #16 · 0.37.0 repeatable internal pilot
+
+Local implementation 87cf726 builds on d4d99ff. See the
+[operator handbook](stabilization/pilot-0.37.0.md). New interfaces are
+deploy/pilot-preflight.sql, deploy/pilot-upgrade.psql, the trusted
+pilot_client credential check and tests/pilot. No runtime wire,
+workflow, migration, Pack or product binary behavior changed.
+
+Reproduce in a clean checkout with the prerequisites in the handbook.
+
+```sh
+sh tests/pilot/accept.sh
+```
+
+- The full local gate used --kit with the delivered 0.36.0 archive
+  (02bad0846a3f11f03079ecdaffc3fc15f30a67b44725b4a1f1af90260859f276).
+  Exit 0. Two clean PostgreSQL 16 cells, each initialized from 7cf9a75.
+  The old session survived NOLOGIN and saw termination. The migration
+  owner applied 014–032 without superuser or RLS bypass, then an unbound
+  read returned zero and a write was denied. Wrong tenant and namespace
+  controls were populated. Only the approved client received the fresh
+  login through the fixture launcher.
+- In each cell the legacy waiting case completed once, the maintenance
+  Pack moved 1.0.0 to 1.1.0 and back with a second case, and two restored
+  copies raced for one witness receipt. Source and loser rejected new
+  work and both logins. Winner admitted only the runtime login among
+  ordinary login roles. Three root completions, attempts and outputs,
+  unchanged releases, same-key replay and late-result rejection.
+- On separate fixtures in that gate, seven checkpoint tests, fifteen
+  portability scenarios, ten chain tests and both developer kit examples
+  passed. This repeats the correctness gates, without new capacity claims.
+  During development the unchanged product suite passed go vet ./...,
+  offline tests/verify.py, fork validation and legacy-supported-v2 43/43.
+  go test -count=1 -race -v ./... passed 238 top-level tests and skipped
+  231. TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m passed
+  431 and skipped 38. Test-only Go clients in testdata are built separately
+  by the pilot. Historical API coverage remains 43/44 (resolveIncident).
+- Claude reviewed in the existing Orca terminal. We isolated image identity
+  from command arguments, required a clean checkout, restricted restored
+  databases, and checked outstanding sessions. Claude ran the handbook
+  command on the same Mac, exit 0. Commander compared both sets of eight
+  milestones, final cleanup marker, three image and binary identities and
+  commit IDs. Both logs identify
+  87cf726, correcting the reviewer's later assumption about an older build.
+  The independent human sign-off is still open. Preflight encountered a
+  real old session. The final connection-count guard observed zero without
+  a separate retained-session fault at that point.
+
+Keep #16 conditional. Trust in the DBA, isolated launcher, local daemon and
+migration owner is required. This does not protect against a new password
+given directly to an old program. No production deployment, migration
+crash recovery, multi-host outage, partition arbitration, or #18 historical
+certification was tested. Next gate is a second human operator following
+the handbook on a separately provisioned internal cell.
