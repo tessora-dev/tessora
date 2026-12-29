@@ -4210,3 +4210,176 @@ ca3457a08ef46c874c3cfc4c9463d45472aa5264c000d0c2048239e39225777f  upgrade.log
 8b5b2257bc771e534c89d55a445a9266369a703001891ff28e22b5a5b1ae735d  wait-fixed.log
 737fb4e0bc37de060d1f3df0e65f87bffc39aa678dc9818b2aecff8fbc9e4c11  wait.log
 ```
+
+## 2026-12-29 · K05 / B03 · 0.33.0 streaming workflow history
+
+Local implementation `9aadec5d421a551a81ad9dd7ce45ca5226f50418` on
+`d7b7ee85df2e7e6ea07bbe890b212308fbbc8982`. [ADR-023](stabilization/streaming-history-0.33.0.md)
+covers cost and rollback. The [recovery schema](../contracts/workflow-recovery.schema.json),
+storage through 032, worker protocol and Domain Pack API are unchanged.
+
+- Readers stream scoped ledger rows in sequence, checking inline events
+  by ordinal, recomputing Live and Closed proofs, and matching HistoryRef
+  and continuation seals to the typed canonical checkpoint. Headers and
+  individual payloads retain a 64 MiB check. A response waits for the
+  entire requested span and its required neighbors to pass.
+- An initial live page can advance to the ordered statement's view.
+  The signed cursor retains the original position proof across appends.
+  Revalidation still applies to storage changes and generation boundaries.
+- A live cut retains the first event and selected receipt fields, verifies
+  the prefix under the run lock and numbers new events from its count.
+  The existing inline predecessor image is built in PostgreSQL and
+  rechecked before the successor can commit. Incident evidence remains
+  on the full path.
+
+### Regression and review
+
+The 0.32 reader failed both the inline trace and cold live request at
+68,158,184 bytes with HTTP 409. Separate tests reproduced a conflict
+when a writer appended immediately before or after the first scan.
+Both schedules now produce matching status, revision and event sequence.
+Changing only the last event in an inline, Live, Closed or HistoryRef
+generation gives MISSING_EVIDENCE without a page or cursor. For the three
+reference formats the disposable database deliberately suppressed trigger
+invalidation to test the proofs themselves. Digest tests compare the
+stream to full state and legacy tuple encodings including null, numeric
+and Unicode cases and nested keys named Events.
+
+W84 reused the existing Claude tab for design counterexamples. Claude
+then reviewed selected source in Commander. Its concerns about SQL NULL,
+projection bounds, wait evidence, a duplicate test declaration and empty
+legacy polls were checked. The payload column excludes SQL NULL. A valid
+JSON null survives the old cursor path. The provisional 4,097 limit gave
+a false MISSING_EVIDENCE on a synthetic 4,100-row prefix. The fix uses
+the shared admission budget and selects only required receipt fields.
+Manual and automatic Map cuts preserve deadlines and ordered outputs.
+Wait validation reads authoritative payloads. A temporary duplicate
+barrier test failed compilation and was removed before the final checks.
+The updated cursor test polls twice at a legacy tail across a layout
+invalidation. The single-generation reader supplies the new stamp even
+on empty pages. Migration 031 clears the epoch when leaving Live.
+No unresolved blocking finding in the reviewed paths. Claude's reviews
+were static. Runtime results below come from separate local tests.
+
+### Local checks
+
+Ephemeral PostgreSQL and JetStream integration with the race detector
+passed 394 top-level tests with 66 skips. The focused scale suite
+passed 64 with two large cases skipped. Both ran in a separate eight-test
+large suite without the race detector. Handoff passed 7 and independent
+core and extension tests passed 6. Counts overlap. The 032 upgrade
+fixture, Compose initialization order, four CLI validations, gofmt,
+go vet, Go race suite, offline verifier, 40 Python tests, supported
+parity (43/43) and core profile passed. Legacy 1.0.0 remains 43/44
+with resolveIncident deprecated and unmounted.
+
+### Measured local fixtures
+
+Long histories were seeded synthetically. Operations used real store
+calls. Results are individual observations on a shared development host.
+
+- A 68,158,184-byte inline image passed trace, live conversion, ordered
+  paging of 1,102 events and an automatic cut. The held cursor crossed
+  the cut. Compaction and restoration preserved the event page and
+  checkpoints after pool resets. Two outputs remained. Sampled Go heap
+  growth above a post-GC baseline was 3,947,976 bytes for inline trace,
+  4,671,552 for the first live page and 4,226,120 for the cut. A 5 ms
+  sampler can miss peaks. These numbers exclude database memory and
+  filesystem cache and do not bound process RSS.
+- A static 100,000-event walk used 391 pages in 10.109 s including a
+  4.331 s first verification. Warm p99 was 20.054 ms. Another chain
+  returned 10,001 generations and 20,002 events. Compacting 10,000
+  predecessors took 80 requests and 11.609 s. Restoring them took
+  80 requests and 11.817 s.
+- On disk, a 100,000-event prefix converted to an 814-byte live image.
+  After the converting write, 6,000 paced pause/resume operations took
+  93.655 s with p99 13.511 ms. The reader verified 106,001 events in
+  7,706 page calls with one full frame and zero retries. Separately a
+  successful Apply closed a 100,000-event seed in 9.898 ms with a
+  1,346-byte image and 324,760 bytes of Go TotalAlloc growth.
+- The disk-backed 30-minute mixed run under race completed 599 paced
+  cycles across two scheduler tenants, with 5,990 roots, 5,990 results
+  and 5,990 forced redeliveries. The separate dense walk verified all
+  100,000 events in order. Two receiver exits after commit and before
+  ACK left zero pending or unacknowledged messages at the end. Cycle p99
+  was 716.349 ms and the maximum was 6.627 s. The gate requires at least
+  540 cycles and p99 at most 5 s. This measures a paced workload, not
+  saturation throughput. The recorded run used the final engine sources
+  before later test and documentation additions. An earlier build also
+  passed 599 cycles with p99 831.338 ms. Its log is separate (soak.log).
+  The two isolated runs overlapped.
+
+### Reproduction
+
+```sh
+export GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none GOWORK=off GOMAXPROCS=4 GOFLAGS=-p=3
+docker compose config -q
+for f in fork control echo-row ordered-batch; do go run ./cmd/tessora validate examples/$f.yaml; done
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 30m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 12m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -timeout 12m -v -run '^TestIndependentPack$'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments TESSORA_DENSE_SCALE=1 TESSORA_CHAIN_SCALE=1 sh tests/integration.sh -race -timeout 20m -v -run '^Test(Wide|Stream|Live|Dense|Chain|DataflowMigration|Barrier|Segment)'
+TESSORA_LIVE_LARGE=1 TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -timeout 6m -v -run '^Test(LiveLargeCancel|Wide.*)$'
+TESSORA_LIVE_SCALE=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 12m -v -run '^TestLiveFollow$'
+TESSORA_LOAD=mixed TESSORA_GOVERNANCE=1 TESSORA_DENSE_MIX=1 TESSORA_MIXED_DURATION=30m sh tests/integration.sh -race -timeout 40m -v -run '^TestMixedSoak$'
+TESSORA_LOAD=segments TESSORA_STREAM_SCALE=1 sh tests/integration.sh -race -timeout 6m -v -run '^TestStreamClose$'
+```
+
+Next K05 work is to reduce PostgreSQL memory and temporary storage
+during initial conversion, continuation writes and inline restoration.
+Cold verification still scans all required rows. Non-event state,
+full-evidence paths and large projections can grow. Rollback to 0.32
+restores the combined frame limit. No production deployment, physical
+host failover, release approval or service-level guarantee is implied.
+
+Local SHA-256 digests include negative probes and intermediate builds.
+Raw logs stay private.
+
+```
+e2789ec5ae7f239b20d97e399da75b1d1f4af052356a15144ca40ccab2277ac9  barrier-both.log
+306fc7f76ab47767f938a944950530edbd693bc30b0b1a80ee1554279f1e4f0c  barrier-verified.log
+9a245879c64db81dafca4882b80a4cc5003b9d9971d8c9aa02d599e4725732a8  barrier-wide.log
+8a668f0be8fd39bad7f497864887a0493bd44b9d6026743da5ef6f81fdbd3b29  budget-green.log
+7c477c4144e333ec6aea7506583be806f979c3dbd2bf6ef969f3cc3fe460e7fe  budget-red.log
+cb81d150a523efec311997a6fd7cd3ae2a002a47b13875723afcbd8f2845fbb7  cold-green.log
+1572a306504bf15a27c58ea3fcd00a2f7db1ba59130a46f91b633c16a5a4a47a  cold-red.log
+a9978b48795f5971df9a59cb2eb1f82090c46662912256076909d9a57bf78c50  core.log
+a87005fb4f5aa34061425910ea1ca04df6a9dd3469add8be7f8ff443b1d12ef0  cursor-tail.log
+904ba687f8bb197346ba5f7fddee8ae5b487942f148f3c13b6ed872ecb2c5c3a  cuts.log
+913661d5dd505d0cef451de19593d96db0e983986675d06c6cf9c33211eebd07  focus-final.log
+1ea7090d05396ee7ee697d6109553cb799abca34498f0682f3c0c5851ad48acf  focus.log
+9a9890462ab20075aacb204b93c92026f5a2f4d9611e03020ef9fd69e3aebd41  handoff.log
+c3477bb15cba5937c56ba572d865a58f0c7178c6e562d3cb90e33d7b9cea4dcd  large-cut.log
+32a18527df9aff8256ab6d18a87224515d7bbb9d13a1e5564c8fbd01bea72b82  live-scale.log
+0582a62d76efbfe96af0fbfe19c94e15ea04c40907a04c86f66c318b9cc1a984  mixed.log
+bbe224ea44d47fa25dc3aa911e982ff57b886fa255562012a0bdebf022c60bcc  offline-final.log
+e0ff17aed3552253a828c589f44ab9f454729a6ad6d44e2c827c7b10646d85c4  offline-head.log
+bd6017056623fc716f51c0efdeccc4f78b6eb513b9e1f8eccd729ddf9b6e5dc3  offline.log
+e4157f0ef5ceb1763600008136aa4c47bee6af237cd4358dc527294e83d92c8a  proof-fixed.log
+f06b29a148dfabda3a7ab32821b9094e6abd6d92e8dec672a9bccc67ca540036  proof.log
+d29817ba49ecde264262025f50cace3c54dd5580bbe57b3ef6ef2eca1580a7ad  quick.log
+54f73781ef9967a26431671aa6e9bdcf2f947c54044638e128df4d11f91ae85f  race-final.log
+9c21de900c20b33781db00f345391fa800866d5ed5116dc846b649f5696fa17c  race-head.log
+f3d272ff4c54e51199c65b988f5d168d7b4683aa10519e4fac3750cfb63ab112  race.log
+fdb11ca37bd026963f6a5305d8b759d47fe8aa0e4961921aaa8365526a7d61cb  red.log
+76f78be02e7dd210a9a0b0f7b28dfae8662b0829d7e0eb3d63956691181c3483  review-barrier.log
+dc45e45e0cee7b4db579f87b04ce88445c7c9a04429314ba44c5b4afce7cd5c6  review-budget.log
+663625a92f810ba3b86a3dee8a8eea5a0d1ed86ed953bcab9b4674611e903d98  review-cut.log
+e28693e26aa01918585068c767f36ad23ac831593a19a45bc2baea65d5447779  review-final.log
+0f98d7c95e217020b6d874f82cfd1c97dbf6e599e72b75203687a170ebee7709  review.log
+f4256e93b4229966a85f319040860a32ae8c23acfc708f91621567580b516250  service-final.log
+b9d5ff1544f818c3974204a3770d25ae3a85b45992b134194bc4c24bfcbac00c  service.log
+913af7b159ab247df82e11ee3956bdf8defb0c65e4d0f762684f8e3f6bb2b62c  soak.log
+4d1392f7f9f66c8259cb2914bb4f925c50db875f9049b234b2dc98c98475d43a  stream-scale.log
+ca3457a08ef46c874c3cfc4c9463d45472aa5264c000d0c2048239e39225777f  upgrade.log
+bb0bf873c33560e414e0a8048c3480d8e30ae2d66ee39b4778873131a93e5572  wide-all.log
+299100427e17e0e57a168660ecd586e4a7882fceeefaa297bd73a8c82fb271e1  wide-final.log
+f7deb4bb3667e0d6300e4fbd33266f87c43f06423539c2f16a1a0fde69d47bcc  wide.log
+```
