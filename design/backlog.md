@@ -3940,3 +3940,128 @@ d7d9cd4b49fc4af8a7fbd591c3da81fa9440ba7209c260c09ad2cc1b48cae4ed  scale.log
 1aaee77088796aae57603f49c4c8e36f0b309ebc0c3e69d38fd6b69aa707dfee  mixed-disk-recheck.log
 80e18e9a05f226a7dbabc2ab00ce77ef41e6cbea9cac25b4b86ef0188050fe85  mixed-disk-full.log
 ```
+
+## 2026-12-29 · K05 / B03 · 0.31.0 active workflow history
+
+Local integration `aa2cad2aabcbf313a4fc9cf8719eaf60cc154e24` on
+`63ef8514847de95e52deb471c369d601e9ba181d`. See [ADR-021](stabilization/live-history-0.31.0.md)
+for migration, rollback and the [recovery contract](../contracts/workflow-recovery.schema.json).
+No change to the worker protocol, permissions, effect policy or wire fields.
+
+- Migration 031 adds a guarded epoch on runs and a nullable rolling
+  prefix on history. An indexed active root converts on an append with
+  at least 256 earlier events. The store checks the inline array against
+  ordered history before conversion. The snapshot, revision, new events
+  and receipt share a transaction. Claim and simple pause/resume without
+  pending waits can use the indexed tail. Other execution paths rebuild
+  the typed events and check the entire digest.
+- A signed cursor now binds the active epoch and the prefix at its
+  position. The store validates the view again after reading the page.
+  A changed layout requires a full check. Handoff seals include non-null
+  event proofs and exclude the derived epoch. Startup checks guard_live.
+- W82 used the existing Orca Claude tab for design counterexamples.
+  Claude also reviewed the scoped implementation in Commander and
+  rechecked the two P1 corrections. Both were closed in static review.
+  The integration runs below are separate evidence.
+
+### Counterexamples and checks
+
+The baseline rewrote 74,285 bytes as 74,391 on the first pause.
+Development probes found a sequence ordering bug and reproduced a
+restored branch accepting a divergent cursor (HTTP 200). Corrections
+compare numeric sequence numbers and bind each new cursor position
+to its actual prefix. An intermediate change lost the missing-tail
+classification. The final dense, fork and invalidation tests pass.
+A changed prefix conflicts and missing evidence blocks progress.
+A forced duplicate history ID rolls back the restart image and receipt.
+Retrying the key commits once. Eight writers on one revision produced
+one success and seven conflicts. Another test ran 260 actual transitions,
+continued at a task boundary and verified identical events via the same
+cursor across compaction and restore.
+
+On the local ephemeral PostgreSQL and JetStream regression, 380 top-level
+tests passed and 65 skipped. Separate selections overlap. The scoped
+history selection passed 52 with one large test skipped and run separately.
+Handoff passed 7 and independent core plus extension passed 6. The
+upgrade from 0.10 through 031, Compose validation and initialization
+order, four CLI validations, gofmt, go vet, Go race suite, offline verifier,
+40 Python tests, supported parity (43/43) and core profile passed.
+The legacy profile remains 43/44. The separate large test, without
+the race detector, used a synthetic 68,158,184-byte snapshot. After
+conversion the restart image was 812 bytes. A cold recovery page
+returned 409 and cancellation succeeded with 1,102 events retained.
+
+### Measured local samples
+
+- Disk-backed disposable PostgreSQL under the Go race detector.
+  TestLiveFollow seeded 100,000 synthetic historical events, converted
+  with one real pause and ran 6,000 paced resume/pause commands alongside
+  an authenticated reader. Conversion took 2.368 s and reduced the
+  restart image from 7,767,491 to 814 bytes. It stayed at 814 bytes.
+  The paced phase took 93.671 s. Write p50 was 4.594 ms and p99 was
+  11.019 ms, excluding each 10 ms pacing delay. The reader reset its
+  connection pool, served 6,270 successful page calls with 1,389
+  revision retries and made one full frame read across the test.
+  Snapshot size measures JSON text only. All 106,001 events were checked
+  for sequence, run, generation and type. The full chain was read at
+  the end. The frame count covers the concurrent paging reader only.
+- Separate tmpfs fixtures checked 100,000 static synthetic events in
+  391 pages (11.906 s) and 20,002 events across 10,001 synthetic
+  generations. Compression and restore each changed 10,000 generations
+  in 80 requests.
+- The 60 s disk-backed mixed smoke run completed 19 cycles, 190 roots
+  and 190 results. Both receivers were killed after commit before ACK.
+  The broker drained. The additional reader checked 3,840 events.
+  Cycle p99 was 6.667 s. The 30-minute 5 s p99 threshold does not run
+  at this duration and this sample cannot establish that target.
+
+### Reproduce
+
+```sh
+export GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none GOWORK=off GOMAXPROCS=4 GOFLAGS=-p=3
+docker compose config -q
+for f in fork control echo-row ordered-batch; do go run ./cmd/tessora validate examples/$f.yaml; done
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 30m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 12m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -timeout 12m -v -run '^TestIndependentPack$'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments TESSORA_DENSE_SCALE=1 TESSORA_CHAIN_SCALE=1 sh tests/integration.sh -race -timeout 20m -v -run '^Test(Live|Dense|Chain|DataflowMigration|Barrier|Segment)'
+TESSORA_LIVE_LARGE=1 TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -timeout 6m -v -run '^TestLiveLargeCancel$'
+TESSORA_LIVE_SCALE=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 12m -v -run '^TestLiveFollow$'
+TESSORA_LOAD=mixed TESSORA_GOVERNANCE=1 TESSORA_DENSE_MIX=1 TESSORA_MIXED_DURATION=60s sh tests/integration.sh -race -timeout 6m -v -run '^TestMixedSoak$'
+```
+
+Run with cached dependencies and local disposable services. Stop old
+readers and writers before 031. Cold recovery still has a 64 MiB budget.
+Other state can grow. Complex actions may materialize all events and
+terminal writes still require a full JSONB value. Next K05 work is to
+bound those paths and reduce retry pressure on hot cursors. No production
+throughput, constant-cost execution, signing, deployment or release claim.
+
+Local SHA-256 digests include early failure probes. Raw logs stay private.
+
+```
+c0e334e25e1fffed43d974afd853396d3538f246ce42e1668135bbdf6e732d4e  red.log
+c1ba3646b5aed63d2da5ff49c5971337170a40dc03db6f95566e2e2de8dd41e2  green.log
+4f81059095b13e789c4b4b1a9ee5e0edd450d0e984e36ce7d0d0eaa5e88e4ab6  fork-red.log
+30efe557d8245c9b457d7ab96be0a0badb1b8c0483ba475d6b1eff765ac760c2  fork-green.log
+02c44cf02da2865dd27659b5e2c4ecac9205cc5171d0360ba3bbd8274d18d5cb  review.log
+828ff8886b8c0f3d3bcf1a98c52bd176d6b4d287242821d782f5ae001a05770b  delta.log
+227c83ed4f3145e4a940c13ed31ec20df7bab87f3bddd7a9965f7d552c2a6b4e  guard.log
+8baa9e9aeb51005ffbcc3e1b9e34f08bffb679d6813bbb1debf6fa19602acd73  offline-final.log
+c0c5c78d748f1aec3c8cdd9a1773494d0f6e9282efeb01d65c7ef76b53e3a314  race-final.log
+d82a620fb1e7dd7239d539aee0acd270c51cc91230e95124aeb8cf46079fe076  service.log
+1b4b6a415d3303892367a0b66d25540e451086d287ae7436fa4ebfaaf8a8c25c  focus.log
+c3cf776ca1736fe07250445ba6909f90362f22fe9dbe43a9b2fdd348be79a2db  upgrade.log
+73be3c9c8688e1a694953466b3ec78ad8f84837202032f955be76b5619413be6  handoff.log
+6c50831037be9f88da7efc6d3e9d834acdb2615c8eb8cda9919a4e435997308e  core.log
+45dfb19226ed843b522a08b3449d8b8388fbb728ae31ae085aebe9d0426e1fab  large-rerun.log
+86ecf6b5128206ecb7683dda97e73f0c32d3ad92bc1c66defdf2cf371cfb629a  mixed.log
+05984b59cab7764c3c89fcaf388ee6c64131dce68e9c123901c86b63a45e7a20  scale-final.log
+```
