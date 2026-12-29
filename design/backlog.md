@@ -4383,3 +4383,33 @@ bb0bf873c33560e414e0a8048c3480d8e30ae2d66ee39b4778873131a93e5572  wide-all.log
 299100427e17e0e57a168660ecd586e4a7882fceeefaa297bd73a8c82fb271e1  wide-final.log
 f7deb4bb3667e0d6300e4fbd33266f87c43f06423539c2f16a1a0fde69d47bcc  wide.log
 ```
+
+## 2026-12-29 · K05 / B03 · 0.33.0 main integration and offline pack CI
+
+Main advanced from `7371217` to `9aadd82`. The local merge check passed
+Go vet and race checks, 75 Python tests, the 43 supported legacy routes,
+migration through 032, 62 history tests and four opt-in scale tests.
+The scale runs used synthetic data and disposable services.
+
+[Linux CI](https://github.com/tessora-dev/tessora/actions/runs/52475628518)
+failed in TestIndependentPack. The separate developer module needed
+`github.com/go-logr/logr@v1.2.2/go.mod` through stdr. Loading only the
+selected packages in an empty cache reproduced the failure. The existing
+go.sum covers that metadata. CI now loads the graph during dependency
+setup. The pack build still runs with GOPROXY=off and GOWORK=off.
+
+Reproduce in a disposable checkout with a fresh module cache and access
+to a populated module proxy for the two preparation commands.
+
+```sh
+export GOMODCACHE="$(mktemp -d)"
+go list -deps -test ./... >/dev/null
+# Before priming, the independent build can fail on missing module metadata.
+go mod graph >/dev/null
+GOPROXY=off TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -v -run '^TestIndependentPack$'
+```
+
+With a local file proxy, the independent build and all five overlay
+checks passed after priming. Claude reviewed the integration and CI
+delta statically. No engine, dependency version or public API changed.
+The next check is the complete Linux verification job on the new commit.

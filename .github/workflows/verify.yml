@@ -32,6 +32,9 @@ jobs:
       - run: go test -race ./...
       - run: go run ./cmd/tessora validate examples/fork.yaml
       - run: go install github.com/nats-io/nats-server/v2@v2.14.1
+      # The separate pack module resolves older go.mod files even with a warm build cache.
+      - name: Prime the module graph for offline pack builds
+        run: go mod graph > /dev/null
       - name: Verify the headless pack and optional procurement overlay
         shell: bash
         run: |
