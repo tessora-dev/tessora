@@ -4475,3 +4475,98 @@ deployment target. No infrastructure outage, real external service,
 production approval or release was tested. #15 remains open for scope and
 integration review. Next unblocked work is measuring PostgreSQL cost for
 first conversion, rollover and batched restore on long workflows (0.35).
+
+## 2026-12-29 · K05 / B03 · 0.35.0 long workflow capacity
+
+[Lab procedure and limits](stabilization/capacity-0.35.0.md). Based on
+`aa1c14b` (0.34.0). Harness `0b83043`, implementation and final suite
+`9c74b40`. No change to the public wire contract, schema, permissions
+or domain extensions. Conversion, checkpoint and frame checks compare
+complete scoped objects by positive sequence and size. Legacy and
+batched restores populate Events directly. Rollover still builds a full
+inline image. Reproduce with
+`python3 -B tests/capacity.py run /tmp/tessora-035-trial`.
+
+### Local measurements
+
+Three runs per version. Cells show baseline → candidate medians.
+The primary metric fell 56.7%. The other tenant's per-run p99
+median moved from 1740.314 to 1774.762 ms (+2.0%).
+Both experimental goals were met. Light tenant observations include polling delay.
+
+| Phase | PG MiB | Go MiB | Temp MiB | Lock samples | Elapsed ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dense-convert | 246.59 → 106.75 | 91.18 → 86.60 | 0.00 → 0.00 | 0 → 0 | 394.63 → 341.89 |
+| dense-page | 65.68 → 65.60 | 6.10 → 5.95 | 9.34 → 9.34 | 0 → 0 | 371.36 → 371.38 |
+| wide-convert | 544.83 → 545.23 | 267.75 → 267.04 | 0.00 → 0.00 | 0 → 0 | 675.05 → 652.89 |
+| wide-append | 25.96 → 26.11 | 3.32 → 3.30 | 0.00 → 0.00 | 0 → 0 | 14.46 → 17.13 |
+| wide-page | 27.18 → 27.12 | 7.85 → 8.28 | 0.00 → 0.00 | 0 → 0 | 920.99 → 941.04 |
+| wide-cut | 624.75 → 624.95 | 7.74 → 7.95 | 65.03 → 0.00 | 0 → 0 | 1557.48 → 1544.88 |
+| wide-pack | 228.18 → 224.11 | 7.56 → 7.74 | 130.07 → 0.00 | 0 → 0 | 2592.80 → 2549.26 |
+| wide-restore | 625.59 → 559.64 | 7.84 → 7.62 | 65.03 → 0.00 | 0 → 0 | 2718.96 → 2690.76 |
+| chain-seek | 54.26 → 54.21 | 3.23 → 3.16 | 0.00 → 0.00 | 0 → 0 | 39.27 → 36.05 |
+| chain-keep-0 | 65.95 → 66.18 | 6.20 → 6.24 | 0.00 → 0.00 | 9 → 9 | 2591.76 → 2472.70 |
+| chain-keep-10001 | 77.08 → 77.07 | 6.21 → 6.23 | 0.00 → 0.00 | 7 → 7 | 2468.67 → 2639.73 |
+| mixed-page | 200.92 → 195.84 | 6.61 → 6.22 | 24.98 → 10.40 | 0 → 0 | 5192.39 → 4907.76 |
+| mixed | 130.21 → 127.25 | 10.51 → 10.27 | 0.00 → 0.00 | 0 → 0 | 1800071.85 → 1800074.67 |
+
+All six scale suites followed 106,001 ordered events (6,000 writes,
+one initial frame, zero retries), restored 10,000 predecessors in
+a 10,001-generation chain with unchanged ledger and images, and
+preserved checkpoint and page contents through a 68,158,184-byte
+inline round trip. The cold seek targets generation 9,876. Both chain
+maintenance phases deliberately sampled a lock wait. Temp bytes are
+database-wide deltas. Zero observed bytes do not exclude physical I/O.
+
+The same-run writer p99 median rose from 18.48 to 23.23 ms in this
+sequence. In a separate diagnostic with three simultaneous baseline
+and candidate pairs (`TestLiveFollow` alone, same scale settings),
+medians were 13.94 and 15.36 ms respectively. This diagnostic does not
+replace the original measurements. Already live appends bypass the
+changed inline check. Shared load, limited repeats and observed variation
+prevent a general latency claim. The 65 MiB cut still reached about
+625 MiB in one backend.
+
+All six race-enabled mixed runs completed 30 minutes (596–597 cycles
+apiece), walked 100,000 ordered events, killed two receivers apiece
+and drained broker backlog. There were two scheduled tenants per test
+and additional history scopes on each isolated database. The fixtures
+overlapped on one Darwin arm64 machine with Go 1.25.3, nats-server
+2.14.1 and PostgreSQL 16 Alpine (image 24fe5bafb6d4), limited to
+two CPUs and 1536 MiB per database. Scale runs alternated by pair.
+Other regression jobs shared this host. Data and failures were
+synthetic, database and broker operations were real.
+
+The long runs used frozen Go overlays. The candidate soak began before
+the restore-only jsonb_set edit. It never issues retention commands.
+The scale runs used both changes. The final harness limits alternating
+submission order and peer timing to capacity mode. Both final modes
+passed a 21-second smoke run. This is a local comparison, with no
+production, physical failover, deployment or release claim.
+
+### Verification
+
+- `gofmt -l` on modified sources, `git diff --check`, `sh -n tests/integration.sh`,
+  `go vet ./...`, `go run ./cmd/tessora validate examples/fork.yaml` and
+  `uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py`
+  passed. All 144 local review digests match.
+- `go test -count=1 -race -v ./...` passed 236 top-level tests, 230 skipped.
+  `TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m` passed 429,
+  37 skipped. Opt-in and subprocess skips are excluded from pass counts.
+- `TESSORA_LOAD=segments TESSORA_DENSE_SCALE=1 TESSORA_LIVE_LARGE=1 sh tests/integration.sh -race -v -timeout 10m -run '^Test(LiveFork|LiveLargeCancel|DenseScale|WideLateFault|WideProofFailure)$'`
+  passed all five, including a 391-page walk and damaged evidence
+  returning 409 with no first page or cursor.
+- The first integration run caught two fixtures falling under the
+  256-event threshold after deletion. Both now start at 257. A temporary
+  overlay accepting all inline comparisons at conversion and checkpoint
+  made five corruption cases and the rollover test fail. Restoring the
+  guards passed. A forced duplicate audit ID rolled back the second
+  restore transaction. Reconnecting and replaying the same key preserved
+  the first batch and restored exactly two images. Both restore commands
+  refused empty source history. The existing scope denials still pass.
+- Claude read the baseline paths, implementation patch and follow-up
+  tests in the existing Orca tab. No blocking issue remained in static
+  review. The coordinator ran the tests and measurements.
+
+Next unblocked work is the 0.36.0 independent developer pack kit.
+Track the writer tail and full-image rollover separately.
