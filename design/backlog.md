@@ -4065,3 +4065,148 @@ c3cf776ca1736fe07250445ba6909f90362f22fe9dbe43a9b2fdd348be79a2db  upgrade.log
 86ecf6b5128206ecb7683dda97e73f0c32d3ad92bc1c66defdf2cf371cfb629a  mixed.log
 05984b59cab7764c3c89fcaf388ee6c64131dce68e9c123901c86b63a45e7a20  scale-final.log
 ```
+
+## 2026-12-29 · K05 / B03 · 0.32.0 workflow execution and terminal history
+
+Local implementation `dffe760184d988801b246ec5958285c2764f0c4f` on
+`15b00eafd6649f8ebe465c98ddbc48bf0d96d88d`. See [ADR-022](stabilization/terminal-history-0.32.0.md)
+for storage, rollout and rollback. The [recovery contract](../contracts/workflow-recovery.schema.json)
+and worker and pack protocols are unchanged.
+
+- The store projects task success, wait opening and missing-reader evidence
+  for ordinary live execution. It numbers the suffix from the locked tail.
+  More than 4,096 selected events and paths requiring complete evidence
+  use a full read. Automatic continuation expands after eligibility checks.
+- Eligible completed, cancelled and rejected roots retain a scoped
+  `Closed` reference to the immutable ledger. Migration 032 indexes
+  selected events, protects the closing boundary and freezes the image.
+  A cold event page on a standalone closed root verifies the ledger in
+  order and retains the requested slice. Signed incident resolution
+  retains its previous full evidence shape.
+- Verified active cursors use the first view's range and revision on
+  concurrent appends. Epoch, prefix, adjacency and generation checks
+  still apply. Deploy after 031 with old readers and writers drained.
+  Existing volumes require explicit migration.
+- W83 reused the existing Claude tab for design counterexamples.
+  Claude reviewed selected implementation files in Commander, rechecked
+  the lock and numeric corrections and checked the final continuation
+  ordering. No remaining blocking finding in the reviewed source.
+  Review was static. All measurements below come from local tests.
+
+### Regression and acceptance
+
+The 0.31 implementation with the new probes returned HTTP 409 on a
+concurrent append and rewrote 38,460 bytes at close after a 512-event
+seed. The final controlled cursor test appends on either side of the
+first view and sees the new sequence exactly once. A two-connection
+result race reproduced a spurious MISSING_EVIDENCE after waiting for
+the closing transaction. A fresh statement checks the now-visible tail.
+One result succeeds and the other returns a stale lease. Numeric negative
+zero is normalized on a copy to match jsonb. An intermediate implementation
+broke inspection of a manually closed incident. Keeping FAILED inline
+restored inspection. Closure replay, ledger mutation rejection, loop,
+human decision and timer reminder tests passed.
+
+Ephemeral PostgreSQL and JetStream integration with the race detector
+passed 387 top-level tests and skipped 65. Counts across suites overlap.
+The focused history selection passed 58 with one opt-in large case skipped.
+That case passed separately without the race detector. Handoff passed 7.
+Independent core and extension checks passed 6. The existing upgrade
+fixture through 032, Compose configuration and initialization order,
+four CLI validations, gofmt, go vet, Go race suite, offline verifier,
+40 Python tests, supported parity (43/43) and core profile passed.
+Legacy parity remains 43/44 with resolveIncident deprecated and unmounted.
+
+### Measured local fixtures
+
+All long histories below are synthetic. Store calls and concurrent
+database connections are real. Timings are single observations.
+
+| Same 100,000-event seed, one successful Apply under race | 0.31 | 0.32 |
+| --- | ---: | ---: |
+| Final snapshot JSON text, bytes | 7,768,621 | 1,346 |
+| Go TotalAlloc delta, bytes | 256,772,688 | 323,384 |
+| Apply wall time | 2.095 s | 9.276 ms |
+
+The 0.31 probe failed the new size bound as expected. The 0.32 test
+enforces a 4,096-byte image and at most 8 MiB allocated at scale.
+These numbers measure one call after conversion. They exclude setup,
+peak RSS, database memory, WAL, indexes and ledger storage.
+
+- A separate 100,000-event seed converted from 7,767,491 to 814 bytes
+  in 2.332 s. After conversion, 6,000 paced pause/resume operations
+  took 93.858 s with p50 4.737 ms and p99 12.732 ms. The reader verified
+  106,001 events over 7,753 page calls with one full frame and zero
+  retries. This applies to ordinary appends with a verified cursor.
+- A 68,158,184-byte inline image converted to 812 bytes. Cold active
+  reading still returned the expected 409. Cancellation succeeded.
+  After a pool reset, the reader retrieved all 1,102 events in order.
+- Static dense reading verified 100,000 events in 391 pages, 11.857 s
+  total and 22.141 ms warm p99. A separate chain test read 10,001
+  generations and 20,002 events. Compaction and restoration each changed
+  10,000 images in 80 requests.
+- The 60 s mixed smoke test completed 19 cycles and 190 roots, checked
+  3,840 ordered events and drained the broker after two receiver kills.
+  Cycle p99 was 6.591 s. This run did not exercise the 30-minute gate
+  requiring a complete dense walk, at least 540 cycles and p99 at most 5 s.
+
+### Reproduce from the implementation commit
+
+```sh
+export GOTOOLCHAIN=local GOPROXY=off GONOPROXY=none GOWORK=off GOMAXPROCS=4 GOFLAGS=-p=3
+docker compose config -q
+for f in fork control echo-row ordered-batch; do go run ./cmd/tessora validate examples/$f.yaml; done
+go vet ./...
+go test -race -count=1 ./...
+uv run --offline --no-project --with PyYAML --with jsonschema python -B tests/verify.py
+uv run --offline --no-project --with PyYAML --with jsonschema python -B -m unittest discover -s tests
+python3 -B tests/parity.py --profile legacy-supported-v2
+python3 -B tests/core_profile.py
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 30m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=checkpoint sh tests/integration.sh -race -timeout 12m -v -run '^Test(PureHandoff|Handoff.*)$'
+TESSORA_TEST_CORE=1 TESSORA_LOAD=target TESSORA_TEST_TMPFS=1 sh tests/integration.sh -race -timeout 12m -v -run '^TestIndependentPack$'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments TESSORA_DENSE_SCALE=1 TESSORA_CHAIN_SCALE=1 sh tests/integration.sh -race -timeout 20m -v -run '^Test(Stream|Live|Dense|Chain|DataflowMigration|Barrier|Segment)'
+TESSORA_LIVE_LARGE=1 TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -timeout 6m -v -run '^TestLiveLargeCancel$'
+TESSORA_LIVE_SCALE=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 12m -v -run '^TestLiveFollow$'
+TESSORA_LOAD=mixed TESSORA_GOVERNANCE=1 TESSORA_DENSE_MIX=1 TESSORA_MIXED_DURATION=60s sh tests/integration.sh -race -timeout 6m -v -run '^TestMixedSoak$'
+TESSORA_LOAD=segments TESSORA_STREAM_SCALE=1 sh tests/integration.sh -race -timeout 6m -v -run '^TestStreamClose$'
+```
+
+Next K05 work is bounded cold access for active roots and for generation
+cuts, tracing and compaction that still require a full frame. Initial
+inline conversion and reducer state can still grow. No production
+rollout, latency guarantee or release authorization follows from this run.
+
+Local SHA-256 digests include development counterexamples. Raw logs stay private.
+
+```
+6ddf1a7d7bf35adcc4a09b937a2c17dc4776ceee6ccbc83861ff2bfbd45f56b2  baseline.log
+526a80fc2bbb7e6c81ca0f0129c846932511cb0261876f47b373e4c3274c9529  close-final.log
+61e40eb59568d6c0e9e3bcbfb34f209f84cff0a88bcd82ccaaec3f0827ade523  core-final.log
+d6f621c7a763b6ee6a442d1a9dc78ee2fd0ce9a968658540d9a36aa9990daff8  core.log
+50ce9a3d34aeafd7a939e09007fafca71ebab041a939e44be7580bb3a68a7c3d  delta.log
+b3c3d9c30eabf4b604b22723428ddcadd97dbf44483de0a54d689abe2834c924  final-review.log
+3123767c413bcd649f94141c1c167368084b4a1c9da462b63d133e688784b41f  first.log
+631659b2e78cbad1247611230e486e8b3f48bd0223e8a32594c82b950efbc04f  focus.log
+c836634179b030127893080c4bc5cf31beb70ff9235959121d67d2b0420e2017  green.log
+1eadb70f649d7e363616c5310de17dcc087e077afc12b1fb212b91917cbe9bd8  handoff-final.log
+f1fe7e0152abb2f7bf80b941af543025dae558f19497afede2589f9ed327dec4  handoff.log
+fac7666dfbce6f3343a03307585661da90f69abce1257e8fa371a654f828c8c5  incident-red.log
+b22e2cb60c4bfbe9b8757c35455012a9b63fe2c0df8baa215f5c6553103a7a95  large-check.log
+8f6e3523dcc7a9af733301852ace4bb048b3ea6ba9b6f2b648e1127f2d2aa942  large-final.log
+c3b2bd8d8b2e6f9dd27bb15875bae1056ffc8dcabfd7e1f61f570553ff3bd07d  large.log
+948de7d2a4b90bb36e0eb4a02ea69c65cba519cd296facad140456531dae699b  live-scale.log
+6cf1305b75fc6558a3e0b1be696fb465265e5506729d49e5e51947ec9b5ddb6a  mixed.log
+663318bd31feffac1083280731af168fe310f516d924b91255cc529f104322dd  offline.log
+d0e0fec106ac952fdfbd79ac3143336073c4a1c1af3e35ba3c198d62eaecb2c3  race-red.log
+f257ac6f76d36519579c2b8e6a17a32713a717356712c3ce47e1bc5bf2978d8b  race.log
+418521b5638de76ee9568826bc3bb91112b41a19b8f9a38572e64ed03faf2d79  red.log
+c9e082bc0b0213ad1898f23a651ce25ea705fdda027bb096072376b688b9464a  review.log
+f981c4728c6a0a2949a59c5d868e1005da4b35668159918090124e49498c10ae  service.log
+b675d4f5db24fb9d13fd18fc26097c3da5ab120289a32271fa48683b896fd988  stream-scale.log
+ca3457a08ef46c874c3cfc4c9463d45472aa5264c000d0c2048239e39225777f  upgrade-final.log
+ca3457a08ef46c874c3cfc4c9463d45472aa5264c000d0c2048239e39225777f  upgrade.log
+8b5b2257bc771e534c89d55a445a9266369a703001891ff28e22b5a5b1ae735d  wait-fixed.log
+737fb4e0bc37de060d1f3df0e65f87bffc39aa678dc9818b2aecff8fbc9e4c11  wait.log
+```
