@@ -4413,3 +4413,65 @@ With a local file proxy, the independent build and all five overlay
 checks passed after priming. Claude reviewed the integration and CI
 delta statically. No engine, dependency version or public API changed.
 The next check is the complete Linux verification job on the new commit.
+
+## 2026-12-29 · A02 / #15 · 0.34.0 workflow failure recovery
+
+[Recovery guide](stabilization/portability-0.34.0.md). Local test commit
+`c2c8a154b7489d71a8491b6dbc1808a78a9bb097` on main baseline
+`f27ab8eb9309a81eafdf0d7176bfed83f18ce961`. Added TestPortability
+and a skip-sensitive runner. No production, schema or wire changes.
+The separate #16 / #18 acceptance branch was not included.
+
+Reproduce from a primed checkout with the service dependencies in the
+guide, Python 3.11+ and the local verifier inputs. Leave load selectors
+unset and provide the Chrome path for browser tests.
+
+```sh
+export GOPROXY=off GOWORK=off GOTOOLCHAIN=local
+go vet ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+go run ./cmd/tessora validate examples/fork.yaml
+go test -count=1 -race -v ./...
+sh tests/portability/run.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+```
+
+The dedicated service run passed 15/15 leaves without skips. Its filtered
+stdout SHA-256 was
+`ff2244b7c0d2f1ec2cc4706463e15c8cc145d86191217eb4d6ac2e05b3ab5275`.
+PIDs and times vary. In a separate synthetic parser check, missing,
+duplicated and skipped markers each returned exit 1. The original output
+returned 0. Vet, offline verification and CLI validation passed. Standalone
+race tests passed 233 top-level tests and skipped 228, including the new
+suite. The service run with race detection passed 424 and skipped 37
+top-level tests. These totals overlap. Skips include subprocess entry
+points and opt-in scale, soak and handoff suites.
+
+- Two fresh-process replays of separate commands saw delivery 2 and
+  retained UNKNOWN_OUTCOME. One lost reply had exactly one Submit, one
+  provider record and one signed settlement. The other cut had no Submit.
+  A missing record stayed unresolved until atomic sealing and signed
+  reconciliation. A revoked observer could not reach lookup. The existing
+  TestEffectSeal also exercised same-key late delivery and the seal race.
+- The fixture model kept 1,000 units held at each budget level on an
+  unknown outcome. A committed decision charged 320 units once. A real
+  object survived process exit before SQL insertion. Its replacement
+  produced identical bytes and one report for the original child.
+- Substitution, revocation and intervening writes did not overwrite either
+  target. Preflight conflict left the reverse step READY. A lost conditional
+  update inside Submit produced a durable negative correction receipt.
+
+During development the expiry test used two clocks, the reversal check
+counted a forward refusal using the post-transition direction, and adding
+a second target exposed unscoped fixture updates. Shared time, reservation
+joins and explicit environment filters corrected these test failures.
+Claude reviewed the design and successive test diffs in the existing
+session, confirmed both final review concerns addressed and did not run
+the tests. The coordinator verified the runner selects the race-enabled
+branch with TESSORA_LOAD unset.
+
+These are controlled host cuts, synthetic decisions and a session-local
+deployment target. No infrastructure outage, real external service,
+production approval or release was tested. #15 remains open for scope and
+integration review. Next unblocked work is measuring PostgreSQL cost for
+first conversion, rollover and batched restore on long workflows (0.35).

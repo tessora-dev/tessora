@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow failure recovery 0.34.0](design/stabilization/portability-0.34.0.md)
+tests lost external replies, budget and report recovery, and guarded
+rollback in 15 isolated scenarios. Run `sh tests/portability/run.sh`.
+The existing engine and storage contracts are unchanged.
+
 [Streaming workflow history 0.33.0](design/stabilization/streaming-history-0.33.0.md)
 verifies large generations in ledger order. Cold pages, tracing and
 checkpoint verification can now read more than 64 MiB of events in
