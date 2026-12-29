@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Independent developer kit 0.36.0](design/stabilization/developer-kit-0.36.0.md)
+exports two offline Go modules for equipment inspection and document
+classification. Run `python3 -B tests/export_pack_kit.py kit.zip` with a
+fresh path. The trusted lab exercises signed upgrades and revocation.
+
 [Long workflow capacity 0.35.0](design/stabilization/capacity-0.35.0.md)
 checks each inline event against the scoped history in place. The
 disposable comparison covers 100,000 events, a 65 MiB history,

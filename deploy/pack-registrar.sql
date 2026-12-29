@@ -16,8 +16,29 @@ GRANT USAGE ON SCHEMA wf,wf_security TO :"bound_login";
 GRANT SELECT ON wf_security.binding TO :"bound_login";
 -- The enrollment guards check only for existing scoped workflow data.
 GRANT SELECT(tenant,ns) ON wf.releases,wf.pack_event,wf.effects,wf.effect_series TO :"bound_login";
-GRANT SELECT,INSERT(tenant,ns,developer,publisher,builder,reference),UPDATE(revoked_at)
- ON wf.pack_publisher TO :"bound_login";
-GRANT SELECT,INSERT(tenant,ns,publisher,digest,source_sha256,release_sha256),UPDATE(revoked_at)
- ON wf.pack_permit TO :"bound_login";
+-- Optional split duties for two independent fresh logins. Older callers
+-- retain the combined registrar profile when duty is omitted.
+\if :{?duty}
+\else
+ \set duty combined
+\endif
+SELECT :'duty' IN ('enrollment','combined') AS enrollment,
+       :'duty' IN ('approval','combined') AS approval \gset
+GRANT SELECT ON wf.pack_publisher,wf.pack_permit TO :"bound_login";
+-- Retirement cascades revocation to the developer's remaining permits.
+GRANT UPDATE(revoked_at) ON wf.pack_permit TO :"bound_login";
+\if :enrollment
+ GRANT INSERT(tenant,ns,developer,publisher,builder,reference),UPDATE(revoked_at)
+  ON wf.pack_publisher TO :"bound_login";
+\elif :approval
+ -- FOR SHARE in require_build needs an UPDATE privilege. guard_publisher
+ -- makes reference immutable and this login cannot set revoked_at.
+ GRANT UPDATE(reference) ON wf.pack_publisher TO :"bound_login";
+\else
+ SELECT 1/0;
+\endif
+\if :approval
+ GRANT INSERT(tenant,ns,publisher,digest,source_sha256,release_sha256)
+  ON wf.pack_permit TO :"bound_login";
+\endif
 COMMIT;

@@ -11,6 +11,8 @@ cleanup_pack() {
 }
 trap cleanup_pack EXIT
 CGO_ENABLED=0 GOOS=linux go build -trimpath -o "$dir/task" ./examples/inspection/isolated
+# The scratch image runs as 65534 even with a restrictive builder umask.
+chmod 0555 "$dir/task"
 cp examples/inspection/isolated/Dockerfile "$dir/"
 docker build --network=none --pull=false -q -t "$tag" "$dir" -f "$dir/Dockerfile"
 go build -o "$dir/gateway" ./cmd/pack-worker

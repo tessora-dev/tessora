@@ -23,7 +23,7 @@
   "deploy/flow-object-gc.sql": "2f74dfdfd192f0b6633f3643aca32ef84dde533ade7487e8e9388c46866bac99",
   "deploy/pack-permit.sql": "ba08258e40c1a8ab532f04e1ece26cf595702b0b0b09cb044294b33564216bd3",
   "deploy/pack-publisher.sql": "84e67491bbf1eed689e524d434219995d06a252112dedefb05617e63350559c4",
-  "deploy/pack-registrar.sql": "f48e737e37df523d97eea56626ab4488a101832f1a2082bf648c2eb1cc35ae01",
+  "deploy/pack-registrar.sql": "675e1172f96a8a2f7d70c200b8524e371c1ed35146069b392543fae4a235148a",
   "deploy/recovery-witness.sql": "df9cd522388cb711fe3614ade9891a600b5bb02a3ab330aee2811f9cae926e67",
   "design/phase2/routes.json": "59ac6cded72bf72346f0da866147252933e96bbfd73adf13dd3f9d6b2e3cbf70",
   "examples/erp/fixture.go": "b17b8f6d2c6d7a26fa735278689eb91edd888717038a2a56ab979bc823f1e966",
