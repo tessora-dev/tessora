@@ -12,6 +12,10 @@ if [ "${TESSORA_TEST_TMPFS:-}" = 1 ]; then
   pgmount=--tmpfs=/var/lib/postgresql/data:rw,size=1g
   s3mount=--tmpfs=/data:rw,size=512m
 fi
+# Pin only the opt-in capacity lab. Keep ordinary integration unchanged.
+if [ "${TESSORA_CAPACITY:-}" = 1 ]; then
+  pgmount="--cpus=2 --memory=1536m $pgmount"
+fi
 cid=$(docker run --rm -d $pgmount -p 127.0.0.1::5432 -e POSTGRES_PASSWORD="$admin" postgres:16-alpine -c max_wal_size=192MB -c wal_compression=on)
 s3dir=$(mktemp -d)
 s3cid=

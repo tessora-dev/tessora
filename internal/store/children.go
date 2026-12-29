@@ -23,6 +23,21 @@ func (w transition) childText(kind string, item any) string {
 }
 
 func (w transition) spawn(s kernel.State, n compiler.Node, v kernel.Visit) (kernel.State, error) {
+	if n.InheritCase {
+		// A later window must use the immutable admitted input, even if
+		// the mutable snapshot was damaged between batches.
+		var bound bool
+		if err := w.tx.QueryRow(w.ctx, `SELECT EXISTS(SELECT FROM wf.runs r
+ JOIN wf.case_record c ON c.tenant=r.tenant AND c.ns=r.ns AND c.id=r.input->>'caseId'
+ WHERE r.tenant=$1 AND r.ns=$2 AND r.id=$3 AND r.input=$4::jsonb
+ AND c.status='ACTIVE' AND to_jsonb(c.revision)=r.input->'revision' FOR SHARE OF c)`,
+			w.p.Tenant, w.p.Namespace, w.run, s.Input).Scan(&bound); err != nil {
+			return s, err
+		}
+		if !bound {
+			return w.reducer.Block(s, "MISSING_EVIDENCE"), nil
+		}
+	}
 	items := []any{v.Input["text"]}
 	if n.Kind == "map" {
 		var ok bool
@@ -269,14 +284,17 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 	if s.Status == "COMPENSATING" {
 		return w.undoComplete(s, children[0].ID)
 	}
+	if n.Kind == "call" && n.Compensate != "" {
+		if n.Control && !w.reducer.Plan.(*compiler.Plan).ValidChildOutput(n.ID, results[0]) {
+			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
+		}
+		s.Undo = append(s.Undo, kernel.Undo{Visit: v.ID, Handler: n.Compensate, Input: results[0]})
+		w.event(&s, "COMPENSATION_REGISTERED", Object{"visit": v.ID, "child": children[0].ID, "handler": n.Compensate})
+	}
 	if n.Control {
 		return w.finishBatch(s, v, n, results)
 	}
 	if n.Kind == "call" {
-		if n.Compensate != "" {
-			s.Undo = append(s.Undo, kernel.Undo{Visit: v.ID, Handler: n.Compensate, Input: results[0]})
-			w.event(&s, "COMPENSATION_REGISTERED", Object{"visit": v.ID, "child": children[0].ID, "handler": n.Compensate})
-		}
 		if strings.HasPrefix(n.Uses, "release:") {
 			return w.resume(s, "ok", Object{"result": results[0]})
 		}

@@ -33,17 +33,21 @@ func TestWideHistory(t *testing.T) {
 	}
 	t.Log("inline bytes", size)
 	sampleWide(t, "inline-trace", func() { l.chainTrace(r.ID, 200) })
-	for range 2 {
+	for i := range 2 {
+		end := capacityPhase(l, []string{"wide-convert", "wide-append"}[i])
 		var e error
 		r, e = l.flip(r, rand.Text())
 		check(t, e)
+		end()
 	}
 	req := obj{"action": "events", "limit": 256}
 	seen := 0
 	for {
 		var page obj
 		if seen == 0 {
+			end := capacityPhase(l, "wide-page")
 			sampleWide(t, "live-cold", func() { page = l.page(r.ID, req, 200) })
+			end()
 		} else {
 			page = l.page(r.ID, req, 200)
 		}
@@ -61,7 +65,9 @@ func TestWideHistory(t *testing.T) {
 	if seen != 1102 {
 		t.Fatal(seen)
 	}
+	end := capacityPhase(l, "wide-cut")
 	sampleWide(t, "cut", func() { l.applyItem("wide", "success") })
+	end()
 	tail := l.segmentStatus(r.ID)["next"].(string)
 	l.applyItem("wide", "success")
 	trace := l.chainTrace(tail, 200)
@@ -72,9 +78,11 @@ func TestWideHistory(t *testing.T) {
 	}
 	for _, keep := range []int{0, 1} {
 		page := l.page(tail, obj{"action": "segments", "limit": 2}, 200)
+		end := capacityPhase(l, []string{"wide-pack", "wide-restore"}[keep])
 		for i := 0; i < 2; i++ {
 			page = l.page(tail, batchCmd(page, keep, 2), 200)
 		}
+		end()
 		l.db.Pool.Reset()
 		after := l.page(tail, req, 200)
 		if !reflect.DeepEqual(before["events"], after["events"]) {

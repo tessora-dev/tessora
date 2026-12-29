@@ -3,6 +3,7 @@ package shadow
 import (
 	"bytes"
 	"crypto/ed25519"
+	"encoding/base64"
 	"os"
 	"os/exec"
 	"testing"
@@ -24,7 +25,7 @@ func TestProviderLoss(t *testing.T) {
 	if b, e := exec.Command("go", "build", "-o", dir+"/provider", "../../examples/keyedprovider").CombinedOutput(); e != nil {
 		t.Fatalf("%v %s", e, b)
 	}
-	for _, db := range []string{"recovered", "uncertain", "unverified"} {
+	for _, db := range []string{"recovered", "uncertain", "unverified", "altered"} {
 		t.Run(db, func(t *testing.T) {
 			s := setup(t, db)
 			ctx := t.Context()
@@ -156,6 +157,22 @@ func TestProviderLoss(t *testing.T) {
 				evidence = obj{"Key": q.Key, "Intent": q.Intent, "ID": "unverified"}
 				want = "MANUAL_REVIEW"
 			}
+
+			if db == "altered" {
+				want = "MANUAL_REVIEW"
+				if !effect.provider.verified(q, effect.provider.adapter, evidence) {
+					t.Fatal("no real enrolled receipt")
+				}
+				raw, err := base64.StdEncoding.DecodeString(evidence["Signature"].(string))
+				check(t, err)
+				raw[0] ^= 1
+				evidence["Signature"] = base64.StdEncoding.EncodeToString(raw)
+				if len(evidence) != 4 || evidence["Key"] != q.Key || evidence["Intent"] != q.Intent {
+					t.Fatal("unexpected receipt shape")
+				}
+				t.Log("F8 four-field altered signature passed to ResolveFixture")
+			}
+
 			check(t, effect.ResolveFixture(ctx, q, evidence))
 			if _, e = effect.ReserveLookup(ctx, key); e == nil || beginWrite() == nil {
 				t.Fatal("replayed operation")

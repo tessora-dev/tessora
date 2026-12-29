@@ -3,6 +3,7 @@ package graph
 
 type Node struct {
 	Project                       map[string]string `json:"-"`
+	InheritCase                   bool              `json:"-"`
 	Control                       bool              `json:"-"`
 	Typed                         bool              `json:"-"`
 	Assign, Correlate, Deadline   string

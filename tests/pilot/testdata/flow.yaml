@@ -1,0 +1,11 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: handoff
+version: 1.0.0
+start: first
+nodes:
+- {id: first, kind: call, uses: lab.echo@1.0.0, deadline: P46D, bind: {text: abc}, edges: {ok: inspect}}
+- {id: inspect, kind: decision, uses: maintenance.inspection@1.0.0, bind: {defect: $input.defect}, edges: {pass: done, hold: repair}}
+- {id: done, kind: end, outcome: COMPLETED, edges: {}}
+- {id: repair, kind: end, outcome: REJECTED, edges: {}}

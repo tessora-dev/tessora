@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -19,6 +20,15 @@ func invocationInput(n compiler.Node, plan *compiler.Plan, parent Object, item a
 	in, ok := item.(Object)
 	if !ok || in == nil {
 		return nil, false
+	}
+	if n.InheritCase {
+		in = maps.Clone(in)
+		for _, key := range []string{"caseId", "revision"} {
+			if _, supplied := in[key]; supplied || parent[key] == nil {
+				return nil, false
+			}
+			in[key] = parent[key]
+		}
 	}
 	_, valid := plan.NormalizeStart(in)
 	return in, valid

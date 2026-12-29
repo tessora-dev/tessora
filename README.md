@@ -10,6 +10,33 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Advanced composition 0.38.0](design/stabilization/composition-0.38.0.md)
+combines typed case-bound calls and Map windows with human decisions,
+signals and quorum joins. Run `go run ./cmd/tessora validate examples/nested-batch.yaml`
+for a bounded nested loop with per-item recovery. Sequential root calls
+can register a pinned handler for each settled result.
+
+[Internal pilot 0.37.0](design/stabilization/pilot-0.37.0.md)
+rehearses a drained database upgrade, an in-flight application change,
+a Pack downgrade and a witnessed restore on disposable local services.
+Run `sh tests/pilot/accept.sh` from a clean checkout with the listed prerequisites.
+Independent human acceptance remains open.
+
+[Independent developer kit 0.36.0](design/stabilization/developer-kit-0.36.0.md)
+exports two offline Go modules for equipment inspection and document
+classification. Run `python3 -B tests/export_pack_kit.py kit.zip` with a
+fresh path. The trusted lab exercises signed upgrades and revocation.
+
+[Long workflow capacity 0.35.0](design/stabilization/capacity-0.35.0.md)
+checks each inline event against the scoped history in place. The
+disposable comparison covers 100,000 events, a 65 MiB history,
+10,001 generations and a two-tenant 30-minute soak.
+
+[Workflow failure recovery 0.34.0](design/stabilization/portability-0.34.0.md)
+tests lost external replies, budget and report recovery, and guarded
+rollback in 15 isolated scenarios. Run `sh tests/portability/run.sh`.
+The existing engine and storage contracts are unchanged.
+
 [Streaming workflow history 0.33.0](design/stabilization/streaming-history-0.33.0.md)
 verifies large generations in ledger order. Cold pages, tracing and
 checkpoint verification can now read more than 64 MiB of events in

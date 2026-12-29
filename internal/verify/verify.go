@@ -25,7 +25,7 @@ type files map[string][]byte
 var suites = []string{"contracts", "schemas", "signatures", "histories", "database", "authority", "integration"}
 var profiles = []string{"", "registry/", "dynamic/", "integrity/", "engineering/"}
 
-const verifierVersion = "stabilization.1"
+const verifierVersion = "stabilization.2"
 const frozen = "frozen/tessora-0.4.7-errata-2/"
 const manifestPin = "7fde7e5a66f6f6febaba3355342ae0c26bee808ad4d9cbbaa9c05e56dc62cd7e"
 const frozenPin = "e64188031d186505f4bd39aaa223f7d62803e66f41ea119effa2255fd0b8a930"

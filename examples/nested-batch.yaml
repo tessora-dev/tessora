@@ -1,0 +1,42 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: nested_batch
+version: 1.0.0
+start: first
+control: {version: 1, vars: {batches: 0}}
+data:
+  groups:
+    type: array
+    maxItems: 4
+    items:
+      type: object
+      properties:
+        batches:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            properties:
+              mode: {type: string, minLength: 1}
+              labels: {type: array, maxItems: 8, items: {type: string, minLength: 1}}
+nodes:
+- {id: first, kind: forEach, bind: {items: $input.groups, limit: 4}, edges: {body: inner, done: finish}}
+- {id: inner, kind: forEach, bind: {items: $item.batches, limit: 3}, edges: {body: choose, done: first}}
+- {id: choose, kind: switch, bind: {value: $item.mode, cases: {skip: skip, stop: stop}}, edges: {skip: skip, stop: stop, default: batch}}
+- {id: skip, kind: continue, edges: {ok: inner}}
+- {id: stop, kind: break, edges: {ok: first}}
+- id: batch
+  kind: map
+  uses: "release:3360a7671e93e526ea1c486edee5263f318af61391c6e551d9fc38119676d298"
+  deadline: 1h
+  bind:
+    items: $item.labels
+    project: {text: $item, position: $index}
+    returns: {text: {type: string, minLength: 1}, position: {type: integer}}
+    limit: 8
+    window: 2
+    restarts: 1
+  edges: {ok: count}
+- {id: count, kind: set, bind: {batches: {add: [$vars.batches, 1]}}, edges: {ok: inner}}
+- {id: finish, kind: end, outcome: COMPLETED, edges: {}, bind: {batches: $vars.batches}}

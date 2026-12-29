@@ -4413,3 +4413,441 @@ With a local file proxy, the independent build and all five overlay
 checks passed after priming. Claude reviewed the integration and CI
 delta statically. No engine, dependency version or public API changed.
 The next check is the complete Linux verification job on the new commit.
+
+### 2026-12-29 · #16 compatibility and #18 stabilization follow-up
+
+Local acceptance branch off integrated f27ab8e. #13 and #17 were closed for the
+pilot. No deployment, frozen profile change or release approval.
+
+**#16 · conditional.** Keep incompatible semantics behind a separately approved
+profile. The rehearsal builds two Go probes against 7cf9a75 (0.7.0) and f27ab8e
+(0.33.0) from git objects. PostgreSQL 16 ran a real WAITING parent with a
+queued child. The old kernel schema and migrations through 013 compared equal.
+Drain the old program, disable its login and revoke runtime membership, verify
+zero sessions and refused reconnects, then apply 014–032, install tenant
+isolation, bind the replacement login and index existing chains. The rehearsal
+used an administrative migration account and restricted execution accounts.
+
+Both maintenance readers reproduced the pinned release digest. Reject a wrong
+pack, adopt 1.0.0, stage and adopt 1.1.0. The stale reader's Tick and Claim
+returned conflict. Repeating the applied result and submitting it under a
+different key (stale) left history, attempt and output counts unchanged.
+The parent completed with one successful attempt and one output. To downgrade,
+stage the compatible 1.0.0 pin at the current revision and adopt it, verify
+that 1.1.0 is fenced, read the unchanged terminal state and history, then
+start a fresh case on the original release. This is a pack downgrade only.
+Never reuse the replacement login in a pre-management executable. In a
+disposable clone the old code could still write with that login. Keep old
+processes drained and credentials isolated. No database downgrade or physical
+host failover was exercised.
+
+**#18 · partial.** A 64-run invalid OpenAPI probe on f27ab8e returned four
+different first failures (a 7, b 9, c 10, d 38). The verifier now sorts
+reference objects, paths, methods, media, examples and response codes.
+The stabilization.2 verifier selected a 64/64 and unresolved_reference
+64/64. The existing two-invalid-controls evidence ID check passed. Compare
+IDs within a verifier version only. No public API or authority change.
+
+* F5. A denied cancellation stops the pass at the first entry. A transient
+  lock and a separate bad row still permit the later eligible row to expire.
+  Revoking receipt INSERT after preparing cases caused SQLSTATE 42501 after
+  case cancellation. Restoring the grant and running a fresh planner twice
+  recovered one expiry receipt, one closure and one outbox entry. Stop on
+  missing authority. No automatic supervisor restart is claimed. An early
+  probe exhausted PostgreSQL slots (53300). Reusing test clients and closing
+  fresh ones promptly fixed it without raising the connection limit.
+* F8. Missing receipt verification blocked delivery and authorized recovery
+  before provider I/O. Shadow rejected a bit-flipped enrolled signature in
+  a separate database with one write, one lookup and MANUAL_REVIEW. All four
+  TestProviderLoss cases passed. Fixture trust only.
+* Go vet, offline verifier, fork validation and the race run (234 top-level
+  passes, 227 skips) passed. Full service integration with race passed 424
+  and skipped 37. M2 passed 7 with zero skips. Shadow passed 13 with two
+  subprocess-only entry points skipped in the outer run. The integration
+  run preceded the last M2-only assertion and packaging of the #16 probes.
+  The final M2, offline race and compatibility runs covered those changes.
+  On the base, 14 selected service checks passed after provisioning S3,
+  plus the 12-cell smoke matrix. No endurance claim. Claude reviewed the
+  diffs statically in the existing Orca tab. Tests were run separately.
+* Frozen edition 0.6.0 from the consolidated 0.6.1 archive on stabilization.2
+  passed schemas. Histories returned 1 (68 trials, 936 rows). At sequence 11
+  history-publish-lost expects EffectObserved and sees IncidentClaimed.
+  ADR-001's explicit comparison matches but keeps strict failure. Signatures
+  returned 2, independent_trust_required, 23 bindings. Archived 0.6.3
+  evidence is separately verifiable and its policy expired 2026-12-25.
+  Next for #18 is independently sourced historical public bindings with
+  their authenticated pin and owner disposition of the frozen discrepancy.
+
+Reproduce from the repository root with both git objects, cached dependencies,
+fixture images, nats-server and the original extracted spec and parent ZIP.
+The last two commands intentionally return 1 and 2 on these inputs.
+
+```sh
+export GOPROXY=off GOWORK=off
+: "${TESSORA_VERIFY_ROOT:?extracted spec}" "${TESSORA_PARENT:?parent ZIP}"
+sh tests/compat16/replay.sh
+go vet ./...
+python3 -B tests/verify.py
+go run ./cmd/tessora validate examples/fork.yaml
+go test -count=1 -race -v ./...
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+sh tests/m2.sh
+sh tests/shadow.sh
+out=$(mktemp -d)
+go build -o "$out/tessora" ./cmd/tessora
+"$out/tessora" verify schemas --root "$TESSORA_VERIFY_ROOT" --report "$out/schemas.json"
+"$out/tessora" verify histories --root "$TESSORA_VERIFY_ROOT" --sandbox docker-local --schedule-correction confirm-before-claim-v1 --report "$out/compare.json"
+"$out/tessora" verify signatures --root "$TESSORA_VERIFY_ROOT" --parent "$TESSORA_PARENT" --report "$out/signatures.json"
+```
+
+## 2026-12-29 · A02 / #15 · 0.34.0 workflow failure recovery
+
+[Recovery guide](stabilization/portability-0.34.0.md). Local test commit
+`c2c8a154b7489d71a8491b6dbc1808a78a9bb097` on main baseline
+`f27ab8eb9309a81eafdf0d7176bfed83f18ce961`. Added TestPortability
+and a skip-sensitive runner. No production, schema or wire changes.
+The separate #16 / #18 acceptance branch was not included.
+
+Reproduce from a primed checkout with the service dependencies in the
+guide, Python 3.11+ and the local verifier inputs. Leave load selectors
+unset and provide the Chrome path for browser tests.
+
+```sh
+export GOPROXY=off GOWORK=off GOTOOLCHAIN=local
+go vet ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+go run ./cmd/tessora validate examples/fork.yaml
+go test -count=1 -race -v ./...
+sh tests/portability/run.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+```
+
+The dedicated service run passed 15/15 leaves without skips. Its filtered
+stdout SHA-256 was
+`ff2244b7c0d2f1ec2cc4706463e15c8cc145d86191217eb4d6ac2e05b3ab5275`.
+PIDs and times vary. In a separate synthetic parser check, missing,
+duplicated and skipped markers each returned exit 1. The original output
+returned 0. Vet, offline verification and CLI validation passed. Standalone
+race tests passed 233 top-level tests and skipped 228, including the new
+suite. The service run with race detection passed 424 and skipped 37
+top-level tests. These totals overlap. Skips include subprocess entry
+points and opt-in scale, soak and handoff suites.
+
+- Two fresh-process replays of separate commands saw delivery 2 and
+  retained UNKNOWN_OUTCOME. One lost reply had exactly one Submit, one
+  provider record and one signed settlement. The other cut had no Submit.
+  A missing record stayed unresolved until atomic sealing and signed
+  reconciliation. A revoked observer could not reach lookup. The existing
+  TestEffectSeal also exercised same-key late delivery and the seal race.
+- The fixture model kept 1,000 units held at each budget level on an
+  unknown outcome. A committed decision charged 320 units once. A real
+  object survived process exit before SQL insertion. Its replacement
+  produced identical bytes and one report for the original child.
+- Substitution, revocation and intervening writes did not overwrite either
+  target. Preflight conflict left the reverse step READY. A lost conditional
+  update inside Submit produced a durable negative correction receipt.
+
+During development the expiry test used two clocks, the reversal check
+counted a forward refusal using the post-transition direction, and adding
+a second target exposed unscoped fixture updates. Shared time, reservation
+joins and explicit environment filters corrected these test failures.
+Claude reviewed the design and successive test diffs in the existing
+session, confirmed both final review concerns addressed and did not run
+the tests. The coordinator verified the runner selects the race-enabled
+branch with TESSORA_LOAD unset.
+
+These are controlled host cuts, synthetic decisions and a session-local
+deployment target. No infrastructure outage, real external service,
+production approval or release was tested. #15 remains open for scope and
+integration review. Next unblocked work is measuring PostgreSQL cost for
+first conversion, rollover and batched restore on long workflows (0.35).
+
+## 2026-12-29 · K05 / B03 · 0.35.0 long workflow capacity
+
+[Lab procedure and limits](stabilization/capacity-0.35.0.md). Based on
+`aa1c14b` (0.34.0). Harness `0b83043`, implementation and final suite
+`9c74b40`. No change to the public wire contract, schema, permissions
+or domain extensions. Conversion, checkpoint and frame checks compare
+complete scoped objects by positive sequence and size. Legacy and
+batched restores populate Events directly. Rollover still builds a full
+inline image. Reproduce with
+`python3 -B tests/capacity.py run /tmp/tessora-035-trial`.
+
+### Local measurements
+
+Three runs per version. Cells show baseline → candidate medians.
+The primary metric fell 56.7%. The other tenant's per-run p99
+median moved from 1740.314 to 1774.762 ms (+2.0%).
+Both experimental goals were met. Light tenant observations include polling delay.
+
+| Phase | PG MiB | Go MiB | Temp MiB | Lock samples | Elapsed ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dense-convert | 246.59 → 106.75 | 91.18 → 86.60 | 0.00 → 0.00 | 0 → 0 | 394.63 → 341.89 |
+| dense-page | 65.68 → 65.60 | 6.10 → 5.95 | 9.34 → 9.34 | 0 → 0 | 371.36 → 371.38 |
+| wide-convert | 544.83 → 545.23 | 267.75 → 267.04 | 0.00 → 0.00 | 0 → 0 | 675.05 → 652.89 |
+| wide-append | 25.96 → 26.11 | 3.32 → 3.30 | 0.00 → 0.00 | 0 → 0 | 14.46 → 17.13 |
+| wide-page | 27.18 → 27.12 | 7.85 → 8.28 | 0.00 → 0.00 | 0 → 0 | 920.99 → 941.04 |
+| wide-cut | 624.75 → 624.95 | 7.74 → 7.95 | 65.03 → 0.00 | 0 → 0 | 1557.48 → 1544.88 |
+| wide-pack | 228.18 → 224.11 | 7.56 → 7.74 | 130.07 → 0.00 | 0 → 0 | 2592.80 → 2549.26 |
+| wide-restore | 625.59 → 559.64 | 7.84 → 7.62 | 65.03 → 0.00 | 0 → 0 | 2718.96 → 2690.76 |
+| chain-seek | 54.26 → 54.21 | 3.23 → 3.16 | 0.00 → 0.00 | 0 → 0 | 39.27 → 36.05 |
+| chain-keep-0 | 65.95 → 66.18 | 6.20 → 6.24 | 0.00 → 0.00 | 9 → 9 | 2591.76 → 2472.70 |
+| chain-keep-10001 | 77.08 → 77.07 | 6.21 → 6.23 | 0.00 → 0.00 | 7 → 7 | 2468.67 → 2639.73 |
+| mixed-page | 200.92 → 195.84 | 6.61 → 6.22 | 24.98 → 10.40 | 0 → 0 | 5192.39 → 4907.76 |
+| mixed | 130.21 → 127.25 | 10.51 → 10.27 | 0.00 → 0.00 | 0 → 0 | 1800071.85 → 1800074.67 |
+
+All six scale suites followed 106,001 ordered events (6,000 writes,
+one initial frame, zero retries), restored 10,000 predecessors in
+a 10,001-generation chain with unchanged ledger and images, and
+preserved checkpoint and page contents through a 68,158,184-byte
+inline round trip. The cold seek targets generation 9,876. Both chain
+maintenance phases deliberately sampled a lock wait. Temp bytes are
+database-wide deltas. Zero observed bytes do not exclude physical I/O.
+
+The same-run writer p99 median rose from 18.48 to 23.23 ms in this
+sequence. In a separate diagnostic with three simultaneous baseline
+and candidate pairs (`TestLiveFollow` alone, same scale settings),
+medians were 13.94 and 15.36 ms respectively. This diagnostic does not
+replace the original measurements. Already live appends bypass the
+changed inline check. Shared load, limited repeats and observed variation
+prevent a general latency claim. The 65 MiB cut still reached about
+625 MiB in one backend.
+
+All six race-enabled mixed runs completed 30 minutes (596–597 cycles
+apiece), walked 100,000 ordered events, killed two receivers apiece
+and drained broker backlog. There were two scheduled tenants per test
+and additional history scopes on each isolated database. The fixtures
+overlapped on one Darwin arm64 machine with Go 1.25.3, nats-server
+2.14.1 and PostgreSQL 16 Alpine (image 24fe5bafb6d4), limited to
+two CPUs and 1536 MiB per database. Scale runs alternated by pair.
+Other regression jobs shared this host. Data and failures were
+synthetic, database and broker operations were real.
+
+The long runs used frozen Go overlays. The candidate soak began before
+the restore-only jsonb_set edit. It never issues retention commands.
+The scale runs used both changes. The final harness limits alternating
+submission order and peer timing to capacity mode. Both final modes
+passed a 21-second smoke run. This is a local comparison, with no
+production, physical failover, deployment or release claim.
+
+### Verification
+
+- `gofmt -l` on modified sources, `git diff --check`, `sh -n tests/integration.sh`,
+  `go vet ./...`, `go run ./cmd/tessora validate examples/fork.yaml` and
+  `uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py`
+  passed. All 144 local review digests match.
+- `go test -count=1 -race -v ./...` passed 236 top-level tests, 230 skipped.
+  `TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m` passed 429,
+  37 skipped. Opt-in and subprocess skips are excluded from pass counts.
+- `TESSORA_LOAD=segments TESSORA_DENSE_SCALE=1 TESSORA_LIVE_LARGE=1 sh tests/integration.sh -race -v -timeout 10m -run '^Test(LiveFork|LiveLargeCancel|DenseScale|WideLateFault|WideProofFailure)$'`
+  passed all five, including a 391-page walk and damaged evidence
+  returning 409 with no first page or cursor.
+- The first integration run caught two fixtures falling under the
+  256-event threshold after deletion. Both now start at 257. A temporary
+  overlay accepting all inline comparisons at conversion and checkpoint
+  made five corruption cases and the rollover test fail. Restoring the
+  guards passed. A forced duplicate audit ID rolled back the second
+  restore transaction. Reconnecting and replaying the same key preserved
+  the first batch and restored exactly two images. Both restore commands
+  refused empty source history. The existing scope denials still pass.
+- Claude read the baseline paths, implementation patch and follow-up
+  tests in the existing Orca tab. No blocking issue remained in static
+  review. The coordinator ran the tests and measurements.
+
+Next unblocked work is the 0.36.0 independent developer pack kit.
+Track the writer tail and full-image rollover separately.
+
+## 2026-12-29 · K05 / R01 · 0.36.0 independent Domain Pack kit
+
+Implementation 90460b5 on the local 0.35.0 baseline e1e0d4e.
+[Developer guide](../examples/pack-kit/README.md) and
+[operator lab](stabilization/developer-kit-0.36.0.md). Added public
+pack/author Pair and Serve, the allowlisted offline source exporter,
+independent inspection and classification modules, a canonical pair
+checker and optional enrollment/approval duties in pack-registrar.sql.
+The historical combined default stays available. Updated its reviewed
+pin. No runtime host registration, kernel, migration or wire change.
+
+Reproduce with Go 1.24+, Python 3.11+, the cached dependencies and local
+integration services described in the operator lab. Use a fresh path.
+The broad runs used Chrome and the existing offline 0.6.1 verifier
+fixtures where available. Counts are top-level tests for each command,
+with overlapping cases counted separately across commands.
+
+```sh
+python3 -B tests/export_pack_kit.py kit.zip
+python3 -B tests/pack_kit.py --kit kit.zip
+sh tests/upgrade_015.sh
+(umask 077 && sh tests/signed-pack.sh)
+go vet ./...
+go test -race -count=1 -v ./...
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+go run ./cmd/tessora validate examples/fork.yaml
+python3 -B tests/parity.py --profile legacy-supported-v2
+```
+
+Observed locally on darwin/arm64, Go 1.25.3 and Python 3.15.2.
+
+- Repeated exports matched SHA-256
+  `02bad0846a3f11f03079ecdaffc3fc15f30a67b44725b4a1f1af90260859f276`.
+  A different ZIP failed before extraction. A removed dependency blocked
+  the build. Two clean modules and rebuilds from their separate source
+  archives matched byte for byte, including four Linux image contexts.
+  Each pair of no-cache builds produced matching local image IDs.
+- The kit lab passed both TestDeveloperKit subtests and five follow-up
+  regressions. It exercised local Docker tasks, PostgreSQL and JetStream
+  with synthetic identities, ephemeral Ed25519 keys and real scoped SQL
+  sessions. Each domain completed one old task after adoption of the
+  newer reader and one new task before downgrade. Downgrade with active
+  newer work conflicted. The restored reader accepted new work.
+- Swapped source and bundle, self-attestation, wrong key, expired release,
+  wrong namespace, repeated enrollment in a used scope, wrong duty and
+  designer staging were rejected. After revocation the live lease could
+  neither renew nor submit success and the queued task stayed unclaimed.
+  Reactivation was rejected. Retirement preserved the two completed runs.
+  The used-scope test exercises the combined guard, without isolating
+  each table. Recovery of deliberately interrupted work is outside this lab.
+- Upgrade regression passed. The legacy signed fixture failed three
+  container tests with umask 077 because /task was owner-only. With
+  an explicit 0555 mode on that fixture, all ten tests passed under 077.
+  The integration run passed 431 and skipped 38. The standalone race run
+  passed 238 and skipped 231 with optional fixtures. A clean-environment
+  repeat passed 212 and skipped 257. The dedicated labs exercised the
+  otherwise skipped kit and signed-pack paths. The broad runs preceded
+  the final test-only re-enrollment assertion and ZIP option, both covered
+  by the final kit lab. Vet, offline verifier, fork validation and all 144
+  reviewed pins passed. The supported profile passed 43/43. Historical
+  1.0.0 remains 43/44 with deprecated resolveIncident unmounted.
+- Claude reviewed code and negative cases in the existing Orca session,
+  built classification in a clean extraction and ran the exact kit lab
+  with exit 0. Commander checked its individual results. This same-host
+  rehearsal does not certify an independent human handoff, key custody
+  or reproducibility across machines. No deployment or public release.
+
+Next unblocked work is the 0.37.0 internal deployment rehearsal, including
+the #16 isolation checks. Keep independent human acceptance open.
+
+## 2026-12-29 · A01 / #16 · 0.37.0 repeatable internal pilot
+
+Local implementation 87cf726 builds on d4d99ff. See the
+[operator handbook](stabilization/pilot-0.37.0.md). New interfaces are
+deploy/pilot-preflight.sql, deploy/pilot-upgrade.psql, the trusted
+pilot_client credential check and tests/pilot. No runtime wire,
+workflow, migration, Pack or product binary behavior changed.
+
+Reproduce in a clean checkout with the prerequisites in the handbook.
+
+```sh
+sh tests/pilot/accept.sh
+```
+
+- The full local gate used --kit with the delivered 0.36.0 archive
+  (02bad0846a3f11f03079ecdaffc3fc15f30a67b44725b4a1f1af90260859f276).
+  Exit 0. Two clean PostgreSQL 16 cells, each initialized from 7cf9a75.
+  The old session survived NOLOGIN and saw termination. The migration
+  owner applied 014–032 without superuser or RLS bypass, then an unbound
+  read returned zero and a write was denied. Wrong tenant and namespace
+  controls were populated. Only the approved client received the fresh
+  login through the fixture launcher.
+- In each cell the legacy waiting case completed once, the maintenance
+  Pack moved 1.0.0 to 1.1.0 and back with a second case, and two restored
+  copies raced for one witness receipt. Source and loser rejected new
+  work and both logins. Winner admitted only the runtime login among
+  ordinary login roles. Three root completions, attempts and outputs,
+  unchanged releases, same-key replay and late-result rejection.
+- On separate fixtures in that gate, seven checkpoint tests, fifteen
+  portability scenarios, ten chain tests and both developer kit examples
+  passed. This repeats the correctness gates, without new capacity claims.
+  During development the unchanged product suite passed go vet ./...,
+  offline tests/verify.py, fork validation and legacy-supported-v2 43/43.
+  go test -count=1 -race -v ./... passed 238 top-level tests and skipped
+  231. TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m passed
+  431 and skipped 38. Test-only Go clients in testdata are built separately
+  by the pilot. Historical API coverage remains 43/44 (resolveIncident).
+- Claude reviewed in the existing Orca terminal. We isolated image identity
+  from command arguments, required a clean checkout, restricted restored
+  databases, and checked outstanding sessions. Claude ran the handbook
+  command on the same Mac, exit 0. Commander compared both sets of eight
+  milestones, final cleanup marker, three image and binary identities and
+  commit IDs. Both logs identify
+  87cf726, correcting the reviewer's later assumption about an older build.
+  The independent human sign-off is still open. Preflight encountered a
+  real old session. The final connection-count guard observed zero without
+  a separate retained-session fault at that point.
+
+Keep #16 conditional. Trust in the DBA, isolated launcher, local daemon and
+migration owner is required. This does not protect against a new password
+given directly to an old program. No production deployment, migration
+crash recovery, multi-host outage, partition arbitration, or #18 historical
+certification was tested. Next gate is a second human operator following
+the handbook on a separately provisioned internal cell.
+
+## 2026-12-30 · K05 / B03 · 0.38.0 advanced composition
+
+Integrated the 0.34–0.37 pilot series and the separate #16 / #18 follow-up
+at 6d062fc, preserving the two evidence histories. The candidate under
+test was aa5b1a7. See [advanced composition](stabilization/composition-0.38.0.md)
+for the additive control schema, execution rules and deployment boundary.
+
+- A typed call or Map can explicitly inherit the active case and revision.
+  The parent input is checked at launch, including later windows. The
+  projection cannot supply either identifier. A typed human decision can
+  join a scoped signal and a task at a quorum without starting outside work.
+- Nested loops retain per-item recovery on pure leaves. An inherited case
+  or compensated call rejects a restart allowance. Mixed child checkpoints
+  remain on the original run. No migration or role change was required.
+- A sequential root can register a pinned handler on each successful call.
+  Before dispatch, the control path verifies the outstanding order and the
+  settled child's return against both queued inputs. An unknown outcome
+  keeps the incident open. No external provider gained a replay path.
+
+### Reproduction and observations
+
+With the local Go cache, Python requirements, Docker images, nats-server,
+browser and archive prerequisites described in the test guides, run from a
+clean checkout. The final kit argument may point at an independently saved
+0.36 export. Omit it to rebuild the kit without comparing the saved zip.
+
+```sh
+go vet ./...
+go test -race -count=1 -v ./...
+python3 -B tests/verify.py
+python3 -B tests/parity.py --known
+python3 -B tests/parity.py --profile legacy-supported-v2
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/nested-batch.yaml
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 5m -v -run '^TestAdvanced'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+sh tests/pilot/accept.sh --kit "$KIT"
+sh tests/compat16/replay.sh
+```
+
+- Vet, offline verifier and both CLI validations passed. Standalone race
+  run had 242 top-level passes and 233 skips. Service-backed race run had
+  437 top-level passes and 38 skips. Counts overlap. The supported route
+  profile passed 43/43. Legacy remains 43/44 due to retired resolveIncident.
+- All 18 focused service scenarios passed. Six quorum cases check ordinary
+  arrival, cancellation, expiry, stale evidence and racing votes. Ten undo
+  cases cover rejection, ambiguity, cancellation, handler failure, lost or
+  reordered entries, corrupt inputs and a cancelled in-flight pure child.
+  The other two cases verify nested item replacement after restart and
+  reversed completion of two case-bound Map items. Compiler tests also
+  check the 192-leaf maximum and reject incompatible or untyped handlers.
+- The pilot ran twice on fresh disposable cells, with seven handoff tests,
+  fifteen portability cases, ten segment tests and both independent Pack
+  lifecycles. The saved developer kit matched SHA-256
+  `02bad0846a3f11f03079ecdaffc3fc15f30a67b44725b4a1f1af90260859f276`.
+  The earlier compatibility replay at 6d062fc reproduced old code writing
+  with a current login in the isolated clone. Keep #16 conditional.
+- Claude reviewed the implementation and counterexamples statically in
+  the existing review terminal. Follow-ups checked the compiler rejection
+  location, exact incident code, outstanding order, cancellation and
+  catalog restrictions. No open integration blocker was identified.
+  The local coordinator ran the tests separately.
+
+Trust still depends on admitted pure workers respecting their contract.
+The new history checks apply to typed control calls. No new production
+load measurements, independent historical certification (#18), physical
+host failover or public release was attempted. Next unblocked gate is an
+independent human operator running the pilot handbook on a separate cell.

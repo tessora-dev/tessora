@@ -1,0 +1,17 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: classification
+version: 1.0.0
+start: run
+nodes:
+- id: run
+  kind: task
+  uses: classification.classify@1.0.0
+  bind: {title: "$input.title"}
+  edges: {ok: done}
+- id: done
+  kind: end
+  outcome: COMPLETED
+  bind: {category: "$nodes.run.output.category"}
+  edges: {}

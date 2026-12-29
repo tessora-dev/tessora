@@ -22,12 +22,7 @@ const frameSQL = `SELECT r.id, ledger.sequence, ledger.id, ledger.event_type, le
  AND CASE WHEN parts.image ? 'Closed' THEN ` + validClosed + ` WHEN parts.image ? 'Live' THEN r.live_epoch IS NOT NULL AND NOT (parts.image ? 'HistoryRef')
  AND parts.events='null'::jsonb AND jsonb_typeof(parts.image->'Live')='object'
  WHEN parts.image ? 'HistoryRef' THEN r.state='CONTINUED' AND parts.events IS NULL
- WHEN jsonb_typeof(parts.events)='array' THEN
- jsonb_array_length(parts.events)=tail.sequence AND NOT EXISTS(
- SELECT FROM jsonb_array_elements(parts.events) WITH ORDINALITY a(ev,seq)
- LEFT JOIN wf.history e ON (e.tenant,e.ns,e.run_id,e.sequence)=(r.tenant,r.ns,r.id,a.seq)
- WHERE e.id IS NULL OR a.ev IS DISTINCT FROM jsonb_build_object('sequence',e.sequence,'id',e.id,'type',e.event_type,'data',e.payload))
- ELSE false END) FROM (SELECT r.snapshot-'Events' AS image,r.snapshot->'Events' AS events OFFSET 0) parts) END
+ ELSE ` + matchesInline + `parts.events` + inlineSource + ` END) FROM (SELECT r.snapshot-'Events' AS image,r.snapshot->'Events' AS events OFFSET 0) parts) END
  FROM wf.runs r JOIN wf.releases l ON (l.tenant,l.ns,l.id)=(r.tenant,r.ns,r.release_id)
  CROSS JOIN LATERAL (SELECT count(*) AS total,count(*) FILTER(WHERE child.state='COMPLETED') AS done
  FROM wf.children c JOIN wf.runs child ON (child.tenant,child.ns,child.id)=(c.tenant,c.ns,c.child_id)

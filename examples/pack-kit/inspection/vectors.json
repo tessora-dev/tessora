@@ -1,0 +1,15 @@
+{
+  "input": {
+    "asset": "Pump-7",
+    "defect": false,
+    "overdue": true
+  },
+  "1.0.0": {
+    "asset": "Pump-7",
+    "hold": false
+  },
+  "1.1.0": {
+    "asset": "Pump-7",
+    "hold": true
+  }
+}

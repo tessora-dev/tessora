@@ -38,6 +38,22 @@ type chainFrame struct {
 	business, owner string
 }
 
+// Compare the existing JSONB array in place. The primary key guarantees
+// unique positive sequences per scope. A nonempty array of the same size
+// with a match at every in-range position therefore admits no holes.
+// Guard the bigint cast even when damaged evidence contains a huge sequence.
+// OFFSET 0 keeps the array extraction outside the history scan.
+const matchesInline = `(SELECT CASE WHEN jsonb_typeof(src.events)='array' THEN
+ (SELECT count(*)>0 AND count(*)=jsonb_array_length(src.events)
+ AND bool_and(CASE WHEN h.sequence BETWEEN 1 AND jsonb_array_length(src.events)
+ THEN src.events->((h.sequence-1)::int) IS NOT DISTINCT FROM
+ jsonb_build_object('sequence',h.sequence,'type',h.event_type,'id',h.id,'data',h.payload)
+ ELSE false END)
+ FROM wf.history h WHERE (h.tenant,h.ns,h.run_id)=(r.tenant,r.ns,r.id))
+ ELSE false END FROM (SELECT `
+const inlineSource = ` AS events OFFSET 0) src)`
+const snapshotMatches = matchesInline + `r.snapshot->'Events'` + inlineSource
+
 // Only an inline write needs a complete duplicate Events array. Build the
 // original event objects from the immutable, scoped sequence, including null data.
 const eventArray = `(SELECT jsonb_agg(jsonb_build_object('sequence',h.sequence,'type',h.event_type,'id',h.id,'data',h.payload) ORDER BY h.sequence)
@@ -213,7 +229,7 @@ func retainChain(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, 
 			compacted++
 		} else {
 			restored++
-			expr = `(r.snapshot-'HistoryRef') || jsonb_build_object('Events',` + eventArray + `)`
+			expr = `jsonb_set(r.snapshot-'HistoryRef','{Events}',` + eventArray + `)`
 		}
 		args := []any{p.Tenant, p.Namespace, f.ID}
 		if want {

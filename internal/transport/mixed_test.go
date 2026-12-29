@@ -23,6 +23,7 @@ func TestMixedSoak(t *testing.T) {
 		t.Fatal("duration")
 	}
 	governed := os.Getenv("TESSORA_GOVERNANCE") == "1"
+	capacity := os.Getenv("TESSORA_CAPACITY") == "1"
 	ctx := t.Context()
 	url := localNATS(t)
 	type lane struct {
@@ -71,16 +72,51 @@ func TestMixedSoak(t *testing.T) {
 	if os.Getenv("TESSORA_DENSE_MIX") == "1" {
 		dense = &denseWalk{l: operatorLab(t), n: 100000}
 		dense.l.seedDense(dense.n)
+		end := capacityPhase(dense.l, "mixed-page")
 		t.Logf("first dense page with verification %s", dense.page(192))
+		end()
+		defer capacityPhase(dense.l, "mixed", brokers[0].DB.Pool, brokers[1].DB.Pool)()
 	}
 	start := time.Now()
 	var longest time.Duration
-	var timings []time.Duration
+	var timings, light []time.Duration
 	turns, cycles, deliveries := 0, 0, 0
 	for time.Since(start) < dur {
+		// Reproduce the same launch order in each pair of measurements.
+		// A separate scope converts a legacy prefix during every 20th
+		// cycle. Seed outside the timed section, then overlap the flip
+		// with real tenant work. It never publishes to either tenant.
+		var other *lab
+		var old store.Run
+		if capacity && cycles%20 == 0 {
+			other, old = liveFixture(t, 4096)
+		}
 		begin := time.Now()
+		var conversion chan error
+		if other != nil {
+			conversion = make(chan error, 1)
+			go func() {
+				_, err := other.flip(old, rand.Text())
+				conversion <- err
+			}()
+		}
+		var lightStart time.Time
 		pending := map[string]map[string]string{}
-		for tenant, l := range lanes {
+		var order []string
+		if capacity {
+			for j := range brokers {
+				order = append(order, brokers[(cycles+j)%len(brokers)].Service.Tenant)
+			}
+		} else {
+			for tenant := range lanes {
+				order = append(order, tenant)
+			}
+		}
+		for _, tenant := range order {
+			l := lanes[tenant]
+			if capacity && l.n == 1 {
+				lightStart = time.Now()
+			}
 			pending[tenant] = map[string]string{}
 			if governed {
 				triggered := l.h.mixedTurn(t, l.op, cycles)
@@ -173,11 +209,21 @@ func TestMixedSoak(t *testing.T) {
 						t.Fatal("incident", id)
 					}
 				}
+				if lanes[tenant].n == 1 && len(runs) == 0 && !lightStart.IsZero() {
+					light = append(light, time.Since(lightStart))
+					lightStart = time.Time{}
+				}
 				left += len(runs)
 			}
 			if left == 0 {
 				break
 			}
+		}
+		if other != nil {
+			check(t, <-conversion)
+			other.count("runs WHERE ns=$1 AND snapshot#>>'{Live,Count}'='4097'", 1)
+			other.db.Pool.Close()
+			other.admin.Close()
 		}
 		cycles++
 		timings = append(timings, time.Since(begin))
@@ -215,6 +261,13 @@ func TestMixedSoak(t *testing.T) {
 	roots := 8
 	if governed {
 		roots = 10
+		if capacity {
+			if len(light) != cycles {
+				t.Fatal("missing lighter tenant observations")
+			}
+			slices.Sort(light)
+			t.Logf("lighter tenant cycles=%d p99_us=%d", cycles, light[(99*cycles+99)/100-1].Microseconds())
+		}
 		slices.Sort(timings)
 		p99 := timings[(99*len(timings)+99)/100-1]
 		t.Logf("cycle p99=%s, broker backlog=0, receiver kills=2", p99)
