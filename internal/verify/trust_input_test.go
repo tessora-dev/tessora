@@ -120,8 +120,8 @@ func TestTrustInputReject(t *testing.T) {
 	}
 }
 
-// Check the public request against this edition even if the parent is
-// unavailable. Only TestSigningRequest can verify the inheritance column.
+// Check the public request against this edition. No test verifies the
+// inheritance column: that needs the v0.5.5 parent archive, which the project does not hold.
 func TestSigningRequestEdition(t *testing.T) {
 	root := os.Getenv("TESSORA_VERIFY_ROOT")
 	if root == "" {

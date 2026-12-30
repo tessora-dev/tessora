@@ -17,12 +17,6 @@
         "internal/transport:TestUploadChild",
         "internal/transport:TestWorker044"
       ]
-    },
-    {
-      "reason": "Needs the v0.5.5 parent ZIP (SHA-256 230ddea7...), which this project does not hold. The owner supplies it or the test is removed.",
-      "tests": [
-        "internal/verify:TestSigningRequest"
-      ]
     }
   ]
 }
