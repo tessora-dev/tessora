@@ -57,7 +57,9 @@ class Run(unittest.TestCase):
                 edited(source, {"file": "f", "old": old, "new": new})
 
     def test_only_a_red_test_counts(self):
-        self.assertEqual(verdict("lab", 1, GO_RED), ("caught", ["TestA"]))
+        self.assertEqual(verdict("lab", 1, GO_RED, ["TestA"]), ("caught", ["TestA"]))
+        # A script stopped by a test that the mutant does not name.
+        self.assertEqual(verdict("script", 1, GO_RED, ["TestB"]), ("invalid", []))
         self.assertEqual(verdict("python", 1, PY_RED), ("caught", ["test_three", "test_two"]))
         self.assertEqual(verdict("lab", 0, GO_RED.replace("FAIL", "PASS")), ("survived", []))
         # A broken build, a setup error or a crash names no failing test.

@@ -93,11 +93,18 @@ def results(lane, output):
     return {name: status.lower() for status, name in GO_RESULT.findall(output)}
 
 
-def verdict(lane, code, output):
-    """Return (state, red tests). Only a test that ran and failed counts as caught."""
+def verdict(lane, code, output, named=None):
+    """Return (state, red tests). Only a named test that ran and failed counts as caught.
+
+    A script can run other tests before the named one and stop at their
+    failure, so a red test outside the names proves nothing about the mutant.
+    The python lane names a file, and every test in that file is named.
+    Without names, as in a search with --tests, any red test counts.
+    """
     if BROKEN.search(output):
         return "invalid", []
-    red = sorted(name for name, status in results(lane, output).items() if status == "fail")
+    red = sorted(name for name, status in results(lane, output).items()
+                 if status == "fail" and (named is None or lane == "python" or name in named))
     if red:
         return "caught", red
     return ("survived" if code == 0 else "invalid"), []
@@ -163,7 +170,7 @@ def main():
                 path.write_text(edited(source, edit), encoding="utf-8")
             began = time.monotonic()
             code, output = execute(tree, m, [args.tests] if args.tests and m["lane"] in ("lab", "go") else names(m))
-            state, red = verdict(m["lane"], code, output)
+            state, red = verdict(m["lane"], code, output, None if args.tests else names(m))
             for path, source in saved.items():
                 path.write_text(source, encoding="utf-8")
             print(f"{state}\t{m['id']}\t{time.monotonic() - began:.0f}s\t{m['breaks']}\t{' '.join(red)}", flush=True)

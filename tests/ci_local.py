@@ -95,7 +95,8 @@ def main():
     lacking = missing(env)
     if lacking:
         sys.exit("FAIL: cannot run here, missing " + "; ".join(lacking))
-    logs = args.logs or Path(tempfile.mkdtemp(prefix="tessora-ci-"))
+    # The gate runs from the checkout root, wherever this was started.
+    logs = (args.logs or Path(tempfile.mkdtemp(prefix="tessora-ci-"))).resolve()
     logs.mkdir(parents=True, exist_ok=True)
     chosen = args.suites or ["offline", *names]
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
