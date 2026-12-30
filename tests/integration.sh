@@ -27,7 +27,7 @@ cleanup_tessora_integration() {
 }
 trap cleanup_tessora_integration EXIT
 # The standalone pure-task load harness has no object dependencies.
-if [ -z "${TESSORA_LOAD:-}" ] || [ "${TESSORA_LOAD:-}" = checkpoint ] || [ "${TESSORA_LOAD:-}" = segments ] || [ "${TESSORA_TEST_CORE:-}" = 1 ]; then
+if [ -z "${TESSORA_LOAD:-}" ] || [ "${TESSORA_LOAD:-}" = pilot044 ] || [ "${TESSORA_LOAD:-}" = checkpoint ] || [ "${TESSORA_LOAD:-}" = segments ] || [ "${TESSORA_TEST_CORE:-}" = 1 ]; then
   export TESSORA_TEST_S3_SECRET=$(openssl rand -hex 24)
   printf '{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}' "$TESSORA_TEST_S3_SECRET" > "$s3dir/s3.json"
   s3cid=$(docker run --rm -d $s3mount --entrypoint weed -p 127.0.0.1::8333 -v "$s3dir:/config:ro" chrislusf/seaweedfs:3.96 server -s3 -s3.config=/config/s3.json -dir=/data -volume.max=3 -ip=127.0.0.1 -ip.bind=127.0.0.1 -s3.ip.bind=0.0.0.0)
@@ -108,6 +108,21 @@ SQL
     docker exec "$cid" psql -v ON_ERROR_STOP=1 -U postgres -c "CREATE DATABASE handoff_empty TEMPLATE postgres"
     export TESSORA_TEST_RECOVERY="postgres://recovery:$secret@$(docker port "$cid" 5432)/postgres?sslmode=disable"
     ;;
+  pilot044)
+    docker exec -i "$cid" psql -X -v ON_ERROR_STOP=1 -U postgres < deploy/tenant-isolation.sql
+    acme=$(openssl rand -hex 24)
+    beta=$(openssl rand -hex 24)
+    docker exec -i "$cid" psql -X -v ON_ERROR_STOP=1 -U postgres -v acme="$acme" -v beta="$beta" <<'SQL'
+CREATE ROLE pilot_acme LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'acme' IN ROLE tessora_runtime;
+CREATE ROLE pilot_beta LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD :'beta' IN ROLE tessora_runtime;
+INSERT INTO wf_security.binding VALUES
+ ('pilot_acme','pilot_acme'::regrole,'acme','lab'),
+ ('pilot_beta','pilot_beta'::regrole,'beta','lab');
+SQL
+    port=$(docker port "$cid" 5432)
+    export TESSORA_PILOT_ACME="postgres://pilot_acme:$acme@$port/postgres?sslmode=disable"
+    export TESSORA_PILOT_BETA="postgres://pilot_beta:$beta@$port/postgres?sslmode=disable"
+    ;;
   full|smoke)
     docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres < deploy/tenant-isolation.sql
     docker exec -i "$cid" psql -v ON_ERROR_STOP=1 -U postgres <<'SQL'
@@ -134,6 +149,12 @@ if [ -n "${TESSORA_LOAD:-}" ]; then
       go test -count=1 -race -v -run '^Test(DomainPackRoutes|PackNativeEffect|T30|UnknownOrderNoResend|EffectCommitLoss)$' ./internal/transport
     else
       go test -count=1 "$@" ./internal/transport
+      if [ "$TESSORA_LOAD" = pilot044 ]; then
+        for tenant in acme beta; do
+          docker exec -i "$cid" psql -XqAt -v ON_ERROR_STOP=1 -U "pilot_$tenant" -d postgres -v tenant="$tenant" \
+            < tests/pilot044/audit.sql > "${TESSORA_PILOT_REPORT:?}.$tenant.json"
+        done
+      fi
     fi
   fi
 else

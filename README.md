@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Dual-tenant workflow pilot 0.44.0](design/stabilization/pilot-0.44.0.md)
+runs isolated workers through mixed Map, human decision, signal and
+upgrade paths. Use `sh tests/pilot044/run.sh` for a disposable rehearsal
+with per-root SQL reconciliation.
+
 [Coordinated workflow traffic 0.43.0](design/stabilization/traffic-0.43.0.md)
 adds scoped percentage routing and coordinated future child upgrades.
 Install 035 and refresh isolation before replacing all writers.
