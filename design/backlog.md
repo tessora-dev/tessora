@@ -4962,3 +4962,74 @@ external replay is provided. A contradictory busy descendant still stops
 a cut. Production performance and physical failover remain unverified.
 Next gate is independent operator handoff on another cell. Track deployment
 account isolation (#16) and historical evidence (#18) separately.
+
+## 2026-12-30 · K05 / B03 · 0.41.0 dynamic workflow upgrades
+
+Branch codex/upgrade-041 on c0d64a2. Engine a760218, pilot inventory
+0015cfb, final runtime and policy checks 7c8ed86. See the
+[operator guide](stabilization/upgrade-0.41.0.md) for the recovery commands,
+ticket and role requirements, scoped admission and abort semantics.
+Migration 033 adds upgrade_job, upgrade_item and upgrade_log. Refresh the
+login policies after migration and replace old writers before draining.
+No production deployment, publication or mainline merge in this run.
+
+Reproduce from the integration checkout with the same local dependencies
+and developer kit as 0.40.0. KIT names the existing 0.36.0 kit ZIP.
+
+```sh
+go vet ./...
+go test -race -count=1 -v ./...
+uv run --offline --no-project --with-requirements tests/requirements.txt python -B tests/verify.py
+python3 -B tests/parity.py --known
+python3 -B tests/parity.py --profile legacy-supported-v2
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/nested-batch.yaml
+docker compose config -q
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -v -run '^TestUpgrade041'
+TESSORA_UPGRADE_SCALE=1 TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -timeout 10m -v -run '^TestUpgrade041(Capacity|Crash)$'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+sh tests/signed-pack.sh
+sh tests/pilot/accept.sh --kit "$KIT"
+```
+
+- Offline verification, vet, both CLI validations and Compose passed.
+  Supported operations passed 43/43. Historical parity remains 43/44
+  because resolveIncident was retired. The local CI continuity selection
+  at 0015cfb passed 18/18 without skips. No remote CI run was requested.
+- Standalone race passed 249 top-level tests with 247 skips.
+  Service-backed race passed 457 with 39 skips. Top-level counts overlap. The opt-in capacity
+  run and the pilot cover cases skipped by the default suites.
+- Eight service-backed upgrade tests cover three sequential moves with
+  pause and resume, multiple incompatible contracts, arrivals between
+  preview and drain, competing jobs and ordered output, an interrupted
+  second batch, pending compensation, admission locks, stale revisions,
+  role and namespace boundaries and one busy root alongside a safe root.
+  A subprocess exited 77 after successor insertion and before outer
+  commit. Concurrent identical retries advanced one item. Changed
+  content with the same key was rejected. The existing no-resend
+  fixture passed separately.
+- The separate local capacity test at 0015cfb used real PostgreSQL 16
+  on tmpfs, eight producers and generated inputs with an injected clock.
+  Creating 10,000 roots took 35.40 s, planning took 0.65 s and scanning
+  in batches of at most 32 took 18.85 s. One ready Map moved and 9,999
+  roots with queued tasks stayed blocked. Finish failed closed and abort
+  kept the first successor. This fixture has a single eligible root.
+  Production throughput and a 10,000-move rollout remain unmeasured.
+- The first pilot stopped on the old migration inventory before any
+  rollout. Adding 033 and checking the three login policies let both
+  isolated pilot cells pass and clean up. Companion checks passed for
+  seven handoff tests, 15 portability cases, ten segment tests and the
+  independent kit. Isolated worker and signed Pack checks passed.
+  Upgrade SQL rejected a competing drain. Binding probes rejected excess UPDATE, DELETE and TRUNCATE grants.
+- Claude implemented compiler compatibility and tests, then identified
+  a missing compensating state, lock inversion and old admission reopening.
+  Agy implemented four service cases and checked deployment and CI scope.
+  The coordinator fixed admission, strengthened binding checks and ran
+  the services. Review used the existing two Orca terminals.
+
+Next gate is an independent operator rehearsal with a high proportion
+of eligible checkpoints. Measure concurrent admissions, provider-specific
+traffic and lock waits separately. A job cannot move an active lease,
+an ambiguous provider outcome or a live approval. An incident needing
+a same-release retry requires abort before individual recovery.
