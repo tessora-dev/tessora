@@ -27,8 +27,8 @@ Release records under `design/` describe what was built. They never change a con
 ## Before you design anything
 
 - Find the subject in [`spec/`](spec/README.md) first. Quote the document and section you are implementing in the pull request.
-- Check [implementation status](docs/implementation-status.md). `main` runs the `wf/v1` line. The specification line (`internal/native`, `internal/m2`, `internal/dataflow`, `sdk/go/native`) is isolated and no server or worker uses it. State which line your change touches.
-- Do not build on `internal/dataflow` or `internal/m2`. The owner decided on 30 December 2026 to retire them and to evolve the running `wf/v1` line. See [scope decisions](docs/architecture.md#scope-decisions-of-30-december-2026). Do not delete them either, unless the request says so.
+- Check [implementation status](docs/implementation-status.md). `main` runs the `wf/v1` line. The specification line (`internal/native`, `internal/dataflow`, `sdk/go/native`) is isolated and no server or worker uses it. State which line your change touches.
+- Do not build on `internal/dataflow`. The owner decided on 30 December 2026 to retire it and to evolve the running `wf/v1` line. See [scope decisions](docs/architecture.md#scope-decisions-of-30-december-2026). Do not delete it either, unless the request says so.
 - If the specification and the request disagree, or the specification is silent, stop and report it. Do not fill the gap from existing code or from a `wf/v1` note. Record the difference in implementation status. The owner decides whether the design or the code changes.
 - `spec/tessora-0.6.1/` is a snapshot of that edition. Do not edit it in place. A design revision goes into a new edition beside it, when the owner asks for one.
 

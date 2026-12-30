@@ -58,7 +58,6 @@ jobs:
           - pilots
           - kits
           - recovery
-          - retiring
           - matrix-smoke
           - matrix-restart
           - matrix-database

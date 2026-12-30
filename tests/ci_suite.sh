@@ -39,9 +39,6 @@ case "${1:?suite name}" in
     TESSORA_LOAD=checkpoint lab -race -timeout 8m -run '^Test(PureHandoff|Handoff.*)$'
     TESSORA_LOAD=segments lab -race -timeout 8m -run '^TestLiveFork$'
     sh tests/restore.sh ;;
-  retiring)
-    # internal/m2 leaves together with this suite.
-    sh tests/phase5.sh ;;
   matrix-*)
     sh tests/matrix.sh "${1#matrix-}" ;;
   load)
