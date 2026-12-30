@@ -1,7 +1,7 @@
 {
   "cmd/chain-maintainer/main.go": "0faf7a48ef5880b17f97e0d6613c29874e2721c6de188f0201d462ef5d751f26",
   "cmd/checkpoint/main.go": "5d9acd924e0cfb53ca1c3d66f452cceb38c51b7a54030dbe9d7ee6646dcee55b",
-  "cmd/control/main.go": "9ec2f6a68a70a05f5957e6df00ddcfb22c8d77ab62a627f3f18641687a5b325a",
+  "cmd/control/main.go": "25cc856c9d1b456f910a1cfede3bcf9ec1a1a461691fa161b6c090172dd9c4eb",
   "cmd/pack-worker/main.go": "369e7ac9f32799f8a4d336d634d7f6e48e554163b47dfca0797dce23882de36d",
   "cmd/pack-worker/supervise.go": "688dbc976664ba7416ccd9aad2b6d74e92cc397a88f8d43021b9c007f679a7ee",
   "cmd/server/health048.go": "1c8fddc7a5c60ef138fd9b8da266e1df238600ebb3427c8aced24352339a2f45",
@@ -154,6 +154,7 @@
   "migrations/033_upgrade.sql": "a75e8c5b43d4035e6bd847f6a0ec1bf509e60d824fbc5095137d88f7aec62e32",
   "migrations/034_auto_upgrade.sql": "04c1c27ccc4b6b90b625043cfc5c147e2de9447157511260ad2dbbd7415f7951",
   "migrations/035_traffic.sql": "38a849a379a4e758909623a28e44073d25f8ea1ba59c34cc0114d0e90ef635d1",
+  "migrations/036_ledger.sql": "39e1b17e4eb90cd2cfe5c57a5058a563864b2b0bc0f584a32bd376ec62971856",
   "sdk/go/dataflow.go": "803b9d6850f5174c270d2b524c116d78e41c552b9fbc5476556e3954f9eddc9d",
   "sdk/go/effect/provider.go": "549decd589f098f2c65695b4313c52f1c3f6b2c3abc5136a98b47ed3e56bd3e3",
   "sdk/go/pack/build.go": "37e9c07e404323ac4bdaebf95258232083689078d0f562b651e1a0cc4de17f80",

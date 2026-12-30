@@ -1,0 +1,25 @@
+{
+  "fixture_binaries": {
+    "cmd/m2-migrate": "Installs internal/m2 in a disposable database. Leaves with internal/m2."
+  },
+  "unlinked": {
+    "internal/dataflow": "Retired. Removed with internal/m2 once every row of the M2 capability list has a work item.",
+    "internal/m2": "Retired. Removed once every row of the M2 capability list has a work item.",
+    "internal/floweditor": "Used by examples/research only. The owner decides after phase 4.",
+    "internal/rollout": "Restore rehearsal exercised by tests/restore.sh. No binary performs it yet."
+  },
+  "example_imports": {
+    "cmd/server": {
+      "imports": ["examples/erp", "examples/newchat", "examples/packs", "examples/procurement/storage", "examples/reservation", "examples/shipment"],
+      "reason": "Lab scheduler. Cleaned up after phase 4."
+    },
+    "cmd/tessora": {
+      "imports": ["examples/packs", "examples/procurement/replay"],
+      "reason": "Offline validator and edition verifier. Cleaned up after phase 4."
+    }
+  },
+  "worker_http": {
+    "enforced": false,
+    "reason": "Claim and renewal use HTTP until phase 2 moves them to NATS. Set enforced to true when phase 2 ends."
+  }
+}

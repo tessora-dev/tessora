@@ -21,7 +21,8 @@ sh tests/integration.sh -race -parallel 2 -v -timeout 6m -run '^TestPilot044$' >
   tail -40 "$report_dir/service.log"
   exit 1
 }
-grep '^--- PASS: TestPilot044 (' "$report_dir/service.log"
+# The package line lets tests/ci_gate.py attribute the result.
+grep -E '^(ok  |--- PASS: TestPilot044 \()' "$report_dir/service.log"
 python3 -B tests/pilot044/audit044.py "$TESSORA_PILOT_REPORT" "$TESSORA_PILOT_BATCH" "$TESSORA_PILOT_ROUNDS" > "$report_dir/summary.json"
 date -u '+finish %Y-%m-%dT%H:%M:%SZ' >> "$report_dir/run.txt"
 cat "$report_dir/summary.json"

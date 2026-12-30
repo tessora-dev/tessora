@@ -34,3 +34,4 @@
 \ir ../../migrations/033_upgrade.sql
 \ir ../../migrations/034_auto_upgrade.sql
 \ir ../../migrations/035_traffic.sql
+\ir ../../migrations/036_ledger.sql
