@@ -37,10 +37,10 @@ a test.
 | Line | What it is | Where |
 |---|---|---|
 | `wf/v1` line | Everything the server, control plane and workers actually run. Grew from the 0.1 baseline through releases 0.7.0 to 0.48.0. | `cmd/server`, `cmd/control`, `cmd/worker`, `cmd/pack-worker`, `internal/{kernel,store,transport,compiler,registry,policy,studio}`, `sdk/go` |
-| Specification line | The frozen kernel, Bridge, native NATS Runtime and 0.6.0 profiles, built in isolation during Phases 2 to 6. No server or worker binary uses it. The kernel and Bridge simulation (`internal/shadow`) was removed on 30 December 2026. | `internal/{native,m2,dataflow,floweditor,verify}`, `sdk/go/native`, `cmd/tessora verify`, `cmd/m2-migrate` |
+| Specification line | The frozen kernel, Bridge, native NATS Runtime and 0.6.0 profiles, built in isolation during Phases 2 to 6. No server or worker binary uses it. The kernel and Bridge simulation (`internal/shadow`) and the M2 services (`internal/m2`) are removed. | `internal/{native,dataflow,floweditor,verify}`, `sdk/go/native`, `cmd/tessora verify` |
 
 **Direction, decided 30 December 2026.** The `wf/v1` line is the base that Tessora evolves
-from. `internal/shadow` is removed. `internal/dataflow` and `internal/m2` are to be retired. They are
+from. `internal/shadow` and `internal/m2` are removed. `internal/dataflow` is to be retired and is
 still in the tree. See [scope decisions](architecture.md#scope-decisions-of-30-december-2026).
 
 ## Two version lines
