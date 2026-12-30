@@ -112,10 +112,12 @@ apply_as_migration migrations/030_dense.sql
 apply_as_migration migrations/031_live.sql
 apply_as_migration migrations/032_closed.sql
 apply_as_migration migrations/033_upgrade.sql
+apply_as_migration migrations/034_auto_upgrade.sql
 sql <<'SQL'
 BEGIN;
 INSERT INTO wf.releases VALUES ('a','lab','new-release','new-digest','{}','{}');
 
+INSERT INTO wf.member(tenant,ns,actor,issuer,subject,role,unit) VALUES ('a','lab','auto-ops','fixture','auto-ops','workflow-operator','lab');
 SET LOCAL ROLE tessora_runtime;
 SET LOCAL wf.tenant='a';
 SET LOCAL wf.ns='lab';
@@ -124,6 +126,7 @@ DO $$ BEGIN
  VALUES ('a','lab','job','g1','r','new-release','operator','OPS-41','planned');
  INSERT INTO wf.upgrade_item(tenant,ns,job,run_id) VALUES ('a','lab','job','g1');
  INSERT INTO wf.upgrade_log(tenant,ns,job,id,actor,action,result) VALUES ('a','lab','job','entry','operator','planUpgrade','planned');
+ INSERT INTO wf.upgrade_auto(tenant,ns,job,operator_id,member_revision) VALUES ('a','lab','job','auto-ops',1);
  UPDATE wf.upgrade_job SET phase='paused' WHERE id='job';
  BEGIN
   INSERT INTO wf.upgrade_job(tenant,ns,id,anchor,source,destination,creator,reference,phase)
@@ -131,7 +134,10 @@ DO $$ BEGIN
   RAISE EXCEPTION 'competing drain allowed';
  EXCEPTION WHEN unique_violation THEN NULL;
  END;
- IF has_table_privilege('wf.upgrade_job','DELETE,TRUNCATE')
+ IF has_table_privilege('wf.upgrade_auto','DELETE,TRUNCATE')
+ OR has_column_privilege('wf.upgrade_auto','operator_id','UPDATE')
+ OR has_column_privilege('wf.upgrade_auto','member_revision','UPDATE')
+ OR has_table_privilege('wf.upgrade_job','DELETE,TRUNCATE')
  OR has_table_privilege('wf.upgrade_item','DELETE,TRUNCATE')
  OR has_column_privilege('wf.upgrade_job','source','UPDATE')
  OR has_column_privilege('wf.upgrade_job','creator','UPDATE')
@@ -157,7 +163,7 @@ DO $$ BEGIN
 END $$;
 SET LOCAL wf.tenant='b';
 DO $$ BEGIN
- IF EXISTS(SELECT FROM wf.upgrade_job) OR EXISTS(SELECT FROM wf.upgrade_item) OR EXISTS(SELECT FROM wf.upgrade_log)
+ IF EXISTS(SELECT FROM wf.upgrade_auto) OR EXISTS(SELECT FROM wf.upgrade_job) OR EXISTS(SELECT FROM wf.upgrade_item) OR EXISTS(SELECT FROM wf.upgrade_log)
  THEN RAISE EXCEPTION 'cross-scope upgrade'; END IF;
  IF EXISTS(SELECT FROM wf.chain_position) THEN RAISE EXCEPTION 'cross-scope index'; END IF;
 END $$;
@@ -388,7 +394,7 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 033, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 034, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
 sql <<'SQL'
 INSERT INTO wf.flow_object
 SELECT tenant,'lab',id,'owner','text/plain','x',encode(sha256('x'::bytea),'hex'),now()-age

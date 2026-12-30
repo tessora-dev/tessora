@@ -3,7 +3,7 @@
   "title":"recoverWorkflow v1",
   "type":"object","additionalProperties":false,"required":["action"],
   "properties":{
-    "action":{"enum":["status","tree","restart","waive","continue","previewUpgrade","migrate","retry","trace","compact","segments","lineage","events","compactBatch","abortBatch","planUpgrade","scanUpgrade","upgradeStatus","drainUpgrade","advanceUpgrade","pauseUpgrade","resumeUpgrade","finishUpgrade","abortUpgrade","reopenUpgrade"]},
+    "action":{"enum":["status","tree","restart","waive","continue","previewUpgrade","migrate","retry","trace","compact","segments","lineage","events","compactBatch","abortBatch","planUpgrade","scanUpgrade","upgradeStatus","takeOverUpgrade","autoUpgrade","drainUpgrade","advanceUpgrade","pauseUpgrade","resumeUpgrade","finishUpgrade","abortUpgrade","reopenUpgrade"]},
     "job":{"type":"string","minLength":1,"maxLength":128},
     "after":{"type":"string","minLength":1,"maxLength":128},
     "keep":{"type":"integer","minimum":0,"maximum":2147483647},
@@ -19,7 +19,7 @@
   },
   "if":{"properties":{"action":{"enum":["migrate","previewUpgrade","planUpgrade"]}}},"else":{"not":{"required":["release"]}},
   "allOf":[
-    {"if":{"properties":{"action":{"enum":["scanUpgrade","upgradeStatus","drainUpgrade","advanceUpgrade","pauseUpgrade","resumeUpgrade","finishUpgrade","abortUpgrade","reopenUpgrade"]}}},"then":{"required":["job"]},"else":{"not":{"required":["job"]}}},
+    {"if":{"properties":{"action":{"enum":["scanUpgrade","upgradeStatus","takeOverUpgrade","autoUpgrade","drainUpgrade","advanceUpgrade","pauseUpgrade","resumeUpgrade","finishUpgrade","abortUpgrade","reopenUpgrade"]}}},"then":{"required":["job"]},"else":{"not":{"required":["job"]}}},
     {"if":{"properties":{"action":{"const":"upgradeStatus"}}},"else":{"not":{"required":["after"]}}},{"if":{"properties":{"action":{"enum":["compact","compactBatch"]}}},"else":{"not":{"required":["keep"]}}},
     {"if":{"properties":{"action":{"enum":["segments","lineage","events"]}}},"then":{
       "propertyNames":{"enum":["action","from","through","limit","cursor"]},
@@ -30,7 +30,7 @@
     {"properties":{"action":{"const":"planUpgrade"}},"required":["release","reference"],"maxProperties":3},
     {"properties":{"action":{"enum":["scanUpgrade","advanceUpgrade"]},"limit":{"maximum":32}},"maxProperties":3},
     {"properties":{"action":{"const":"upgradeStatus"},"limit":{"maximum":64}},"propertyNames":{"enum":["action","job","limit","after"]}},
-    {"properties":{"action":{"enum":["drainUpgrade","pauseUpgrade","resumeUpgrade","finishUpgrade","abortUpgrade","reopenUpgrade"]}},"maxProperties":2},
+    {"properties":{"action":{"enum":["takeOverUpgrade","autoUpgrade","drainUpgrade","pauseUpgrade","resumeUpgrade","finishUpgrade","abortUpgrade","reopenUpgrade"]}},"maxProperties":2},
     {"properties":{"action":{"const":"previewUpgrade"}},"required":["target","revision","release"],"maxProperties":4},
     {"properties":{"action":{"const":"lineage"},"limit":{"maximum":8}}},
     {"properties":{"action":{"const":"trace"}},"maxProperties":1},

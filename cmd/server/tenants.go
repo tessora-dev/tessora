@@ -55,6 +55,7 @@ func startScheduling(ctx context.Context, primary transport.Broker, host schedul
 		return err
 	}
 	if len(names) == 0 {
+		startUpgrades(ctx, primary)
 		startSingle(ctx, primary)
 		return nil
 	}
@@ -69,6 +70,7 @@ func startScheduling(ctx context.Context, primary transport.Broker, host schedul
 	if err != nil {
 		return err
 	}
+	startUpgrades(ctx, primary)
 	go serveLane(ctx, primary, main, "scheduler", &host.health.slots[0], nil)
 	for i, name := range names {
 		go host.supervise(ctx, name, primary.Service.Namespace, &host.health.slots[i+1])
@@ -155,6 +157,11 @@ func (h schedulerHost) secondary(ctx context.Context, name, ns string, status *l
 			defer h.ingress.lanes.Delete(name)
 		}
 	}
+	if os.Getenv("TESSORA_WORKFLOW_RECOVERY") == "1" {
+		upgrades := b
+		upgrades.DB.WorkflowRecovery = true
+		startUpgrades(lane, upgrades)
+	}
 	serveLane(lane, b, scheduler, user, status, nc)
 }
 
@@ -221,6 +228,18 @@ func serveLane(parent context.Context, b transport.Broker, s *transport.TenantSc
 			return
 		case <-time.After(delay):
 		}
+	}
+}
+
+func startUpgrades(ctx context.Context, b transport.Broker) {
+	if b.DB.WorkflowRecovery {
+		go transport.RunUpgrades(ctx, func(step context.Context, limit int) (bool, error) {
+			worked, err := b.DB.StepUpgrade(step, b.Service, limit)
+			if err != nil && ctx.Err() == nil {
+				log.Print("automatic workflow upgrade batch failed")
+			}
+			return worked, err
+		})
 	}
 }
 

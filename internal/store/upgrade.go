@@ -3,16 +3,18 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func upgradeAction(a string) bool {
 	switch a {
-	case "planUpgrade", "scanUpgrade", "upgradeStatus", "drainUpgrade", "advanceUpgrade", "pauseUpgrade", "resumeUpgrade", "finishUpgrade", "abortUpgrade", "reopenUpgrade":
+	case "planUpgrade", "scanUpgrade", "upgradeStatus", "takeOverUpgrade", "autoUpgrade", "drainUpgrade", "advanceUpgrade", "pauseUpgrade", "resumeUpgrade", "finishUpgrade", "abortUpgrade", "reopenUpgrade":
 		return true
 	}
 	return false
@@ -33,6 +35,7 @@ func draining(ctx context.Context, tx pgx.Tx, p Principal, id string) (bool, err
 }
 
 type upgradeJob struct {
+	background                                bool
 	id, source, destination, reference, phase string
 }
 
@@ -47,7 +50,8 @@ func (j upgradeJob) collect(ctx context.Context, tx pgx.Tx, p Principal) (int64,
 	return tag.RowsAffected(), e
 }
 
-func (db Store) upgrade(ctx context.Context, tx pgx.Tx, p Principal, anchor, key string, cmd RecoveryCommand) (any, error) {
+func (db Store) upgrade(ctx context.Context, tx pgx.Tx, i identity, anchor, key string, cmd RecoveryCommand) (any, error) {
+	p := i.Principal
 	t, n := p.Tenant, p.Namespace
 	src, _ := registry.Digest([]string{"recoverWorkflow", p.Actor, anchor})
 	digest, e := registry.Digest(cmd)
@@ -103,9 +107,42 @@ func (db Store) upgrade(ctx context.Context, tx pgx.Tx, p Principal, anchor, key
 		if e != nil {
 			return nil, e
 		}
+		var automatic, manual, revoked bool
+		if e = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.upgrade_auto WHERE tenant=$1 AND ns=$2 AND job=$3),
+ EXISTS(SELECT FROM wf.upgrade_log WHERE tenant=$1 AND ns=$2 AND job=$3 AND action='takeOverUpgrade'),
+ EXISTS(SELECT FROM wf.upgrade_auto WHERE tenant=$1 AND ns=$2 AND job=$3 AND reason='operator_revoked')`, t, n, j.id).Scan(&automatic, &manual, &revoked); e != nil {
+			return nil, e
+		}
+		if automatic && !manual {
+			if revoked && cmd.Action == "resumeUpgrade" {
+				return nil, kernel.ErrConflict
+			}
+			switch cmd.Action {
+			case "scanUpgrade", "advanceUpgrade", "finishUpgrade", "drainUpgrade", "autoUpgrade":
+				return nil, kernel.ErrConflict
+			}
+		}
 		switch cmd.Action {
+		case "takeOverUpgrade":
+			if !automatic || manual || (j.phase != "paused" && j.phase != "planned" && j.phase != "draining") {
+				return nil, kernel.ErrConflict
+			}
+			// The immutable takeover log and this stop are committed together.
+			// Preserve the phase, in particular the admission fence during a pause.
+			_, e = tx.Exec(ctx, "UPDATE wf.upgrade_auto SET due_at='infinity',reason='manual' WHERE tenant=$1 AND ns=$2 AND job=$3", t, n, j.id)
+		case "autoUpgrade":
+			if automatic || j.phase != "planned" {
+				return nil, kernel.ErrConflict
+			}
+			if e = db.enableAuto(ctx, tx, i, &j, out); e != nil {
+				return nil, e
+			}
 		case "upgradeStatus":
-			return j.page(ctx, tx, p, cmd)
+			page, err := j.page(ctx, tx, p, cmd)
+			if err == nil && automatic {
+				err = j.autoStatus(ctx, tx, p, page)
+			}
+			return page, err
 		case "scanUpgrade", "advanceUpgrade":
 			if j.phase != "draining" && !(j.phase == "planned" && cmd.Action == "scanUpgrade") {
 				return nil, kernel.ErrConflict
@@ -113,19 +150,14 @@ func (db Store) upgrade(ctx context.Context, tx pgx.Tx, p Principal, anchor, key
 			e = db.upgradeBatch(ctx, tx, p, j, cmd, out)
 		default:
 			if cmd.Action == "drainUpgrade" {
-				old, e := db.loadPlan(ctx, tx, p, j.source)
-				if e != nil {
-					return nil, e
-				}
-				next, e := db.loadPlan(ctx, tx, p, j.destination)
-				if e != nil {
-					return nil, e
-				}
-				if len(old.UpgradeBaseline(next)) != 0 {
-					return nil, kernel.ErrConflict
+				if err := db.compatible(ctx, tx, p, j); err != nil {
+					return nil, err
 				}
 			}
 			e = j.change(ctx, tx, p, cmd.Action, out)
+			if e == nil && automatic && !manual {
+				_, e = tx.Exec(ctx, "UPDATE wf.upgrade_auto SET due_at=CASE WHEN $4::text='draining' THEN clock_timestamp() ELSE 'infinity'::timestamptz END WHERE tenant=$1 AND ns=$2 AND job=$3", t, n, j.id, j.phase)
+			}
 		}
 	}
 	if e != nil {
@@ -150,6 +182,14 @@ func (j *upgradeJob) change(ctx context.Context, tx pgx.Tx, p Principal, a strin
 			return e
 		}
 		if !held {
+			return kernel.ErrConflict
+		}
+		var other bool
+		if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.upgrade_job j JOIN wf.upgrade_auto a
+ ON (a.tenant,a.ns,a.job)=(j.tenant,j.ns,j.id) WHERE j.tenant=$1 AND j.ns=$2 AND j.source=$3 AND j.phase='planned' AND j.id<>$4)`, t, n, j.source, j.id).Scan(&other); e != nil {
+			return e
+		}
+		if other {
 			return kernel.ErrConflict
 		}
 		if stop, e := draining(ctx, tx, p, j.source); e != nil {
@@ -262,6 +302,13 @@ func (db Store) upgradeBatch(ctx context.Context, tx pgx.Tx, p Principal, j upgr
 	if e != nil {
 		return e
 	}
+	action := cmd.Action
+	if j.background {
+		action = "autoScan"
+		if apply {
+			action = "autoAdvance"
+		}
+	}
 	counts := map[string]int{}
 	writes := new(pgx.Batch)
 	for _, b := range batch {
@@ -281,7 +328,7 @@ func (db Store) upgradeBatch(ctx context.Context, tx pgx.Tx, p Principal, j upgr
  RETURNING tenant,ns,job,actor,run_id,revision,successor,result,issues,checked_at)
  INSERT INTO wf.upgrade_log(tenant,ns,job,id,actor,action,run_id,revision,successor,result,issues,at)
  SELECT tenant,ns,job,$10,actor,$11,run_id,revision,successor,result,issues,checked_at FROM saved`,
-			p.Tenant, p.Namespace, j.id, b.Run, item.Revision, item.Successor, item.Issues, item.Result, p.Actor, db.ID(), cmd.Action)
+			p.Tenant, p.Namespace, j.id, b.Run, item.Revision, item.Successor, item.Issues, item.Result, p.Actor, db.ID(), action)
 		counts[item.Result]++
 	}
 	if len(batch) > 0 {
@@ -327,7 +374,15 @@ func (db Store) probeUpgrade(ctx context.Context, tx pgx.Tx, p Principal, j upgr
 		case kernel.ErrInput, ErrDenied, ErrHidden:
 			item.Issues = []string{"ineligible"}
 		default:
-			return e
+			// The savepoint has rolled this root back. Rotate a contended
+			// item behind its peers. Infrastructure errors still fail the batch.
+			var pg *pgconn.PgError
+			if !j.background || !errors.As(e, &pg) || pg.Code != "55P03" {
+				return e
+			}
+			item.Issues = []string{"lock_timeout"}
+			item.Successor = nil
+			item.Result = "blocked"
 		}
 	}
 	return nil

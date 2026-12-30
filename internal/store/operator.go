@@ -59,7 +59,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			return nil, ErrDenied
 		}
 		if batch {
-			out, e := db.upgrade(ctx, tx, p, run, key, cmd)
+			out, e := db.upgrade(ctx, tx, i, run, key, cmd)
 			if e == nil && !db.now().Before(i.expiry) {
 				return nil, ErrUnauthenticated
 			}
