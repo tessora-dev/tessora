@@ -36,8 +36,10 @@ human step cannot use an approval hook that starts additional work.
 
 A quorum releases once. A losing branch is cancelled and late work cannot
 advance it. A parent timeout closes the child window even before the next
-timer sweep. Process restart resumes durable waits. These graphs keep human authority and undo state
-on the current run and disable child checkpoint transfers.
+timer sweep. Process restart resumes durable waits. In 0.38 these graphs
+keep human authority and undo state on the current run. See
+[lifecycle recovery](lifecycle-0.39.0.md) for the 0.39 manual transfer
+rules at settled checkpoints.
 
 ## Bounded nested work
 

@@ -85,7 +85,7 @@ func (w transition) holdFailure(s kernel.State, timer string) (kernel.State, boo
 func (w transition) restart(s kernel.State, target string) (kernel.State, error) {
 	v := s.Visits[s.Pending]
 	n := compiler.Node(w.reducer.Plan.Step(v.Node))
-	if s.Status != "WAITING" || v.State != "WAITING" || n.Restarts == 0 {
+	if !s.Waiting(v.ID) || n.Restarts == 0 {
 		return s, kernel.ErrConflict
 	}
 	if err := w.verifyBatch(s, v, n); err != nil {

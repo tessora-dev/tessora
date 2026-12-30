@@ -60,6 +60,9 @@ type Event struct {
 // Undo records a settled forward visit and its frozen summary, never a
 // request to repeat an external write.
 type Undo struct {
+	Origin         string `json:",omitempty"`
+	Node           string `json:",omitempty"`
+	Ordinal        int    `json:",omitempty"`
 	Visit, Handler string
 	Input          Object
 }

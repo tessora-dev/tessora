@@ -224,7 +224,7 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 		return err
 	}
 	for id, b := range owner {
-		if p.nodes[id].Restarts > 0 && b.fork != "" {
+		if p.nodes[id].Restarts > 0 && !p.nodes[id].Control && b.fork != "" {
 			return p.nodes[id].invalid("/bind/restarts", "restart requires a sequential root")
 		}
 		if p.nodes[id].Compensate != "" && b.fork != "" {
@@ -236,6 +236,9 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 		for b.fork != "" {
 			fork := p.nodes[b.fork]
 			if p.nodes[fork.Pair].Threshold < len(fork.Edges) {
+				if p.nodes[id].Restarts > 0 {
+					return p.nodes[id].invalid("/bind/restarts", "restart requires an all-of join")
+				}
 				p.early[id] = true
 				break
 			}

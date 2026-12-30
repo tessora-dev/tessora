@@ -31,7 +31,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 	if !db.WorkflowRecovery {
 		return nil, ErrHidden
 	}
-	if cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
+	if cmd.Action == "tree" || cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
 		raw, e := json.Marshal(cmd)
 		if e != nil || !registry.Decode("recoverWorkflow", raw, &RecoveryCommand{}) {
 			return nil, kernel.ErrInput
@@ -54,6 +54,16 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		}
 		if owner == p.Actor || child || service {
 			return nil, ErrDenied
+		}
+		if cmd.Action == "tree" {
+			view, e := db.executionTree(ctx, tx, p, run)
+			if e != nil {
+				return nil, e
+			}
+			if !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
+			}
+			return view, nil
 		}
 		if cmd.Action == "segments" || cmd.Action == "events" {
 			page, e := readPage(ctx, tx, p, run, owner, cmd)
@@ -181,16 +191,15 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			out["next"] = id
 			s.Status = "CONTINUED"
 		case cmd.Action == "restart" && cmd.Reason == "transient_failure":
-			plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
+			next, child, e := db.restartLeaf(ctx, tx, p, run, r, cmd.Target, data)
 			if e != nil {
 				return nil, e
 			}
-			db.event(&s, "CHILD_RESTART_AUTHORIZED", data)
-			s, e = db.transition(ctx, tx, p, run, plan).restart(s, cmd.Target)
-			if e != nil {
-				return nil, e
+			if !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
 			}
-			out["child"] = s.Events[len(s.Events)-1].Data["child"]
+			s = next
+			out["child"] = child
 		case cmd.Action == "waive" && cmd.Reason == "manual_reconciliation":
 			if err := db.reviewPolicy(ctx, tx, p); err != nil {
 				return nil, err

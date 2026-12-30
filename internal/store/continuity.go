@@ -58,7 +58,7 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 	c.barrier = node.Control && (node.Kind == "call" || node.Kind == "map") && (cmd.Action == "continue" || cmd.Action == "automatic")
 	// A fork can have several valid waits. It must finish locally, never
 	// enter the single-checkpoint evidence checks below.
-	if c.barrier && (old.MixedComposition() || s.Visits[s.Pending].Scope.ForkVisit != "") {
+	if c.barrier && (old.MixedComposition() && cmd.Action != "continue" || s.Visits[s.Pending].Scope.ForkVisit != "") {
 		return "", kernel.ErrConflict
 	}
 	if (!old.Segmentable() && !c.barrier) || old.Digest() != s.Digest {
@@ -146,7 +146,17 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 	if !valid {
 		return "", ErrEvidence
 	}
-	next, err := (kernel.Reducer{Plan: c.plan, ID: db.ID}).ContinueAt(s, run, c.visit, cmd.Action)
+	resume := s
+	var carried []kernel.Undo
+	if c.barrier && old.MixedComposition() {
+		carried, err = db.transition(ctx, tx, p, run, old).checkedStack(s)
+		if err != nil {
+			return "", err
+		}
+		resume.Undo = nil // the store verified every receipt and transfers them atomically below
+	}
+	next, err := (kernel.Reducer{Plan: c.plan, ID: db.ID}).ContinueAt(resume, run, c.visit, cmd.Action)
+	next.Undo = carried
 	if err != nil {
 		return "", err
 	}
@@ -157,7 +167,26 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 			return "", err
 		}
 	}
-	return db.commitCut(ctx, tx, p, c, s, s, next)
+	// A successful compensated call may be cut just before collection.
+	// Its child stays on this segment. Register the receipt here exactly
+	// once so even cancellation before the successor's first Tick reverses it.
+	if c.barrier && node.Compensate != "" {
+		v := s.Visits[c.visit]
+		var child string
+		if node.Kind != "call" || len(next.Segment.Barrier.Results) != 1 {
+			return "", ErrEvidence
+		}
+		if err = tx.QueryRow(ctx, "SELECT child_id FROM wf.children WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND ordinal=0 AND generation=0", p.Tenant, p.Namespace, run, c.visit).Scan(&child); err != nil {
+			return "", err
+		}
+		u := kernel.Undo{Visit: v.ID, Handler: node.Compensate, Input: next.Segment.Barrier.Results[0]}
+		s.Events = slices.Clip(s.Events)
+		s.Undo = append(slices.Clip(s.Undo), u)
+		db.event(&s, "COMPENSATION_REGISTERED", Object{"visit": v.ID, "child": child, "handler": u.Handler})
+		u.Origin, u.Node, u.Ordinal = run, v.Node, v.Ordinal
+		next.Undo = append(next.Undo, u)
+	}
+	return db.commitCut(ctx, tx, p, c, r.state, s, next)
 }
 
 // Split only at a newly opened, solitary checkpoint. No publish or claim
@@ -317,6 +346,9 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 		db.event(&next, "SEGMENT_STARTED", Object{"control": d, "previous": c.run, "checkpoint": digest, "initiator": c.owner, "action": c.action, "release": next.Digest, "generation": next.Segment.Number})
 	} else {
 		db.event(&next, "SEGMENT_STARTED", Object{"previous": c.run, "checkpoint": digest, "initiator": c.owner, "action": c.action, "release": next.Digest, "generation": next.Segment.Number})
+	}
+	for _, u := range next.Undo {
+		db.event(&next, "COMPENSATION_CARRIED", Object{"origin": u.Origin, "visit": u.Visit, "handler": u.Handler})
 	}
 	if c.barrier {
 		if err := db.moveBarrier(ctx, tx, p, c, id, v, &next); err != nil {
