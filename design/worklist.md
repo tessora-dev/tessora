@@ -68,6 +68,12 @@ passes in hosted CI against the deployed composition.
 
 Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3.
 
+Proposed for phase 3 with item 12, not yet approved by the owner: when the
+broker refuses a publish because a subject is full, the dispatcher releases
+that task at once instead of pausing for a second and leaving the task until
+its lease expires (`internal/transport/fair.go`). Found while fixing `TestT35`
+in PR #35.
+
 Additions approved by the owner on 2026-12-30, after an external architecture
 audit of main `a18c84d` was checked against the code:
 
