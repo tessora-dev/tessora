@@ -5093,3 +5093,81 @@ even after revocation or takeover. Abort or complete it before another
 drain. An incident reported as not_waiting or an unusable target may keep
 retrying with backoff and needs operator attention. Takeover is one way.
 Unknown external outcomes and active approvals remain ineligible.
+
+## 2026-12-30 · K05 / B03 · 0.43.0 coordinated workflow upgrades and tenant routing
+
+Implementation `642327f` follows `af434e0`. See the
+[traffic guide](stabilization/traffic-0.43.0.md) and
+[startRouted contract](../contracts/traffic-start.schema.json).
+Migration 035 appends operator revisions and per-run routing receipts.
+Refresh login isolation and replace all writers together before activation.
+`setTraffic` checks both published dependency trees and requires an exact
+revision. `upgradeStatus` includes current counts. `stopTraffic` ends a
+finished route without reopening its source. Routed starts use the new
+traffic endpoint. Explicit release starts and signed triggers keep their pins.
+The scheduler requires 100 percent promotion for a routed drain and
+rechecks the pinned map before each batch. Only future compatible typed
+children can change at a safe boundary. Active windows retain their pins.
+
+Reproduce from the repository root with the offline Python requirements,
+Go, Docker, nats-server and the local pilot prerequisites.
+
+```sh
+go vet ./...
+go test -race -count=1 -v ./...
+python tests/verify.py
+python tests/parity.py --known
+python tests/parity.py --profile legacy-supported-v2
+python tests/core_profile.py
+docker compose config -q
+go run ./cmd/tessora validate examples/fork.yaml
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 12m -v
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -v -run '^TestTraffic043'
+TESSORA_TRAFFIC_SCALE=1 TESSORA_LOAD=segments sh tests/integration.sh -race -v -timeout 12m -run '^TestTraffic043Scale$'
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -count=5 -v -run '^TestTraffic043(Race|HTTP|Protection)$'
+sh tests/pilot/accept.sh
+```
+
+Local results
+
+- The first service run caught two missing route inventory entries.
+  Registering the explicit traffic endpoint and fallback fixed the check.
+  The service rerun passed 460 top-level tests and skipped 70.
+  The independent race run passed 234 and skipped 296. Counts overlap.
+  Vet, Compose configuration, fork validation, core and offline checks passed.
+  The supported route profile passed 43/43. The legacy inventory still
+  reports the known unmounted resolveIncident route at 43/44.
+- The local CI selection passed all 39 required cases, including all nine
+  standard traffic cases. The final focused run additionally exercised
+  the composed API and forced both PostgreSQL lock orders between retirement
+  and route activation. Only one contender committed in each order.
+  Five repeats of HTTP, protection and contention passed 15/15 on the
+  implementation commit with the race detector enabled.
+  The scale case ran separately. Changes after the service rerun started
+  were tests, commentary, a refreshed source pin and CI summary wording.
+- Migration 015 through 035 passed. Two clean pilot cells verified the
+  six upgrade tables' login policies, application takeover, Pack rollback
+  and witnessed restore. Companion gates covered checkpoint handoff,
+  portability, ledger segments and the standalone developer kit.
+- Generated mixed traffic on one local PostgreSQL instance alternated
+  one-item and three-item Maps. With 30 percent assigned to the destination,
+  acme started 676 old and 324 new roots. At 70 percent, beta started 68 old
+  and 182 new roots. Promotion to 100 percent admitted 500 and 125 more new
+  roots alongside two schedulers. All 1,875 route records matched the bucket
+  rule and release. Every tenth request was replayed with its original key.
+  The 744 routed source roots and two seed roots all gained successors.
+  Elapsed time was 66.88 s including 53.31 s for promotion and drain.
+  Start p95/p99 in ms was 23.18/29.98 for acme and 26.68/34.02 for beta.
+  This measures scoped admission and migration, with no production SLA.
+- Claude implemented the dependency pairing checks and reviewed the store.
+  Agy implemented routing and isolation tests and checked deployment, pins
+  and the mixed workload. Review led to protecting live targets and shared
+  children against competing drains and retirement. The coordinator added
+  the storage protocol, API, migration, integration and contention checks.
+
+Next gate is an independent operator rehearsal with separately provisioned
+tenant endpoints, sustained worker completions and contention across jobs.
+A reserved route can hold both trees even at zero percent. Abort unused
+plans and stop finished routes once callers switch. A waiting automatic
+job can require intervention. No live traffic or production deployment.
