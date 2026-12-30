@@ -10,6 +10,10 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Dynamic workflow upgrades 0.41.0](design/stabilization/upgrade-0.41.0.md)
+adds release-wide checks, admission drain, resumable batches and audit.
+Apply migration 033 and refresh isolation policies before use.
+
 [Workflow continuity 0.40.0](design/stabilization/continuity-0.40.0.md)
 adds opt-in automatic continuation at settled mixed call and Map barriers,
 upgrade preflight and compatible suffix changes, whole-tree pause and

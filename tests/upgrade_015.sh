@@ -111,12 +111,22 @@ apply_as_migration migrations/029_chain.sql
 apply_as_migration migrations/030_dense.sql
 apply_as_migration migrations/031_live.sql
 apply_as_migration migrations/032_closed.sql
+apply_as_migration migrations/033_upgrade.sql
 sql <<'SQL'
 BEGIN;
+INSERT INTO wf.releases VALUES ('a','lab','new-release','new-digest','{}','{}');
+
 SET LOCAL ROLE tessora_runtime;
 SET LOCAL wf.tenant='a';
 SET LOCAL wf.ns='lab';
 DO $$ BEGIN
+ INSERT INTO wf.upgrade_job(tenant,ns,id,anchor,source,destination,creator,reference,phase)
+ VALUES ('a','lab','job','g1','r','new-release','operator','OPS-41','planned');
+ INSERT INTO wf.upgrade_item(tenant,ns,job,run_id) VALUES ('a','lab','job','g1');
+ INSERT INTO wf.upgrade_log(tenant,ns,job,id,actor,action,result) VALUES ('a','lab','job','entry','operator','planUpgrade','planned');
+ IF has_table_privilege('wf.upgrade_log','UPDATE,DELETE,TRUNCATE')
+ OR has_column_privilege('wf.upgrade_job','destination','UPDATE')
+ OR has_column_privilege('wf.upgrade_item','run_id','UPDATE') THEN RAISE EXCEPTION 'mutable upgrade evidence'; END IF;
  IF NOT (EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='freeze_closed' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.freeze_closed()')) AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='check_closed_append' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.check_closed_append()'))) OR to_regclass('wf.transition_events') IS NULL THEN RAISE EXCEPTION 'bad 032 upgrade'; END IF;
  IF EXISTS(SELECT FROM wf.runs WHERE live_epoch IS NOT NULL)
  OR NOT EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='guard_live' AND tgenabled='O')
@@ -135,10 +145,13 @@ DO $$ BEGIN
 END $$;
 SET LOCAL wf.tenant='b';
 DO $$ BEGIN
+ IF EXISTS(SELECT FROM wf.upgrade_job) OR EXISTS(SELECT FROM wf.upgrade_item) OR EXISTS(SELECT FROM wf.upgrade_log)
+ THEN RAISE EXCEPTION 'cross-scope upgrade'; END IF;
  IF EXISTS(SELECT FROM wf.chain_position) THEN RAISE EXCEPTION 'cross-scope index'; END IF;
 END $$;
 COMMIT;
 SQL
+echo "PASS migration 033, scoped upgrade jobs and immutable audit"
 echo "PASS migration 032, closure guards and transition index"
 echo "PASS migration 031, existing snapshots retained"
 echo "PASS migration 030, stamped existing runs and immutable history"

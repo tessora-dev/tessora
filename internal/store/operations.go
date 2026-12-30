@@ -45,7 +45,7 @@ func activeRelease(ctx context.Context, tx pgx.Tx, p Principal, id string) error
 		return err
 	}
 	var retired bool
-	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.retirement WHERE tenant=$1 AND ns=$2 AND release_id=$3)", p.Tenant, p.Namespace, id).Scan(&retired); err != nil {
+	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT FROM wf.retirement WHERE tenant=$1 AND ns=$2 AND release_id=$3) OR EXISTS(SELECT FROM wf.upgrade_job WHERE tenant=$1 AND ns=$2 AND source=$3 AND phase IN ('draining','paused','finished'))", p.Tenant, p.Namespace, id).Scan(&retired); err != nil {
 		return err
 	}
 	if retired {

@@ -54,8 +54,8 @@ jobs:
       - name: Probe workflow continuity and legacy routes with PostgreSQL, JetStream and SeaweedFS
         shell: bash
         run: |
-          tests/integration.sh -v -run '^Test(RouteParity|Lifecycle(Nested|Human|Stack|Fork)|Continuity040(Map|Pause|Human|Fork|Compensation))$' | tee "$RUNNER_TEMP/routes.log"
-          for test in RouteParity LifecycleNested LifecycleHuman LifecycleStack LifecycleFork Continuity040Map Continuity040Pause Continuity040Human Continuity040Fork Continuity040Compensation; do
+          tests/integration.sh -v -run '^Test(RouteParity|Lifecycle(Nested|Human|Stack|Fork)|Continuity040(Map|Pause|Human|Fork|Compensation)|Upgrade041(Batch|Conflicts|Drain|Pages|Compensating|Crash|Locks|Isolation))$' | tee "$RUNNER_TEMP/routes.log"
+          for test in RouteParity LifecycleNested LifecycleHuman LifecycleStack LifecycleFork Continuity040Map Continuity040Pause Continuity040Human Continuity040Fork Continuity040Compensation Upgrade041Batch Upgrade041Conflicts Upgrade041Drain Upgrade041Pages Upgrade041Compensating Upgrade041Crash Upgrade041Locks Upgrade041Isolation; do
             grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/routes.log"
           done
       - name: Report external verification scope

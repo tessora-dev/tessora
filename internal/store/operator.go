@@ -10,6 +10,8 @@ import (
 )
 
 type RecoveryCommand struct {
+	Job       string `json:"job,omitempty"`
+	After     string `json:"after,omitempty"`
 	From      *int   `json:"from,omitempty"`
 	Through   *int   `json:"through,omitempty"`
 	Limit     int    `json:"limit,omitempty"`
@@ -31,7 +33,8 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 	if !db.WorkflowRecovery {
 		return nil, ErrHidden
 	}
-	if cmd.Action == "lineage" || cmd.Action == "previewUpgrade" || cmd.Action == "tree" || cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
+	batch := upgradeAction(cmd.Action)
+	if batch || cmd.Job != "" || cmd.After != "" || cmd.Action == "lineage" || cmd.Action == "previewUpgrade" || cmd.Action == "tree" || cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
 		raw, e := json.Marshal(cmd)
 		if e != nil || !registry.Decode("recoverWorkflow", raw, &RecoveryCommand{}) {
 			return nil, kernel.ErrInput
@@ -54,6 +57,13 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		}
 		if owner == p.Actor || child || service {
 			return nil, ErrDenied
+		}
+		if batch {
+			out, e := db.upgrade(ctx, tx, p, run, key, cmd)
+			if e == nil && !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
+			}
+			return out, e
 		}
 		if cmd.Action == "tree" {
 			view, e := db.executionTree(ctx, tx, p, run)
@@ -110,7 +120,11 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			if e != nil {
 				return nil, e
 			}
-			issue := old.UpgradeIssue(next, s.Visits[cmd.Target].Node, s.Counts())
+			issues := old.UpgradeIssues(next, s.Visits[cmd.Target].Node, s.Counts())
+			issue := ""
+			if len(issues) > 0 {
+				issue = issues[0]
+			}
 			if issue == "" {
 				// Exercise the actual transfer (including timer and history guards).
 				// No successor, command receipt or reservation survives the probe.
@@ -125,6 +139,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 				}
 				if e == kernel.ErrConflict {
 					issue = "unsafe_checkpoint"
+					issues = []string{issue}
 				} else if e != nil {
 					return nil, e
 				}
@@ -132,7 +147,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			if !db.now().Before(i.expiry) {
 				return nil, ErrUnauthenticated
 			}
-			return Object{"compatible": issue == "", "issue": issue, "revision": r.revision}, nil
+			return Object{"compatible": issue == "", "issue": issue, "issues": issues, "revision": r.revision}, nil
 		}
 		if cmd.Action == "status" {
 			out := Object{"revision": r.revision, "status": s.Status}
@@ -217,6 +232,11 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 				return nil, ErrUnauthenticated
 			}
 		case cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry":
+			if stop, e := draining(ctx, tx, p, r.release); e != nil {
+				return nil, e
+			} else if stop {
+				return nil, kernel.ErrConflict
+			}
 			id, e := db.checkpointRun(ctx, tx, p, run, owner, r, cmd)
 			if e != nil {
 				return nil, e

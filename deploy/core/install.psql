@@ -31,3 +31,4 @@
 \ir ../../migrations/030_dense.sql
 \ir ../../migrations/031_live.sql
 \ir ../../migrations/032_closed.sql
+\ir ../../migrations/033_upgrade.sql

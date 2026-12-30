@@ -94,7 +94,13 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 			}
 		}
 	}
-	if c.action != "automatic" {
+	if c.action == "automatic" {
+		if stop, e := draining(ctx, tx, p, r.release); e != nil {
+			return "", e
+		} else if stop {
+			return "", kernel.ErrConflict
+		}
+	} else {
 		if err = activeRelease(ctx, tx, p, c.release); err != nil {
 			return "", err
 		}
@@ -229,6 +235,11 @@ func (db Store) saveProgress(ctx context.Context, tx pgx.Tx, p Principal, run st
 	if ok, e := c.isolated(ctx, tx, p); e != nil {
 		return e
 	} else if !ok {
+		return normal()
+	}
+	if stop, e := draining(ctx, tx, p, r.release); e != nil {
+		return e
+	} else if stop {
 		return normal()
 	}
 	// ContinueAt and isolation depend on visits and scoped rows. Only
