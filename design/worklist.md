@@ -43,6 +43,7 @@ code and baseline differ, the difference is recorded in
 | 9 | Remaining disaster recovery | R03 passed on two physical hosts and stays open. The recovery witness shares a PostgreSQL cluster | Three independent failure domains and a separate witness pass |
 | 10 | Upgrade runs with parallel branches | 0.41.0 does not transfer parallel forks | A running parallel workflow upgrades without repeating settled work |
 | 11 | Remaining P3 findings from #18 | Hard-coded matrix seed and duplicate rate, floating CI action and Go versions, evidence without a source revision, untyped liability and missing-artifact failures | Fixed or dismissed with a reason |
+| 13 | Make the image comparison tests independent of build attestations | `tests/pack_kit.py` and the `tests/developer047/preview.py` sample fail on Docker 29 with the containerd image store because provenance attestations change the image ID. They pass with `BUILDX_NO_DEFAULT_ATTESTATIONS=1` (rerun on `003945f`, 2026-12-30) | Both pass on a default Docker 29 installation |
 | 12 | Make lease length, task time limit and per-pool concurrency configurable | The lease is fixed at 60 seconds, the SDK stops a task at 45 seconds and handles one message at a time, and each pool consumer has `MaxAckPending` 2 | A pool can run a task longer than a minute and more than two at once, by configuration |
 
 Items 1 to 7 come before new features. Items 8 to 10 correspond to the
@@ -78,5 +79,8 @@ in this list.
 ## Not verified by this inventory
 
 This inventory read code, documents and GitHub state. It did not rerun the
-database, broker or Kubernetes suites. A separate check of each version's
-claims was still running. Add any gap it finds here.
+database, broker or Kubernetes suites. A separate rerun on `003945f` the same
+day passed all of `tests/integration.sh` and `tests/restore.sh`. It did not run
+`tests/m2.sh`, `tests/shadow.sh` or `tests/matrix.sh`, which need the
+specification files outside the repository, and it confirmed the `cmd/control`
+gap in item 6 and found item 13.
