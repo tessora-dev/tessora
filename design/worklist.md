@@ -60,7 +60,7 @@ passes in hosted CI against the deployed composition.
 
 | Phase | Items | Gate |
 |---|---|---|
-| 0 Clear the ground | 1, 4, 5, 13, and a migration ledger | The CI summary has no UNVERIFIED entry, and no internal package is unlinked from every binary |
+| 0 Clear the ground | 1, 4, 5, 13, and a migration ledger | The CI summary has no UNVERIFIED entry. No new internal package is unlinked from every binary, and each existing exception is listed with its reason in `tests/architecture.json` (today `internal/dataflow`, `internal/floweditor` and `internal/rollout`, plus `internal/m2` until PR #36 merges) |
 | 1 Deployable control plane | 6 | A worker on a custom pool completes a run on Kubernetes, and a failed task's incident is reviewed there |
 | 2 Runtime | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
 | 3 Execution semantics | 3, 12, 19 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
