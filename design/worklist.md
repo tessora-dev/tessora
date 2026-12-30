@@ -74,7 +74,7 @@ layers do not exist yet. `tests/kubernetes.py` checks rendered manifests only.
 
 | ID | Decision |
 |---|---|
-| D1 | Adopt or retire each isolated package. The architecture review suggests keeping `internal/native` as the start of the sidecar, retiring `internal/shadow` and `internal/dataflow`, and choosing between `internal/m2` and the `wf/v1` human tasks |
+| D1 | Decided 2026-12-30: retire `internal/shadow`, `internal/dataflow` and `internal/m2`. `internal/native` becomes the start of the Runtime. Every M2 capability is still required and returns on the mainline as an optional part: stricter human approval, hierarchical budgets and charging, liability, agent turns with model quotes, external effects with receipts, and audit explanation. How each one is packaged is open (D10) |
 | D2 | Record whether Phases 2 to 6 of #1 were authorized |
 | D3 | Confirm ADR-001 and ADR-002. The numbering collision is gone, because the 0.1 baseline chapters with ADR-01 to ADR-10 are removed in PR #33 |
 | D4 | Withdrawn. The 0.1 baseline chapters and the root `SHA256SUMS` are removed in PR #33 |
@@ -83,6 +83,7 @@ layers do not exist yet. `tests/kubernetes.py` checks rendered manifests only.
 | D7 | Decided 2026-12-30: #12, #14, #15 and #16 closed as not planned |
 | D8 | Decided 2026-12-30: the worker calls the sidecar (pull, local REST). The Invoke contract of v0.6.1, where the Runtime calls a local handler, is deferred. Direct NATS means the embedded Runtime, which requires a new specification version because v0.6.1 reserves and rejects embedded mode. Local transport defaults to loopback with a mounted token file, with a Unix socket as an option. Heartbeats are optional: without them the sidecar renews up to the pool's task time limit, and with them it stops renewing after 15 seconds of silence. Also decided: `next` is a long poll, the sidecar is a native Kubernetes sidecar container that stores results before sending, the worker gets no Tessora credentials but may hold credentials of a separate account, attachments go through optional sidecar calls, and a pool can be restricted to sidecar-only |
 | D9 | Which evidence mechanisms (chain, checkpoints, signed verification) are required for the product and which become optional |
+| D10 | Packaging of the M2 capabilities. Proposed: those that must commit with a state transition (approval checks, budgets, liability) become engine features that are off by default and take pluggable policy. Those that are work done for a run (agent turns, external effects, audit explanation) become optional Domain Packs or services behind the Runtime |
 
 ## Already done, still unchecked in #18
 
