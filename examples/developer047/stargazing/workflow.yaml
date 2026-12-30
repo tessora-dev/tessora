@@ -1,0 +1,17 @@
+apiVersion: wf/v1
+kind: Workflow
+namespace: lab
+name: stargazing
+version: 1.0.0
+start: run
+nodes:
+- id: run
+  kind: task
+  uses: stargazing.select@1.0.0
+  bind: {target: "$input.target", clear: "$input.clear", dark: "$input.dark", moon_up: "$input.moon_up", faint: "$input.faint"}
+  edges: {ok: done}
+- id: done
+  kind: end
+  outcome: COMPLETED
+  bind: {target: "$nodes.run.output.target", observe: "$nodes.run.output.observe", slot: "$nodes.run.output.slot", reason: "$nodes.run.output.reason"}
+  edges: {}

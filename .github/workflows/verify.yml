@@ -74,11 +74,15 @@ jobs:
         run: |
           python3 -B -m unittest discover -s tests/recovery046
           python3 -B tests/recovery046/handoff.py run
+      - name: Build the standalone SDK and rehearse scoped installation and withdrawal
+        run: |
+          python3 -B -m unittest discover -s tests/developer047 -v
+          python3 -B tests/developer047/preview.py sample
       - name: Report external verification scope
         if: always()
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          Integration selection covers workflow lifecycle, continuity, automatic upgrades, coordinated traffic, dual-tenant reconciliation, fair dispatch smoke, recovery and handoff, route parity, independent and signed packs, migration, container isolation and five overlay checks.
+          Integration selection covers workflow lifecycle, continuity, automatic upgrades, coordinated traffic, dual-tenant reconciliation, fair dispatch smoke, recovery and handoff, the developer preview, route parity, independent and signed packs, migration, container isolation and five overlay checks.
           The remaining integration tests, tests/m2.sh (default, approved and revoked),
           tests/shadow.sh and tests/restore.sh are skipped and UNVERIFIED.
           EOF

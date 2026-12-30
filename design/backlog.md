@@ -5334,3 +5334,65 @@ python3 -B tests/recovery046/handoff.py verify "$EVIDENCE" "$REVISION" "$MANIFES
   human sign-off, hosted 0.46 CI, deployment or release is claimed.
   Next unblocked work is 0.47 external developer onboarding and a
   separately witnessed operator handoff.
+
+## 2026-12-30 · K05 / R01 · 0.47.0 Domain Pack developer preview
+
+Implementation 7d12471 on be0f4eb (0.46.0, PR #29).
+[Operator guide](stabilization/developer-preview-0.47.0.md) and
+[author quick start](../tests/developer047/START.md). Adds a standalone
+project initializer, data-only intake, source-pinned operator exercise,
+an external astronomy example, gateway and lifecycle tests, and CI steps.
+The core, host, public SDK contracts and migrations did not change.
+
+Reproduce from a trusted checkout with the documented local prerequisites:
+
+```sh
+python3 -B -m unittest discover -s tests/developer047 -v
+python3 -B tests/developer047/preview.py export preview.zip
+python3 -B tests/developer047/preview.py sample
+python3 -B tests/pack_kit.py
+go vet ./...
+go test -race -count=1 ./...
+python3 -B tests/verify.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+```
+
+Local evidence on darwin/arm64 with Go 1.25.3 and Python 3.14.4:
+
+- Both exports matched SHA-256 `d06d005b9d30ad808f38187206c8cd63641a8a6b62e7486710ce63f2eec631e5`.
+  The SDK subtree matched the 0.36.0 export. Its two original modules
+  passed the signed service regression after the new tests were added.
+- OpenCode authored stargazing using only the extracted 0.36.0 kit.
+  The 0.47 sample recreated its exact source ZIP
+  `3b030a7113f4700e658a3b2574a78a6b214db51508be0ea52c70a169a69d8ffa`.
+  Agy checked the two task versions independently. Commander reran
+  32 classifications and 34 malformed input refusals from the reviewed
+  archive. Only the clear, dark, moon-up, faint case changes the result.
+- Agy implemented the initializer. On the exported preview,
+  observatory was created with new_pack.py, built with check.py and
+  reviewed before running with approved source SHA-256
+  `f9324ed0c365e50c1c92f3c837aa35ebb26ade5efccc60fcc23a9573d986476b`.
+  A wrong digest was refused before build. OpenCode checked the starter
+  and flagged missing SDK and UTF-8 BOM handling. Intake now explicitly
+  rejects a BOM to match the Go reader. Fourteen offline tests passed.
+- Claude implemented and cross-checked the service tests. Agy reviewed
+  the withdrawal paths. Commander fixed the gateway location after the
+  first negative run, tested wrong tenant, namespace and source at the
+  gateway, and required the registration and approval roles to withdraw
+  separately after draining. For each new ID the second build matched
+  both image IDs. Three runs completed across upgrade and rollback.
+  An emergency revocation denied the active lease, queued claim and new
+  starts. A separate scope stopped admission, finished its one pending
+  run and retired with readable history. Both scopes used live local
+  services with ephemeral test signatures.
+- Vet, race, offline verification and 43/43 supported routes passed.
+  The legacy inventory remains 43/44 with resolveIncident deprecated.
+  Service integration returned zero, 478 top-level passes and 74
+  skips. Counts exclude nested tests. Opt-in Pack suites above were
+  measured separately. Other skipped profiles remain unverified.
+- This exercise used one machine and trusted build inputs. An agent
+  acting as author does not establish independent human acceptance.
+  Next obtain a fresh handoff from an external human developer and
+  separate signers, and complete independent operator acceptance.
+  No hosted 0.47 CI, production deployment or public distribution claimed.
