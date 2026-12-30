@@ -20,12 +20,12 @@ type tenantLane struct {
 	dispatcher *Dispatcher
 }
 type Turn struct {
-	Tenant                      string
-	Sweep                       store.SweepStats
-	Delivery                    store.Delivery
-	Err                         error
-	QuotaBlocked, BrokerBlocked bool
-	Waited                      time.Duration
+	Tenant                               string
+	Sweep                                store.SweepStats
+	Delivery                             store.Delivery
+	Err                                  error
+	QuotaBlocked, BrokerBlocked, Standby bool
+	Waited                               time.Duration
 }
 
 func NewTenantScheduler(brokers []Broker) (*TenantScheduler, error) {
@@ -86,7 +86,7 @@ func (s *TenantScheduler) Round(ctx context.Context) []Turn {
 		turns = append(turns, Turn{
 			Tenant: p.Tenant, Sweep: stats, Delivery: delivery, Err: errors.Join(err, e),
 			QuotaBlocked: lane.dispatcher.quotaBlocked, BrokerBlocked: lane.dispatcher.brokerBlocked,
-			Waited: lane.dispatcher.waited,
+			Waited: lane.dispatcher.waited, Standby: lane.dispatcher.standby,
 		})
 	}
 	return turns

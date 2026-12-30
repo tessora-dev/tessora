@@ -334,6 +334,12 @@ func main() {
 			w.WriteHeader(503)
 			return
 		}
+		// A secondary outage must not block the primary. Backlogged
+		// workers still need readiness to drain already published work.
+		if os.Getenv("TESSORA_SCHEDULER_DISTRIBUTED") == "1" && (len(health.slots) == 0 || !health.slots[0].healthy(time.Now())) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
 		if db.CheckBinding(c, service, "scheduler") != nil || db.CheckReviewPolicy(c, service) != nil || !b.Ready(c) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		}

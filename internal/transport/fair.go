@@ -24,6 +24,9 @@ type Dispatcher struct {
 	index                       int
 	limit                       uint64
 	gate                        *FairGate
+	shared                      *DistributedGate
+	slot                        int
+	standby                     bool
 	quotaBlocked, brokerBlocked bool
 	waited                      time.Duration
 }
@@ -46,8 +49,8 @@ func NewDispatcher(bindings []Partition, maxPending uint64) (*Dispatcher, error)
 // Dispatch publishes at most one item. A single goroutine owns a ring.
 // Empty queues surrender credit. A continuously eligible queue earns its
 // quantum on every visit, including when other classes are backlogged.
-func (d *Dispatcher) Dispatch(ctx context.Context) (store.Delivery, error) {
-	d.quotaBlocked, d.brokerBlocked, d.waited = false, false, 0
+func (d *Dispatcher) Dispatch(ctx context.Context) (delivered store.Delivery, dispatchErr error) {
+	d.quotaBlocked, d.brokerBlocked, d.waited, d.standby = false, false, 0, false
 	for range len(d.ring) {
 		q := &d.ring[d.index]
 		advance := func() { d.index = (d.index + 1) % len(d.ring) }
@@ -59,6 +62,23 @@ func (d *Dispatcher) Dispatch(ctx context.Context) (store.Delivery, error) {
 			continue
 		}
 		b := q.Broker
+		var epoch int64
+		if d.shared != nil {
+			var e error
+			epoch, e = d.shared.claim(ctx, d.slot)
+			if e != nil {
+				return store.Delivery{}, e
+			}
+			if epoch == 0 {
+				d.standby = true
+				return store.Delivery{}, nil
+			}
+			defer func() {
+				if dispatchErr != nil || d.quotaBlocked {
+					dispatchErr = errors.Join(dispatchErr, d.shared.withdraw(ctx, d.slot, epoch, dispatchErr != nil))
+				}
+			}()
+		}
 		item, err := b.DB.Take(ctx, b.Service)
 		if err != nil {
 			advance()
@@ -87,6 +107,12 @@ func (d *Dispatcher) Dispatch(ctx context.Context) (store.Delivery, error) {
 			}
 			if e != nil {
 				advance()
+				if d.shared != nil {
+					// No publish occurred. Let a healthy owner take this delivery.
+					release, stop := context.WithTimeout(context.WithoutCancel(ctx), 250*time.Millisecond)
+					defer stop()
+					e = errors.Join(e, b.DB.DeferDelivery(release, b.Service, item))
+				}
 				return store.Delivery{}, e
 			}
 		}
@@ -96,15 +122,23 @@ func (d *Dispatcher) Dispatch(ctx context.Context) (store.Delivery, error) {
 		if d.gate != nil {
 			before := time.Now()
 			wait, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
-			err = d.gate.Acquire(wait, b.Service.Tenant)
+			if d.shared != nil {
+				err = d.shared.acquire(wait, d.slot, epoch)
+			} else {
+				err = d.gate.Acquire(wait, b.Service.Tenant)
+			}
 			if err == nil {
 				err = ctx.Err()
 			}
 			cancel()
 			d.waited = time.Since(before)
+			expired := errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil
+			if err == nil && d.shared != nil {
+				err = b.DB.CheckDelivery(ctx, b.Service, item)
+			}
 			if err != nil {
 				advance()
-				if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+				if expired {
 					d.quotaBlocked = true
 					err = nil
 				}

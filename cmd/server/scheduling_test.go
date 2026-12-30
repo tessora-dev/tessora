@@ -29,18 +29,36 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
-// Exercise the server's launch path with two real principals. Only use
-// disposable credentials and the private database from integration.sh.
-func TestSchedulerHost(t *testing.T) {
-	if os.Getenv("TESSORA_TEST_PG_CONTAINER") == "" {
-		t.Skip("requires tests/integration.sh")
+// hostCell is the disposable two-tenant fixture behind the scheduler host
+// tests: the primary login for acme, a secondary login for a fresh tenant,
+// and a broker with one account for each.
+type hostCell struct {
+	t                               *testing.T
+	ctx                             context.Context
+	admin, pool, secondary          *pgxpool.Pool
+	primaryURL, postgres, brokerURL string
+	dir, tenant, user, ns           string
+	dbPass, brokerPass, primaryPass string
+	primary                         transport.Broker
+	rule                            store.Trigger
+	pending                         map[string]jetstream.Consumer
+	started                         map[string]string
+}
+
+func (c *hostCell) must(e error) {
+	c.t.Helper()
+	if e != nil {
+		c.t.Fatal(e)
 	}
-	must := func(e error) {
-		t.Helper()
-		if e != nil {
-			t.Fatal(e)
-		}
-	}
+}
+
+// openHostCell creates the secondary login and binds both logins to a fresh
+// namespace. A login has one binding, so each test takes over the scheduler
+// login from the test before it and releases both logins when it ends.
+func openHostCell(t *testing.T, limit time.Duration) *hostCell {
+	t.Helper()
+	c := &hostCell{t: t, pending: map[string]jetstream.Consumer{}, started: map[string]string{}}
+	must := c.must
 	endpoint, e := url.Parse(os.Getenv("TESSORA_TEST_DATABASE"))
 	must(e)
 	adminEndpoint, e := url.Parse(os.Getenv("TESSORA_TEST_ADMIN"))
@@ -48,33 +66,141 @@ func TestSchedulerHost(t *testing.T) {
 	if endpoint.Hostname() != "127.0.0.1" || adminEndpoint.Host != endpoint.Host || adminEndpoint.Path != "/postgres" || endpoint.Path != "/postgres" {
 		t.Fatal("loopback database required")
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 40*time.Second)
-	defer cancel()
-	tenant := "test" + strings.ToLower(rand.Text()[:10])
-	user := "scheduler_" + tenant
-	dbPass, brokerPass, primaryPass := rand.Text(), rand.Text(), rand.Text()
+	ctx, cancel := context.WithTimeout(t.Context(), limit)
+	t.Cleanup(cancel)
+	c.ctx = ctx
+	c.tenant = "test" + strings.ToLower(rand.Text()[:10])
+	c.user = "scheduler_" + c.tenant
+	c.dbPass, c.brokerPass, c.primaryPass = rand.Text(), rand.Text(), rand.Text()
 	adminEndpoint.Path = "/scheduler_cell"
 	endpoint.Path = adminEndpoint.Path
-	admin, e := pgxpool.New(ctx, adminEndpoint.String())
+	c.postgres, c.primaryURL = endpoint.Host, endpoint.String()
+	c.admin, e = pgxpool.New(ctx, adminEndpoint.String())
 	must(e)
-	defer admin.Close()
+	t.Cleanup(c.admin.Close)
 	// Both values are from the test's fixed alphabet. The role belongs to
 	// this ephemeral database cluster and disappears with that container.
-	_, e = admin.Exec(ctx, "CREATE ROLE "+user+" LOGIN NOSUPERUSER NOBYPASSRLS IN ROLE tessora_runtime PASSWORD '"+dbPass+"'")
+	_, e = c.admin.Exec(ctx, "CREATE ROLE "+c.user+" LOGIN NOSUPERUSER NOBYPASSRLS IN ROLE tessora_runtime PASSWORD '"+c.dbPass+"'")
 	if e != nil {
 		t.Fatal("creating isolated secondary role")
 	}
-	pool, e := pgxpool.New(ctx, endpoint.String())
+	c.pool, e = pgxpool.New(ctx, c.primaryURL)
 	must(e)
-	defer pool.Close()
-	endpoint.User = url.UserPassword(user, dbPass)
-	secondary, e := pgxpool.New(ctx, endpoint.String())
+	t.Cleanup(c.pool.Close)
+	endpoint.User = url.UserPassword(c.user, c.dbPass)
+	c.secondary, e = pgxpool.New(ctx, endpoint.String())
 	must(e)
-	defer secondary.Close()
-	ns := strings.ToLower(rand.Text())
-	_, e = admin.Exec(ctx, `INSERT INTO wf_security.binding SELECT rolname,oid,CASE WHEN rolname='scheduler' THEN 'acme' ELSE $2 END,$3 FROM pg_roles WHERE rolname IN ('scheduler',$1)`, user, tenant, ns)
+	t.Cleanup(c.secondary.Close)
+	c.ns = strings.ToLower(rand.Text())
+	_, e = c.admin.Exec(ctx, "DELETE FROM wf_security.binding WHERE login='scheduler'")
 	must(e)
-	verifyScopes(t, admin, pool, secondary, tenant, ns)
+	// Registered after the pools, so it runs before they close. The test
+	// context has ended by then.
+	t.Cleanup(func() {
+		end, stop := context.WithTimeout(context.Background(), 5*time.Second)
+		defer stop()
+		if _, err := c.admin.Exec(end, "DELETE FROM wf_security.dispatch_gate WHERE ns=$1", c.ns); err != nil {
+			t.Error("releasing test gate", err)
+		}
+		if _, err := c.admin.Exec(end, "DELETE FROM wf_security.binding WHERE login IN ('scheduler',$1)", c.user); err != nil {
+			t.Error("releasing scheduler logins: ", err)
+		}
+	})
+	_, e = c.admin.Exec(ctx, `INSERT INTO wf_security.binding SELECT rolname,oid,CASE WHEN rolname='scheduler' THEN 'acme' ELSE $2 END,$3 FROM pg_roles WHERE rolname IN ('scheduler',$1)`, c.user, c.tenant, c.ns)
+	must(e)
+	verifyScopes(t, c.admin, c.pool, c.secondary, c.tenant, c.ns)
+	return c
+}
+
+// connect opens one more primary broker connection, as another replica would.
+func (c *hostCell) connect() jetstream.JetStream {
+	c.t.Helper()
+	var nc *nats.Conn
+	var e error
+	for range 100 {
+		nc, e = nats.Connect(c.brokerURL, nats.UserInfo("primary", c.primaryPass), nats.Timeout(time.Second))
+		if e == nil {
+			break
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	c.must(e)
+	c.t.Cleanup(nc.Close)
+	js, e := jetstream.New(nc)
+	c.must(e)
+	return js
+}
+
+// launch starts the broker, publishes one release per tenant and starts one
+// run on each. Nothing is dispatched until a scheduler runs.
+func (c *hostCell) launch() {
+	c.t.Helper()
+	t, ctx, must := c.t, c.ctx, c.must
+	tenant, user, ns := c.tenant, c.user, c.ns
+	l, e := net.Listen("tcp", "127.0.0.1:0")
+	must(e)
+	addr := l.Addr().String()
+	must(l.Close())
+	c.dir = t.TempDir()
+	config := filepath.Join(c.dir, "nats.conf")
+	seed := rand.Text()
+	auth := fmt.Sprintf(`accounts {
+  MAIN { jetstream: enabled, users: [{user:primary,password:"%s"}] }
+  OTHER { jetstream: enabled, users: [
+   {user:seed,password:"%s"}
+   {user:%s,password:"%s",permissions:{publish:["$JS.API.STREAM.INFO.WORK","cmd.v1.%s.echo.pure"],subscribe:["_INBOX.%s.>"]}}
+  ] }
+ }`, c.primaryPass, seed, user, c.brokerPass, tenant, user)
+	must(os.WriteFile(config, []byte(auth), 0600))
+	proc := exec.CommandContext(ctx, "nats-server", "-js", "-sd", c.dir, "-c", config, "-a", "127.0.0.1", "-p", strings.Split(addr, ":")[1])
+	must(proc.Start())
+	t.Cleanup(func() { _ = proc.Process.Kill(); _ = proc.Wait() })
+	c.brokerURL = "nats://" + addr
+	js := c.connect()
+	other, e := nats.Connect(c.brokerURL, nats.UserInfo("seed", seed))
+	must(e)
+	t.Cleanup(other.Close)
+	otherJS, e := jetstream.New(other)
+	must(e)
+
+	plan, e := compiler.Child(ns, "lab.echo@1.0.0")
+	must(e)
+	for _, id := range []string{"acme", tenant} {
+		p := store.Principal{Tenant: id, Namespace: ns, Actor: "kernel"}
+		w := store.Principal{Tenant: id, Namespace: ns, Actor: "worker", Pool: "echo"}
+		b := transport.Broker{Service: p, JS: js, DB: store.Store{Pool: c.pool, ID: rand.Text}, Workers: map[string]store.Principal{"echo": w}}
+		if id == "acme" {
+			c.primary = b
+		} else {
+			b.DB.Pool = c.secondary
+			b.JS = otherJS
+		}
+		_, e = b.Setup(ctx)
+		must(e)
+		consumer, e := b.JS.Consumer(ctx, "WORK", "work-"+id+"-echo")
+		must(e)
+		c.pending[id] = consumer
+		rel, e := b.DB.Publish(ctx, p, rand.Text(), plan.Graph(), plan.LockDigest())
+		must(e)
+		if id == tenant {
+			c.rule = store.Trigger{Kind: "webhook", ID: "entry", Limit: 1, Release: rel.ID, Version: 1}
+		}
+		r, e := b.DB.Start(ctx, p, rand.Text(), rel.ID, rand.Text(), store.Object{"text": "sample"})
+		must(e)
+		c.started[id] = r.ID
+	}
+}
+
+// Exercise the server's launch path with two real principals. Only use
+// disposable credentials and the private database from integration.sh.
+func TestSchedulerHost(t *testing.T) {
+	if os.Getenv("TESSORA_TEST_PG_CONTAINER") == "" {
+		t.Skip("requires tests/integration.sh")
+	}
+	c := openHostCell(t, 40*time.Second)
+	must, ctx, admin, pool, secondary := c.must, c.ctx, c.admin, c.pool, c.secondary
+	tenant, user, ns, dbPass, brokerPass := c.tenant, c.user, c.ns, c.dbPass, c.brokerPass
+	var e error
 	// A same-name replacement with an unconditional guard must not pass startup.
 	db := store.Store{Pool: pool}
 	service := store.Principal{Tenant: "acme", Namespace: ns, Actor: "scheduler"}
@@ -106,71 +232,8 @@ func TestSchedulerHost(t *testing.T) {
 	conn.Release()
 	must(db.CheckBinding(ctx, service, "scheduler"))
 
-	l, e := net.Listen("tcp", "127.0.0.1:0")
-	must(e)
-	addr := l.Addr().String()
-	must(l.Close())
-	dir := t.TempDir()
-	config := filepath.Join(dir, "nats.conf")
-	seed := rand.Text()
-	auth := fmt.Sprintf(`accounts {
-  MAIN { jetstream: enabled, users: [{user:primary,password:"%s"}] }
-  OTHER { jetstream: enabled, users: [
-   {user:seed,password:"%s"}
-   {user:%s,password:"%s",permissions:{publish:["$JS.API.STREAM.INFO.WORK","cmd.v1.%s.echo.pure"],subscribe:["_INBOX.%s.>"]}}
-  ] }
- }`, primaryPass, seed, user, brokerPass, tenant, user)
-	must(os.WriteFile(config, []byte(auth), 0600))
-	proc := exec.CommandContext(ctx, "nats-server", "-js", "-sd", dir, "-c", config, "-a", "127.0.0.1", "-p", strings.Split(addr, ":")[1])
-	must(proc.Start())
-	defer func() { _ = proc.Process.Kill(); _ = proc.Wait() }()
-	brokerURL := "nats://" + addr
-	var nc *nats.Conn
-	for range 100 {
-		nc, e = nats.Connect(brokerURL, nats.UserInfo("primary", primaryPass), nats.Timeout(time.Second))
-		if e == nil {
-			break
-		}
-		time.Sleep(30 * time.Millisecond)
-	}
-	must(e)
-	defer nc.Close()
-	js, e := jetstream.New(nc)
-	must(e)
-	other, e := nats.Connect(brokerURL, nats.UserInfo("seed", seed))
-	must(e)
-	defer other.Close()
-	otherJS, e := jetstream.New(other)
-	must(e)
-
-	plan, e := compiler.Child(ns, "lab.echo@1.0.0")
-	must(e)
-	var primary transport.Broker
-	var rule store.Trigger
-	pending := map[string]jetstream.Consumer{}
-	for _, id := range []string{"acme", tenant} {
-		p := store.Principal{Tenant: id, Namespace: ns, Actor: "kernel"}
-		w := store.Principal{Tenant: id, Namespace: ns, Actor: "worker", Pool: "echo"}
-		b := transport.Broker{Service: p, JS: js, DB: store.Store{Pool: pool, ID: rand.Text}, Workers: map[string]store.Principal{"echo": w}}
-		if id == "acme" {
-			primary = b
-		} else {
-			b.DB.Pool = secondary
-			b.JS = otherJS
-		}
-		_, e = b.Setup(ctx)
-		must(e)
-		c, e := b.JS.Consumer(ctx, "WORK", "work-"+id+"-echo")
-		must(e)
-		pending[id] = c
-		rel, e := b.DB.Publish(ctx, p, rand.Text(), plan.Graph(), plan.LockDigest())
-		must(e)
-		if id == tenant {
-			rule = store.Trigger{Kind: "webhook", ID: "entry", Limit: 1, Release: rel.ID, Version: 1}
-		}
-		_, e = b.DB.Start(ctx, p, rand.Text(), rel.ID, rand.Text(), store.Object{"text": "sample"})
-		must(e)
-	}
+	c.launch()
+	dir, brokerURL, primary, rule, pending := c.dir, c.brokerURL, c.primary, c.rule, c.pending
 	t.Setenv("TESSORA_SCHEDULER_TENANTS", tenant)
 	t.Setenv("TESSORA_SCHEDULER_FAIR", "64,4,acme:2:48,"+tenant+":1:32")
 	// A wrong secondary database credential, then a wrong broker credential,
@@ -217,7 +280,7 @@ func TestSchedulerHost(t *testing.T) {
 
 	run, stop := context.WithCancel(ctx)
 	defer stop()
-	h := schedulerHost{ingress: new(tenantIngress), postgres: endpoint.Host, database: "scheduler_cell", broker: brokerURL, credential: credential, health: health}
+	h := schedulerHost{ingress: new(tenantIngress), postgres: c.postgres, database: "scheduler_cell", broker: brokerURL, credential: credential, health: health}
 	must(startScheduling(run, primary, h))
 	wait := func(condition func() bool) {
 		t.Helper()
@@ -341,6 +404,173 @@ func TestSchedulerHost(t *testing.T) {
 	must(e)
 	wait(func() bool { return health.slots[1].healthy(time.Now()) })
 	stop()
+}
+
+// Two replicas of the server share one cell. Each has its own pools, broker
+// connections and health. Dispatch is counted at the outbox and at the WORK
+// consumers, where a second replica's duplicate would appear.
+func TestDistributedHost048(t *testing.T) {
+	if os.Getenv("TESSORA_TEST_PG_CONTAINER") == "" {
+		t.Skip("requires tests/integration.sh")
+	}
+	c := openHostCell(t, 90*time.Second)
+	c.launch()
+	must, ctx, tenant, ns := c.must, c.ctx, c.tenant, c.ns
+	t.Setenv("TESSORA_SCHEDULER_TENANTS", tenant)
+	t.Setenv("TESSORA_SCHEDULER_FAIR", "64,4,acme:2:48,"+tenant+":1:32")
+	t.Setenv("TESSORA_SCHEDULER_DISTRIBUTED", "1")
+	// 0: wrong secondary database password. 2: both secondary credentials valid.
+	var mode atomic.Int32
+	credential := func(key string) string {
+		if mode.Load() == 2 && key == c.user+".db" {
+			return c.dbPass
+		}
+		if mode.Load() == 2 && key == c.user+".broker" {
+			return c.brokerPass
+		}
+		return "incorrect"
+	}
+	type replica struct {
+		health *schedulerHealth
+		stop   context.CancelFunc
+	}
+	var replicas [2]replica
+	for i := range replicas {
+		b := c.primary
+		if i == 1 {
+			pool, e := pgxpool.New(ctx, c.primaryURL)
+			must(e)
+			t.Cleanup(pool.Close)
+			b.DB.Pool, b.JS = pool, c.connect()
+		}
+		run, stop := context.WithCancel(ctx)
+		defer stop()
+		replicas[i] = replica{new(schedulerHealth), stop}
+		must(startScheduling(run, b, schedulerHost{ingress: new(tenantIngress), postgres: c.postgres, database: "scheduler_cell", broker: c.brokerURL, credential: credential, health: replicas[i].health}))
+	}
+	wait := func(what string, condition func() bool) {
+		t.Helper()
+		for !condition() {
+			select {
+			case <-ctx.Done():
+				t.Fatal("timed out waiting for " + what)
+			case <-time.After(20 * time.Millisecond):
+			}
+		}
+	}
+	releases := map[string]string{}
+	for _, id := range []string{"acme", tenant} {
+		var rel string
+		must(c.admin.QueryRow(ctx, "SELECT id FROM wf.releases WHERE tenant=$1 AND ns=$2", id, ns).Scan(&rel))
+		releases[id] = rel
+	}
+	expected := map[string]map[string]bool{"acme": {c.started["acme"]: true}, tenant: {c.started[tenant]: true}}
+	received := map[string]map[string]bool{"acme": {}, tenant: {}}
+	start := func(id string) {
+		t.Helper()
+		b := c.primary
+		if id == tenant {
+			b.DB.Pool = c.secondary
+		}
+		p := store.Principal{Tenant: id, Namespace: ns, Actor: "kernel"}
+		r, e := b.DB.Start(ctx, p, rand.Text(), releases[id], rand.Text(), store.Object{"text": "sample"})
+		must(e)
+		expected[id][r.ID] = true
+	}
+	// take receives one dispatch for a tenant. A run delivered twice, a run
+	// nobody started or another scope's work fails the test.
+	take := func(id string, limit time.Duration) {
+		t.Helper()
+		msg, e := c.pending[id].Next(jetstream.FetchMaxWait(limit))
+		must(e)
+		var f struct{ Tenant, Namespace, ExecutionID string }
+		must(json.Unmarshal(msg.Data(), &f))
+		if f.Tenant != id || f.Namespace != ns {
+			t.Fatal("dispatch escaped scope")
+		}
+		if !expected[id][f.ExecutionID] || received[id][f.ExecutionID] {
+			t.Fatal("unknown or repeated dispatch for " + id)
+		}
+		received[id][f.ExecutionID] = true
+		must(msg.DoubleAck(ctx))
+	}
+
+	// The secondary tenant cannot log in on either replica. The primary
+	// tenant is served, including work admitted during the failure.
+	for i := range replicas {
+		h := replicas[i].health
+		wait("secondary login failure", func() bool { return h.slots[1].failures.Load() > 0 && h.slots[0].healthy(time.Now()) })
+		if h.slots[1].healthy(time.Now()) {
+			t.Fatal("bad database password marked healthy")
+		}
+	}
+	take("acme", 6*time.Second)
+	start("acme")
+	take("acme", 6*time.Second)
+	state, e := c.pending[tenant].Info(ctx)
+	must(e)
+	if state.NumPending != 0 || state.Delivered.Consumer != 0 {
+		t.Fatal("invalid secondary credentials dispatched work")
+	}
+
+	// After recovery both replicas serve both tenants.
+	mode.Store(2)
+	take(tenant, 20*time.Second)
+	for i := range replicas {
+		h := replicas[i].health
+		wait("secondary recovery", func() bool { return h.slots[1].healthy(time.Now()) && h.slots[0].healthy(time.Now()) })
+	}
+	for _, id := range []string{"acme", tenant} {
+		start(id)
+		take(id, 6*time.Second)
+	}
+
+	// Stop one replica and wait until its lanes have gone quiet, so that
+	// only the survivor can dispatch the work admitted next.
+	replicas[0].stop()
+	stopped := replicas[0].health
+	wait("stopped replica to go quiet", func() bool {
+		before := [2]int64{stopped.slots[0].turn.Load(), stopped.slots[1].turn.Load()}
+		time.Sleep(600 * time.Millisecond)
+		return before == [2]int64{stopped.slots[0].turn.Load(), stopped.slots[1].turn.Load()}
+	})
+	for _, id := range []string{"acme", tenant} {
+		start(id)
+		take(id, 6*time.Second)
+	}
+	survivor := replicas[1].health
+	wait("survivor health", func() bool { return survivor.slots[0].healthy(time.Now()) && survivor.slots[1].healthy(time.Now()) })
+	recorder := httptest.NewRecorder()
+	survivor.metrics(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(recorder, httptest.NewRequest("GET", "/metrics", nil))
+	text := recorder.Body.String()
+	if !strings.Contains(text, `tessora_scheduler_up{slot="0"} 1`) || !strings.Contains(text, `tessora_scheduler_up{slot="1"} 1`) || strings.Contains(text, tenant) || strings.Contains(text, c.dbPass) {
+		t.Fatal("incorrect survivor health")
+	}
+
+	// Every admitted run was published once and delivered once.
+	for _, id := range []string{"acme", tenant} {
+		want := len(expected[id])
+		if len(received[id]) != want {
+			t.Fatalf("%s received %d of %d", id, len(received[id]), want)
+		}
+		if extra, err := c.pending[id].Next(jetstream.FetchMaxWait(500 * time.Millisecond)); err == nil {
+			t.Fatal("extra dispatch for "+id+": ", string(extra.Data()))
+		}
+		// A lane that starts late reopens the dispatch of still-queued work
+		// once. The broker drops that copy by ID, so wait for the outbox to
+		// settle and then count what the consumer saw.
+		var rows, published int
+		wait("outbox to settle for "+id, func() bool {
+			must(c.admin.QueryRow(ctx, "SELECT count(*),count(published_at) FROM wf.outbox WHERE tenant=$1 AND ns=$2 AND subject LIKE 'cmd.%'", id, ns).Scan(&rows, &published))
+			return rows == published
+		})
+		info, e := c.pending[id].Info(ctx)
+		must(e)
+		if rows != want || published != want || info.Delivered.Consumer != uint64(want) || info.NumPending != 0 || info.NumAckPending != 0 {
+			t.Fatalf("%s outbox %d published %d, WORK delivered %d pending %d unacknowledged %d, want %d", id, rows, published, info.Delivered.Consumer, info.NumPending, info.NumAckPending, want)
+		}
+	}
+	replicas[1].stop()
 }
 
 // Deliberately change both transaction settings and the effective role.

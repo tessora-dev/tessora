@@ -63,8 +63,8 @@ jobs:
       - name: Test tenant quotas, backpressure and weighted dispatch
         shell: bash
         run: |
-          sh tests/integration.sh -v -run '^Test(Pressure045|Weighted045|SchedulerHost|T38)$' | tee "$RUNNER_TEMP/fair.log"
-          for test in Pressure045 Weighted045 SchedulerHost T38; do
+          sh tests/integration.sh -v -run '^Test(Pressure045|Weighted045|SchedulerHost|DistributedHost048|DistributedProcess048|DistributedFailures048|T38)$' | tee "$RUNNER_TEMP/fair.log"
+          for test in Pressure045 Weighted045 SchedulerHost DistributedHost048 DistributedProcess048 DistributedFailures048 T38; do
             grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/fair.log"
           done
           TESSORA_PILOT_FAIR=1 sh tests/pilot044/run.sh
@@ -82,7 +82,7 @@ jobs:
         if: always()
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          Integration selection covers workflow lifecycle, continuity, automatic upgrades, coordinated traffic, dual-tenant reconciliation, fair dispatch smoke, recovery and handoff, the developer preview, route parity, independent and signed packs, migration, container isolation and five overlay checks.
+          Integration selection covers workflow lifecycle, continuity, automatic upgrades, coordinated traffic, dual-tenant reconciliation, fair dispatch smoke, multi-process grant enforcement and takeover, recovery and handoff, the developer preview, route parity, independent and signed packs, migration, container isolation and five overlay checks.
           The remaining integration tests, tests/m2.sh (default, approved and revoked),
           tests/shadow.sh and tests/restore.sh are skipped and UNVERIFIED.
           EOF
