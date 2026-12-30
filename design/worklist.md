@@ -50,7 +50,7 @@ code and baseline differ, the difference is recorded in
 | 16 | External effects with a provider adapter and independent verifier, and agent turns under a pinned quote, as plugins | `internal/m2/effect.go` and `agent.go`. Mainline has `effect_series.go`, `effect_review.go`, `agents.go` and `domainpack.AgentFlow` | A Pack supplies an adapter and a verifier without a platform change. A model never receives a grant or credential |
 | 17 | Catalog and provisioning comparison | `internal/m2/catalog.go`, `prepare.go`, `provision.go` against `internal/domainpack` bundles and `pack_lifecycle.go` | Each M2 check is either present on the mainline, added, or recorded as dropped |
 | 18 | Explain endpoint and per-scope health as optional read-only services | `internal/m2/explain.go`, `health.go`. No mainline health forecast was found | The services can be left out of a deployment with no effect on runs. Metric labels carry no identifiers |
-| 19 | Hash chain for every run | D9 requires a per-event hash chain. The mainline starts it only after a root run passes 256 events (`liveThreshold` in `internal/store/live.go`). Shorter runs, child runs and service runs have none. Found by the phase 0 work | Every run, of any length and kind, has a verifiable chain from its first event. Phase placement is for the owner to decide |
+| 19 | Hash chain for every run | D9 requires a per-event hash chain. The mainline starts it only after a root run passes 256 events (`liveThreshold` in `internal/store/live.go`). Shorter runs, child runs and service runs have none. Found by the phase 0 work | Every run, of any length and kind, has a verifiable chain from its first event. Phase 3, decided by the owner on 2026-12-30, so that it is complete before the first release |
 
 ## Phases
 
@@ -63,10 +63,10 @@ passes in hosted CI against the deployed composition.
 | 0 Clear the ground | 1, 4, 5, 13, and a migration ledger | The CI summary has no UNVERIFIED entry, and no internal package is unlinked from every binary |
 | 1 Deployable control plane | 6 | A worker on a custom pool completes a run on Kubernetes, and a failed task's incident is reviewed there |
 | 2 Runtime | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
-| 3 Execution semantics | 3, 12 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
+| 3 Execution semantics | 3, 12, 19 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
 | 4 Human acceptance and first release | 7 | An operator and a developer outside development finish without help, and the first tag is cut |
 
-Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 has no phase yet.
+Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3.
 
 Additions approved by the owner on 2026-12-30, after an external architecture
 audit of main `a18c84d` was checked against the code:
@@ -140,8 +140,10 @@ gap in item 6 and found item 13.
 or an explicit owner decision to drop it. The inventory was made from the
 function list and comments of each file, not a line-by-line read, and the
 mainline counterparts were located by file name. The exact gap in each row is
-confirmed when the row is implemented. `internal/m2/resolve.go` imports
-`internal/dataflow`, so the two are removed together.
+confirmed when the row is implemented. `internal/m2` is removed first, in phase 0. `internal/dataflow` stays retired
+but is removed later: `internal/floweditor` and `examples/research` still use
+it, so its removal is decided together with `internal/floweditor` after
+phase 4.
 
 Rows map to items as follows: `human.go` to item 14, `meter.go` and
 `liability.go` to item 15, `effect.go` and `agent.go` to item 16, the catalog
