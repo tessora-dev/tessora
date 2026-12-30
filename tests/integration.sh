@@ -158,5 +158,6 @@ if [ -n "${TESSORA_LOAD:-}" ]; then
     fi
   fi
 else
-  go test -race -count=1 "$@" ./...
+  # shellcheck disable=SC2086 # A space-separated package list.
+  go test -race -count=1 "$@" ${TESSORA_TEST_PACKAGES:-./...}
 fi

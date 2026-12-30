@@ -1,0 +1,28 @@
+{
+  "groups": [
+    {
+      "reason": "Child processes that other tests start. They skip when run on their own.",
+      "helper": true,
+      "tests": [
+        "cmd/server:TestProcessHost048",
+        "internal/shadow:TestJoinProcess",
+        "internal/shadow:TestResultProcess",
+        "internal/transport:TestDistributedProcess",
+        "internal/transport:TestEffectProcess",
+        "internal/transport:TestGovernanceReceiver",
+        "internal/transport:TestRelayProcess",
+        "internal/transport:TestReliabilityCrashConsumer",
+        "internal/transport:TestReliabilityNewScheduler",
+        "internal/transport:TestRollChild",
+        "internal/transport:TestUploadChild",
+        "internal/transport:TestWorker044"
+      ]
+    },
+    {
+      "reason": "Needs the v0.5.5 parent ZIP (SHA-256 230ddea7...), which this project does not hold. The owner supplies it or the test is removed.",
+      "tests": [
+        "internal/verify:TestSigningRequest"
+      ]
+    }
+  ]
+}

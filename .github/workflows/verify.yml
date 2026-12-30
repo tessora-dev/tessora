@@ -1,13 +1,21 @@
 name: Repository verification
-on: [push, pull_request]
+# A pull request runs once, not once per event.
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
-  verify:
+  offline:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,68 +31,88 @@ jobs:
       - run: python -m pip install -r tests/requirements.txt
       - run: python tests/verify.py
       - run: python tests/check_docs.py
+      - run: python tests/check_architecture.py
       - run: python -B -m unittest discover -s sdk/python -v
       - run: python -B -m unittest discover -s tests -v
       - run: python -B -m unittest discover -s tests/matrix -v
       - run: python -B -m unittest discover -s tests/staging -v
+      - run: python -B -m unittest discover -s tests/recovery046 -v
+      - run: python -B -m unittest discover -s tests/developer047 -v
+      - run: go vet ./...
+      - run: go run ./cmd/tessora validate examples/fork.yaml
+      # Last, because a source change waits here for review of its pin.
       - run: python tests/parity.py --known
       - run: python tests/parity.py --profile legacy-supported-v2
-      - run: go vet ./...
-      - run: go test -race ./...
-      - run: go run ./cmd/tessora validate examples/fork.yaml
+
+  suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        name:
+          - services
+          - transport-1-2
+          - transport-2-2
+          - packs
+          - pilots
+          - kits
+          - recovery
+          - retiring
+          - matrix-smoke
+          - matrix-restart
+          - matrix-database
+          - matrix-broker
+          - load
+          - scale
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tests/requirements.txt
       - run: go install github.com/nats-io/nats-server/v2@v2.14.1
       # The separate pack module resolves older go.mod files even with a warm build cache.
-      - name: Prime the module graph for offline pack builds
-        run: go mod graph > /dev/null
-      - name: Verify the headless pack and optional procurement overlay
+      - name: Prime the module graph and service images for offline suites
+        run: |
+          go mod graph > /dev/null
+          docker pull -q postgres:16-alpine
+          docker pull -q chrislusf/seaweedfs:3.96
+      - name: Run the suite
         shell: bash
-        run: |
-          python tests/core_profile.py
-          TESSORA_TEST_CORE=1 TESSORA_LOAD=target sh tests/integration.sh -race -v -run '^TestIndependentPack$' | tee "$RUNNER_TEMP/packs.log"
-          for test in IndependentPack DomainPackRoutes PackNativeEffect T30 UnknownOrderNoResend EffectCommitLoss; do
-            grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/packs.log"
-          done
-      - name: Test signed releases, revocation and isolated workers
-        shell: bash
-        run: |
-          sh tests/upgrade_015.sh
-          sh tests/signed-pack.sh | tee "$RUNNER_TEMP/signed.log"
-          for test in OutputBoundary Container Orphan WatcherRestart SignedPack; do
-            grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/signed.log"
-          done
-      - name: Probe workflow continuity and legacy routes with PostgreSQL, JetStream and SeaweedFS
-        shell: bash
-        run: |
-          tests/integration.sh -v -run '^Test(RouteParity|Lifecycle(Nested|Human|Stack|Fork)|Continuity040(Map|Pause|Human|Fork|Compensation)|Traffic043(Switch|Guards|HTTP|Protection|Race|Tree|Suffix|Nested|Mixed)|Upgrade042(Auto|ConcurrentReplicas|PauseResume|Abort|Crash|Revoked|Locked|Preflight|Tenants|Takeover|Backoff|Progress)|Upgrade041(Batch|Conflicts|Drain|Pages|Compensating|Crash|Locks|Isolation))$' | tee "$RUNNER_TEMP/routes.log"
-          for test in RouteParity LifecycleNested LifecycleHuman LifecycleStack LifecycleFork Continuity040Map Continuity040Pause Continuity040Human Continuity040Fork Continuity040Compensation Upgrade041Batch Upgrade041Conflicts Upgrade041Drain Upgrade041Pages Upgrade041Compensating Upgrade041Crash Upgrade041Locks Upgrade041Isolation Traffic043Switch Traffic043Guards Traffic043HTTP Traffic043Protection Traffic043Race Traffic043Tree Traffic043Suffix Traffic043Nested Traffic043Mixed Upgrade042Auto Upgrade042ConcurrentReplicas Upgrade042PauseResume Upgrade042Abort Upgrade042Crash Upgrade042Revoked Upgrade042Locked Upgrade042Preflight Upgrade042Tenants Upgrade042Takeover Upgrade042Backoff Upgrade042Progress; do
-            grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/routes.log"
-          done
-      - name: Reconcile the dual-tenant workflow pilot
-        run: sh tests/pilot044/run.sh
-      - name: Test tenant quotas, backpressure and weighted dispatch
-        shell: bash
-        run: |
-          sh tests/integration.sh -v -run '^Test(Pressure045|Weighted045|SchedulerHost|DistributedHost048|DistributedProcess048|DistributedFailures048|T38)$' | tee "$RUNNER_TEMP/fair.log"
-          for test in Pressure045 Weighted045 SchedulerHost DistributedHost048 DistributedProcess048 DistributedFailures048 T38; do
-            grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/fair.log"
-          done
-          TESSORA_PILOT_FAIR=1 sh tests/pilot044/run.sh
-          sh tests/fair045.sh smoke
-      - name: Test crash recovery and verify the operator handoff
-        shell: bash
-        run: |
-          python3 -B -m unittest discover -s tests/recovery046
-          python3 -B tests/recovery046/handoff.py run
-      - name: Build the standalone SDK and rehearse scoped installation and withdrawal
-        run: |
-          python3 -B -m unittest discover -s tests/developer047 -v
-          python3 -B tests/developer047/preview.py sample
-      - name: Report external verification scope
+        env:
+          TESSORA_VERIFY_ROOT: ${{ github.workspace }}/spec/tessora-0.6.1/spec
+          TESSORA_TEST_CHROME: /usr/bin/google-chrome
+        run: sh tests/ci_suite.sh "${{ matrix.name }}" 2>&1 | tee "$RUNNER_TEMP/${{ matrix.name }}.log"
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: |
-          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          Integration selection covers workflow lifecycle, continuity, automatic upgrades, coordinated traffic, dual-tenant reconciliation, fair dispatch smoke, multi-process grant enforcement and takeover, recovery and handoff, the developer preview, route parity, independent and signed packs, migration, container isolation and five overlay checks.
-          The remaining integration tests, tests/m2.sh (default, approved and revoked),
-          tests/shadow.sh and tests/restore.sh are skipped and UNVERIFIED.
-          EOF
-          echo 'Pinned edition suites remain UNVERIFIED here (contracts, schemas, signatures, histories, database, authority, integration). They require authenticated inputs outside CI. See tests/verify-edition.sh.' >> "$GITHUB_STEP_SUMMARY"
+        with:
+          name: log-${{ matrix.name }}
+          path: ${{ runner.temp }}/${{ matrix.name }}.log
+          retention-days: 14
+
+  # Green means every Go test in the checkout passed in some suite.
+  complete:
+    needs: [offline, suite]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: log-*
+          path: logs
+      - name: Reject skipped, filtered and unselected tests
+        shell: bash
+        run: python3 tests/ci_gate.py check logs | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: needs.offline.result != 'success' || needs.suite.result != 'success'
+        run: exit 1
