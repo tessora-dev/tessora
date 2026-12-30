@@ -38,8 +38,21 @@ def image(stack, directory, version):
     run(*DOCKER, "build", "--no-cache", "--network=none", "--pull=false", "--build-arg",
         "SOURCE_DATE_EPOCH=0", "-q", "-t", tag, "-", input=context.read_bytes())
     stack.callback(run, *DOCKER, "image", "rm", tag)
-    return subprocess.check_output([*DOCKER, "image", "inspect", "--format", "{{.Id}}", tag],
-                                   text=True).strip()
+    info, = json.loads(subprocess.check_output([*DOCKER, "image", "inspect", tag]))
+    return info["Id"], content(info)
+
+
+def content(info):
+    """Digest what a container runs: platform, configuration and layer contents.
+
+    The image ID is not comparable between builds. The containerd image store
+    of Docker 29 covers provenance with it, and provenance records build times.
+    """
+    built = {key: info[key] for key in ("Architecture", "Os", "Config")}
+    built["Layers"] = info["RootFS"]["Layers"]
+    need(built["Architecture"] and built["Os"] and built["Config"] and built["Layers"],
+         "image content unavailable")
+    return hashlib.sha256(json.dumps(built, sort_keys=True).encode()).hexdigest()
 
 
 def main(d, stack, candidate):
@@ -91,11 +104,11 @@ def main(d, stack, candidate):
                              TESSORA_DOMAIN_PACK=name+"@1.0.0",
                              TESSORA_PACK_SHA256=hashlib.sha256(bundle).hexdigest())
         run(d / "tessora", "validate", release / "workflow.yaml", env=env)
-        ids = {}
+        ids, built = {}, {}
         for v in VERSIONS:
-            ids[v] = image(stack, release, v)
-            need(image(stack, rebuilt, v) == ids[v], "builder image drift")
-        need(len(set(ids.values())) == 2, "old task image reused")
+            ids[v], built[v] = image(stack, release, v)
+            need(image(stack, rebuilt, v)[1] == built[v], "builder image drift")
+        need(len(set(built.values())) == 2, "old task image reused")
         (release / "images.json").write_text(json.dumps(ids))
         print(name, "independent source rebuild matched", flush=True)
     run("sh", "tests/integration.sh", "-race", "-v", "-timeout", "6m",

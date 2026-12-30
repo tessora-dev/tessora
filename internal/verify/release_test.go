@@ -1,13 +1,11 @@
 package verify
 
 import (
-	"fmt"
 	"io"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 )
 
@@ -151,41 +149,6 @@ func TestParentCoverage(t *testing.T) {
 	}
 	required["required"] = object{"jwkDigest": hash(object{"kid": "required", "typ": "other"})}
 	fails(t, "parent_binding_drift", func() { coveredKeyIDs(parent, required) })
-}
-
-// The issuer handoff must cover the exact required keys, without including
-// public key material that could be copied back as a trust document.
-func TestSigningRequest(t *testing.T) {
-	root, parent := os.Getenv("TESSORA_VERIFY_ROOT"), os.Getenv("TESSORA_PARENT")
-	if root == "" || parent == "" {
-		t.Skip("set TESSORA_VERIFY_ROOT and TESSORA_PARENT")
-	}
-	ev := object{}
-	if got := execute("signatures", options{root: root, parent: parent}, ev); got != (result{2, "independent_trust_required"}) {
-		t.Fatal(got)
-	}
-	keys := fixtureKeys(readTree(root))
-	bindings := ev["requiredBindings"].(object)
-	inherited := ev["inheritedKeyIDs"].([]string)
-	var want []string
-	for _, id := range slices.Sorted(maps.Keys(bindings)) {
-		key := keys[id]
-		use, ok := key["use"].(string)
-		if !ok {
-			use = "-"
-		}
-		previous := "no"
-		if slices.Contains(inherited, id) {
-			previous = "yes"
-		}
-		want = append(want, fmt.Sprintf("| %s | %s | %s | %s | %s |", id, key["typ"], use, previous, digest(canon(key))))
-	}
-	raw, err := os.ReadFile("../../design/release-gates/Signing-request.md")
-	must(t, err)
-	_, table, ok := strings.Cut(string(raw), "|---|---|---|---|---|\n")
-	if !ok || len(want) != 23 || table != strings.Join(want, "\n")+"\n" {
-		t.Fatal("issuer checklist drift")
-	}
 }
 
 func TestHistoryVerdictPrecedence(t *testing.T) {

@@ -233,6 +233,7 @@ def inventory():
         "migrations/033_upgrade.sql",
         "migrations/034_auto_upgrade.sql",
         "migrations/035_traffic.sql",
+        "migrations/036_ledger.sql",
         "contracts/traffic-start.schema.json",
         "internal/compiler/pair043.go",
         "internal/compiler/suffix043.go",

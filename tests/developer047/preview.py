@@ -84,11 +84,11 @@ def drill(work, stack, name, digest, content):
     run(work / "tessora", "validate", release / "workflow.yaml",
         env={"PATH": os.environ["PATH"], "HOME": str(work), "TESSORA_PACK_FILE": str(bundle),
              "TESSORA_DOMAIN_PACK": name + "@1.0.0", "TESSORA_PACK_SHA256": pin})
-    ids = {}
+    ids, built = {}, {}
     for version in VERSIONS:
-        ids[version] = image(stack, release, version)
-        need(ids[version] == image(stack, rebuilt, version), "independent image drift")
-    need(len(set(ids.values())) == 2, "images must differ")
+        ids[version], built[version] = image(stack, release, version)
+        need(built[version] == image(stack, rebuilt, version)[1], "independent image drift")
+    need(len(set(built.values())) == 2, "images must differ")
     (release / "images.json").write_text(json.dumps(ids))
     print("MATCH source", digest, "manifest", pin, "images", json.dumps(ids), flush=True)
     run("docker", "image", "inspect", "postgres:16-alpine", "chrislusf/seaweedfs:3.96",

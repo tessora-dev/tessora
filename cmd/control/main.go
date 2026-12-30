@@ -6,15 +6,19 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go/jetstream"
@@ -209,8 +213,13 @@ func metrics(db store.Store, p store.Principal, q *telemetry.Queue) http.Handler
 	})
 }
 
+// The first migration that records itself in wf_meta.migration.
+const ledgerVersion = 36
+
 // Upgrade an R02 database. Each additive migration contains BEGIN/COMMIT.
-// Serialize jobs and check committed DDL before resuming a partial rollout.
+// Serialize jobs and resume a partial rollout. Without a ledger the database
+// predates it: find the applied steps by their committed DDL, once. After
+// that the ledger alone decides. New migrations need no entry here.
 func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
@@ -221,6 +230,76 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		return err
 	}
 	defer conn.Exec(ctx, "SELECT pg_advisory_unlock(520031)")
+	var ledger bool
+	if err = conn.QueryRow(ctx, "SELECT to_regclass('wf_meta.migration') IS NOT NULL").Scan(&ledger); err != nil {
+		return err
+	}
+	if !ledger {
+		if err = applyUnrecorded(ctx, conn, dir); err != nil {
+			return err
+		}
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "[0-9][0-9][0-9]_*.sql"))
+	if err != nil {
+		return err
+	}
+	// Glob sorts by name, and the number is the prefix.
+	for _, file := range files {
+		number, name, _ := strings.Cut(strings.TrimSuffix(filepath.Base(file), ".sql"), "_")
+		version, e := strconv.Atoi(number)
+		if e != nil {
+			return e
+		}
+		if version < ledgerVersion {
+			continue
+		}
+		if version > ledgerVersion || ledger {
+			done, e := recorded(ctx, conn, version, name)
+			if e != nil {
+				return e
+			}
+			if done {
+				continue
+			}
+		}
+		if err = apply(ctx, conn, file); err != nil {
+			return err
+		}
+		done, e := recorded(ctx, conn, version, name)
+		if e != nil {
+			return e
+		}
+		if !done {
+			return fmt.Errorf("migration %s did not record itself", filepath.Base(file))
+		}
+	}
+	return nil
+}
+
+// A version recorded under another name means two different histories.
+func recorded(ctx context.Context, conn *pgxpool.Conn, version int, name string) (bool, error) {
+	var got string
+	err := conn.QueryRow(ctx, "SELECT name FROM wf_meta.migration WHERE version=$1", version).Scan(&got)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err == nil && got != name {
+		err = fmt.Errorf("migration %d is recorded as %s, not %s", version, got, name)
+	}
+	return err == nil, err
+}
+
+func apply(ctx context.Context, conn *pgxpool.Conn, file string) error {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	_, err = conn.Exec(ctx, string(data))
+	return err
+}
+
+// This list ends at 035. Do not extend it.
+func applyUnrecorded(ctx context.Context, conn *pgxpool.Conn, dir string) error {
 	for _, m := range []struct{ file, check string }{
 		{"010_operations.sql", "SELECT to_regclass('wf.recovery_fence') IS NOT NULL"},
 		{"011_links.sql", "SELECT EXISTS(SELECT FROM pg_attribute WHERE attrelid='wf.history'::regclass AND attname='traceparent' AND NOT attisdropped)"},
@@ -250,22 +329,17 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"035_traffic.sql", "SELECT to_regclass('wf.upgrade_traffic') IS NOT NULL AND to_regclass('wf.traffic_start') IS NOT NULL AND to_regclass('wf.traffic_stop') IS NOT NULL AND to_regclass('wf.traffic_totals') IS NOT NULL"},
 	} {
 		var applied bool
-		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
+		if err := conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {
 			return err
 		}
 		if applied {
 			continue
 		}
-		data, e := os.ReadFile(filepath.Join(dir, m.file))
-		if e != nil {
-			return e
-		}
-		if _, e = conn.Exec(ctx, string(data)); e != nil {
-			return e
+		if err := apply(ctx, conn, filepath.Join(dir, m.file)); err != nil {
+			return err
 		}
 	}
-	_, err = conn.Exec(ctx, "SELECT h.traceparent,o.traceparent,o.tracestate,f.epoch,r.release_id,pe.pending_pin,v.content_digest FROM wf.pack_event pe,wf.workflow_version v, wf.history h,wf.outbox o,wf.recovery_fence f,wf.retirement r LIMIT 0")
-	return err
+	return nil
 }
 
 func writerConfig(role string, cfg *tls.Config, seed string) (*pgxpool.Config, error) {

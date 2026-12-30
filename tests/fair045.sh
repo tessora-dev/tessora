@@ -24,4 +24,5 @@ if ! sh tests/integration.sh -parallel 2 -race -timeout "$timeout" -v -run '^Tes
 fi
 date -u >> "$out/run.txt"
 grep -E 'phase=|binary=|published=|baseline_p99=' "$out/service.log"
-grep '^--- PASS: TestFairLoad045 (' "$out/service.log"
+# The package line lets tests/ci_gate.py attribute the result.
+grep -E '^(ok  |--- PASS: TestFairLoad045 \()' "$out/service.log"

@@ -8,3 +8,5 @@ ALTER TABLE wf.timers OWNER TO migration;
 ALTER TABLE wf.children OWNER TO migration;
 GRANT REFERENCES(tenant,ns,id) ON wf.draft TO migration;
 GRANT REFERENCES(tenant,ns,actor) ON wf.member TO migration;
+-- 036 creates the ledger schema.
+DO $$ BEGIN EXECUTE format('GRANT CREATE ON DATABASE %I TO migration',current_database()); END $$;
