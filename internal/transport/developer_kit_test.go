@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -30,17 +31,95 @@ import (
 // independent builder already compared artifacts in separate clean modules.
 func TestDeveloperKit(t *testing.T) {
 	root := os.Getenv("TESSORA_TEST_KIT")
-	if root == "" {
+	if root == "" || os.Getenv("TESSORA_PREVIEW_ID") != "" {
 		t.Skip("python3 -B tests/pack_kit.py")
 	}
 	if os.Getenv("TESSORA_TEST_CORE") != "1" || os.Getenv("TESSORA_TEST_PG_CONTAINER") == "" {
 		t.Fatal("requires disposable core cell")
 	}
-	for _, name := range []string{"inspection", "classification"} {
-		t.Run(name, func(t *testing.T) { testKitDelivery(t, root, name) })
+	names := []string{"inspection", "classification"}
+	for i, name := range names {
+		t.Run(name, func(t *testing.T) { testKitDelivery(t, root, name, names[1-i]) })
 	}
 	if !t.Failed() {
 		check(t, os.WriteFile(filepath.Join(root, "accepted"), []byte("both\n"), 0600))
+	}
+}
+
+var previewName = regexp.MustCompile("^[a-z][a-z0-9_]{0,30}$")
+
+// previewID accepts one new domain ID. The ID becomes a directory name, a
+// pack ID and part of two database role names, so it is checked before any
+// of those is built. Reserved names belong to built-in task owners, built-in
+// packs, the 0.36 samples and the other entries of the kit root.
+func previewID(id string) error {
+	if !previewName.MatchString(id) {
+		return errors.New("preview ID must match " + previewName.String())
+	}
+	switch id {
+	case "text", "lab", "agent", "effect", "sdk", "maintenance", "procurement", "inspection", "classification", "gateway", "accepted":
+		return errors.New("preview ID is reserved")
+	}
+	return nil
+}
+
+func TestPreviewID047(t *testing.T) {
+	for _, id := range []string{"billing", "a", "x_1", "a" + strings.Repeat("b", 30)} {
+		if e := previewID(id); e != nil {
+			t.Fatal(id, e)
+		}
+	}
+	for _, id := range []string{"", "Billing", "1st", "_x", "a-b", "a.b", "a b", "a/b", "../a", "a;b", "a\n", "a" + strings.Repeat("b", 31),
+		"text", "lab", "agent", "effect", "sdk", "maintenance", "procurement", "inspection", "classification", "gateway", "accepted"} {
+		if previewID(id) == nil {
+			t.Fatalf("accepted %q", id)
+		}
+	}
+}
+
+// One independent developer delivers one new pure-task domain. The driver
+// names it and supplies a root that holds only that delivery and the gateway.
+func TestDeveloperPreview047(t *testing.T) {
+	root, id := os.Getenv("TESSORA_TEST_KIT"), os.Getenv("TESSORA_PREVIEW_ID")
+	if root == "" || id == "" {
+		t.Skip("requires the 0.47 preview driver")
+	}
+	if os.Getenv("TESSORA_TEST_CORE") != "1" || os.Getenv("TESSORA_TEST_PG_CONTAINER") == "" {
+		t.Fatal("requires disposable core cell")
+	}
+	check(t, previewID(id))
+	for _, dir := range []string{root, filepath.Join(root, id)} {
+		info, err := os.Lstat(dir)
+		check(t, err)
+		if !info.IsDir() {
+			t.Fatal("expected a real directory")
+		}
+	}
+	inputs, e := os.ReadDir(filepath.Join(root, id))
+	check(t, e)
+	for _, f := range inputs {
+		if !f.Type().IsRegular() {
+			t.Fatal("expected plain build artifacts")
+		}
+	}
+	entries, e := os.ReadDir(root)
+	check(t, e)
+	if len(entries) != 2 {
+		t.Fatal("kit root must hold only the delivery and the gateway")
+	}
+	for _, entry := range entries {
+		switch {
+		case entry.Name() == id && entry.Type() == os.ModeDir:
+		case entry.Name() == "gateway" && entry.Type().IsRegular():
+		default:
+			t.Fatal("unexpected entry in kit root")
+		}
+	}
+	t.Setenv("TESSORA_TEST_GATEWAY", filepath.Join(root, "gateway"))
+	t.Run("lifecycle", func(t *testing.T) { testKitDelivery(t, root, id, "") })
+	t.Run("drain", func(t *testing.T) { testKitDrain(t, root, id) })
+	if !t.Failed() {
+		check(t, os.WriteFile(filepath.Join(root, "accepted"), []byte(id+"\n"), 0600))
 	}
 }
 
@@ -48,6 +127,13 @@ type kitRelease struct {
 	v                               pack.Verified
 	bundle, source, envelope, proof []byte
 	pub, builder                    string
+	// suffix keeps the operator logins of a second scope distinct. A login
+	// is bound to exactly one tenant and namespace.
+	suffix string
+}
+
+func (k kitRelease) role(duty string) string {
+	return duty + "_" + k.v.Provenance().Developer + k.suffix
 }
 
 func kitRead(t *testing.T, dir, name string) []byte {
@@ -57,7 +143,9 @@ func kitRead(t *testing.T, dir, name string) []byte {
 	return raw
 }
 
-func attestKit(t *testing.T, root, name string, p store.Principal) kitRelease {
+// With no second sample, other is empty and the counterexamples are a valid
+// bundle that differs from the delivered one and a source that was not built.
+func attestKit(t *testing.T, root, name, other string, p store.Principal) kitRelease {
 	dir := filepath.Join(root, name)
 	raw := kitRead(t, dir, "pack.json")
 	source := kitRead(t, dir, "source.zip")
@@ -84,11 +172,22 @@ func attestKit(t *testing.T, root, name string, p store.Principal) kitRelease {
 	check(t, e)
 	v, e := pack.VerifyRelease(raw, envelope, r.BundleSHA256, pub, p.Tenant, p.Namespace, now)
 	check(t, e)
-	other := "classification"
-	if name == other {
-		other = "inspection"
+	variant := bundle
+	variant.Editions = append([]pack.Edition(nil), bundle.Editions...)
+	for i := range variant.Editions {
+		variant.Editions[i].Title = "variant of " + name
+		if bundle.Editions[i].Title == variant.Editions[i].Title {
+			variant.Editions[i].Title = "second variant of " + name
+		}
 	}
-	swapped := kitRead(t, filepath.Join(root, other), "pack.json")
+	swapped, e := variant.Encode()
+	check(t, e)
+	if other != "" {
+		swapped = kitRead(t, filepath.Join(root, other), "pack.json")
+	}
+	if _, e = pack.Parse(swapped, pack.Pin(swapped)); e != nil || pack.Pin(swapped) == r.BundleSHA256 {
+		t.Fatal("counterexample is not a valid different bundle")
+	}
 	if _, e = pack.VerifyRelease(swapped, envelope, pack.Pin(swapped), pub, p.Tenant, p.Namespace, now); e == nil {
 		t.Fatal("swapped bundle")
 	}
@@ -100,6 +199,9 @@ func attestKit(t *testing.T, root, name string, p store.Principal) kitRelease {
 	}
 	if _, e = pack.VerifyRelease(raw, envelope, r.BundleSHA256, pub, p.Tenant, "other", now); e == nil {
 		t.Fatal("scope changed")
+	}
+	if _, e = pack.VerifyRelease(raw, envelope, r.BundleSHA256, pub, "other", p.Namespace, now); e == nil {
+		t.Fatal("tenant changed")
 	}
 	b := pack.Build{API: pack.BuildVersion, Developer: name, Builder: pack.Pin(bk), SourceSHA256: pack.Pin(source), ReleaseSHA256: pack.Pin(envelope)}
 	same := b
@@ -118,12 +220,29 @@ func attestKit(t *testing.T, root, name string, p store.Principal) kitRelease {
 	if _, e = v.WithBuild(proof, pub); e == nil {
 		t.Fatal("wrong builder")
 	}
+	// The same builder attests another source for this release. That is a
+	// different identity and does not vouch for the delivered source.
+	wrong := append(bytes.Clone(source), 0)
+	if other != "" {
+		wrong = kitRead(t, filepath.Join(root, other), "source.zip")
+	}
+	stray := b
+	stray.SourceSHA256 = pack.Pin(wrong)
+	msg, e = stray.Message()
+	check(t, e)
+	elsewhere, e := (pack.Attestation{Build: stray, Signature: hex.EncodeToString(ed25519.Sign(bpriv, msg))}).Encode()
+	check(t, e)
+	misbuilt, e := v.WithBuild(elsewhere, builder)
+	check(t, e)
 	v, e = v.WithBuild(proof, builder)
 	check(t, e)
-	if !v.VerifySource(bytes.NewReader(source)) || v.VerifySource(bytes.NewReader(kitRead(t, filepath.Join(root, other), "source.zip"))) {
+	if misbuilt.VerifySource(bytes.NewReader(source)) || !misbuilt.VerifySource(bytes.NewReader(wrong)) || misbuilt.Permit().Digest == v.Permit().Digest {
+		t.Fatal("wrong source attestation")
+	}
+	if !v.VerifySource(bytes.NewReader(source)) || v.VerifySource(bytes.NewReader(wrong)) {
 		t.Fatal("source binding")
 	}
-	return kitRelease{v, raw, source, envelope, proof, pub, builder}
+	return kitRelease{v, raw, source, envelope, proof, pub, builder, ""}
 }
 
 // Invoke the real operator scripts as a dedicated, bound login. The
@@ -140,7 +259,7 @@ func kitAs(t *testing.T, p store.Principal, k kitRelease, action, duty, wantErro
 	t.Helper()
 	b := k.v.Provenance()
 	permit := k.v.Permit()
-	role := duty + "_" + b.Developer
+	role := k.role(duty)
 	user, file := role, "pack-publisher.sql"
 	if strings.HasPrefix(action, "bind-") {
 		user, file = "postgres", "pack-registrar.sql"
@@ -173,10 +292,12 @@ COMMIT;`)
 	}
 }
 
-func testKitDelivery(t *testing.T, root, name string) {
+// With other empty this is the 0.47 preview of a single delivery. It also
+// completes one 1.0.0 run after the downgrade.
+func testKitDelivery(t *testing.T, root, name, other string) {
 	ctx := t.Context()
 	p := store.Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "kernel"}
-	k := attestKit(t, root, name, p)
+	k := attestKit(t, root, name, other, p)
 	admin, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
 	check(t, e)
 	defer admin.Close()
@@ -203,19 +324,22 @@ func testKitDelivery(t *testing.T, root, name string) {
 	}
 	denied(db.AdoptPack(ctx, p))
 	for _, duty := range []string{"enrollment", "approval"} {
-		_, e = admin.Exec(ctx, "CREATE ROLE "+duty+"_"+name+" LOGIN NOSUPERUSER NOBYPASSRLS")
+		_, e = admin.Exec(ctx, "CREATE ROLE "+k.role(duty)+" LOGIN NOSUPERUSER NOBYPASSRLS")
 		check(t, e)
 		kitOperator(t, p, k, "bind-"+duty)
 	}
 	var split bool
 	check(t, admin.QueryRow(ctx, `SELECT NOT has_any_column_privilege($1,'wf.pack_permit','INSERT')
  AND NOT has_any_column_privilege($2,'wf.pack_publisher','INSERT')
- AND NOT has_column_privilege($2,'wf.pack_publisher','revoked_at','UPDATE')`, "enrollment_"+name, "approval_"+name).Scan(&split))
+ AND NOT has_column_privilege($2,'wf.pack_publisher','revoked_at','UPDATE')`, k.role("enrollment"), k.role("approval")).Scan(&split))
 	if !split {
 		t.Fatal("overlapping duties")
 	}
 	foreign := p
 	foreign.Namespace = rand.Text()
+	kitAs(t, foreign, k, "enroll", "enrollment", "row-level security")
+	foreign = p
+	foreign.Tenant = "other"
 	kitAs(t, foreign, k, "enroll", "enrollment", "row-level security")
 	kitOperator(t, p, k, "enroll")
 	kitAs(t, p, k, "approve", "enrollment", "permission denied for table pack_permit")
@@ -294,6 +418,12 @@ func testKitDelivery(t *testing.T, root, name string) {
 	if _, e = db.Start(ctx, p, rand.Text(), v11.ID, rand.Text(), vectors["input"]); !errors.Is(e, kernel.ErrConflict) {
 		t.Fatalf("retired release: %v", e)
 	}
+	completed, attempts := []store.Run{first, second}, 3
+	if other == "" {
+		// The restored 1.0.0 reader completes new work through the gateway.
+		completed = append(completed, kitExecute(t, db, p, k, tasks[0].Uses, start(v1), admin, vectors["1.0.0"]))
+		attempts++
+	}
 	// The restored reader must admit real work. Leave one task claimed and
 	// another queued across revocation in this disposable negative test.
 	worker := store.Principal{Tenant: p.Tenant, Namespace: p.Namespace, Actor: "isolated", Pool: db.Pack.Pool(tasks[0].Uses)}
@@ -323,7 +453,7 @@ func testKitDelivery(t *testing.T, root, name string) {
 	denied(db.AdoptPack(ctx, p))
 	_, e = db.Claim(ctx, worker, rand.Text(), late, ticket)
 	denied(e)
-	for _, saved := range []store.Run{first, second} {
+	for _, saved := range completed {
 		after, err := db.Get(ctx, p, saved.ID)
 		check(t, err)
 		if after != saved {
@@ -333,11 +463,108 @@ func testKitDelivery(t *testing.T, root, name string) {
 	var valid bool
 	check(t, admin.QueryRow(ctx, `SELECT registered_by=$2 AND revoked_by=$2 AND revoked_at IS NOT NULL
  AND EXISTS (SELECT FROM wf.pack_permit WHERE ns=$1 AND approved_by=$3 AND revoked_by=$3 AND revoked_at IS NOT NULL)
- AND (SELECT count(*) FROM wf.attempts WHERE ns=$1)=3 AND EXISTS(SELECT FROM wf.tasks WHERE ns=$1 AND id=$4 AND state='QUEUED' AND epoch=0) FROM wf.pack_publisher WHERE ns=$1`, p.Namespace, "enrollment_"+name, "approval_"+name, late).Scan(&valid))
+ AND (SELECT count(*) FROM wf.attempts WHERE ns=$1)=$5 AND EXISTS(SELECT FROM wf.tasks WHERE ns=$1 AND id=$4 AND state='QUEUED' AND epoch=0) FROM wf.pack_publisher WHERE ns=$1`, p.Namespace, k.role("enrollment"), k.role("approval"), late, attempts).Scan(&valid))
 	if !valid {
 		t.Fatal("operator or attempt mismatch")
 	}
-	t.Log(name, "v1 in flight at upgrade, v1.1 drained before downgrade, 2 completed, revoked with real lease and queued work, retired")
+	t.Log(name, "v1 in flight at upgrade, v1.1 drained before downgrade,", len(completed), "completed, revoked with real lease and queued work, retired")
+}
+
+// An ordinary retirement in its own scope, with its own operator logins.
+// All admitted work finishes first. Nothing is revoked while work is open.
+func testKitDrain(t *testing.T, root, name string) {
+	ctx := t.Context()
+	p := store.Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "kernel"}
+	k := attestKit(t, root, name, "", p)
+	k.suffix = "_drain"
+	admin, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
+	check(t, e)
+	defer admin.Close()
+	conn, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_DATABASE"))
+	check(t, e)
+	defer conn.Close()
+	_, e = admin.Exec(ctx, "INSERT INTO wf_security.binding VALUES ('scheduler','scheduler'::regrole,'acme',$1)", p.Namespace)
+	check(t, e)
+	defer func() {
+		_, err := admin.Exec(ctx, "DELETE FROM wf_security.binding WHERE login='scheduler' AND ns=$1", p.Namespace)
+		check(t, err)
+	}()
+	db := store.Store{Pool: conn, ID: rand.Text}
+	check(t, db.CheckBinding(ctx, p, "scheduler"))
+	db.PackCatalog, e = domainpack.FromRelease(k.v)
+	check(t, e)
+	db.Pack, e = db.PackCatalog.Load(name)
+	check(t, e)
+	denied := func(err error) {
+		t.Helper()
+		if !errors.Is(err, store.ErrDenied) {
+			t.Fatalf("expected denial, got %v", err)
+		}
+	}
+	for _, duty := range []string{"enrollment", "approval"} {
+		_, e = admin.Exec(ctx, "CREATE ROLE "+k.role(duty)+" LOGIN NOSUPERUSER NOBYPASSRLS")
+		check(t, e)
+		kitOperator(t, p, k, "bind-"+duty)
+	}
+	kitOperator(t, p, k, "enroll")
+	kitOperator(t, p, k, "approve")
+	check(t, db.AdoptPack(ctx, p))
+	dir := filepath.Join(root, name)
+	graph := []byte(strings.Replace(string(kitRead(t, dir, "workflow.yaml")), "namespace: lab", "namespace: "+p.Namespace, 1))
+	var vectors map[string]obj
+	check(t, json.Unmarshal(kitRead(t, dir, "vectors.json"), &vectors))
+	plan, e := db.Pack.Compile(graph)
+	check(t, e)
+	v1, e := db.Publish(ctx, p, rand.Text(), graph, plan.LockDigest())
+	check(t, e)
+	start := func() (store.Run, error) {
+		return db.Start(ctx, p, rand.Text(), v1.ID, rand.Text(), vectors["input"])
+	}
+	admitted, e := start()
+	check(t, e)
+	// Close the release to new starts. The reader stays permitted, so this
+	// step alone revokes nothing.
+	denied(db.Retire(ctx, p, v1.ID, rand.Text()))
+	releaseAdmin := p
+	releaseAdmin.Role = "release-admin"
+	check(t, db.Retire(ctx, releaseAdmin, v1.ID, rand.Text()))
+	if _, e = start(); !errors.Is(e, kernel.ErrConflict) {
+		t.Fatalf("retired release: %v", e)
+	}
+	check(t, db.CheckPack(ctx, p))
+	done := kitExecute(t, db, p, k, k.v.Bundle().Editions[1].Tasks[0].Uses, admitted, admin, vectors["1.0.0"])
+	var drained bool
+	check(t, admin.QueryRow(ctx, `SELECT NOT EXISTS(SELECT FROM wf.runs WHERE tenant=$1 AND ns=$2 AND state NOT IN ('COMPLETED','REJECTED','CANCELLED','FAILED','CONTINUED'))
+ AND NOT EXISTS(SELECT FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND state IN ('QUEUED','RUNNING'))
+ AND NOT EXISTS(SELECT FROM wf.outbox WHERE tenant=$1 AND ns=$2 AND published_at IS NULL AND subject LIKE 'cmd.%')`, p.Tenant, p.Namespace).Scan(&drained))
+	if !drained {
+		t.Fatal("open work before retirement")
+	}
+	kitOperator(t, p, k, "revoke")
+	kitAs(t, p, k, "reactivate", "approval", "immutable pack permit")
+	denied(db.CheckPack(ctx, p))
+	kitOperator(t, p, k, "retire")
+	denied(db.CheckPack(ctx, p))
+	denied(db.AdoptPack(ctx, p))
+	if _, e = start(); !errors.Is(e, store.ErrDenied) {
+		t.Fatalf("start after retirement: %v", e)
+	}
+	kitAs(t, p, k, "enroll", "enrollment", "enrollment requires a fresh workflow namespace")
+	after, e := db.Get(ctx, p, done.ID)
+	check(t, e)
+	if after != done || after.Status != "COMPLETED" {
+		t.Fatal("completed history lost")
+	}
+	var valid bool
+	check(t, admin.QueryRow(ctx, `SELECT registered_by=$2 AND revoked_by=$2 AND revoked_at IS NOT NULL
+ AND EXISTS (SELECT FROM wf.pack_permit WHERE ns=$1 AND approved_by=$3 AND revoked_by=$3 AND revoked_at IS NOT NULL)
+ AND NOT EXISTS (SELECT FROM wf.pack_permit WHERE ns=$1 AND revoked_at IS NULL)
+ AND (SELECT count(*) FROM wf.attempts WHERE ns=$1)=1
+ AND NOT EXISTS(SELECT FROM wf.tasks WHERE ns=$1 AND state IN ('QUEUED','RUNNING')) FROM wf.pack_publisher WHERE ns=$1`, p.Namespace, k.role("enrollment"), k.role("approval")).Scan(&valid))
+	if !valid {
+		t.Fatal("operator or drained work mismatch")
+	}
+	t.Log(name, "drained 1 completed run, release retired, registration retired, history readable, new start refused")
 }
 
 func kitExecute(t *testing.T, db store.Store, p store.Principal, k kitRelease, uses string, r store.Run, admin *pgxpool.Pool, want obj) store.Run {
@@ -383,6 +610,26 @@ func kitExecute(t *testing.T, db store.Store, p store.Principal, k kitRelease, u
 	expected := fmt.Sprintf("developer %s builder %s source %s release %s\npermit %s publisher %s pool %s image %s\n", build.Developer, build.Builder, pack.Pin(k.source), pack.Pin(k.envelope), permit.Digest, permit.Publisher, pool, image)
 	if string(out) != expected {
 		t.Fatal("gateway inspection mismatch")
+	}
+	// Change only one binding of the successful subprocess. Reject before
+	// disclosing a routing identity or accepting any work.
+	for key, bad := range map[string]string{
+		"TESSORA_TENANT":      "other",
+		"TESSORA_NAMESPACE":   "other",
+		"TESSORA_PACK_SOURCE": file("other-source", append(bytes.Clone(k.source), 0)),
+	} {
+		probe := exec.CommandContext(ctx, gateway, "inspect", uses)
+		probe.Env = append([]string(nil), inspect.Env...)
+		for i, variable := range probe.Env {
+			if strings.HasPrefix(variable, key+"=") {
+				probe.Env[i] = key + "=" + bad
+			}
+		}
+		output, err := probe.CombinedOutput()
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() != 1 || string(output) != "pack gateway unavailable\n" {
+			t.Fatalf("gateway did not reject mismatched %s", key)
+		}
 	}
 	cmd := exec.CommandContext(ctx, gateway, "run", uses)
 	cmd.Dir = dir

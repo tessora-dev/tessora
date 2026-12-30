@@ -1,0 +1,21 @@
+{
+  "input": {
+    "target": "M51",
+    "clear": true,
+    "dark": true,
+    "moon_up": true,
+    "faint": true
+  },
+  "1.0.0": {
+    "target": "M51",
+    "observe": true,
+    "slot": "now",
+    "reason": "clear_dark"
+  },
+  "1.1.0": {
+    "target": "M51",
+    "observe": false,
+    "slot": "after_moonset",
+    "reason": "moonlight"
+  }
+}
