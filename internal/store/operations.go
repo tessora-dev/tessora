@@ -64,6 +64,9 @@ func (db Store) Retire(ctx context.Context, p Principal, id, key string) error {
 		if err := lockOps(ctx, tx, p, "release/"+id, true); err != nil {
 			return "", err
 		}
+		if err := protectTraffic(ctx, tx, p, id, ""); err != nil {
+			return "", err
+		}
 		tag, err := tx.Exec(ctx, `INSERT INTO wf.retirement SELECT tenant,ns,id,$4,$5 FROM wf.releases WHERE tenant=$1 AND ns=$2 AND id=$3 AND graph->>'kind'='Workflow' ON CONFLICT DO NOTHING`, p.Tenant, p.Namespace, id, p.Actor, db.now())
 		if err == nil && tag.RowsAffected() != 1 {
 			return "", kernel.ErrConflict

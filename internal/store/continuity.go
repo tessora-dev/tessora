@@ -42,6 +42,10 @@ func (c cut) isolated(ctx context.Context, tx pgx.Tx, p Principal) (bool, error)
 // The caller holds the root lock. Compare immutable facts before using
 // the snapshot as a checkpoint. No replacement input comes from the request.
 func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, owner string, r locked, cmd RecoveryCommand) (string, error) {
+	return db.checkpointWithPairs(ctx, tx, p, run, owner, r, nil, cmd)
+}
+
+func (db Store) checkpointWithPairs(ctx context.Context, tx pgx.Tx, p Principal, run, owner string, r locked, pairs map[string]string, cmd RecoveryCommand) (string, error) {
 	s := r.state
 	c := cut{live: r.live, run: run, owner: owner, action: cmd.Action, reference: cmd.Reference, release: r.release, visit: s.Pending}
 	if r.live != nil && !r.cutVerified {
@@ -89,7 +93,7 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 			if err != nil {
 				return "", err
 			}
-			if !old.CanUpgrade(c.plan, s.Visits[c.visit].Node, s.Counts()) {
+			if len(old.CoordinatedIssues(c.plan, s.Visits[c.visit].Node, s.Counts(), pairs)) != 0 {
 				return "", kernel.ErrConflict
 			}
 		}

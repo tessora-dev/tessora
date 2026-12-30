@@ -32,6 +32,11 @@ var wire = sync.OnceValues(func() (map[string]*schema.Schema, error) {
 		return nil, err
 	}
 	schemas["recoverWorkflow"] = recovery
+	traffic, err := contract("traffic-start")
+	if err != nil {
+		return nil, err
+	}
+	schemas["startRouted"] = traffic
 	incidents, err := contract("workflow-incidents")
 	if err != nil {
 		return nil, err

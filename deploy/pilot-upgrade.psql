@@ -39,6 +39,7 @@ END $base$;
 \ir ../migrations/032_closed.sql
 \ir ../migrations/033_upgrade.sql
 \ir ../migrations/034_auto_upgrade.sql
+\ir ../migrations/035_traffic.sql
 \ir tenant-isolation.sql
 \ir pilot-preflight.sql
 SELECT pg_advisory_unlock(hashtextextended(current_database()||'/pilot-upgrade',1));

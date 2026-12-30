@@ -247,6 +247,7 @@ func migrate(ctx context.Context, pool *pgxpool.Pool, dir string) error {
 		{"032_closed.sql", "SELECT EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='freeze_closed' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.freeze_closed()')) AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='check_closed_append' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.check_closed_append()')) AND to_regclass('wf.transition_events') IS NOT NULL"},
 		{"033_upgrade.sql", "SELECT to_regclass('wf.upgrade_job') IS NOT NULL AND to_regclass('wf.upgrade_item') IS NOT NULL AND to_regclass('wf.upgrade_log') IS NOT NULL AND to_regclass('wf.one_drain') IS NOT NULL"},
 		{"034_auto_upgrade.sql", "SELECT to_regclass('wf.upgrade_auto') IS NOT NULL AND to_regclass('wf.upgrade_due') IS NOT NULL AND to_regclass('wf.upgrade_takeover') IS NOT NULL"},
+		{"035_traffic.sql", "SELECT to_regclass('wf.upgrade_traffic') IS NOT NULL AND to_regclass('wf.traffic_start') IS NOT NULL AND to_regclass('wf.traffic_stop') IS NOT NULL AND to_regclass('wf.traffic_totals') IS NOT NULL"},
 	} {
 		var applied bool
 		if err = conn.QueryRow(ctx, m.check).Scan(&applied); err != nil {

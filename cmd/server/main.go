@@ -272,7 +272,7 @@ func main() {
 		log.Fatal("scheduler configuration failed")
 	}
 
-	core := transport.FlowObjects(db, sessions, transport.Handler(db, sessions))
+	core := transport.Traffic(db, sessions, transport.FlowObjects(db, sessions, transport.Handler(db, sessions)))
 	var agentRoutes, access http.Handler
 	if login != nil {
 		if db.Objects != nil {

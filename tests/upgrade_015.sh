@@ -113,6 +113,7 @@ apply_as_migration migrations/031_live.sql
 apply_as_migration migrations/032_closed.sql
 apply_as_migration migrations/033_upgrade.sql
 apply_as_migration migrations/034_auto_upgrade.sql
+apply_as_migration migrations/035_traffic.sql
 sql <<'SQL'
 BEGIN;
 INSERT INTO wf.releases VALUES ('a','lab','new-release','new-digest','{}','{}');
@@ -127,6 +128,9 @@ DO $$ BEGIN
  INSERT INTO wf.upgrade_item(tenant,ns,job,run_id) VALUES ('a','lab','job','g1');
  INSERT INTO wf.upgrade_log(tenant,ns,job,id,actor,action,result) VALUES ('a','lab','job','entry','operator','planUpgrade','planned');
  INSERT INTO wf.upgrade_auto(tenant,ns,job,operator_id,member_revision) VALUES ('a','lab','job','auto-ops',1);
+ INSERT INTO wf.upgrade_traffic(tenant,ns,job,revision,percent,actor,pairs) VALUES('a','lab','job',1,0,'operator','{}');
+ INSERT INTO wf.traffic_start(tenant,ns,job,revision,run_id,bucket,destination) VALUES('a','lab','job',1,'g1',23,false);
+ IF has_table_privilege('wf.upgrade_traffic','UPDATE,DELETE,TRUNCATE') OR has_table_privilege('wf.traffic_start','UPDATE,DELETE,TRUNCATE') THEN RAISE EXCEPTION 'mutable traffic history'; END IF;
  UPDATE wf.upgrade_job SET phase='paused' WHERE id='job';
  BEGIN
   INSERT INTO wf.upgrade_job(tenant,ns,id,anchor,source,destination,creator,reference,phase)
@@ -163,7 +167,7 @@ DO $$ BEGIN
 END $$;
 SET LOCAL wf.tenant='b';
 DO $$ BEGIN
- IF EXISTS(SELECT FROM wf.upgrade_auto) OR EXISTS(SELECT FROM wf.upgrade_job) OR EXISTS(SELECT FROM wf.upgrade_item) OR EXISTS(SELECT FROM wf.upgrade_log)
+ IF EXISTS(SELECT FROM wf.upgrade_traffic) OR EXISTS(SELECT FROM wf.traffic_start) OR EXISTS(SELECT FROM wf.upgrade_auto) OR EXISTS(SELECT FROM wf.upgrade_job) OR EXISTS(SELECT FROM wf.upgrade_item) OR EXISTS(SELECT FROM wf.upgrade_log)
  THEN RAISE EXCEPTION 'cross-scope upgrade'; END IF;
  IF EXISTS(SELECT FROM wf.chain_position) THEN RAISE EXCEPTION 'cross-scope index'; END IF;
 END $$;
@@ -394,7 +398,7 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 034, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 035, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
 sql <<'SQL'
 INSERT INTO wf.flow_object
 SELECT tenant,'lab',id,'owner','text/plain','x',encode(sha256('x'::bytea),'hex'),now()-age
