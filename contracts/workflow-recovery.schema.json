@@ -3,7 +3,7 @@
   "title":"recoverWorkflow v1",
   "type":"object","additionalProperties":false,"required":["action"],
   "properties":{
-    "action":{"enum":["status","tree","restart","waive","continue","migrate","retry","trace","compact","segments","events","compactBatch","abortBatch"]},
+    "action":{"enum":["status","tree","restart","waive","continue","previewUpgrade","migrate","retry","trace","compact","segments","lineage","events","compactBatch","abortBatch"]},
     "keep":{"type":"integer","minimum":0,"maximum":2147483647},
     "limit":{"type":"integer","minimum":1,"maximum":256},
     "from":{"type":"integer","minimum":0,"maximum":2147483647},
@@ -15,14 +15,16 @@
     "reason":{"enum":["transient_failure","manual_reconciliation","history_limit","version_upgrade"]},
     "reference":{"type":"string","pattern":"^[A-Z][A-Z0-9]{1,15}-[0-9]{1,20}$"}
   },
-  "if":{"properties":{"action":{"const":"migrate"}}},"else":{"not":{"required":["release"]}},
+  "if":{"properties":{"action":{"enum":["migrate","previewUpgrade"]}}},"else":{"not":{"required":["release"]}},
   "allOf":[{"if":{"properties":{"action":{"enum":["compact","compactBatch"]}}},"else":{"not":{"required":["keep"]}}},
-    {"if":{"properties":{"action":{"enum":["segments","events"]}}},"then":{
+    {"if":{"properties":{"action":{"enum":["segments","lineage","events"]}}},"then":{
       "propertyNames":{"enum":["action","from","through","limit","cursor"]},
       "if":{"required":["cursor"]},"then":{"not":{"anyOf":[{"required":["from"]},{"required":["through"]}]}}
     },"else":{"not":{"anyOf":[{"required":["from"]},{"required":["through"]},{"required":["cursor"]}]}}},
-    {"if":{"properties":{"action":{"enum":["segments","events","compactBatch"]}}},"then":{"required":["limit"]},"else":{"not":{"required":["limit"]}}}],
+    {"if":{"properties":{"action":{"enum":["segments","lineage","events","compactBatch"]}}},"then":{"required":["limit"]},"else":{"not":{"required":["limit"]}}}],
   "oneOf":[
+    {"properties":{"action":{"const":"previewUpgrade"}},"required":["target","revision","release"],"maxProperties":4},
+    {"properties":{"action":{"const":"lineage"},"limit":{"maximum":8}}},
     {"properties":{"action":{"const":"trace"}},"maxProperties":1},
     {"properties":{"action":{"enum":["segments","events"]}}},
     {"properties":{"action":{"const":"compactBatch"},"reason":{"const":"history_limit"},"target":{"pattern":"^[a-f0-9]{64}$"}},"required":["target","revision","keep","reason","reference"]},

@@ -31,7 +31,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 	if !db.WorkflowRecovery {
 		return nil, ErrHidden
 	}
-	if cmd.Action == "tree" || cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
+	if cmd.Action == "lineage" || cmd.Action == "previewUpgrade" || cmd.Action == "tree" || cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
 		raw, e := json.Marshal(cmd)
 		if e != nil || !registry.Decode("recoverWorkflow", raw, &RecoveryCommand{}) {
 			return nil, kernel.ErrInput
@@ -65,8 +65,8 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			}
 			return view, nil
 		}
-		if cmd.Action == "segments" || cmd.Action == "events" {
-			page, e := readPage(ctx, tx, p, run, owner, cmd)
+		if cmd.Action == "lineage" || cmd.Action == "segments" || cmd.Action == "events" {
+			page, e := db.readPage(ctx, tx, p, run, owner, cmd)
 			if e != nil {
 				return nil, e
 			}
@@ -87,7 +87,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			return chain, nil
 		}
 		mode := fullHistory
-		if cmd.Action == "continue" || cmd.Action == "migrate" || cmd.Action == "status" {
+		if cmd.Action == "previewUpgrade" || cmd.Action == "continue" || cmd.Action == "migrate" || cmd.Action == "status" {
 			mode = cutHistory
 		}
 		r, err := lockState(ctx, tx, p, run, mode)
@@ -97,6 +97,42 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		s := r.state
 		if s.Service != "" {
 			return nil, ErrDenied
+		}
+		if cmd.Action == "previewUpgrade" {
+			if cmd.Revision != r.revision || cmd.Target != s.Pending || !s.Waiting(cmd.Target) {
+				return nil, kernel.ErrConflict
+			}
+			old, e := db.loadPlan(ctx, tx, p, r.release)
+			if e != nil {
+				return nil, e
+			}
+			next, e := db.loadPlan(ctx, tx, p, cmd.Release)
+			if e != nil {
+				return nil, e
+			}
+			issue := old.UpgradeIssue(next, s.Visits[cmd.Target].Node, s.Counts())
+			if issue == "" {
+				// Exercise the actual transfer (including timer and history guards).
+				// No successor, command receipt or reservation survives the probe.
+				sp, e := tx.Begin(ctx)
+				if e != nil {
+					return nil, e
+				}
+				cmd.Action, cmd.Reason, cmd.Reference = "migrate", "version_upgrade", "PREVIEW-0"
+				_, e = db.checkpointRun(ctx, sp, p, run, owner, r, cmd)
+				if rollback := sp.Rollback(ctx); rollback != nil {
+					return nil, rollback
+				}
+				if e == kernel.ErrConflict {
+					issue = "unsafe_checkpoint"
+				} else if e != nil {
+					return nil, e
+				}
+			}
+			if !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
+			}
+			return Object{"compatible": issue == "", "issue": issue, "revision": r.revision}, nil
 		}
 		if cmd.Action == "status" {
 			out := Object{"revision": r.revision, "status": s.Status}

@@ -23,7 +23,7 @@ func (p *Plan) caseIdentity() bool {
 		rev.Type == "integer" && !rev.Nullable && rev.Default == nil
 }
 
-// Mixed graphs need explicit operator checkpoints at settled barriers.
+// Mixed graphs need explicit opt-in for automatic cuts at settled barriers.
 func (p *Plan) MixedComposition() bool {
 	for _, n := range p.nodes {
 		if n.Control && (n.InheritCase || n.Kind == "human" || n.Compensate != "") {

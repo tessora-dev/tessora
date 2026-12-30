@@ -139,6 +139,12 @@ func main() {
 			log.Fatal("invalid workflow continuation threshold")
 		}
 	}
+	if raw := os.Getenv("TESSORA_CONTINUE_MIXED"); raw != "" && raw != "0" {
+		if raw != "1" || db.ContinueAfter < 4 {
+			log.Fatal("mixed continuation requires a workflow continuation threshold")
+		}
+		db.AutoMixed = true
+	}
 	if endpoint := os.Getenv("TESSORA_S3_ENDPOINT"); endpoint != "" {
 		db.Objects, err = blob.Open(ctx, endpoint, "tessora", secret("s3"), endpoint != "objects:8333")
 		if err != nil {

@@ -55,10 +55,10 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 		return "", err
 	}
 	node := old.Node(s.Visits[s.Pending].Node)
-	c.barrier = node.Control && (node.Kind == "call" || node.Kind == "map") && (cmd.Action == "continue" || cmd.Action == "automatic")
+	c.barrier = node.Control && (node.Kind == "call" || node.Kind == "map") && (cmd.Action == "continue" || cmd.Action == "automatic" || cmd.Action == "migrate")
 	// A fork can have several valid waits. It must finish locally, never
 	// enter the single-checkpoint evidence checks below.
-	if c.barrier && (old.MixedComposition() && cmd.Action != "continue" || s.Visits[s.Pending].Scope.ForkVisit != "") {
+	if c.barrier && (old.MixedComposition() && cmd.Action == "automatic" && !db.AutoMixed || s.Visits[s.Pending].Scope.ForkVisit != "") {
 		return "", kernel.ErrConflict
 	}
 	if (!old.Segmentable() && !c.barrier) || old.Digest() != s.Digest {
@@ -155,7 +155,18 @@ func (db Store) checkpointRun(ctx context.Context, tx pgx.Tx, p Principal, run, 
 		}
 		resume.Undo = nil // the store verified every receipt and transfers them atomically below
 	}
-	next, err := (kernel.Reducer{Plan: c.plan, ID: db.ID}).ContinueAt(resume, run, c.visit, cmd.Action)
+	// Build the frame under its pinned reader. Only a checked, compatible
+	// suffix can replace the digest. Never reinterpret an active loop.
+	reader, action := c.plan, cmd.Action
+	if cmd.Action == "migrate" && s.Control != nil {
+		frame, ok := s.Control.Frames[":"]
+		if !ok || len(s.Control.Frames) != 1 || len(frame.Stack) != 0 || !c.plan.AcceptsStart(s.Input) {
+			return "", kernel.ErrConflict
+		}
+		reader, action = old, "continue"
+	}
+	next, err := (kernel.Reducer{Plan: reader, ID: db.ID}).ContinueAt(resume, run, c.visit, action)
+	next.Digest = c.plan.Digest()
 	next.Undo = carried
 	if err != nil {
 		return "", err

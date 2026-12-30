@@ -64,6 +64,7 @@ func (db Store) executionTree(ctx context.Context, tx pgx.Tx, p Principal, root 
 		if id == root {
 			out["revision"] = rev
 			out["canCancel"] = state == "RUNNING" || state == "WAITING" || state == "PAUSED" || state == "PAUSING"
+			out["canPause"] = state == "RUNNING" || state == "WAITING"
 			out["canResume"] = state == "PAUSED"
 		}
 		if held && code == "TASK_FAILED" {

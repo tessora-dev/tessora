@@ -28,6 +28,7 @@ type Store struct {
 	Agents            bool
 	WorkflowRecovery  bool
 	ContinueAfter     int
+	AutoMixed         bool
 	ReconciliationKey string
 	WorkflowVersions  bool
 	Pool              *pgxpool.Pool

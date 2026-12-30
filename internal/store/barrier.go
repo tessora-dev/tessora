@@ -147,7 +147,9 @@ func (w transition) verifyPrefix(s kernel.State, v kernel.Visit) error {
  AND h.payload->>'next'=$4 AND h.payload->>'budget'=$5 AND h.payload->>'release'=$6
  AND t.run_id=$4 AND t.visit_id=$7 AND t.kind='children' AND t.generation=$8
  AND t.due_at=$9 AND NOT t.cancelled AND t.fired_at IS NULL
- AND successor.input=$10::jsonb AND r.input=successor.input AND r.release_id=successor.release_id
+ AND successor.input=$10::jsonb AND r.input=successor.input AND (r.release_id=successor.release_id OR
+ (h.payload->>'action'='migrate' AND first.payload->>'action'='migrate' AND first.payload->>'release'=$6
+ AND EXISTS(SELECT FROM wf.releases rel WHERE (rel.tenant,rel.ns,rel.id,rel.digest)=($1,$2,successor.release_id,$6))))
  AND first.id=$11 AND first.event_type='SEGMENT_STARTED' AND first.payload=$12::jsonb)`, w.p.Tenant, w.p.Namespace, s.Segment.Previous, w.run, budget, s.Digest, v.ID, v.Ordinal, time.UnixMicro(b.DueMicros), s.Input, s.Events[0].ID, s.Events[0].Data).Scan(&ok)
 	if err != nil {
 		return err
