@@ -33,11 +33,15 @@ Release records under `design/` describe what was built. They never change a con
 
 ## Worker plane
 
-NATS is mandatory between a worker Runtime and the control plane (ADR 042 in the specification, restated by the owner on 30 December 2026). Details of the wire protocol are part of the architecture review. HTTP
-and gRPC are for the local handler behind the Runtime, for human and service APIs, and
-for large bytes on the data plane. The HTTP claim, renew and agent routes on `main` are
-a legacy binding. Do not add worker operations to it, and do not describe it as the
-design in new documents.
+The owner's intended shape, confirmed with a diagram on 30 December 2026: a worker pod
+holds the worker process, which embeds the SDK, and a Runtime sidecar. The SDK talks
+REST to the sidecar inside the pod. Only the sidecar connects to NATS, and NATS is the
+only path between the pod and the control plane (ADR 042 in the specification).
+
+- The SDK and the worker process never open a NATS connection and never call the control plane over HTTP.
+- On `main` there is no sidecar. The SDK calls the control plane over HTTP for claim and renew and connects to JetStream itself. Both are a legacy binding. Do not add worker operations to it, and do not describe it as the design in new documents.
+- The owner's diagram shows the SDK calling the sidecar. The specification text describes the Runtime calling a local handler. Which side initiates is an open decision for the architecture review. Follow the diagram until the owner decides.
+- HTTP and gRPC remain correct for human and service APIs and for large bytes on the data plane.
 
 ## Engineering loop
 

@@ -54,6 +54,18 @@ Target: [execution plane](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata
 Runtime wire states that in native mode the worker operations are not sent over HTTP and
 that there is no automatic HTTP fallback.
 
+**Owner's intended shape (diagram, 30 December 2026).** A worker pod holds the worker
+process with the embedded SDK and a Runtime sidecar. The SDK talks REST to the sidecar
+inside the pod. Only the sidecar connects to NATS, and NATS is the only path to the
+control plane. So HTTP from the SDK is intended, provided it stops at the sidecar. What
+`main` gets wrong is the other end of that call and the missing sidecar: the SDK calls
+the control plane directly over HTTP and holds its own JetStream connection. In the rows
+below, "NATS" in the specification column means the sidecar's connection, not the SDK's.
+
+Open decision: the diagram shows the SDK calling the sidecar, while the specification
+describes the Runtime calling a local handler. The architecture review decides which
+side initiates.
+
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
 | Work dispatch | JetStream, `ts.v1.{tenant}.{namespace}.work.{pool}.{class}`, hashed stream and consumer names, MaxAckPending twice the slots | JetStream stream `WORK`, `cmd.v1.{tenant}.{pool}.pure`, no namespace token, MaxAckPending fixed at 2 ([`broker.go`](../internal/transport/broker.go)) | Partial |
@@ -111,7 +123,7 @@ the server side against the live store, not enabling existing code.
 | Subject | `main` | Verdict |
 |---|---|---|
 | Kubernetes composition | `cmd/control` mounts execution, claim and renew only ([`http.go`](../internal/transport/http.go)). Studio, OIDC, webhooks, object storage and multi-tenant dispatch exist only in the lab server `cmd/server` | Partial |
-| Runtime sidecar and standalone modes | No Runtime process exists | Missing |
+| Runtime sidecar and standalone modes | No Runtime process exists. The SDK does the sidecar's job itself, with HTTP to the control plane and its own JetStream connection | Missing |
 | Production deployment | No record claims one | Missing |
 
 ## Why the drift happened
