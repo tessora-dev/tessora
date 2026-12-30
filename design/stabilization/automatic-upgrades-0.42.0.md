@@ -67,6 +67,15 @@ principal. Audit decisions together with job and tenant scope.
 {"action":"takeOverUpgrade","job":"<job>"}
 ```
 
+An authorized operator can take over a live automatic job before or
+after revocation. Check the job phase and the item issues first. A
+planned job still reserves its source after revocation or takeover.
+If preflight cannot reach drain, for example because no eligible roots
+remain, abort the planned job to release the reservation. If a root
+remains in an incident, not_waiting may retry indefinitely. Pause a
+draining job before investigation. Use abortUpgrade before separate
+same-release recovery when that recovery is blocked by the drain.
+
 Takeover permanently switches this job to manual control and leaves its
 phase unchanged. Resume if paused, then follow the manual scan, drain,
 advance and finish sequence as applicable. No new automatic approval on
