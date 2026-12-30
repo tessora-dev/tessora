@@ -1,0 +1,6 @@
+{
+  "capability": "compare@1.0.0",
+  "effect": "pure",
+  "adapter": "sha256:801d12d083bed064c3b99deea271373d6b85689ecc0402b81b0da47e5cfe0a32",
+  "profile": "test"
+}

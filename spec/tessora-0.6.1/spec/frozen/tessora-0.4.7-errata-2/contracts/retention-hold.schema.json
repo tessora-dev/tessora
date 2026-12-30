@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "LEGAL",
+        "AUDIT"
+      ]
+    },
+    "evidence": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "placed": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+      "format": "date-time",
+      "not": {
+        "pattern": "^0000-"
+      }
+    },
+    "released": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+          "format": "date-time",
+          "not": {
+            "pattern": "^0000-"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "namespace",
+            "case",
+            "run",
+            "task",
+            "effect",
+            "artifact"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "anchorRevision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "type": {
+            "const": "artifact"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "anchorRevision"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "anchorRevision"
+          ]
+        }
+      }
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "business",
+          "execution",
+          "command",
+          "artifact",
+          "heartbeat"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 1,
+      "maxItems": 5
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "evidence",
+    "placed",
+    "released",
+    "target",
+    "classes"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "target": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "artifact",
+                  "effect"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "classes": {
+            "not": {
+              "contains": {
+                "const": "heartbeat"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

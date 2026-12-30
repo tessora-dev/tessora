@@ -1,0 +1,11 @@
+{
+  "id": "publish",
+  "version": 1,
+  "action": "content.publish",
+  "authority": "studio",
+  "approvalRole": "editor",
+  "independentOf": [
+    "author"
+  ],
+  "maxAgeSeconds": 300
+}

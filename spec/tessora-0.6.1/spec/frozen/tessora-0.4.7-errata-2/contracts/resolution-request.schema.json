@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "expectedVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "disposition": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "proven_absent"
+      ]
+    },
+    "evidenceDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "providerRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    }
+  },
+  "required": [
+    "expectedVersion",
+    "disposition",
+    "evidenceDigest",
+    "providerRef",
+    "rationale"
+  ],
+  "additionalProperties": false
+}

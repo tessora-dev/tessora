@@ -1,0 +1,68 @@
+# Operational contract and trust boundaries
+
+For 0.6.0 apply engineering/docs/execution.md and edition.json first. The five-file installation, scoped delegation tree and preparation rules override earlier deployment assumptions.
+
+## D55-11–14 · Audit and installation
+
+The audit ingestion API accepts restricted evidence from authenticated extension services. Verify TLS peer, bearer, actor mandate, action, scope and outcome. Derive source_role and login_role in the database. The actor is the verified represented principal. Reject any mismatched claim. integrity_audit invokes append_audit with a scoped event ID and evidence digest under the specific caller group. A case, registry or planner service never chooses another writer. Use H([tenant,namespace,authenticatedService,originalRequestId,action,outcome]) for the event ID. The fixture ID is synthetic. Require stable evidence binding and return the same proof for an authorized replay. A mismatched digest returns 409 conflict. Use the original service receipt transaction for successful changes. After rollback use an independent scoped transaction for denials. Fail closed on missing required audit evidence before disclosing private reads or acknowledging a privileged operation. A failed audit never changes a denial into an allow.
+
+The SQL function is security invoker. Roles also have constrained INSERT columns. RLS checks current_user, session_user and scope. No service can supply recorded_at or rewrite evidence. The service authenticates represented actors and guarantees completeness. Direct SQL is restricted to trusted services. Investigators use m2_audit and the security-invoker investigation view, column-scoped grants and approved evidence resolution. The gateway verifies purpose and the exact investigation permission for each row, resolves the immutable attribution body and compares its digest. No unrestricted raw document read. Preserve redaction and separate audit of investigator access. An ordinary M2 audit query remains scoped to the original audit log. Cross-profile investigators must include extension_audit in the privileged evidence export.
+
+Provision eleven distinct NOLOGIN NOBYPASSRLS groups before fresh installation. The foundation uses m2_registry, m2_case, m2_agent, m2_audit, m2_funding, m2_metering, m2_head and m2_directory. Add m2_catalog, m2_planner and m2_scheduler. Every service uses its own LOGIN NOINHERIT NOBYPASSRLS without superuser, schema ownership, DDL or CREATE ROLE. Grant only its own group with SET allowed. No application belongs to m2_head. The planner must not reuse the case, metering or scheduler pool.
+
+Use a separate, non-superuser database owner for installation. The administrator temporarily grants m2_head to this installer WITH INHERIT FALSE, SET TRUE. Install the exact four SQL files in edition.json in one transaction, without role switching. Revoke PUBLIC EXECUTE on journal_head and install its trigger before ownership transfer. Grant temporary CREATE on the schema for the recipient and remove it immediately afterward. Revoke installer membership even after failure. Restrict the installer login after setup. Never start a service unless the function owner, PUBLIC ACL, absence of temporary service privileges, forced RLS and expected effective grants are verified. The two pending projection trigger functions use fixed qualified references, restricted search paths and no PUBLIC EXECUTE. They run under the isolated non-bypass installation owner with forced RLS. Do not reuse its credentials.
+
+Each service transaction must BEGIN, SET LOCAL ROLE to its fixed group, verify current_user and session_user, then set transaction-local m2.tenant and m2.ns from authenticated context. Commit or roll back and reset the connection pool. No dynamic role names from a request. Direct login without SET LOCAL ROLE must fail closed. The journal records the service group. extension_audit additionally records the real login. Inherited rights alone do not meet the protocol.
+
+## D55-15–16 · Event ordering and immutable stores
+
+Treat observedAt from an external producer as untrusted evidence. Never use it for sequence, lease, authorization or pricing periods. Under the scoped stream lock read database UTC and predecessor together. Set canonical recorded time to max(database UTC, previous recorded time), microsecond precision. Compute the hash over that exact value before insertion. Require finite, nondecreasing timestamps within five seconds of database UTC on case journal and both extension histories. Reject forward poisoning and excessive backward skew. Beyond tolerance stop admission, retain evidence and alert. Repair clock infrastructure before resuming. A clamp never extends an expiry. Event sequence resolves ties.
+
+At bundle publication, insert version_names first under the existing namespace and name locks, compare its existing body on conflict, then insert members and dependency edges. Force all child rows to precede the first history event. Members and edges reject later insertions. Authorized writers must use the same stream lock for every insertion and sealing transition to avoid a concurrent read-before-publish race. Candidate genesis must be QUARANTINED and bundle genesis PUBLISHED. Plan genesis must be DRAFT and run genesis ADMITTED. Keep signed records immutable. Triage is a separate once-only disposition. Check candidate kind and state before accepting DISMISSED or REVIEWED. A reviewed candidate needs independent publication. No implicit trust.
+
+Treat 23505 as a race only after re-reading the exact conflicting identity. Return prior receipt for an identical replay or 409 conflict for incompatible ownership. Map a verified version or predecessor race to 409 stale. Never turn every 23514 into a retry. Clock, illegal state and category violations require rejection or incident handling. Pre-admission IDs must come from the server CSPRNG and never reveal issuance order.
+
+## D55-17–18 · Independent schedules
+
+A schedule belongs to an approved immutable personal or managed plan, an eligible owner and a named enrolled scheduler acting under a separate revocable mandate. Its schedule ID is independent of any run. Require fresh owner MFA for creation, signed duration, allowed plan, canSchedule, permitted service and bounded tick count. A mandate is not an execution grant. Never store an end-user bearer. Transfer requires ending the old schedule and creating a separately authorized successor. Run transfer cannot silently move schedules.
+
+| Event | Allowed prior | Result |
+|---|---|---|
+| create | Absent | ACTIVE generation 1 |
+| pause | ACTIVE | PAUSED |
+| authority loss | ACTIVE or PAUSED | SUSPENDED |
+| resume | PAUSED or SUSPENDED | ACTIVE after fresh mandate checks |
+| end | ACTIVE, PAUSED or SUSPENDED | ENDED terminal tombstone |
+
+The scheduler appends schedule_events under H(["schedule",tenant,namespace,id]) after the scope barrier. Each transition increments generation. Validate the transition table in the service as well as the SQL guards. Compare expected before mutation after receipt replay. A repeated end under the same command returns its receipt. No dependent transition in a run stream is needed. A PAUSED or WAITING run has no unschedule action. Use change_schedule with end even when the schedule is paused.
+
+The 0.5.5 pilot uses UTC only, fixed intervals 60–31,536,000 seconds, exclusive ends, maxTicks 1–1,000,000 and no overlap or catch-up. Reject named zones or other policies. Slot k starts at starts + k × periodSeconds, k from zero below maxTicks. At recovery only the latest slot in its interval can be considered. Skip older slots. Skip the current slot if the previous execution has not terminated, the service was inactive at the slot or the slot precedes the latest resumption. Record skips in immutable audit. Do not reset the origin or reclaim skipped ordinals. End when exhausted. A boundary's duration applies only to a specific run.
+
+Under the same scope and schedule lock, read the latest eligible generation and trusted due time, check outstanding runs and atomically insert ticks with the scoped activation. Uniqueness is (tenant, namespace, id, due), independent of generation. Persist the command evidence before release. An existing tick must either resolve to a run by activation or have terminal skip evidence. On restart repair unmatched ticks before opening a subsequent slot. A generation change before admission invalidates the pending tick. For every launch the named service validates the owner mandate online, current policy, permissions, classifications, live budget, active plan and release trust. Recompute a fresh boundary within the signed request ceiling and obtain a new signed admission, case and budget. If a new requested ceiling is needed, replan and create a new schedule. Deny a tick outside the plan's own mandate, with no automatic authority renewal. Human-only effects still require fresh review. A schedule may outlive a completed run and its expired admission.
+
+## D55-19–21 · Repair and bounded query APIs
+
+Extend the foundation sweep-ticket enum with registry, dynamic and schedule. The same scope generation, fair round, 100-item and five-second ticket rules apply. Catalog and planner each access only their own pending projection. A queue insert creates a pending position. An immutable acknowledgment removes that position transactionally. A consumer crash before acknowledgment yields a replay. Poll by scope and ascending pos with an index and bounded rotation past retrying items. Wrap to the oldest pending position on every completed pass. A sequence is not commit order. Never exclude a late lower position using a permanent high watermark. Repair a damaged projection by a privileged offline scoped comparison of queue minus acks under quiescence. Alert on unmatched receipts and repeat after restore. The scheduler scans eligible schedule heads and unmatched ticks separately. No worker dispatch depends on a new subject.
+
+All integrity routes are relative to the path in integrity/contracts/openapi.json. Enforce exact x-permission, object access, current scope and the inherited M2 peer and bearer rules. Each listed service is the receiving authority. Retain registry status, replay, validation and pointer conventions. Reject malformed payloads before state checks. Successful write response examples are receipts, not bearer grants.
+
+| Operations | Authority and constraints |
+|---|---|
+| host, dispatch | Planner calls case controller with signed authorization. Only the case controller starts the registered binding |
+| reserve, settle | Authenticated execution gateway calls metering with verified attribution and provider evidence |
+| audit | Registered service records evidence under its own writer role |
+| create_schedule, change_schedule | Owner or specifically delegated administrator with MFA. Scheduler commits the approved transaction |
+| triage | Independent registry reviewer with MFA |
+| list_runs, list_plans, list_allocations | Scoped owner or authorized operator. Resolve current entitlement and never infer it from cached owner metadata |
+| list_imports, list_schedules | Authorized reviewer of outstanding quarantine or current schedule owner and operator respectively |
+| list_investigation | Scoped investigator with recorded purpose, current permission and independent access log |
+
+Order by run ID, (plan ID, version), (parent, ordinal, activation), candidate digest, schedule ID or (run, activation, ordinal) respectively. Use the M2 signed cursor binding with exact collection, actor, scope, authorization revision and five-minute expiry. Default 25, maximum 100. Apply visibility before limits. Exclude disposed imports. Return no hidden counts. Reject changed scope or filters. The canonical paths are the additional integrity routes. Clients must not issue undeclared GET calls to the earlier profiles.
+
+Run controls accept pause, resume, cancel or transfer only. Require a non-null owner only for transfer, otherwise null. periodSeconds is exclusive to schedule-create. Unknown fields or invalid actions yield 400 malformed. The older combined run control is intentionally retired. New client generation and migration review are required. The integrated edition is greenfield only.
+
+### Scheduled identity and time evidence
+
+The personal-plan fixture is authored by assistant for Bob. Its personal-boundary describes the author's requested ceilings. A signed owner mandate must explicitly authorize scheduler as the replacement acting workload, leaving the principal and owner unchanged. Before preflight for a tick, verify the original requested bytes and apply the identity substitution only under this independent mandate. Intersect both actors' approved limits, the current plan and the scheduler's own authority. Reject substitution without this evidence. The preflight request carries the original ceiling object. The returned effective boundary is a new immutable record. The tick admission signs its digest and the mandate, with an expiry at the earliest of the mandate, policy, requested expiry and current execution duration. The illustrative mandate is an opaque test evidence handle, not a live credential.
+
+The tick-1 and tick-2 fixtures use tick-key.json and the corresponding boundary-N fixtures. The first expires at 01:05 UTC. The second starts at 02:00 with a distinct run, case, budget and activation. The illustrative Bridge pair uses bridge-key.json with issuer bridge55, the reviewed lookup entry and synthetic core case kc1. Require the frozen CreateAuthorization and StartAuthorization shapes and canonical Bridge request-key formula. No new core reader is required.

@@ -1,0 +1,47 @@
+{
+  "asOf": "2026-12-19T00:00:00Z",
+  "operationKeyInput": [
+    "company",
+    "erp",
+    "po-2026-001",
+    "payment.execute",
+    "part-01"
+  ],
+  "operationKey": "sha256:5d62993fb260b7b4a4c6a0e40c8546b318f3e1b5325c0ba3a3ca16aad1312834",
+  "arguments": {
+    "intent": {
+      "document": "po-2026-001",
+      "po": "po-2026-001",
+      "invoice": "inv-1",
+      "installment": "part-01",
+      "revision": 1,
+      "amountMinor": 2850000,
+      "currency": "TWD",
+      "beneficiary": "vendor-a",
+      "account": "account",
+      "accountRevision": 4,
+      "award": "sha256:2fd40d3f27c6c51663e75478a8912f63a82468f3cae7008ee01641c756cf73d4",
+      "terms": "sha256:7c17f2d2cdf3f427950f7af2e7ca07c3b4d68eed9595f80b98c400c2a390e328",
+      "match": "sha256:ac4625b95bd1e72ecad9e86a3004fa165e52c760a52dc7fba1bfcce9a7fde95e"
+    }
+  },
+  "argumentsDigest": "sha256:2a96496d2b06cc30eaa7b0878bd2910fca10cd27a13705988dd799b2705f330b",
+  "capabilityDigest": "sha256:480e7b3543f3963ecd1ca38d6b2e184e980c4194a5c966a2c6b63c7fa2049a2b",
+  "approvalTargetInput": [
+    "company",
+    "procurement",
+    "pr",
+    "r",
+    "payment.execute",
+    "sha256:480e7b3543f3963ecd1ca38d6b2e184e980c4194a5c966a2c6b63c7fa2049a2b",
+    "sha256:2a96496d2b06cc30eaa7b0878bd2910fca10cd27a13705988dd799b2705f330b",
+    [
+      "sha256:b76b776c2f4afc1b5f176983c2935c11c40dc0b3cd2dc7ac443f80b77771125d",
+      "sha256:cd31f49a5dcc81d56202fef43cef5b6a98a70b9fb11410aa8214dbbab009bf94",
+      "sha256:e0db0e14e5805ccd0b3d67d640eece09084f6e330522d3d6325bf7cef2200bc0"
+    ],
+    "sha256:1db72c92ec1f6162ed6dffb1049cf4f737bea94a053b6b6c17d0509301896de2",
+    "2026-12-25T00:00:00Z"
+  ],
+  "approvalTarget": "sha256:c6b4c869af892ce2a8b26357d73c9b5ce7b9b0a61cc63f95ef5d7e417074bb07"
+}

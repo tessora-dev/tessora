@@ -1,0 +1,224 @@
+[
+  {
+    "schedule": [
+      {
+        "at": "2026-12-19T00:00:00Z",
+        "operation": "create",
+        "fixture": "requests#/create",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:03Z",
+        "operation": "start",
+        "fixture": "requests#/start",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:06Z",
+        "operation": "read",
+        "fixture": "requests#/read",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:09Z",
+        "operation": "suspend",
+        "fixture": "requests#/suspend",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:12Z",
+        "operation": "resume",
+        "fixture": "requests#/resume",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:15Z",
+        "operation": "cancel",
+        "fixture": "requests#/cancel",
+        "peer": true,
+        "revoked": false
+      }
+    ],
+    "history": [
+      {
+        "seq": 1,
+        "at": "2026-12-19T00:00:00Z",
+        "operation": "create",
+        "key": "sha256:e1a6c42c619284e4e92467b582801e6e601821a0c62e2b53f2ea9f8dc26dd842",
+        "outcome": "created",
+        "previous": null
+      },
+      {
+        "seq": 2,
+        "at": "2026-12-19T00:00:03Z",
+        "operation": "start",
+        "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24",
+        "outcome": "started",
+        "previous": "sha256:ca92dd242b1ba2931b5ef86ad4aacd9e1b4a398a5b5bab2dbe5602ec0250c336"
+      },
+      {
+        "seq": 3,
+        "at": "2026-12-19T00:00:06Z",
+        "operation": "read",
+        "key": "sha256:bec3cc5042297558dea6ff23275b3a4cc3d29a86b8db9fc51032e4b974e9e9ac",
+        "outcome": "read",
+        "previous": "sha256:4e957091e218ec84b4343962e2ffd7d48b3bc7e625b7f313f8260996dce0452c"
+      },
+      {
+        "seq": 4,
+        "at": "2026-12-19T00:00:09Z",
+        "operation": "suspend",
+        "key": "sha256:39e7fd93c320df838fd3feae993bd1738b31b228c9cfd913e93ced63412b6e3e",
+        "outcome": "suspending",
+        "previous": "sha256:01db09a3ac5c13d3e4825fc0f0f4386e64e2346616da758ed021c8a290a86ce5"
+      },
+      {
+        "seq": 5,
+        "at": "2026-12-19T00:00:12Z",
+        "operation": "resume",
+        "key": "sha256:70883150d045c0493aa1eebeaa79b16676f1fc52f966d4028ff42e6e9450cfaf",
+        "outcome": "resumed",
+        "previous": "sha256:05d355fb208992798ee5d1a8c1a5fb12062ab5299c6ab2d98cdf886daa3fa221"
+      },
+      {
+        "seq": 6,
+        "at": "2026-12-19T00:00:15Z",
+        "operation": "cancel",
+        "key": "sha256:d4ac759f876335eab901a7b9cb25d65e0a0a2987f92277fab9a04714c504c3e4",
+        "outcome": "cancelled",
+        "previous": "sha256:91f5bd2b287d789b9b7984ccc7050ad900255ee703c196c165035dd2e8ed5fc9"
+      }
+    ],
+    "digest": "sha256:922d9824cdec6db75470692d6c68d61a898b2368a1d9a93f2b603ac0a6a67eaf",
+    "creates": 1,
+    "starts": 1
+  },
+  {
+    "schedule": [
+      {
+        "at": "2026-12-19T00:00:00Z",
+        "operation": "create",
+        "fixture": "requests#/create",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:03Z",
+        "operation": "start",
+        "fixture": "requests#/start",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:35Z",
+        "operation": "start",
+        "fixture": "retries#/fresh",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:36Z",
+        "operation": "start",
+        "fixture": "retries#/conflicting",
+        "peer": true,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:37Z",
+        "operation": "start",
+        "fixture": "retries#/fresh",
+        "peer": true,
+        "revoked": true
+      }
+    ],
+    "history": [
+      {
+        "seq": 1,
+        "at": "2026-12-19T00:00:00Z",
+        "operation": "create",
+        "key": "sha256:e1a6c42c619284e4e92467b582801e6e601821a0c62e2b53f2ea9f8dc26dd842",
+        "outcome": "created",
+        "previous": null
+      },
+      {
+        "seq": 2,
+        "at": "2026-12-19T00:00:03Z",
+        "operation": "start",
+        "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24",
+        "outcome": "started",
+        "previous": "sha256:ca92dd242b1ba2931b5ef86ad4aacd9e1b4a398a5b5bab2dbe5602ec0250c336"
+      },
+      {
+        "seq": 3,
+        "at": "2026-12-19T00:00:35Z",
+        "operation": "start",
+        "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24",
+        "outcome": "replay",
+        "previous": "sha256:4e957091e218ec84b4343962e2ffd7d48b3bc7e625b7f313f8260996dce0452c"
+      },
+      {
+        "seq": 4,
+        "at": "2026-12-19T00:00:36Z",
+        "operation": "start",
+        "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24",
+        "outcome": "key_reuse",
+        "previous": "sha256:4b0e4bf647da975b0b660df890be8607ad84b801e3de6ade7c3463969d7b3785"
+      },
+      {
+        "seq": 5,
+        "at": "2026-12-19T00:00:37Z",
+        "operation": "start",
+        "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24",
+        "outcome": "revoked",
+        "previous": "sha256:e8bda57311b9233a722ea4f88ca9379bdc88985579b64108e5201485b84d4b17"
+      }
+    ],
+    "digest": "sha256:5ee4fb0b4f00d5a72ab8861d43d317edd41a08e9f507a5a173e247bd2a6dda77",
+    "creates": 1,
+    "starts": 1
+  },
+  {
+    "schedule": [
+      {
+        "at": "2026-12-19T00:00:03Z",
+        "operation": "start",
+        "fixture": "requests#/start",
+        "peer": false,
+        "revoked": false
+      },
+      {
+        "at": "2026-12-19T00:00:36Z",
+        "operation": "start",
+        "fixture": "retries#/missingOrigin",
+        "peer": true,
+        "revoked": false
+      }
+    ],
+    "history": [
+      {
+        "seq": 1,
+        "at": "2026-12-19T00:00:03Z",
+        "operation": "start",
+        "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24",
+        "outcome": "peer_required",
+        "previous": null
+      },
+      {
+        "seq": 2,
+        "at": "2026-12-19T00:00:36Z",
+        "operation": "start",
+        "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24",
+        "outcome": "malformed",
+        "previous": "sha256:772db6fad2bd75c35d54141545e8171121748bb97dc27bbd834e7d5be4b08368"
+      }
+    ],
+    "digest": "sha256:4d92c7841800e2f733e3c3cb38b37be05318e3b41bd2e873a25e5d505b8f96f5",
+    "creates": 0,
+    "starts": 0
+  }
+]

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "invocation": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "handler": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "deadline": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+      "format": "date-time",
+      "not": {
+        "pattern": "^0000-"
+      }
+    },
+    "traceparent": {
+      "type": "string",
+      "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "^00-0{32}-"
+          },
+          {
+            "pattern": "^00-[0-9a-f]{32}-0{16}-"
+          }
+        ]
+      }
+    },
+    "input": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "invocation",
+    "epoch",
+    "handler",
+    "deadline",
+    "traceparent",
+    "input"
+  ],
+  "additionalProperties": false
+}

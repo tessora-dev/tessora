@@ -1,0 +1,30 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "caseId": "case1",
+  "node": "inspect",
+  "generation": 1,
+  "item": "single",
+  "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24",
+  "coreRelease": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+  "input": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0",
+  "approval": null,
+  "coreRun": null,
+  "state": "PREPARED",
+  "service": "bridge1",
+  "coreCase": "kc1",
+  "origin": {
+    "caseId": "case1",
+    "revision": 1,
+    "node": "inspect",
+    "generation": 1,
+    "item": "single",
+    "initiator": {
+      "kind": "service",
+      "subject": "source"
+    },
+    "approval": null,
+    "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+  },
+  "profile": "sha256:16c086b18bb6551519558bed8b6085de7ecf101224002814b2977413d4d8b022"
+}

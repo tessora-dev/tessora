@@ -1,0 +1,11 @@
+{
+  "profile": "email",
+  "authority": "erp",
+  "document": "po-2026-001",
+  "action": "email.submit",
+  "unit": "notice1",
+  "delivery": "single_attempt",
+  "adapter": "sha256:d55b99efba68c4d57a901b891ddbaa9d1d8ad6c52dd62390b00204efc3170441",
+  "intentDigest": "sha256:e23be0d439a42b1afc0eead4cff381b0f9b536e215e43065ba7406fe1648d59d",
+  "operationKey": "sha256:412ddb7d98437a1dee2932d45b5eaee09397a50c088a120b5cbf732faaa0db71"
+}

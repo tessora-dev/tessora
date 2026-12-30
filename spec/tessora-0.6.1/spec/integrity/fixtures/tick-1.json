@@ -1,0 +1,37 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "plan": "sha256:777d59cca84bf81e52fdb93632b3222caae51ae92bce981fedd6f807bfb3d1b3",
+    "run": "tick1",
+    "generation": 1,
+    "principal": "bob",
+    "actor": "scheduler",
+    "boundary": "sha256:3489779c19c0f9cdeef8e598fa866da781716b8a6e19b35e2bdcb4984130f1ec",
+    "budget": "budgethour1",
+    "bundles": [
+      "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63"
+    ],
+    "issued": "2026-12-19T01:00:00Z",
+    "expires": "2026-12-19T01:05:00Z",
+    "evidence": [
+      "sha256:9322d5050c5678d92d34a9ff7c62067d2db4a4ff69dc4c9f18599f5c181379bd"
+    ],
+    "mode": "personal",
+    "owner": "bob",
+    "activation": "sha256:1ce8b1c553037e138b20d070f3b6807ffec2faa902d97022a8dbbf426e7c8de5",
+    "tick": {
+      "schedule": "hourly",
+      "generation": 1,
+      "due": "2026-12-19T01:00:00Z",
+      "mandate": "sha256:9322d5050c5678d92d34a9ff7c62067d2db4a4ff69dc4c9f18599f5c181379bd"
+    },
+    "delegated": null,
+    "rootRun": "tick1",
+    "rootGeneration": 1,
+    "caseId": "casehour1",
+    "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+    "host": "sha256:a918daa88700201ff8232cb7e8cb13072fbeb301a2c0384825c189eab5bdb530"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRpY2s1NSIsInR5cCI6InRlc3NvcmEtYWRtaXNzaW9uLXYxIn0..3aMCDcwhYon-_ID0LYe2T06y56AUElzT4jW4uMgvATz93DZgTsqSZjFAkPRwqT-efp6CqxmLtnVXEdkx3e8aDQ"
+}

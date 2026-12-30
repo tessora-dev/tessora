@@ -1,0 +1,9 @@
+{
+  "taskType": "count_chars",
+  "status": "IN_PROGRESS",
+  "taskId": "local1",
+  "workflowInstanceId": "remote1",
+  "inputData": {
+    "text": "Tessora"
+  }
+}

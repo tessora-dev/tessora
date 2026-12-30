@@ -1,0 +1,36 @@
+{
+  "profile": "operations",
+  "revision": 1,
+  "kinds": [
+    "AdmissionDenied",
+    "AgentResult",
+    "AuthorityDelegated",
+    "LagObserved",
+    "LiabilityAccepted",
+    "LiabilityQuarantined",
+    "LiabilityReview",
+    "LiabilitySettled",
+    "PolicyRevoked",
+    "RecoveryFired",
+    "ScopeDisabled",
+    "ScopeDraining",
+    "SessionCompleted",
+    "SessionRequested"
+  ],
+  "actions": [
+    "accept",
+    "assign",
+    "close",
+    "disable",
+    "dispatch",
+    "drain",
+    "finish",
+    "observe",
+    "reduce",
+    "report",
+    "request",
+    "review",
+    "revoke",
+    "tick"
+  ]
+}

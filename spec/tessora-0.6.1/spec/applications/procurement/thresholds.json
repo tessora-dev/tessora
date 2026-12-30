@@ -1,0 +1,42 @@
+[
+  {
+    "amount": 0,
+    "unit": "twd",
+    "expect": "invalid_binding"
+  },
+  {
+    "amount": 1,
+    "unit": "twd",
+    "expect": "supervisor"
+  },
+  {
+    "amount": 999999,
+    "unit": "twd",
+    "expect": "supervisor"
+  },
+  {
+    "amount": 1000000,
+    "unit": "twd",
+    "expect": "executive"
+  },
+  {
+    "amount": 1000001,
+    "unit": "twd",
+    "expect": "executive"
+  },
+  {
+    "amount": 2850000,
+    "unit": "twd",
+    "expect": "executive"
+  },
+  {
+    "amount": 1000000000,
+    "unit": "twd",
+    "expect": "invalid_binding"
+  },
+  {
+    "amount": 300,
+    "unit": "usd",
+    "expect": "invalid_binding"
+  }
+]

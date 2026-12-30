@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "tenant": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "worker": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "instance": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "session": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "claim",
+            "renew",
+            "release",
+            "stage",
+            "complete",
+            "begin",
+            "effect_status",
+            "register",
+            "advertise",
+            "drain",
+            "artifact_access",
+            "sync",
+            "observe",
+            "cancel_ack",
+            "call_read",
+            "call_update"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "issuedAt": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+          "format": "date-time",
+          "not": {
+            "pattern": "^0000-"
+          }
+        },
+        "expires": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+          "format": "date-time",
+          "not": {
+            "pattern": "^0000-"
+          }
+        },
+        "traceparent": {
+          "type": "string",
+          "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+          "not": {
+            "anyOf": [
+              {
+                "pattern": "^00-0{32}-"
+              },
+              {
+                "pattern": "^00-[0-9a-f]{32}-0{16}-"
+              }
+            ]
+          }
+        },
+        "manifest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "path": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "maxProperties": 256
+        },
+        "body": {
+          "type": "object"
+        },
+        "grant": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "payload": {
+                  "type": "object",
+                  "properties": {
+                    "tenant": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "namespace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "worker": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "task": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "epoch": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "pool": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "release": {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    },
+                    "capability": {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    },
+                    "artifacts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      "maxItems": 32,
+                      "uniqueItems": true
+                    },
+                    "expires": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+                      "format": "date-time",
+                      "not": {
+                        "pattern": "^0000-"
+                      }
+                    },
+                    "dispatch": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "issuer": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "instance": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "session": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "tenant",
+                    "namespace",
+                    "worker",
+                    "task",
+                    "epoch",
+                    "pool",
+                    "release",
+                    "capability",
+                    "artifacts",
+                    "expires",
+                    "dispatch",
+                    "issuer",
+                    "instance",
+                    "session"
+                  ],
+                  "additionalProperties": false
+                },
+                "jws": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]+[.][.][A-Za-z0-9_-]{86}$"
+                }
+              },
+              "required": [
+                "payload",
+                "jws"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "tenant",
+        "namespace",
+        "worker",
+        "instance",
+        "session",
+        "operation",
+        "requestId",
+        "issuedAt",
+        "expires",
+        "traceparent",
+        "manifest",
+        "path",
+        "body",
+        "grant"
+      ],
+      "additionalProperties": false
+    },
+    "jws": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+[.][.][A-Za-z0-9_-]{86}$"
+    }
+  },
+  "required": [
+    "payload",
+    "jws"
+  ],
+  "additionalProperties": false
+}

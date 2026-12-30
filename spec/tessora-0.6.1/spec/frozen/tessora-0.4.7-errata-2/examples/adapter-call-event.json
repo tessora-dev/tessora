@@ -1,0 +1,9 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "task": "count",
+  "epoch": 1,
+  "version": 2,
+  "phase": "ACTIVE",
+  "recordedAt": "2026-12-19T00:00:00Z"
+}

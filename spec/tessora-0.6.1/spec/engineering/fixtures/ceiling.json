@@ -1,0 +1,22 @@
+{
+  "profile": {
+    "tokens": 5000,
+    "microUSD": 12000,
+    "calls": 50
+  },
+  "boundary": {
+    "tokens": 300,
+    "microUSD": 600,
+    "calls": 5
+  },
+  "upstream": {
+    "tokens": 10000,
+    "microUSD": 24000,
+    "calls": 100
+  },
+  "effective": {
+    "tokens": 300,
+    "microUSD": 600,
+    "calls": 5
+  }
+}

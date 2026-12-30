@@ -1,0 +1,13 @@
+{
+  "id": "sha256:c03092faa18373149050d988163291cb384cc5c07757aa2382de91314f694343",
+  "operation": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+  "budget": "child",
+  "route": "fake",
+  "heldTokens": 100,
+  "actualTokens": 70,
+  "heldMicroUSD": 145,
+  "actualMicroUSD": 175,
+  "version": 1,
+  "state": "QUARANTINED",
+  "evidence": "sha256:dae143cac451ef030906d5be73f4c7e0e74cb64b017492cf923e1f61b2adea6d"
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "part": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 128
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8388608
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "part",
+    "bytes",
+    "digest"
+  ],
+  "additionalProperties": false
+}

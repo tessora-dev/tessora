@@ -1,0 +1,10 @@
+{
+  "task": "count",
+  "epoch": 1,
+  "invocation": "inv1",
+  "version": 1,
+  "phase": "RESERVED",
+  "remoteRef": null,
+  "remoteRun": null,
+  "disposition": null
+}

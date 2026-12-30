@@ -1,0 +1,9 @@
+{
+  "id": "inv1",
+  "revision": 2,
+  "po": "sha256:5527f792be84ca4307f08ab0d923d1aa692199d1189f2e38791fe83aad5028f0",
+  "quantity": 12,
+  "amount": 2850000,
+  "unit": "twd",
+  "vendor": "a"
+}

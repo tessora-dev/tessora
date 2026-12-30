@@ -1,0 +1,17 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "id": "research@1.0.0",
+  "author": "alice",
+  "publisher": "pat",
+  "issued": "2026-12-19T00:00:00Z",
+  "source": "sha256:7701f0b30af19b234fe07c184b3caefd821c6a79bef12853a43ec0636b267255",
+  "ir": "sha256:927714a08a27e66ad26ec0b4b51b9861789b88879540e12bd7d0d7ce0da03874",
+  "pins": {
+    "combine": "sha256:a3fdfb5eb0ba4e338a7a84a70a0b287a58f8e0bb75db213756019b76d9002102",
+    "reviewers": "sha256:60cf595b3eb0ae125b23b6156a489e80dbb67bda876ebf0c0d82e77b7d16bccf",
+    "deliver": "sha256:0206bb26eff82798adf77d897be9c0bf22004bae039431ef64be372ce21b4566"
+  },
+  "coreCatalog": "sha256:3de89113aed05ed530f29dffb72a30dd68345f959660257517a698ce3039c325",
+  "profile": "case-1"
+}

@@ -1,0 +1,113 @@
+{
+  "semantics": "0.4.1",
+  "definition": {
+    "apiVersion": "tessora.io/v1alpha3",
+    "name": "payment@1.0.0",
+    "inputs": {
+      "caseid": "Token"
+    },
+    "outputs": {
+      "receipt": "Token"
+    },
+    "nodes": [
+      {
+        "id": "entry",
+        "type": "start",
+        "needs": []
+      },
+      {
+        "id": "match",
+        "type": "assertion",
+        "needs": [
+          "entry"
+        ],
+        "name": "invoice.matched",
+        "sources": [
+          "matcher"
+        ],
+        "correlation": "inputs.caseid",
+        "deadlineSeconds": 86400,
+        "payload": "Match"
+      },
+      {
+        "id": "finance",
+        "type": "human",
+        "needs": [
+          "match"
+        ],
+        "role": "finance",
+        "target": "steps.match.intent",
+        "quorum": 1,
+        "slaSeconds": 86400,
+        "delegation": false,
+        "decisions": [
+          "approve",
+          "reject"
+        ]
+      },
+      {
+        "id": "pay",
+        "type": "task",
+        "needs": [
+          "finance"
+        ],
+        "uses": "pay@1.0.0",
+        "bind": {
+          "intent": "steps.match.intent"
+        },
+        "grant": "steps.finance.grant"
+      },
+      {
+        "id": "exit",
+        "type": "end",
+        "needs": [
+          "pay"
+        ],
+        "bind": {
+          "receipt": "steps.pay.receipt"
+        }
+      }
+    ]
+  },
+  "levels": [
+    [
+      "entry"
+    ],
+    [
+      "match"
+    ],
+    [
+      "finance"
+    ],
+    [
+      "pay"
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "outputTypes": {
+    "entry": {
+      "caseid": "Token"
+    },
+    "match": {
+      "intent": "PaymentIntent"
+    },
+    "finance": {
+      "grant": "Approval"
+    },
+    "pay": {
+      "receipt": "Token"
+    },
+    "exit": {
+      "receipt": "Token"
+    }
+  },
+  "dependencies": {
+    "types": "sha256:239eb7c399904490fb33828d5b1b82238755cc25dfbc95f6a08233c5f150c332",
+    "capabilities": {
+      "pay": "sha256:480e7b3543f3963ecd1ca38d6b2e184e980c4194a5c966a2c6b63c7fa2049a2b"
+    },
+    "children": {}
+  }
+}

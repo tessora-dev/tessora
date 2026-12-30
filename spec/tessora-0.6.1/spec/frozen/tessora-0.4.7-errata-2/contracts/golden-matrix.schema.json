@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "file": {
+        "type": "string",
+        "minLength": 1
+      },
+      "release": {
+        "type": "string",
+        "minLength": 1
+      },
+      "input": {
+        "type": "string",
+        "minLength": 1
+      },
+      "rows": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "lastEvent": {
+        "type": "string",
+        "minLength": 1
+      },
+      "effectStates": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "EXECUTING",
+            "UNKNOWN",
+            "RECONCILING",
+            "CONFIRMED",
+            "FAILED",
+            "MANUAL_REVIEW"
+          ]
+        }
+      },
+      "providerWrites": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "lookups": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "advances": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "digest": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "schedule": {
+        "type": "string",
+        "minLength": 1
+      },
+      "scheduleDigest": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "automaticResolutions": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "adoptions": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "humanCommands": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      },
+      "providerCommits": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100000
+      }
+    },
+    "required": [
+      "file",
+      "release",
+      "input",
+      "rows",
+      "lastEvent",
+      "effectStates",
+      "providerWrites",
+      "lookups",
+      "advances",
+      "digest",
+      "schedule",
+      "scheduleDigest",
+      "automaticResolutions",
+      "adoptions",
+      "humanCommands",
+      "providerCommits"
+    ],
+    "additionalProperties": false
+  },
+  "minItems": 1
+}

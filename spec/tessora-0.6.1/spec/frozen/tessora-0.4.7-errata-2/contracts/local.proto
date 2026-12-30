@@ -1,0 +1,29 @@
+syntax = "proto3";
+package tessora.local.v1;
+
+// The socket and authenticated peer restrict access to one runtime instance.
+service Worker {
+  rpc Health(Empty) returns (HealthState);
+  rpc Invoke(Invocation) returns (Status);
+  rpc Inspect(Key) returns (Status);
+  rpc Cancel(Key) returns (Status);
+}
+message Empty {}
+message HealthState { bool ready = 1; string instance = 2; }
+message Key { string invocation = 1; uint64 epoch = 2; }
+message Invocation {
+  Key key = 1;
+  string handler = 2;
+  string deadline = 3;
+  string traceparent = 4;
+  bytes input_jcs = 5;
+}
+message Status {
+  Key key = 1;
+  oneof disposition {
+    uint64 running_progress = 2;
+    bytes succeeded_output_jcs = 3;
+    string failed_error_code = 4;
+    bool cancelled = 5;
+  }
+}

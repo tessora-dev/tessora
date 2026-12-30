@@ -1,0 +1,752 @@
+[
+  {
+    "document": "openapi",
+    "operation": "create_case",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/cases",
+    "security": [
+      {
+        "identity": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human"
+      ],
+      "x-permission": "tessora.create_case",
+      "x-require-mtls-for": []
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "start",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs",
+    "security": [
+      {
+        "identity": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human"
+      ],
+      "x-permission": "tessora.start",
+      "x-require-mtls-for": []
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "query",
+    "method": "get",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}",
+    "security": [
+      {
+        "identity": []
+      },
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human",
+        "service"
+      ],
+      "x-permission": "tessora.query",
+      "x-require-mtls-for": [
+        "service"
+      ]
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "command",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/commands",
+    "security": [
+      {
+        "identity": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human"
+      ],
+      "x-permission": "tessora.command",
+      "x-require-mtls-for": []
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "signal",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/signals",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "external",
+        "service"
+      ],
+      "x-permission": "tessora.signal",
+      "x-require-mtls-for": [
+        "external",
+        "service"
+      ]
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "assertion",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/assertions",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "service"
+      ],
+      "x-permission": "tessora.assertion",
+      "x-require-mtls-for": [
+        "service"
+      ]
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "decide",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/human-tasks/{humanTaskId}/decisions",
+    "security": [
+      {
+        "identity": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human"
+      ],
+      "x-permission": "tessora.decide",
+      "x-require-mtls-for": []
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "claim",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/claim",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.claim",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "renew",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/renew",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.renew",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "release",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/release",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.release",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "stage",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/outputs",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.stage",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "complete",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/outputs/{output}/complete",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.complete",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "begin",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/begin",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.begin",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "record",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}/receipts",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "service"
+      ],
+      "x-permission": "tessora.record",
+      "x-require-mtls-for": [
+        "service"
+      ]
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "effect_status",
+    "method": "get",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}",
+    "security": [
+      {
+        "identity": []
+      },
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker",
+        "service",
+        "human"
+      ],
+      "x-permission": "tessora.effect_status",
+      "x-require-mtls-for": [
+        "worker",
+        "service"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "reconcile",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}/reconcile",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "service"
+      ],
+      "x-permission": "tessora.reconcile",
+      "x-require-mtls-for": [
+        "service"
+      ]
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "retry",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}/retry",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "service"
+      ],
+      "x-permission": "tessora.retry",
+      "x-require-mtls-for": [
+        "service"
+      ]
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "resolution",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}/resolutions",
+    "security": [
+      {
+        "identity": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human"
+      ],
+      "x-permission": "tessora.resolution",
+      "x-require-mtls-for": []
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "incident_command",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/incidents/{incident}/commands",
+    "security": [
+      {
+        "identity": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human"
+      ],
+      "x-permission": "tessora.incident_command",
+      "x-require-mtls-for": []
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "register",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/workers/register",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.register",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "advertise",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/workers/advertise",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.advertise",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "drain",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/workers/drain",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.drain",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "artifact_access",
+    "method": "post",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/artifact-access",
+    "security": [
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.artifact_access",
+      "x-require-mtls-for": [
+        "worker"
+      ],
+      "x-worker-transport": "nats-rpc-v1"
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "incident_list",
+    "method": "get",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/incidents",
+    "security": [
+      {
+        "identity": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human"
+      ],
+      "x-permission": "tessora.incident_read",
+      "x-require-mtls-for": []
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "incident_get",
+    "method": "get",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/incidents/{incident}",
+    "security": [
+      {
+        "identity": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human"
+      ],
+      "x-permission": "tessora.incident_read",
+      "x-require-mtls-for": []
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "runtime_describe",
+    "method": "get",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runtimes/{worker}",
+    "security": [
+      {
+        "identity": []
+      },
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human",
+        "service"
+      ],
+      "x-permission": "tessora.runtime_describe",
+      "x-require-mtls-for": [
+        "service"
+      ]
+    }
+  },
+  {
+    "document": "openapi",
+    "operation": "runtime_apply",
+    "method": "put",
+    "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runtimes/{worker}",
+    "security": [
+      {
+        "identity": []
+      },
+      {
+        "identity": [],
+        "workload": []
+      }
+    ],
+    "extensions": {
+      "x-identity-claims": "identity-claims.schema.json",
+      "x-principal": [
+        "human",
+        "service"
+      ],
+      "x-permission": "tessora.runtime_apply",
+      "x-require-mtls-for": [
+        "service"
+      ]
+    }
+  },
+  {
+    "document": "gateway.openapi",
+    "operation": "read_artifact",
+    "method": "get",
+    "path": "/v1/artifacts/{ref}/revisions/{revision}",
+    "security": [
+      {
+        "identity": [],
+        "workload": [],
+        "ticket": []
+      }
+    ],
+    "extensions": {
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.read_artifact",
+      "x-require-mtls-for": [
+        "worker"
+      ]
+    }
+  },
+  {
+    "document": "gateway.openapi",
+    "operation": "upload_part",
+    "method": "put",
+    "path": "/v1/uploads/{output}/{revision}/parts/{part}",
+    "security": [
+      {
+        "identity": [],
+        "workload": [],
+        "upload": []
+      }
+    ],
+    "extensions": {
+      "x-principal": [
+        "worker"
+      ],
+      "x-permission": "tessora.stage",
+      "x-require-mtls-for": [
+        "worker"
+      ]
+    }
+  },
+  {
+    "document": "local.openapi",
+    "operation": "health",
+    "method": "get",
+    "path": "/v1/health",
+    "security": [
+      {
+        "peerTLS": []
+      }
+    ],
+    "extensions": {
+      "x-private-listener": true,
+      "x-peer-auth": "uds-credential-or-mtls"
+    }
+  },
+  {
+    "document": "local.openapi",
+    "operation": "invoke",
+    "method": "post",
+    "path": "/v1/invocations",
+    "security": [
+      {
+        "peerTLS": []
+      }
+    ],
+    "extensions": {
+      "x-private-listener": true,
+      "x-peer-auth": "uds-credential-or-mtls"
+    }
+  },
+  {
+    "document": "local.openapi",
+    "operation": "inspect",
+    "method": "get",
+    "path": "/v1/invocations/{invocation}",
+    "security": [
+      {
+        "peerTLS": []
+      }
+    ],
+    "extensions": {
+      "x-private-listener": true,
+      "x-peer-auth": "uds-credential-or-mtls"
+    }
+  },
+  {
+    "document": "local.openapi",
+    "operation": "cancel",
+    "method": "delete",
+    "path": "/v1/invocations/{invocation}",
+    "security": [
+      {
+        "peerTLS": []
+      }
+    ],
+    "extensions": {
+      "x-private-listener": true,
+      "x-peer-auth": "uds-credential-or-mtls"
+    }
+  },
+  {
+    "document": "conductor.openapi",
+    "operation": "poll",
+    "method": "get",
+    "path": "/api/tasks/poll/{taskType}",
+    "security": [
+      {
+        "peerTLS": []
+      }
+    ],
+    "extensions": {
+      "x-private-listener": true,
+      "x-peer-auth": "authenticated-proxy-mtls"
+    }
+  },
+  {
+    "document": "conductor.openapi",
+    "operation": "batchPoll",
+    "method": "get",
+    "path": "/api/tasks/poll/batch/{taskType}",
+    "security": [
+      {
+        "peerTLS": []
+      }
+    ],
+    "extensions": {
+      "x-private-listener": true,
+      "x-peer-auth": "authenticated-proxy-mtls"
+    }
+  },
+  {
+    "document": "conductor.openapi",
+    "operation": "updateTask",
+    "method": "post",
+    "path": "/api/tasks",
+    "security": [
+      {
+        "peerTLS": []
+      }
+    ],
+    "extensions": {
+      "x-private-listener": true,
+      "x-peer-auth": "authenticated-proxy-mtls"
+    }
+  }
+]

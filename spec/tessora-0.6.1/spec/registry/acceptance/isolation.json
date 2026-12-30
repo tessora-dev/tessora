@@ -1,0 +1,48 @@
+{
+  "id": "isolation",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "foreign",
+      "expected": "invisible"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "spoof",
+      "expected": "denied"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "publish",
+      "expected": "published"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "hidden",
+      "expected": "invisible"
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:02Z",
+      "subject": "bundle",
+      "kind": "denied",
+      "previous": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-19T00:00:03Z",
+      "subject": "bundle",
+      "kind": "published",
+      "previous": "sha256:914fb27d18fc5384313b3e0274f4ddeaffe8d064dcc79166dadb960bfd024678"
+    }
+  ],
+  "state": "PUBLISHED",
+  "externalCalls": 0,
+  "recordCount": 1
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "lookup",
+    "path": "acceptance/lookup.json",
+    "digest": "sha256:c8d7fe3a16fd80d73becd27b3145b4a7c3033abbf8cac3f3507e8f0c321c3a05",
+    "tail": "sha256:d02f0ef8480ff6fffd633cf282abb779ffebe1e813d5ca9bc6edafb11e0c59b6",
+    "rows": 9,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "child",
+    "path": "acceptance/child.json",
+    "digest": "sha256:d23f8a25376617a9d1146e793ec9430dda1b722449c813d54ae5d3f1dcfc566c",
+    "tail": "sha256:21572cd51419103eba74051f1f24456c424b613291ceca413a5ab21ee1b5862c",
+    "rows": 6,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "sibling",
+    "path": "acceptance/sibling.json",
+    "digest": "sha256:8bb1d071c59508e2845856a41e4b95fb53c254885764874555ce6e6a1b225e65",
+    "tail": "sha256:10f0486a2f128605e11059e0b656b139ac2f291f8132857557ef71e33d50bd06",
+    "rows": 3,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "dependent",
+    "path": "acceptance/dependent.json",
+    "digest": "sha256:dedb01f08c3dfe7d1a24e1a9b6fc23ed810aed0daf7b8eaeb8fc8557b3637171",
+    "tail": "sha256:3ba6378abd3befe51e5df48f71e135f9ba4ba9058ffe1cd32e338df0cdd2f4a8",
+    "rows": 4,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "hourly",
+    "path": "acceptance/hourly.json",
+    "digest": "sha256:b4f7fdc117a4b558eda2759a082da9988ac9909e0df38937032b4aa17f4d6969",
+    "tail": "sha256:df4054c8339d79e40b9493c228793476f41fa6d606f400a16c9b1ce19402a021",
+    "rows": 6,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "latequeue",
+    "path": "acceptance/latequeue.json",
+    "digest": "sha256:01975aed25d7dc63ecf2a011674e467ed159c73cc4e8e4725610823b2e5b3907",
+    "tail": "sha256:66b60a41187601ddd31b71de8e2ee123c4f41b10d72dfbe231dc1bf46144c9b4",
+    "rows": 7,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "vendors",
+    "path": "acceptance/vendors.json",
+    "digest": "sha256:ab8b6121b2bd3da449c163aea758402b3dbf4161d6bce2807bf6fc44dae8d1d7",
+    "tail": "sha256:9b21507c1bd8d835b389bd7c491a0cddf6e73ccf4523ddd29bcf39cab523f996",
+    "rows": 9,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "blockedmail",
+    "path": "acceptance/blockedmail.json",
+    "digest": "sha256:c3b9fac999d65a43c9b02a8e638f63c34cca334fb5d7f8b3943aa37fc08d5375",
+    "tail": "sha256:abfa9707e77ae67ffd54b27c18afe492abefb610da56bdd2e5ff3e5e2a65a613",
+    "rows": 7,
+    "evidence": "NOT_RUN"
+  }
+]

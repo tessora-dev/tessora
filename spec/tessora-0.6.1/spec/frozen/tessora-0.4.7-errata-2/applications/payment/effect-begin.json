@@ -1,0 +1,36 @@
+{
+  "task": "transfer",
+  "epoch": 1,
+  "intent": {
+    "authority": "erp",
+    "subject": "po-2026-001",
+    "action": "payment.execute",
+    "unit": "part-01",
+    "extension": "sha256:59fa0680de3ab40c172983e8864c1b8d8dc47dbf134cc81bef1d629fc0676083",
+    "argumentsDigest": "sha256:c5a942053b7faa44774e4d2a88e10f39701245c8f56942f6a210312b153603d7",
+    "precondition": {
+      "resource": "account",
+      "revision": 3,
+      "binding": "sha256:d40b07d413c380f7bf7dfbed8d88557952672e1da49b6de7e94de8c3d5fac77a",
+      "requiredState": "ENABLED",
+      "validation": "at_execution"
+    }
+  },
+  "approval": "approval1",
+  "assertion": "matched1",
+  "arguments": {
+    "document": "po-2026-001",
+    "po": "po-2026-001",
+    "invoice": "inv-1",
+    "installment": "part-01",
+    "revision": 1,
+    "amountMinor": 2850000,
+    "currency": "TWD",
+    "beneficiary": "vendor-a",
+    "account": "account",
+    "accountRevision": 3,
+    "award": "sha256:2fd40d3f27c6c51663e75478a8912f63a82468f3cae7008ee01641c756cf73d4",
+    "terms": "sha256:7c17f2d2cdf3f427950f7af2e7ca07c3b4d68eed9595f80b98c400c2a390e328",
+    "match": "sha256:ac4625b95bd1e72ecad9e86a3004fa165e52c760a52dc7fba1bfcce9a7fde95e"
+  }
+}

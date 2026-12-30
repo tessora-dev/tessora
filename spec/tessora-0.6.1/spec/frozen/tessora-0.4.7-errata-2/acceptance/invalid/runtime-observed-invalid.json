@@ -1,0 +1,14 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "worker": "worker",
+  "session": "s1",
+  "generation": 1,
+  "state": "READY",
+  "running": 0,
+  "manifest": "sha256:c9ca367e1a027d8d0eebf743dbaf0124ab7f42b3e5a56392051ef5274c46d6f3",
+  "observedAt": "2026-12-19T00:00:00Z",
+  "setDigest": "sha256:29f328342648a1f0c9468cda9a4151e742655c9913ea2b282e275fbcd6feb862",
+  "instance": "pod1",
+  "sequence": 0
+}

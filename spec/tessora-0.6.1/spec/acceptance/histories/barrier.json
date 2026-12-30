@@ -1,0 +1,30 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "PolicyRevoked",
+    "actor": "pat",
+    "subject": "fake",
+    "body": {
+      "version": 2
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "AdmissionDenied",
+    "actor": "worker",
+    "subject": "fake",
+    "body": {
+      "reason": "revoked"
+    },
+    "previous": "sha256:d96d3b8aa2a8858e7e9b53346bc08c2d222a3bfdc2a960f0e3bb43f092fe9865"
+  }
+]

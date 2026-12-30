@@ -1,0 +1,11 @@
+{
+  "profile": "payment",
+  "authority": "erp",
+  "document": "po-2026-001",
+  "action": "payment.execute",
+  "unit": "part-01",
+  "delivery": "keyed_lookup",
+  "adapter": "sha256:fea2ccc047074cfdfadf3e392c717a120eedb54aae8f8b9804edd3fb3cce47dc",
+  "intentDigest": "sha256:c5a942053b7faa44774e4d2a88e10f39701245c8f56942f6a210312b153603d7",
+  "operationKey": "sha256:5d62993fb260b7b4a4c6a0e40c8546b318f3e1b5325c0ba3a3ca16aad1312834"
+}

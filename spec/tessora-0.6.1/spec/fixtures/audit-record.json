@@ -1,0 +1,12 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "trace": "trace1",
+  "actor": "gateway",
+  "action": "admit_tool",
+  "subject": "sha256:82e882df6872395e5ade9a1373d596888a0524a1bab95d1f0ff10309a5183952",
+  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+  "outcome": "permit",
+  "evidence": "sha256:8ad2b8bee52c7a7d82a70e9d81717183d362ad7b026ebc5b68aff91e64266598",
+  "at": "2026-12-19T00:00:02Z"
+}

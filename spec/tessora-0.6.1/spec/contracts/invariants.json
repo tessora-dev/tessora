@@ -1,0 +1,146 @@
+[
+  {
+    "source": "fixtures/workflow.json",
+    "targets": [
+      "fixtures/case-ir.json#/source",
+      "fixtures/release.json#/source"
+    ]
+  },
+  {
+    "source": "fixtures/case-ir.json",
+    "targets": [
+      "fixtures/release.json#/ir"
+    ]
+  },
+  {
+    "source": "fixtures/release.json",
+    "targets": [
+      "fixtures/case-start.json#/release",
+      "fixtures/deployment.json#/release",
+      "fixtures/case-view.json#/release"
+    ]
+  },
+  {
+    "source": "fixtures/form.json",
+    "targets": [
+      "fixtures/seat-policy.json#/form"
+    ]
+  },
+  {
+    "source": "fixtures/form-data.json",
+    "targets": [
+      "fixtures/vote-receipt.json#/formDigest"
+    ]
+  },
+  {
+    "source": "fixtures/seat-policy.json",
+    "targets": [
+      "fixtures/task.json#/policy",
+      "fixtures/vote-receipt.json#/policy"
+    ]
+  },
+  {
+    "source": "fixtures/score.json",
+    "targets": [
+      "fixtures/assertion.json#/fact"
+    ]
+  },
+  {
+    "source": "fixtures/decision-table.json",
+    "targets": [
+      "fixtures/decision-input.json#/table",
+      "fixtures/decision-result.json#/table"
+    ]
+  },
+  {
+    "source": "fixtures/decision-input.json",
+    "targets": [
+      "fixtures/decision-result.json#/input"
+    ]
+  },
+  {
+    "source": "fixtures/agent.json",
+    "targets": [
+      "fixtures/checkpoint.json#/agent",
+      "fixtures/session.json#/agent",
+      "fixtures/case-ir.json#/bindings/inspector"
+    ]
+  },
+  {
+    "source": "fixtures/price.json",
+    "targets": [
+      "fixtures/agent.json#/price",
+      "fixtures/reservation.json#/price"
+    ]
+  },
+  {
+    "source": "fixtures/tool.json",
+    "targets": [
+      "fixtures/agent.json#/tools/inspect",
+      "fixtures/tool-proposal.json#/tool"
+    ]
+  },
+  {
+    "source": "fixtures/tool-input.json",
+    "targets": [
+      "fixtures/tool-proposal.json#/arguments",
+      "fixtures/context.json#/items/0/digest"
+    ]
+  },
+  {
+    "source": "fixtures/tool-output.json",
+    "targets": [
+      "fixtures/observation.json#/toolOutput"
+    ]
+  },
+  {
+    "source": "fixtures/context.json",
+    "targets": [
+      "fixtures/tool-proposal.json#/context",
+      "fixtures/reservation.json#/context"
+    ]
+  },
+  {
+    "source": "fixtures/governance.json",
+    "targets": [
+      "fixtures/agent.json#/policy",
+      "fixtures/tool-proposal.json#/policy",
+      "fixtures/policy-evaluation.json#/policy"
+    ]
+  },
+  {
+    "source": "fixtures/observation.json",
+    "targets": [
+      "fixtures/checkpoint.json#/observation"
+    ]
+  },
+  {
+    "source": "fixtures/tool-proposal.json",
+    "targets": [
+      "fixtures/observation.json#/proposal",
+      "fixtures/policy-evaluation.json#/proposal"
+    ]
+  },
+  {
+    "source": "fixtures/task-command.json",
+    "targets": [
+      "fixtures/receipt.json#/command"
+    ]
+  },
+  {
+    "source": "fixtures/budget-profile.json",
+    "targets": [
+      "fixtures/case-ir.json#/bindings/child",
+      "fixtures/budget.json#/profile",
+      "applications/procurement/purchase-ir.json#/bindings/child",
+      "applications/procurement/bid-review-ir.json#/bindings/child"
+    ]
+  },
+  {
+    "source": "fixtures/parent-profile.json",
+    "targets": [
+      "fixtures/budget-profile.json#/parentProfile",
+      "fixtures/root-budget.json#/profile"
+    ]
+  }
+]

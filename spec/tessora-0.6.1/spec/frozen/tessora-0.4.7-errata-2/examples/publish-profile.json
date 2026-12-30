@@ -1,0 +1,15 @@
+{
+  "id": "k05_fixture",
+  "revision": 1,
+  "nodes": [
+    "start",
+    "task",
+    "end"
+  ],
+  "adapters": [
+    "http_v1",
+    "grpc_v1"
+  ],
+  "maxQuorum": 0,
+  "delegation": false
+}

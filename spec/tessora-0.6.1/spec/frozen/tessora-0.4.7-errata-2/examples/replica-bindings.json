@@ -1,0 +1,119 @@
+[
+  {
+    "session": {
+      "worker": "worker",
+      "session": "s1",
+      "sequence": 1,
+      "state": "ACTIVE",
+      "expires": "2026-12-19T00:00:45Z",
+      "bindings": [
+        {
+          "implementation": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+          "deploymentRevision": 1,
+          "pool": "count",
+          "executionClass": "cpu",
+          "stream": "wsal6emyo53ncikybfgalyrp6r4",
+          "consumer": "cciv245y7w6yftiba7hmog4xipm",
+          "filter": "ts.v1.company.demo.work.count.cpu",
+          "resultSubject": "ts.v1.company.demo.result.worker.pod1.s1"
+        }
+      ],
+      "protocol": {
+        "major": 1,
+        "minor": 3,
+        "enabled": [
+          "signed_rpc",
+          "call_cas",
+          "upload_parts",
+          "worker_sets",
+          "pulse_sequence"
+        ],
+        "offerDigest": "sha256:3775a28f7fd1dcc85d75b27870c36fbe534ba7f0674320cefa0a315de8309104"
+      },
+      "setDigest": "sha256:fa13e2ade885216e74c47adda62fd7888780b7016aaa65b35ff6fc1164b55b37",
+      "instance": "pod1",
+      "admittedGeneration": 1
+    },
+    "cancelFilter": "ts.v1.company.demo.runtime.worker.pod1.s1.cancel",
+    "cancelConsumer": "krltwqeehv5hwcm5o6of4jb3lea",
+    "fullDigest": "sha256:8ae7681087af4f6133aef38bc4876b20eee04ae08273f8133b815c7048270168"
+  },
+  {
+    "session": {
+      "worker": "worker",
+      "session": "s2",
+      "sequence": 1,
+      "state": "ACTIVE",
+      "expires": "2026-12-19T00:00:45Z",
+      "bindings": [
+        {
+          "implementation": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+          "deploymentRevision": 1,
+          "pool": "count",
+          "executionClass": "cpu",
+          "stream": "wsal6emyo53ncikybfgalyrp6r4",
+          "consumer": "cciv245y7w6yftiba7hmog4xipm",
+          "filter": "ts.v1.company.demo.work.count.cpu",
+          "resultSubject": "ts.v1.company.demo.result.worker.pod2.s2"
+        }
+      ],
+      "protocol": {
+        "major": 1,
+        "minor": 3,
+        "enabled": [
+          "signed_rpc",
+          "call_cas",
+          "upload_parts",
+          "worker_sets",
+          "pulse_sequence"
+        ],
+        "offerDigest": "sha256:3775a28f7fd1dcc85d75b27870c36fbe534ba7f0674320cefa0a315de8309104"
+      },
+      "setDigest": "sha256:fa13e2ade885216e74c47adda62fd7888780b7016aaa65b35ff6fc1164b55b37",
+      "instance": "pod2",
+      "admittedGeneration": 1
+    },
+    "cancelFilter": "ts.v1.company.demo.runtime.worker.pod2.s2.cancel",
+    "cancelConsumer": "k7ppclkqowwur7rvxmmuftadtjq",
+    "fullDigest": "sha256:fbde25aa0eb5a91fc6b763285980734ca0fb73350a50a5a522f651febecbbd79"
+  },
+  {
+    "session": {
+      "worker": "worker",
+      "session": "s3",
+      "sequence": 1,
+      "state": "ACTIVE",
+      "expires": "2026-12-19T00:00:45Z",
+      "bindings": [
+        {
+          "implementation": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+          "deploymentRevision": 1,
+          "pool": "count",
+          "executionClass": "cpu",
+          "stream": "wsal6emyo53ncikybfgalyrp6r4",
+          "consumer": "cciv245y7w6yftiba7hmog4xipm",
+          "filter": "ts.v1.company.demo.work.count.cpu",
+          "resultSubject": "ts.v1.company.demo.result.worker.pod3.s3"
+        }
+      ],
+      "protocol": {
+        "major": 1,
+        "minor": 3,
+        "enabled": [
+          "signed_rpc",
+          "call_cas",
+          "upload_parts",
+          "worker_sets",
+          "pulse_sequence"
+        ],
+        "offerDigest": "sha256:3775a28f7fd1dcc85d75b27870c36fbe534ba7f0674320cefa0a315de8309104"
+      },
+      "setDigest": "sha256:fa13e2ade885216e74c47adda62fd7888780b7016aaa65b35ff6fc1164b55b37",
+      "instance": "pod3",
+      "admittedGeneration": 1
+    },
+    "cancelFilter": "ts.v1.company.demo.runtime.worker.pod3.s3.cancel",
+    "cancelConsumer": "k7zyqroq5guloi76xd33lmz3hde",
+    "fullDigest": "sha256:fe7108ba1d3516e47fd71ef6b6676719feed8f93ba70352276364303c5f3b94b"
+  }
+]

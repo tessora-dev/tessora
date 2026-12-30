@@ -1,0 +1,385 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "payload": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "tenant": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "namespace": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "messageId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "dispatch": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "task": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "traceparent": {
+              "type": "string",
+              "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+              "not": {
+                "anyOf": [
+                  {
+                    "pattern": "^00-0{32}-"
+                  },
+                  {
+                    "pattern": "^00-[0-9a-f]{32}-0{16}-"
+                  }
+                ]
+              }
+            },
+            "worker": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "expires": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+              "format": "date-time",
+              "not": {
+                "pattern": "^0000-"
+              }
+            },
+            "usage": {
+              "type": "object",
+              "properties": {
+                "tokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "microUSD": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "tokens",
+                "microUSD"
+              ],
+              "additionalProperties": false
+            },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "SUCCEEDED"
+              ]
+            },
+            "outputRef": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "outputDigest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "capability": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "instance": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "session": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          "required": [
+            "tenant",
+            "namespace",
+            "messageId",
+            "dispatch",
+            "task",
+            "traceparent",
+            "worker",
+            "epoch",
+            "expires",
+            "usage",
+            "outcome",
+            "outputRef",
+            "outputDigest",
+            "capability",
+            "instance",
+            "session"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tenant": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "namespace": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "messageId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "dispatch": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "task": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "traceparent": {
+              "type": "string",
+              "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$",
+              "not": {
+                "anyOf": [
+                  {
+                    "pattern": "^00-0{32}-"
+                  },
+                  {
+                    "pattern": "^00-[0-9a-f]{32}-0{16}-"
+                  }
+                ]
+              }
+            },
+            "worker": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "expires": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+              "format": "date-time",
+              "not": {
+                "pattern": "^0000-"
+              }
+            },
+            "usage": {
+              "type": "object",
+              "properties": {
+                "tokens": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "microUSD": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "tokens",
+                "microUSD"
+              ],
+              "additionalProperties": false
+            },
+            "outcome": {
+              "type": "string",
+              "enum": [
+                "FAILED"
+              ]
+            },
+            "errorCode": {
+              "type": "string",
+              "enum": [
+                "provider_busy",
+                "bad_input",
+                "revoked",
+                "rejected",
+                "unexpected"
+              ]
+            },
+            "errorClass": {
+              "type": "string",
+              "enum": [
+                "transient",
+                "invalid_input",
+                "permission",
+                "business",
+                "internal"
+              ]
+            },
+            "capability": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "instance": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "session": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          "required": [
+            "tenant",
+            "namespace",
+            "messageId",
+            "dispatch",
+            "task",
+            "traceparent",
+            "worker",
+            "epoch",
+            "expires",
+            "usage",
+            "outcome",
+            "errorCode",
+            "errorClass",
+            "capability",
+            "instance",
+            "session"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "errorCode": {
+                    "type": "string",
+                    "enum": [
+                      "provider_busy"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "errorClass": {
+                    "type": "string",
+                    "enum": [
+                      "transient"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "errorCode": {
+                    "type": "string",
+                    "enum": [
+                      "bad_input"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "errorClass": {
+                    "type": "string",
+                    "enum": [
+                      "invalid_input"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "errorCode": {
+                    "type": "string",
+                    "enum": [
+                      "revoked"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "errorClass": {
+                    "type": "string",
+                    "enum": [
+                      "permission"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "errorCode": {
+                    "type": "string",
+                    "enum": [
+                      "rejected"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "errorClass": {
+                    "type": "string",
+                    "enum": [
+                      "business"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "errorCode": {
+                    "type": "string",
+                    "enum": [
+                      "unexpected"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "errorClass": {
+                    "type": "string",
+                    "enum": [
+                      "internal"
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "jws": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+[.][.][A-Za-z0-9_-]{86}$"
+    }
+  },
+  "required": [
+    "payload",
+    "jws"
+  ],
+  "additionalProperties": false
+}

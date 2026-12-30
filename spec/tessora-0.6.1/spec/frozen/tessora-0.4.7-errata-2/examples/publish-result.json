@@ -1,0 +1,24 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "dispatch": "dp",
+    "task": "publish",
+    "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+    "messageId": "published",
+    "worker": "publisher1",
+    "epoch": 1,
+    "expires": "2026-12-19T00:10:00Z",
+    "usage": {
+      "tokens": 0,
+      "microUSD": 0
+    },
+    "outcome": "SUCCEEDED",
+    "outputRef": "out",
+    "outputDigest": "sha256:78002a4bdab379bf0684178159a7a2a1d1844089ff3b8c600a541f85259ee28b",
+    "capability": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+    "instance": "podp",
+    "session": "sp"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtcmVzdWx0IiwidHlwIjoicmVzdWx0In0..RT4ZeYDRT5tA5_-lx7IT41nhuhJ63eh27mByMd1sY5ZqIJvXoQmfV95krSbDidtLZD3vMTT02ynYx__QuxBCBw"
+}

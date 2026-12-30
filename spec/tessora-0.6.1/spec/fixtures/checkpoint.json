@@ -1,0 +1,9 @@
+{
+  "session": "s1",
+  "through": 1,
+  "next": 2,
+  "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+  "previous": null,
+  "observation": "sha256:b651afd791b090774f7e3e55e67585142f43091a1440d489fab3cba3c7ceb8c6",
+  "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+}

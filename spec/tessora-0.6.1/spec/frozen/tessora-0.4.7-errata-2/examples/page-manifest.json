@@ -1,0 +1,11 @@
+{
+  "count": 1,
+  "pages": [
+    {
+      "first": 0,
+      "count": 1,
+      "digest": "sha256:3f2d3382920cf76f6c108c87a501b0c6742601774c5db8bd3d71732299a9d852",
+      "ref": "page1"
+    }
+  ]
+}

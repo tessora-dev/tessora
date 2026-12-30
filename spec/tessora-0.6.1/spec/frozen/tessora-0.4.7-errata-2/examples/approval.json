@@ -1,0 +1,11 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "caseId": "c",
+  "run": "r",
+  "grant": "g1",
+  "actor": "carol",
+  "policy": "sha256:4bae13aa626773f947662c410941a06bdff380f50acd222005cd907704a06e32",
+  "expires": "2026-12-19T00:10:00Z",
+  "target": "sha256:32ab68ca8557e2e283755ae157c59b61c605ed2e6df2c533ad0901771ee386ee"
+}

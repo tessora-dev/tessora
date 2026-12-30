@@ -1,0 +1,5077 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tessora dynamic profile",
+    "version": "0.5.5",
+    "description": "Service principals require both bearer and verified peer. Authorize current scope before resource disclosure."
+  },
+  "paths": {
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans": {
+      "post": {
+        "operationId": "dynamic_propose",
+        "security": [
+          {
+            "identity": []
+          },
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/proposal"
+                },
+                "example": {
+                  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+                  "version": 1,
+                  "state": "DRAFT"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "stale",
+                            "conflict"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "both",
+        "x-permission": "dynamic.propose",
+        "x-idempotency": "business",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/plan"
+              },
+              "example": {
+                "tenant": "company",
+                "namespace": "demo",
+                "id": "review1",
+                "author": "assistant",
+                "owner": "bob",
+                "mode": "ephemeral",
+                "version": 1,
+                "parent": null,
+                "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+                "source": "skill",
+                "skill": "sha256:d4057563fd551a5f4d5e17f4dbf9191fbff673ba708f0f59e85a1fee8847e7ed",
+                "nodes": [
+                  {
+                    "id": "lookup",
+                    "needs": [],
+                    "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+                    "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+                    "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+                    "input": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+                    "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+                    "effect": "read"
+                  }
+                ],
+                "requestedBoundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}": {
+      "get": {
+        "operationId": "dynamic_read",
+        "security": [
+          {
+            "identity": []
+          },
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/plan"
+                },
+                "example": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "id": "review1",
+                  "author": "assistant",
+                  "owner": "bob",
+                  "mode": "ephemeral",
+                  "version": 1,
+                  "parent": null,
+                  "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+                  "source": "skill",
+                  "skill": "sha256:d4057563fd551a5f4d5e17f4dbf9191fbff673ba708f0f59e85a1fee8847e7ed",
+                  "nodes": [
+                    {
+                      "id": "lookup",
+                      "needs": [],
+                      "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+                      "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+                      "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+                      "input": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+                      "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+                      "effect": "read"
+                    }
+                  ],
+                  "requestedBoundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "both",
+        "x-permission": "dynamic.read",
+        "x-idempotency": "none"
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/validate": {
+      "post": {
+        "operationId": "dynamic_validate",
+        "security": [
+          {
+            "identity": []
+          },
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assessment"
+                },
+                "example": {
+                  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+                  "boundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b",
+                  "required": [],
+                  "levels": [
+                    [
+                      "lookup"
+                    ]
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "both",
+        "x-permission": "dynamic.validate",
+        "x-idempotency": "none",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/preflight"
+              },
+              "example": {
+                "expected": 1,
+                "boundary": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "principal": "bob",
+                  "actor": "assistant",
+                  "owner": "bob",
+                  "capabilities": [
+                    "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+                  ],
+                  "permissions": [
+                    "records.read"
+                  ],
+                  "effects": [
+                    "read"
+                  ],
+                  "classification": "internal",
+                  "destinations": [
+                    "records"
+                  ],
+                  "limits": {
+                    "cpuMilli": 250,
+                    "memoryMiB": 128,
+                    "gpu": 0,
+                    "concurrency": 1,
+                    "tokens": 1000,
+                    "microUSD": 1000,
+                    "calls": 5,
+                    "durationSeconds": 300,
+                    "children": 2,
+                    "depth": 2,
+                    "replans": 2
+                  },
+                  "expires": "2026-12-19T00:05:00Z",
+                  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+                  "scopeGeneration": 1,
+                  "policyVersion": 1,
+                  "canSchedule": false,
+                  "canDelegate": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/simulate": {
+      "post": {
+        "operationId": "dynamic_simulate",
+        "security": [
+          {
+            "identity": []
+          },
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/simulation"
+                },
+                "example": {
+                  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+                  "stubs": [
+                    "sha256:c85066d12bfd0f56e93980463f70ea9a3d9dfad0d734fb9f5ad94994e9fce92d"
+                  ],
+                  "calls": 0,
+                  "billed": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "both",
+        "x-permission": "dynamic.simulate",
+        "x-idempotency": "none",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/preflight"
+              },
+              "example": {
+                "expected": 1,
+                "boundary": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "principal": "bob",
+                  "actor": "assistant",
+                  "owner": "bob",
+                  "capabilities": [
+                    "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+                  ],
+                  "permissions": [
+                    "records.read"
+                  ],
+                  "effects": [
+                    "read"
+                  ],
+                  "classification": "internal",
+                  "destinations": [
+                    "records"
+                  ],
+                  "limits": {
+                    "cpuMilli": 250,
+                    "memoryMiB": 128,
+                    "gpu": 0,
+                    "concurrency": 1,
+                    "tokens": 1000,
+                    "microUSD": 1000,
+                    "calls": 5,
+                    "durationSeconds": 300,
+                    "children": 2,
+                    "depth": 2,
+                    "replans": 2
+                  },
+                  "expires": "2026-12-19T00:05:00Z",
+                  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+                  "scopeGeneration": 1,
+                  "policyVersion": 1,
+                  "canSchedule": false,
+                  "canDelegate": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/revisions": {
+      "post": {
+        "operationId": "dynamic_revise",
+        "security": [
+          {
+            "identity": []
+          },
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/proposal"
+                },
+                "example": {
+                  "plan": "sha256:4c367c2c7aa5f9829acc3ba8690a83eb03593d0aae8ce529f927292613079717",
+                  "version": 2,
+                  "state": "DRAFT"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "stale",
+                            "conflict"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "both",
+        "x-permission": "dynamic.revise",
+        "x-idempotency": "business",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/revision"
+              },
+              "example": {
+                "expected": 1,
+                "plan": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "id": "review1",
+                  "author": "assistant",
+                  "owner": "bob",
+                  "mode": "ephemeral",
+                  "version": 2,
+                  "parent": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+                  "goal": "sha256:2d75da622e44768114d062b79c2f559d7b5a69687e9af509e68c5bfb1fe11a1f",
+                  "source": "skill",
+                  "skill": "sha256:d4057563fd551a5f4d5e17f4dbf9191fbff673ba708f0f59e85a1fee8847e7ed",
+                  "nodes": [
+                    {
+                      "id": "lookup",
+                      "needs": [],
+                      "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+                      "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+                      "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+                      "input": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+                      "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+                      "effect": "read"
+                    }
+                  ],
+                  "requestedBoundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b"
+                },
+                "reason": "refine"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/admissions": {
+      "post": {
+        "operationId": "dynamic_admit",
+        "security": [
+          {
+            "identity": []
+          },
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/signed-admission"
+                },
+                "example": {
+                  "payload": {
+                    "tenant": "company",
+                    "namespace": "demo",
+                    "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+                    "run": "run1",
+                    "generation": 1,
+                    "principal": "bob",
+                    "actor": "assistant",
+                    "boundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b",
+                    "budget": "host1budget",
+                    "bundles": [
+                      "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63"
+                    ],
+                    "issued": "2026-12-19T00:00:00Z",
+                    "expires": "2026-12-19T00:05:00Z",
+                    "evidence": [],
+                    "caseId": "host1case",
+                    "host": "sha256:a918daa88700201ff8232cb7e8cb13072fbeb301a2c0384825c189eab5bdb530",
+                    "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+                    "rootRun": "run1",
+                    "rootGeneration": 1,
+                    "activation": "sha256:8002fd9f7101b48c00575c0d10c96f1585e96fdbc9493ce568139bb94ea46b64",
+                    "delegated": null,
+                    "tick": null,
+                    "owner": "bob",
+                    "mode": "ephemeral"
+                  },
+                  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFkbWlzc2lvbi10ZXN0LTU1IiwidHlwIjoidGVzc29yYS1hZG1pc3Npb24tdjEifQ..sT4gxZEVx53Mm-pyYtQL4RNReLAcJweAkpk1VuzAWnyk_79OZztJ_G0oOw8L2RAgRY81JiJCCdey58zbNGjTCQ"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "stale",
+                            "conflict"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "both",
+        "x-permission": "dynamic.admit",
+        "x-idempotency": "business",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/admit"
+              },
+              "example": {
+                "expected": 1,
+                "boundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b",
+                "evidence": [],
+                "host": "sha256:a918daa88700201ff8232cb7e8cb13072fbeb301a2c0384825c189eab5bdb530",
+                "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+                "delegated": null,
+                "tick": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}": {
+      "get": {
+        "operationId": "dynamic_status",
+        "security": [
+          {
+            "identity": []
+          },
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/run"
+                },
+                "example": {
+                  "run": "run1",
+                  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+                  "generation": 1,
+                  "version": 1,
+                  "state": "ADMITTED",
+                  "lastSeq": 1,
+                  "caseId": "host1case",
+                  "rootRun": "run1",
+                  "mode": "ephemeral",
+                  "owner": "bob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "both",
+        "x-permission": "dynamic.status",
+        "x-idempotency": "none"
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/commands": {
+      "post": {
+        "operationId": "dynamic_control",
+        "security": [
+          {
+            "identity": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/run"
+                },
+                "example": {
+                  "run": "run1",
+                  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+                  "generation": 2,
+                  "version": 2,
+                  "state": "CANCELLING",
+                  "lastSeq": 2,
+                  "caseId": "host1case",
+                  "rootRun": "run1",
+                  "mode": "ephemeral",
+                  "owner": "bob"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "stale",
+                            "conflict"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "human",
+        "x-permission": "dynamic.control",
+        "x-idempotency": "business",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/control"
+              },
+              "example": {
+                "expected": 1,
+                "action": "cancel",
+                "reason": "withdraw",
+                "evidence": [],
+                "owner": null
+              }
+            }
+          }
+        }
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/delegations": {
+      "post": {
+        "operationId": "dynamic_delegate",
+        "security": [
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/allocation"
+                },
+                "example": {
+                  "delegation": "sha256:5725f41ed73edf808db21ecb921b0c59b429aeb8edee3bbe5eba37e194fca436",
+                  "childBoundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1",
+                  "parent": "sha256:8dce3cf046545b25bce8f800609dca5df9c20a4db5feb9e60bb3c89ec43628cf",
+                  "state": "AUTHORIZED"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "stale",
+                            "conflict"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "service",
+        "x-permission": "dynamic.delegate",
+        "x-idempotency": "business",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/delegation"
+              },
+              "example": {
+                "parent": "sha256:8dce3cf046545b25bce8f800609dca5df9c20a4db5feb9e60bb3c89ec43628cf",
+                "child": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "principal": "bob",
+                  "actor": "reader",
+                  "owner": "bob",
+                  "capabilities": [
+                    "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+                  ],
+                  "permissions": [
+                    "records.read"
+                  ],
+                  "effects": [
+                    "read"
+                  ],
+                  "classification": "internal",
+                  "destinations": [
+                    "records"
+                  ],
+                  "limits": {
+                    "cpuMilli": 250,
+                    "memoryMiB": 128,
+                    "gpu": 0,
+                    "concurrency": 1,
+                    "tokens": 200,
+                    "microUSD": 200,
+                    "calls": 1,
+                    "durationSeconds": 300,
+                    "children": 0,
+                    "depth": 1,
+                    "replans": 0
+                  },
+                  "expires": "2026-12-19T00:05:00Z",
+                  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+                  "scopeGeneration": 1,
+                  "policyVersion": 1,
+                  "canSchedule": false,
+                  "canDelegate": false
+                },
+                "ordinal": 1,
+                "activation": "sha256:ef8e28b423898f8758e892c7560dc60a48fb1448a15a289325379db35d27231e",
+                "destinationEvidence": null,
+                "childPlan": "sha256:e7b18b97d73dfce49347a80acd0d4763302305d9a65d4182faa4a857f4c4b86c"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/lineage": {
+      "get": {
+        "operationId": "dynamic_lineage",
+        "security": [
+          {
+            "identity": []
+          },
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/lineage"
+                },
+                "example": {
+                  "run": "run1",
+                  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+                  "actor": "assistant",
+                  "principal": "bob",
+                  "boundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b",
+                  "admission": "sha256:8dce3cf046545b25bce8f800609dca5df9c20a4db5feb9e60bb3c89ec43628cf",
+                  "parent": null,
+                  "truncated": false,
+                  "caseId": "host1case",
+                  "rootRun": "run1",
+                  "delegation": null,
+                  "activation": "sha256:8002fd9f7101b48c00575c0d10c96f1585e96fdbc9493ce568139bb94ea46b64"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "malformed"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unauthenticated"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "denied"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "invisible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invisible"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "expired"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "quota"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/problem"
+                    },
+                    {
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "unavailable"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "x-principal": "both",
+        "x-permission": "dynamic.lineage",
+        "x-idempotency": "none"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "identity": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "peer": {
+        "type": "mutualTLS"
+      }
+    },
+    "schemas": {
+      "problem": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "malformed",
+              "unauthenticated",
+              "denied",
+              "invisible",
+              "stale",
+              "conflict",
+              "expired",
+              "invalid",
+              "quota",
+              "unavailable"
+            ]
+          },
+          "pointer": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "reason",
+          "pointer"
+        ],
+        "additionalProperties": false
+      },
+      "boundary": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "namespace": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "principal": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "actor": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "pure",
+                "read",
+                "write",
+                "protected"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ]
+          },
+          "destinations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "cpuMilli": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "memoryMiB": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "gpu": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "concurrency": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              "tokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "microUSD": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "calls": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "durationSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "children": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 256
+              },
+              "depth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "replans": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 16
+              }
+            },
+            "required": [
+              "cpuMilli",
+              "memoryMiB",
+              "gpu",
+              "concurrency",
+              "tokens",
+              "microUSD",
+              "calls",
+              "durationSeconds",
+              "children",
+              "depth",
+              "replans"
+            ],
+            "additionalProperties": false
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "policy": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "scopeGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "policyVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "canSchedule": {
+            "type": "boolean"
+          },
+          "canDelegate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tenant",
+          "namespace",
+          "principal",
+          "actor",
+          "owner",
+          "capabilities",
+          "permissions",
+          "effects",
+          "classification",
+          "destinations",
+          "limits",
+          "expires",
+          "policy",
+          "scopeGeneration",
+          "policyVersion",
+          "canSchedule",
+          "canDelegate"
+        ],
+        "additionalProperties": false
+      },
+      "plan": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "namespace": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "author": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "simulation",
+              "ephemeral",
+              "personal",
+              "shared",
+              "managed",
+              "restricted"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goal": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "human",
+              "agent",
+              "skill"
+            ]
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "needs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "minItems": 0,
+                  "maxItems": 64,
+                  "uniqueItems": true
+                },
+                "bundle": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "capability": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "binding": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "input": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "outputSchema": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "effect": {
+                  "type": "string",
+                  "enum": [
+                    "pure",
+                    "read",
+                    "write",
+                    "protected"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "needs",
+                "bundle",
+                "capability",
+                "binding",
+                "input",
+                "outputSchema",
+                "effect"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "requestedBoundary": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "tenant",
+          "namespace",
+          "id",
+          "author",
+          "owner",
+          "mode",
+          "version",
+          "parent",
+          "goal",
+          "source",
+          "skill",
+          "nodes",
+          "requestedBoundary"
+        ],
+        "additionalProperties": false
+      },
+      "proposal": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT"
+            ]
+          }
+        },
+        "required": [
+          "plan",
+          "version",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "revision": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "plan": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "author": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "simulation",
+                  "ephemeral",
+                  "personal",
+                  "shared",
+                  "managed",
+                  "restricted"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "parent": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "goal": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "human",
+                  "agent",
+                  "skill"
+                ]
+              },
+              "skill": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "needs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      },
+                      "minItems": 0,
+                      "maxItems": 64,
+                      "uniqueItems": true
+                    },
+                    "bundle": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "capability": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "binding": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "input": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "outputSchema": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "effect": {
+                      "type": "string",
+                      "enum": [
+                        "pure",
+                        "read",
+                        "write",
+                        "protected"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "needs",
+                    "bundle",
+                    "capability",
+                    "binding",
+                    "input",
+                    "outputSchema",
+                    "effect"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "requestedBoundary": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "id",
+              "author",
+              "owner",
+              "mode",
+              "version",
+              "parent",
+              "goal",
+              "source",
+              "skill",
+              "nodes",
+              "requestedBoundary"
+            ],
+            "additionalProperties": false
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          }
+        },
+        "required": [
+          "expected",
+          "plan",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "preflight": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "boundary": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "principal": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "actor": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "permissions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "pure",
+                    "read",
+                    "write",
+                    "protected"
+                  ]
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              "destinations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "limits": {
+                "type": "object",
+                "properties": {
+                  "cpuMilli": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "memoryMiB": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "gpu": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "concurrency": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32
+                  },
+                  "tokens": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "microUSD": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "calls": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "durationSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "children": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 256
+                  },
+                  "depth": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8
+                  },
+                  "replans": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16
+                  }
+                },
+                "required": [
+                  "cpuMilli",
+                  "memoryMiB",
+                  "gpu",
+                  "concurrency",
+                  "tokens",
+                  "microUSD",
+                  "calls",
+                  "durationSeconds",
+                  "children",
+                  "depth",
+                  "replans"
+                ],
+                "additionalProperties": false
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "policy": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "scopeGeneration": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "policyVersion": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "canSchedule": {
+                "type": "boolean"
+              },
+              "canDelegate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "principal",
+              "actor",
+              "owner",
+              "capabilities",
+              "permissions",
+              "effects",
+              "classification",
+              "destinations",
+              "limits",
+              "expires",
+              "policy",
+              "scopeGeneration",
+              "policyVersion",
+              "canSchedule",
+              "canDelegate"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "expected",
+          "boundary"
+        ],
+        "additionalProperties": false
+      },
+      "assessment": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "boundary": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "required": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "publisher",
+                "approver",
+                "destination"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true
+            },
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "plan",
+          "boundary",
+          "required",
+          "levels"
+        ],
+        "additionalProperties": false
+      },
+      "admit": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "boundary": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "host": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "budgetProfile": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "delegated": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "parent": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "activation": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "delegation": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "sourceNamespace": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "acceptance": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "parent",
+                  "activation",
+                  "delegation",
+                  "sourceNamespace",
+                  "acceptance"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tick": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "schedule": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "due": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "mandate": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "schedule",
+                  "generation",
+                  "due",
+                  "mandate"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expected",
+          "boundary",
+          "evidence",
+          "host",
+          "budgetProfile",
+          "delegated",
+          "tick"
+        ],
+        "additionalProperties": false
+      },
+      "admission": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "namespace": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "plan": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "principal": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "actor": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "boundary": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "budget": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "bundles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "minItems": 1,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "issued": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "host": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "budgetProfile": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "rootRun": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "rootGeneration": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "activation": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "delegated": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "parent": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "activation": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "delegation": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  },
+                  "sourceNamespace": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "acceptance": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "parent",
+                  "activation",
+                  "delegation",
+                  "sourceNamespace",
+                  "acceptance"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tick": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "schedule": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "due": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "Z$"
+                  },
+                  "mandate": {
+                    "type": "string",
+                    "pattern": "^sha256:[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "schedule",
+                  "generation",
+                  "due",
+                  "mandate"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ephemeral",
+              "personal",
+              "shared",
+              "managed",
+              "restricted"
+            ]
+          }
+        },
+        "required": [
+          "tenant",
+          "namespace",
+          "plan",
+          "run",
+          "generation",
+          "principal",
+          "actor",
+          "boundary",
+          "budget",
+          "bundles",
+          "issued",
+          "expires",
+          "evidence",
+          "caseId",
+          "host",
+          "budgetProfile",
+          "rootRun",
+          "rootGeneration",
+          "activation",
+          "delegated",
+          "tick",
+          "owner",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "signed-admission": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "plan": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "run": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "generation": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "principal": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "actor": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "boundary": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "budget": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "bundles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "minItems": 1,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "issued": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "caseId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "host": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "budgetProfile": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "rootRun": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "rootGeneration": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "activation": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "delegated": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "parent": {
+                        "type": "string",
+                        "pattern": "^sha256:[a-f0-9]{64}$"
+                      },
+                      "activation": {
+                        "type": "string",
+                        "pattern": "^sha256:[a-f0-9]{64}$"
+                      },
+                      "delegation": {
+                        "type": "string",
+                        "pattern": "^sha256:[a-f0-9]{64}$"
+                      },
+                      "sourceNamespace": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      },
+                      "acceptance": {
+                        "type": "string",
+                        "pattern": "^sha256:[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "parent",
+                      "activation",
+                      "delegation",
+                      "sourceNamespace",
+                      "acceptance"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tick": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "schedule": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      },
+                      "generation": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "due": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "Z$"
+                      },
+                      "mandate": {
+                        "type": "string",
+                        "pattern": "^sha256:[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "schedule",
+                      "generation",
+                      "due",
+                      "mandate"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "ephemeral",
+                  "personal",
+                  "shared",
+                  "managed",
+                  "restricted"
+                ]
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "plan",
+              "run",
+              "generation",
+              "principal",
+              "actor",
+              "boundary",
+              "budget",
+              "bundles",
+              "issued",
+              "expires",
+              "evidence",
+              "caseId",
+              "host",
+              "budgetProfile",
+              "rootRun",
+              "rootGeneration",
+              "activation",
+              "delegated",
+              "tick",
+              "owner",
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          "jws": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+[.][.][A-Za-z0-9_-]{86}$"
+          }
+        },
+        "required": [
+          "payload",
+          "jws"
+        ],
+        "additionalProperties": false
+      },
+      "control": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "pause",
+              "resume",
+              "cancel",
+              "transfer"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expected",
+          "action",
+          "reason",
+          "evidence",
+          "owner"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "transfer"
+                ]
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              }
+            }
+          },
+          {
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "pause",
+                  "resume",
+                  "cancel"
+                ]
+              },
+              "owner": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "run": {
+        "type": "object",
+        "properties": {
+          "run": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "plan": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ADMITTED",
+              "RUNNING",
+              "PAUSED",
+              "WAITING",
+              "FENCED",
+              "CANCELLING",
+              "CANCELLED",
+              "COMPLETED",
+              "FAILED"
+            ]
+          },
+          "lastSeq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "rootRun": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ephemeral",
+              "personal",
+              "shared",
+              "managed",
+              "restricted"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          }
+        },
+        "required": [
+          "run",
+          "plan",
+          "generation",
+          "version",
+          "state",
+          "lastSeq",
+          "caseId",
+          "rootRun",
+          "mode",
+          "owner"
+        ],
+        "additionalProperties": false
+      },
+      "delegation": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "child": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "principal": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "actor": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^sha256:[a-f0-9]{64}$"
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "permissions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "pure",
+                    "read",
+                    "write",
+                    "protected"
+                  ]
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "classification": {
+                "type": "string",
+                "enum": [
+                  "public",
+                  "internal",
+                  "confidential",
+                  "restricted"
+                ]
+              },
+              "destinations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": true
+              },
+              "limits": {
+                "type": "object",
+                "properties": {
+                  "cpuMilli": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "memoryMiB": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "gpu": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "concurrency": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 32
+                  },
+                  "tokens": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "microUSD": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "calls": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "durationSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "children": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 256
+                  },
+                  "depth": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8
+                  },
+                  "replans": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16
+                  }
+                },
+                "required": [
+                  "cpuMilli",
+                  "memoryMiB",
+                  "gpu",
+                  "concurrency",
+                  "tokens",
+                  "microUSD",
+                  "calls",
+                  "durationSeconds",
+                  "children",
+                  "depth",
+                  "replans"
+                ],
+                "additionalProperties": false
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "policy": {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              "scopeGeneration": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "policyVersion": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "canSchedule": {
+                "type": "boolean"
+              },
+              "canDelegate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "principal",
+              "actor",
+              "owner",
+              "capabilities",
+              "permissions",
+              "effects",
+              "classification",
+              "destinations",
+              "limits",
+              "expires",
+              "policy",
+              "scopeGeneration",
+              "policyVersion",
+              "canSchedule",
+              "canDelegate"
+            ],
+            "additionalProperties": false
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "activation": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "destinationEvidence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "childPlan": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "parent",
+          "child",
+          "ordinal",
+          "activation",
+          "destinationEvidence",
+          "childPlan"
+        ],
+        "additionalProperties": false
+      },
+      "allocation": {
+        "type": "object",
+        "properties": {
+          "delegation": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "childBoundary": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "parent": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "AUTHORIZED"
+            ]
+          }
+        },
+        "required": [
+          "delegation",
+          "childBoundary",
+          "parent",
+          "state"
+        ],
+        "additionalProperties": false
+      },
+      "lineage": {
+        "type": "object",
+        "properties": {
+          "run": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "plan": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "actor": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "principal": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "boundary": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "admission": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "rootRun": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "delegation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activation": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "run",
+          "plan",
+          "actor",
+          "principal",
+          "boundary",
+          "admission",
+          "parent",
+          "truncated",
+          "caseId",
+          "rootRun",
+          "delegation",
+          "activation"
+        ],
+        "additionalProperties": false
+      },
+      "profile-proposal": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "profile": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "scope": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "authority": {
+            "type": "string",
+            "enum": [
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "parent",
+          "profile",
+          "scope",
+          "authority"
+        ],
+        "additionalProperties": false
+      },
+      "simulation": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          "stubs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^sha256:[a-f0-9]{64}$"
+            },
+            "minItems": 0,
+            "maxItems": 64,
+            "uniqueItems": true
+          },
+          "calls": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "billed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "plan",
+          "stubs",
+          "calls",
+          "billed"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

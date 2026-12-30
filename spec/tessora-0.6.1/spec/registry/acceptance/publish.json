@@ -1,0 +1,67 @@
+{
+  "id": "publish",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "validate",
+      "expected": "valid"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "publish",
+      "expected": "published"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "retry",
+      "expected": "replay"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "inspect",
+      "expected": "visible"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "revoke",
+      "expected": "revoked"
+    },
+    {
+      "order": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "action": "project",
+      "expected": "denied"
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:02Z",
+      "subject": "bundle",
+      "kind": "published",
+      "previous": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-19T00:00:05Z",
+      "subject": "bundle",
+      "kind": "revoked",
+      "previous": "sha256:8daa35f378b601eba34a666711a0be7bbb619af97ae1774b0a5607378dbc0270"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-19T00:00:06Z",
+      "subject": "bundle",
+      "kind": "denied",
+      "previous": "sha256:b53a36369715da17deebaa3f66eae2783d8983e93daad7df4738abcce18968ff"
+    }
+  ],
+  "state": "REVOKED",
+  "externalCalls": 0,
+  "recordCount": 1
+}

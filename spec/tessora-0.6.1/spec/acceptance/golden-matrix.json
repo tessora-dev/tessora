@@ -1,0 +1,425 @@
+[
+  {
+    "id": "resume",
+    "profile": "core",
+    "history": "acceptance/histories/resume.json",
+    "schedule": "acceptance/schedules/resume.json",
+    "historyDigest": "sha256:e83752c068bc7fb0a736b9ccec991f4611481c212f866cc774f78646bc6c21a3",
+    "scheduleDigest": "sha256:9925955e080720e665f6a8af59c7e7f592fa238b375c409dc7da4b3205093c2e",
+    "lastHash": "sha256:bd97a3d853221813c96cc0ac3bbeeb4530ae2fce729afc9177c7d234aa9fb1ab",
+    "rows": 167,
+    "state": "COMPLETED",
+    "counters": {
+      "modelCalls": 41,
+      "toolCalls": 41,
+      "charges": 41,
+      "tokens": 2870,
+      "microUSD": 3895
+    },
+    "stateOf": "session",
+    "evidenceSources": [
+      "meter",
+      "provider"
+    ]
+  },
+  {
+    "id": "depleted",
+    "profile": "core",
+    "history": "acceptance/histories/depleted.json",
+    "schedule": "acceptance/schedules/depleted.json",
+    "historyDigest": "sha256:4b53087fb92a3b4cc9c84f0e69aed971b58a491a94793f09ac0a27c78f3138fc",
+    "scheduleDigest": "sha256:ef86107cfed0df27645558f93f467e191db5ec4d89c2f3d7c134392031acaab5",
+    "lastHash": "sha256:6dedcc56e9a340d675b4bdc915137eea92a9918a421b7dc8439a5b81a1e52bf9",
+    "rows": 163,
+    "state": "BLOCKED",
+    "counters": {
+      "modelCalls": 40,
+      "toolCalls": 40,
+      "charges": 40,
+      "tokens": 2800,
+      "microUSD": 3800
+    },
+    "stateOf": "session",
+    "evidenceSources": [
+      "meter",
+      "provider"
+    ]
+  },
+  {
+    "id": "untrusted",
+    "profile": "core",
+    "history": "acceptance/histories/untrusted.json",
+    "schedule": "acceptance/schedules/untrusted.json",
+    "historyDigest": "sha256:ddb4ff591ef2a72816face437ca65560504644842a7febf7c508b181fd45567b",
+    "scheduleDigest": "sha256:9d95c92e071152ebfec0916aada3178c92bc4ed138505121636d86a051113867",
+    "lastHash": "sha256:a2ed941fdc589fa2f965df4e2536012315dc81862a924c52c2f114dcb9c7aab9",
+    "rows": 2,
+    "state": "BLOCKED",
+    "counters": {
+      "toolCalls": 0,
+      "providerWrites": 0
+    },
+    "stateOf": "session",
+    "evidenceSources": [
+      "provider"
+    ]
+  },
+  {
+    "id": "unknown",
+    "profile": "core",
+    "history": "acceptance/histories/unknown.json",
+    "schedule": "acceptance/schedules/unknown.json",
+    "historyDigest": "sha256:f580f9b5f4d5ccf55ef3fe8c7ec7a192ce65ddd6a24eea2fa1900161a5f6f47f",
+    "scheduleDigest": "sha256:b4e62c6f9c12979fca322812aed7a63ebbbc5f1d3e363f89cc4b2904ffe7a36d",
+    "lastHash": "sha256:922693065ce71b0cced18ab5e45fff2f631c9f6bcc1f8a16f96908ab03c5542c",
+    "rows": 3,
+    "state": "WAITING",
+    "counters": {
+      "modelCalls": 1,
+      "heldTokens": 100,
+      "heldMicroUSD": 145,
+      "charges": 0
+    },
+    "stateOf": "session",
+    "evidenceSources": [
+      "meter",
+      "provider"
+    ]
+  },
+  {
+    "id": "delegate",
+    "profile": "core",
+    "history": "acceptance/histories/delegate.json",
+    "schedule": "acceptance/schedules/delegate.json",
+    "historyDigest": "sha256:66d6475b9945de92ec581bf264f497b4d0ab8ea3e654f60c019de50564576ffb",
+    "scheduleDigest": "sha256:907902ac412956087c6d5fd6aed4fb1192e96ebd2724eb8b66db54529d74679e",
+    "lastHash": "sha256:8a0dbc58c94be7a95d11507337f8a5c4e4f36ee42b427010263ba874488f1dcc",
+    "rows": 5,
+    "state": "BLOCKED",
+    "counters": {
+      "votes": 0,
+      "escalations": 1
+    },
+    "stateOf": "task",
+    "evidenceSources": [
+      "case-audit"
+    ]
+  },
+  {
+    "id": "manager",
+    "profile": "core",
+    "history": "acceptance/histories/manager.json",
+    "schedule": "acceptance/schedules/manager.json",
+    "historyDigest": "sha256:df54036cc6df1dd895f8316520178a34d0ac2f20353ab9f7e7b7eb9e9cb70371",
+    "scheduleDigest": "sha256:dc5b38718da630ad51e0054d0d456481ab8e63fa9e70ddcf98720125b58f44a3",
+    "lastHash": "sha256:4632ddd4a1412b9d91df6c17b2d0458b961336bf8c5a655d87a2ed264f6903d0",
+    "rows": 6,
+    "state": "APPROVED",
+    "counters": {
+      "votes": 1
+    },
+    "stateOf": "task",
+    "evidenceSources": [
+      "case-audit"
+    ]
+  },
+  {
+    "id": "signal",
+    "profile": "core",
+    "history": "acceptance/histories/signal.json",
+    "schedule": "acceptance/schedules/signal.json",
+    "historyDigest": "sha256:9dcf6eb028e3933cbf8f2be90ffa90d266dced5ee18a526b33654597ff685d69",
+    "scheduleDigest": "sha256:0fa263d4994c8d0edb982542c84aaead391b18687745a9e241c3ca529b90d266",
+    "lastHash": "sha256:8a7ed2d88311112c5bc51b3f29f5499cd39b0eae78267d6cb0deb2c1c3bafa5b",
+    "rows": 2,
+    "state": "WAITING",
+    "counters": {
+      "consumptions": 1,
+      "grants": 0
+    },
+    "stateOf": "case",
+    "evidenceSources": [
+      "case-audit"
+    ]
+  },
+  {
+    "id": "decision",
+    "profile": "core",
+    "history": "acceptance/histories/decision.json",
+    "schedule": "acceptance/schedules/decision.json",
+    "historyDigest": "sha256:4757e146c78ad5addbe14169b70436e26a3b12c12ed3b671ed4e0b5cbe58a4cd",
+    "scheduleDigest": "sha256:d489ff6c0c390cc83af880534fb0f7f43952c5da69159bc8e96070d9bc991737",
+    "lastHash": "sha256:d90d6e378fb9608cf0f6c637bb28819ad64c070559708ffdfe14b56317dec534",
+    "rows": 4,
+    "state": "COMPLETED",
+    "counters": {
+      "routes": 1,
+      "merges": 1
+    },
+    "stateOf": "case",
+    "evidenceSources": [
+      "case-audit"
+    ]
+  },
+  {
+    "id": "correction",
+    "profile": "procurement",
+    "history": "acceptance/histories/correction.json",
+    "schedule": "acceptance/schedules/correction.json",
+    "historyDigest": "sha256:90ca408f81fe924cf48834dc18b85f18fffebc2f3125ee085714ced8c228f21e",
+    "scheduleDigest": "sha256:82c5f558e578c35075b5b5d6bc7ec809ddc2f2844debed0c4ff4ab98ee1883d8",
+    "lastHash": "sha256:4bf130ff412f2fab4a19d23e32899b0002f558505983904f32805327bdc512ce",
+    "rows": 8,
+    "state": "BLOCKED",
+    "counters": {
+      "corrections": 3,
+      "orders": 0
+    },
+    "stateOf": "case",
+    "evidenceSources": [
+      "case-audit",
+      "provider"
+    ]
+  },
+  {
+    "id": "purchase",
+    "profile": "procurement",
+    "history": "acceptance/histories/purchase.json",
+    "schedule": "acceptance/schedules/purchase.json",
+    "historyDigest": "sha256:4216350faa06fe15496c4a2cb352978afbc66f61e366b77a72608e094fed50e1",
+    "scheduleDigest": "sha256:f951238fdc61e19311e40c07a5282c5f6fdd5d2ad4e431ba13b485a24afbd8be",
+    "lastHash": "sha256:fa99279a27171330a372b02c60709147f8cc9a36f2fe4135b5277bff01b70785",
+    "rows": 27,
+    "state": "COMPLETED",
+    "counters": {
+      "bids": 3,
+      "reviews": 6,
+      "orders": 1,
+      "settlementWrites": 1,
+      "lookups": 1,
+      "financeApprovals": 1
+    },
+    "stateOf": "case",
+    "evidenceSources": [
+      "case-audit",
+      "provider"
+    ]
+  },
+  {
+    "id": "veto",
+    "profile": "core",
+    "history": "acceptance/histories/veto.json",
+    "schedule": "acceptance/schedules/veto.json",
+    "historyDigest": "sha256:9d612f3fedbbc7e43df90c906ed4af464f9644cedd7743a904e9387196c7ce63",
+    "scheduleDigest": "sha256:87b8bfdfe71bb02b16e88b47aebc3c12c87f4080a9101d1482de4bba871d4c9c",
+    "lastHash": "sha256:fce51f28d75d260acce3d52f338be94d1720ee1cdef6383673ffc269916f1e1f",
+    "rows": 4,
+    "state": "REJECTED",
+    "counters": {
+      "votes": 2,
+      "grants": 0
+    },
+    "stateOf": "task",
+    "evidenceSources": [
+      "case-audit"
+    ]
+  },
+  {
+    "id": "cancel",
+    "profile": "core",
+    "history": "acceptance/histories/cancel.json",
+    "schedule": "acceptance/schedules/cancel.json",
+    "historyDigest": "sha256:e44a70c74108928dd1b0f211179cb0c20c9d52f6ad60d0a79b4892bb227f39d0",
+    "scheduleDigest": "sha256:8caef1df8b50a3f92d05b4584cf784ce526d9036f7384c30a99c539ffb074158",
+    "lastHash": "sha256:054d7dcfc9a62f1bcde4034f8d8fb3f51087d84a209380bbc0bee80d731cd415",
+    "rows": 6,
+    "state": "CANCELLED",
+    "counters": {
+      "modelCalls": 1,
+      "toolCalls": 0,
+      "charges": 1,
+      "heldTokens": 0
+    },
+    "stateOf": "session",
+    "evidenceSources": [
+      "meter",
+      "provider"
+    ]
+  },
+  {
+    "id": "inspection",
+    "profile": "core",
+    "history": "acceptance/histories/inspection.json",
+    "schedule": "acceptance/schedules/inspection.json",
+    "historyDigest": "sha256:530dd64b28ec1b1278f35e42f9862d5911f5aadeaca40fba691c51680fdb8beb",
+    "scheduleDigest": "sha256:a3bc4b85b9ea33aba5b469231594a1069dcb85de5a5744c4622ad75b6cd1312b",
+    "lastHash": "sha256:3c4944866dfdccfc2258859342c5acc6873086ab0be08717ddd0ec63549ed1ca",
+    "rows": 14,
+    "state": "COMPLETED",
+    "counters": {
+      "modelCalls": 1,
+      "toolCalls": 1,
+      "votes": 1,
+      "consumptions": 2,
+      "merges": 1
+    },
+    "stateOf": "case",
+    "evidenceSources": [
+      "case-audit",
+      "provider"
+    ]
+  },
+  {
+    "id": "manual",
+    "profile": "core",
+    "history": "acceptance/histories/manual.json",
+    "schedule": "acceptance/schedules/manual.json",
+    "stateOf": "session",
+    "state": "READY",
+    "counters": {
+      "modelCalls": 1,
+      "charges": 1,
+      "heldMicroUSD": 0,
+      "toolCalls": 0
+    },
+    "historyDigest": "sha256:ca945b078afc68d5420f7b00dc956ac43471982ddb393b064d4781f6f38458cd",
+    "scheduleDigest": "sha256:35cd2a9910a8886f22532a16552cb4071d5d31e4f7f01e780ca74fc218a43354",
+    "lastHash": "sha256:7470e396faca1c658f9fa2bbd2d44a7f3920dfc6682fff0ae3ca15d485f74565",
+    "rows": 6,
+    "evidenceSources": [
+      "meter",
+      "provider"
+    ]
+  },
+  {
+    "id": "two-cases",
+    "profile": "core",
+    "history": "acceptance/histories/two-cases.json",
+    "schedule": "acceptance/schedules/two-cases.json",
+    "stateOf": "budget",
+    "state": "FUNDED",
+    "counters": {
+      "tokens": 140,
+      "microUSD": 190,
+      "charges": 2
+    },
+    "historyDigest": "sha256:ce0d47d36db33a7736b90ead6c33adce6e1ecd3540e29a2168c43985d0fedafe",
+    "scheduleDigest": "sha256:9728c9c0928e15913935a23fb41cc420edec1df8d329051f2e13b50940457461",
+    "lastHash": "sha256:d64f1ecb167b9babe8d7234bad574e35cdafc6ed488706340ad1abd3d386e96c",
+    "rows": 4,
+    "evidenceSources": [
+      "meter"
+    ]
+  },
+  {
+    "id": "topup",
+    "profile": "core",
+    "history": "acceptance/histories/topup.json",
+    "schedule": "acceptance/schedules/topup.json",
+    "stateOf": "budget",
+    "state": "FUNDED",
+    "counters": {
+      "fundedTokens": 10000
+    },
+    "historyDigest": "sha256:fe33d7f92358a40f3bed9799cd944a0089b9e827772b64528a948252c5b8b972",
+    "scheduleDigest": "sha256:62f16780bfb769b245a203a99df0719fddc8a7faee7d95c813758080191c6d61",
+    "lastHash": "sha256:62e05f309be14f90840a29f3c94d5312e3d123608d86831b2bdfa9855afa41be",
+    "rows": 2,
+    "evidenceSources": [
+      "meter"
+    ]
+  },
+  {
+    "id": "drain",
+    "profile": "operations",
+    "history": "acceptance/histories/drain.json",
+    "schedule": "acceptance/schedules/drain.json",
+    "historyDigest": "sha256:581aa86e1cbd7a45c647b1c5e24ae65c39fdc847eb1f39d79aab30a80cc4ada8",
+    "scheduleDigest": "sha256:9ca66eee6726f7c09b88026f00049eebbef33ff739a133afb2d218e5f02eadbd",
+    "lastHash": "sha256:010cfecc860b9cab4a24ba5f7f77d250698aa49f07e19c7e4a1504d27aab40bc",
+    "rows": 3,
+    "state": "DISABLED",
+    "stateOf": "scope",
+    "counters": {
+      "timerEffects": 1
+    },
+    "evidenceSources": [
+      "case-audit"
+    ]
+  },
+  {
+    "id": "overage",
+    "profile": "operations",
+    "history": "acceptance/histories/overage.json",
+    "schedule": "acceptance/schedules/overage.json",
+    "historyDigest": "sha256:fd61799fab4c41a54051f43a0afe5b35770bf89df7a5504e2d17b01ed4d30510",
+    "scheduleDigest": "sha256:a945b3060d69a9db9ccad8dcc86ec0dd35a02c070c513922ad0f0b28f4f61d90",
+    "lastHash": "sha256:bfd13fe7db2dc2878f23575e630a4d373b707c6e6d609c4bbb0299b2beed60c3",
+    "rows": 4,
+    "state": "SETTLED",
+    "stateOf": "liability",
+    "counters": {
+      "excess": 30,
+      "tokens": 70,
+      "microUSD": 145,
+      "charges": 1
+    },
+    "evidenceSources": [
+      "meter"
+    ]
+  },
+  {
+    "id": "handoff",
+    "profile": "operations",
+    "history": "acceptance/histories/handoff.json",
+    "schedule": "acceptance/schedules/handoff.json",
+    "historyDigest": "sha256:1539d5bc40393220236ec73c8a75688ce3451edbda68ca4cf08ea1d2a8a72637",
+    "scheduleDigest": "sha256:aea1a8edcd4e6807649b4ef52edebfbadc508790db183e7f18e9f81ea00af805",
+    "lastHash": "sha256:e3c8e3ce0944227f7af42dfa5227996f458caa0382100170e6fdd8c3bd4133b4",
+    "rows": 4,
+    "state": "OPEN",
+    "stateOf": "case",
+    "counters": {
+      "applied": 3
+    },
+    "evidenceSources": [
+      "case-audit"
+    ]
+  },
+  {
+    "id": "barrier",
+    "profile": "operations",
+    "history": "acceptance/histories/barrier.json",
+    "schedule": "acceptance/schedules/barrier.json",
+    "historyDigest": "sha256:d6a5c5f95d07e54821cbb6344e67660b97e866202b6c4af5a8e043b5e1908bbf",
+    "scheduleDigest": "sha256:1f5038957975c4497afd078491f5baf345d6ca539e5ee4721044460d7019c5b1",
+    "lastHash": "sha256:d09df225832c203efb1881d0edba36d035bbfc1d91364237595dd716a23d9fb9",
+    "rows": 2,
+    "state": "DISABLED",
+    "stateOf": "route",
+    "counters": {
+      "dispatches": 0
+    },
+    "evidenceSources": [
+      "provider"
+    ]
+  },
+  {
+    "id": "delegate-guard",
+    "profile": "operations",
+    "history": "acceptance/histories/delegate-guard.json",
+    "schedule": "acceptance/schedules/delegate-guard.json",
+    "historyDigest": "sha256:b84c7d2380d0e8002764c37f95409213f675bb9801bc8719b3d6abd05cb824b2",
+    "scheduleDigest": "sha256:2cb88e97937a9751e4f7d62173aec32832494d0a83343fe1820695c28ccb008e",
+    "lastHash": "sha256:ea7b9b9df635ee16362aa1dc8dc01a046a22cc95b6f31686de61c7ce6ce8b163",
+    "rows": 1,
+    "state": "OPEN",
+    "stateOf": "task",
+    "counters": {
+      "delegations": 1
+    },
+    "evidenceSources": [
+      "case-audit"
+    ]
+  }
+]

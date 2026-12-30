@@ -1,0 +1,25 @@
+{
+  "task": "publish",
+  "epoch": 1,
+  "intent": {
+    "authority": "studio",
+    "subject": "article1",
+    "action": "content.publish",
+    "unit": "edition3",
+    "extension": "sha256:1e5c6d20ec199c543f00098b09ef217f919091c9d5bafa6d321a302de993eb9d",
+    "argumentsDigest": "sha256:33cd69dd7d583611107b2e024ecbbe10ab7eaa8d5658fb565f6ec1922819c919",
+    "precondition": {
+      "resource": "article1",
+      "revision": 3,
+      "binding": "sha256:3ea72e1b8fa04e8d25a8d9cb619e443c057d6b28451caa3dd9b3bc6947aefa58",
+      "requiredState": "ENABLED",
+      "validation": "at_execution"
+    }
+  },
+  "approval": "g1",
+  "assertion": "ev1",
+  "arguments": {
+    "contentRef": "article1",
+    "version": 3
+  }
+}

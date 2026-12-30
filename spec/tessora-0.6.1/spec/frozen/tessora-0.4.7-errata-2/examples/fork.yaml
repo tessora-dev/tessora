@@ -1,0 +1,37 @@
+apiVersion: tessora.io/v1alpha3
+name: fork@1.0.0
+inputs:
+  text: Text
+outputs:
+  count: CountResult
+  echo: EchoResult
+nodes:
+- id: entry
+  type: start
+  needs: []
+- id: count
+  type: task
+  needs:
+  - entry
+  uses: count@1.0.0
+  bind:
+    text: inputs.text
+- id: echo
+  type: task
+  needs:
+  - entry
+  uses: echo@1.0.0
+  bind:
+    text: inputs.text
+- id: join
+  type: join
+  needs:
+  - count
+  - echo
+- id: exit
+  type: end
+  needs:
+  - join
+  bind:
+    count: steps.join.count
+    echo: steps.join.echo

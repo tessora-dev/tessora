@@ -1,0 +1,109 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "workflow": "fork@1.0.0",
+    "source": "sha256:69c98a14d18efcb90c3c9d21df89f15c2cf602f3bc558a872a7f1ea36afd11a2",
+    "ir": "sha256:f96281979ecf89a981c8b96192d20df4088424bb5f064be537009857cb1d9765",
+    "semantics": "0.4.1",
+    "types": "sha256:abcc0cd7d2b1738fbd1d8dc661aa85b3740fca5dafa0f47588a36ce317d4d687",
+    "capabilities": {
+      "count": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+      "echo": "sha256:14f1ad17a8730d5ac413c43844d202c421c50d6f1927180d80c1f518176abd3a"
+    },
+    "images": {
+      "count": "sha256:cc3ec73cd71163b2b0ee5faeb2a908226ac15c35c7207d9a626e63ccc47f0ffa",
+      "echo": "sha256:2cce4a684da298d953ede42c2ef22466c79e4da41233c3698511e994db021d4e"
+    },
+    "children": {},
+    "policies": {},
+    "prompts": {},
+    "models": {},
+    "pricing": {},
+    "author": "alice",
+    "publisher": "pat",
+    "issuer": "registry",
+    "issuedAt": "2026-12-18T00:00:00Z",
+    "execution": {
+      "count": {
+        "interface": "sha256:3ba07fd01c72c517af28fab3a81dc9c4fe707336f88239f5018f40a1bd73f323",
+        "implementation": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+        "defaults": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 3,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 0
+        },
+        "ceiling": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 16,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 1
+        },
+        "effective": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 3,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 0
+        },
+        "executionClass": "cpu",
+        "defaultsDigest": "sha256:69e4ec885a8829decc43504a5f0f0b4cf73b339996b72e91e2d0f22d9c16b83c",
+        "priority": 0,
+        "ceilingDigest": "sha256:4d575b52d762925f0c0879761fe30202540d72e6af9212d0a5f45b4fd753af5d",
+        "classDigest": "sha256:25a1bfc27b6182c2fa2958e25f2fd17c844fd44c56ae2a5efb93b2e7345d4bcf"
+      },
+      "echo": {
+        "interface": "sha256:73deaf3de46bd904340c92a66e472a4b5e323eecd7cbbbe7f384fee5a90dcd12",
+        "implementation": "sha256:14f1ad17a8730d5ac413c43844d202c421c50d6f1927180d80c1f518176abd3a",
+        "defaults": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 3,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 0
+        },
+        "ceiling": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 16,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 1
+        },
+        "effective": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 3,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 0
+        },
+        "executionClass": "cpu",
+        "defaultsDigest": "sha256:8cc289a27edaa207082a9d85a7aeac7c39fa920979b939b94745b2faaf9d72b7",
+        "priority": 0,
+        "ceilingDigest": "sha256:4d575b52d762925f0c0879761fe30202540d72e6af9212d0a5f45b4fd753af5d",
+        "classDigest": "sha256:25a1bfc27b6182c2fa2958e25f2fd17c844fd44c56ae2a5efb93b2e7345d4bcf"
+      }
+    }
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImZpeHR1cmUiLCJ0eXAiOiJyZWxlYXNlIn0..XKNi9eP0UhFGBN2-FMXEXrq0cwiO6DJf6lUhXonViUU0OQ_4A_bEBnc3Z2Zi7PCTeSHlWI46iuAQ69J5DCXICA"
+}

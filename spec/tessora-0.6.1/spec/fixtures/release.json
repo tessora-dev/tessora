@@ -1,0 +1,20 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "id": "inspection@1.0.1",
+  "author": "alice",
+  "publisher": "pat",
+  "issued": "2026-12-19T00:00:00Z",
+  "source": "sha256:2c62fcac00b2f37cbb70f41452f86411d362cdb6d6fc1cdc0ae52f18fbf07b3e",
+  "ir": "sha256:6b083435d6b2371636e94db4deb03d5384fbb3c1d3a0048fa201ca7858a8ef5a",
+  "pins": {
+    "inspector": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+    "manager": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060",
+    "routing": "sha256:d2fae9e285b1c91a8a4a7a0a3f408112ffcaa24aec96ed5ea2ae56a6b8f920cc",
+    "child": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+    "source": "sha256:073171f7f5e1438ae632cb252bda87d19e1bfab1a0ba309e91bdd645886f24ea",
+    "verifier": "sha256:21ec31b3140e223fc25bdac6de13863b41009fa92299b5895b185a2ea9f4f77a"
+  },
+  "coreCatalog": "sha256:95580ef7307aa400a6b57eea8c40823a6d090be4f59b7848c1bf5e341b919f7d",
+  "profile": "case-1"
+}

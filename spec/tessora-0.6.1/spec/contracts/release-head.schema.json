@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "release": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "PUBLISHED",
+        "DEPRECATED",
+        "RETIRED",
+        "REVOKED"
+      ]
+    }
+  },
+  "required": [
+    "release",
+    "name",
+    "state"
+  ],
+  "additionalProperties": false
+}

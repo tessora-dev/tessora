@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        }
+      },
+      "required": [
+        "ref",
+        "revision",
+        "digest",
+        "size",
+        "mediaType",
+        "classification"
+      ],
+      "additionalProperties": false
+    },
+    "disposition": {
+      "type": "string",
+      "enum": [
+        "confirmed",
+        "rejected",
+        "proven_absent",
+        "unknown"
+      ]
+    },
+    "expectedVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "providerRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "evidenceKind": {
+      "type": "string",
+      "enum": [
+        "transfer_receipt",
+        "final_refusal",
+        "certified_absence",
+        "inconclusive"
+      ]
+    },
+    "authorizationRef": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    }
+  },
+  "required": [
+    "evidence",
+    "disposition",
+    "expectedVersion",
+    "providerRef",
+    "evidenceKind"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "confirmed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidenceKind": {
+            "const": "transfer_receipt"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidenceKind": {
+            "const": "final_refusal"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "proven_absent"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidenceKind": {
+            "const": "certified_absence"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "unknown"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evidenceKind": {
+            "const": "inconclusive"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "authorizationRef"
+        ]
+      },
+      "then": {
+        "properties": {
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "proven_absent"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

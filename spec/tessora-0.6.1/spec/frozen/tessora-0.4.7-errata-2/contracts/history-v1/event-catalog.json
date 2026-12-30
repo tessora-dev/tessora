@@ -1,0 +1,446 @@
+[
+  {
+    "kind": "RunStarted",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "NONE"
+    ],
+    "to": "ACTIVE",
+    "guard": "Validate pinned lock and start receipt"
+  },
+  {
+    "kind": "TaskReady",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "BLOCKED"
+    ],
+    "to": "READY",
+    "guard": "Consume unique dependencies and set overall clock once"
+  },
+  {
+    "kind": "TaskQueued",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "READY"
+    ],
+    "to": "QUEUED",
+    "guard": "Reserve capacity and append work outbox"
+  },
+  {
+    "kind": "QueueExpired",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "QUEUED"
+    ],
+    "to": "READY",
+    "guard": "Close unclaimed dispatch and return holds before overall cutoff"
+  },
+  {
+    "kind": "AttemptClaimed",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "QUEUED"
+    ],
+    "to": "RUNNING",
+    "guard": "Verify placement and claim once"
+  },
+  {
+    "kind": "LeaseRenewed",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "RUNNING"
+    ],
+    "to": "RUNNING",
+    "guard": "Verify live lease and cap deadline"
+  },
+  {
+    "kind": "AttemptLost",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "RUNNING"
+    ],
+    "to": "RETRY_WAIT",
+    "guard": "Fence retryable loss and arm timer",
+    "reasons": [
+      "lease_expired",
+      "session_expired",
+      "progress_timeout",
+      "relinquished",
+      "attempt_timeout"
+    ]
+  },
+  {
+    "kind": "ResultAccepted",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "RUNNING"
+    ],
+    "to": "RESULT_PENDING",
+    "guard": "Persist inbox and release execution capacity"
+  },
+  {
+    "kind": "TaskSucceeded",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "RESULT_PENDING"
+    ],
+    "to": "SUCCEEDED",
+    "guard": "Commit verified output and emit outgoing tokens"
+  },
+  {
+    "kind": "RetryScheduled",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "RESULT_PENDING"
+    ],
+    "to": "RETRY_WAIT",
+    "guard": "Apply retryable failure once",
+    "reasons": [
+      "transient"
+    ]
+  },
+  {
+    "kind": "RetryDue",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "RETRY_WAIT"
+    ],
+    "to": "READY",
+    "guard": "Consume retry timer once"
+  },
+  {
+    "kind": "TaskBlocked",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "READY",
+      "QUEUED",
+      "RUNNING",
+      "RESULT_PENDING",
+      "RETRY_WAIT"
+    ],
+    "to": "INCIDENT",
+    "guard": "Close dispatch and open incident on exhaustion",
+    "reasons": [
+      "retry_exhausted",
+      "ambiguous_effect",
+      "projection_lag",
+      "invalid_evidence",
+      "policy_denied",
+      "invalid_input",
+      "permission_revoked",
+      "internal_failure",
+      "business_unhandled",
+      "deadline_exceeded",
+      "execution_lost"
+    ]
+  },
+  {
+    "kind": "RecoveryScheduled",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "INCIDENT"
+    ],
+    "to": "RETRY_WAIT",
+    "guard": "Authorized safe recovery with allowance"
+  },
+  {
+    "kind": "TaskCancelled",
+    "revision": 1,
+    "aggregate": "task",
+    "from": [
+      "BLOCKED",
+      "READY",
+      "QUEUED",
+      "RUNNING",
+      "RESULT_PENDING",
+      "RETRY_WAIT",
+      "INCIDENT"
+    ],
+    "to": "CANCELLED",
+    "guard": "Fence outstanding work and release holds"
+  },
+  {
+    "kind": "TokenEmitted",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Insert one successful edge token"
+  },
+  {
+    "kind": "JoinFired",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Consume frozen predecessor set atomically"
+  },
+  {
+    "kind": "MapFrozen",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Pin validated input manifest"
+  },
+  {
+    "kind": "ChildStarted",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Persist one scoped child link"
+  },
+  {
+    "kind": "ChildCompleted",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Accept one verified child output"
+  },
+  {
+    "kind": "MapCompleted",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Commit ordered result manifest"
+  },
+  {
+    "kind": "TimerArmed",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Persist one durable wakeup"
+  },
+  {
+    "kind": "TimerFired",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Consume current due row once"
+  },
+  {
+    "kind": "ContinuationQueued",
+    "revision": 1,
+    "aggregate": "graph",
+    "from": [
+      "LIVE"
+    ],
+    "to": "SAME",
+    "guard": "Persist immediate continuation timer"
+  },
+  {
+    "kind": "RunWaiting",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "ACTIVE"
+    ],
+    "to": "WAITING",
+    "guard": "No runnable work remains",
+    "reasons": [
+      "timer",
+      "child",
+      "incident",
+      "external"
+    ]
+  },
+  {
+    "kind": "RunAwakened",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "WAITING"
+    ],
+    "to": "ACTIVE",
+    "guard": "Matching durable wakeup",
+    "reasons": [
+      "timer",
+      "child",
+      "incident",
+      "external"
+    ]
+  },
+  {
+    "kind": "SuspendRequested",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "ACTIVE",
+      "WAITING"
+    ],
+    "to": "SUSPENDING",
+    "guard": "Stop admission"
+  },
+  {
+    "kind": "RunSuspended",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "SUSPENDING"
+    ],
+    "to": "SUSPENDED",
+    "guard": "All attempts drained"
+  },
+  {
+    "kind": "RunResumed",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "SUSPENDED"
+    ],
+    "to": "ACTIVE",
+    "guard": "Authorized resume and recheck deadlines"
+  },
+  {
+    "kind": "RunCancelled",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "ACTIVE",
+      "WAITING",
+      "SUSPENDING",
+      "SUSPENDED"
+    ],
+    "to": "CANCELLED",
+    "guard": "Cancel tasks and retain reconciliation obligations"
+  },
+  {
+    "kind": "RunFailed",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "ACTIVE"
+    ],
+    "to": "FAILED",
+    "guard": "Irrecoverable execution failure after fencing",
+    "reasons": [
+      "invalid_graph",
+      "child_failed",
+      "deadline_exceeded",
+      "internal_failure"
+    ]
+  },
+  {
+    "kind": "RunCompleted",
+    "revision": 1,
+    "aggregate": "run",
+    "from": [
+      "ACTIVE"
+    ],
+    "to": "COMPLETED",
+    "guard": "Commit end projection and terminal outcome"
+  },
+  {
+    "kind": "EffectObserved",
+    "revision": 1,
+    "aggregate": "audit",
+    "from": [
+      "ANY"
+    ],
+    "to": "SAME",
+    "guard": "Import committed effect version"
+  },
+  {
+    "kind": "IncidentOpened",
+    "revision": 1,
+    "aggregate": "audit",
+    "from": [
+      "ANY"
+    ],
+    "to": "SAME",
+    "guard": "Open scoped blocker",
+    "reasons": [
+      "retry_exhausted",
+      "ambiguous_effect",
+      "projection_lag",
+      "invalid_evidence",
+      "policy_denied",
+      "invalid_input",
+      "permission_revoked",
+      "internal_failure",
+      "business_unhandled",
+      "deadline_exceeded",
+      "execution_lost"
+    ]
+  },
+  {
+    "kind": "IncidentClaimed",
+    "revision": 1,
+    "aggregate": "audit",
+    "from": [
+      "ANY"
+    ],
+    "to": "SAME",
+    "guard": "Assign eligible owner",
+    "reasons": [
+      "retry_exhausted",
+      "ambiguous_effect",
+      "projection_lag",
+      "invalid_evidence",
+      "policy_denied",
+      "invalid_input",
+      "permission_revoked",
+      "internal_failure",
+      "business_unhandled",
+      "deadline_exceeded",
+      "execution_lost"
+    ]
+  },
+  {
+    "kind": "IncidentResolved",
+    "revision": 1,
+    "aggregate": "audit",
+    "from": [
+      "ANY"
+    ],
+    "to": "SAME",
+    "guard": "Store authority and decision",
+    "reasons": [
+      "retry_exhausted",
+      "ambiguous_effect",
+      "projection_lag",
+      "invalid_evidence",
+      "policy_denied",
+      "invalid_input",
+      "permission_revoked",
+      "internal_failure",
+      "business_unhandled",
+      "deadline_exceeded",
+      "execution_lost"
+    ]
+  }
+]

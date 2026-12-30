@@ -1,0 +1,42 @@
+{
+  "epoch": 2,
+  "leaseUntil": "2026-12-19T00:01:00Z",
+  "deadline": "2026-12-19T00:10:00Z",
+  "grant": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "procurement",
+      "task": "pay",
+      "dispatch": "d",
+      "pool": "pay",
+      "capability": "sha256:480e7b3543f3963ecd1ca38d6b2e184e980c4194a5c966a2c6b63c7fa2049a2b",
+      "release": "sha256:7106ae590663f12e4a81e69001c98fa3263ac3b79125c5dbe08614363a9f12cc",
+      "worker": "worker",
+      "issuer": "kernel",
+      "epoch": 2,
+      "artifacts": [],
+      "expires": "2026-12-19T00:10:00Z",
+      "instance": "paypod",
+      "session": "paysession"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtdGFzay1ncmFudCIsInR5cCI6InRhc2stZ3JhbnQifQ..w0eMk2xpvZ50iIfcK_jfSvxTS6wHi6pmcutJ55-JCMu80vptVmUTYZpFue7bDgX-H5SMDLfpj7UEWLAY6vDkAg"
+  },
+  "inputs": {
+    "intent": {
+      "document": "po-2026-001",
+      "po": "po-2026-001",
+      "invoice": "inv-1",
+      "installment": "part-01",
+      "revision": 1,
+      "amountMinor": 2850000,
+      "currency": "TWD",
+      "beneficiary": "vendor-a",
+      "account": "account",
+      "accountRevision": 3,
+      "award": "sha256:2fd40d3f27c6c51663e75478a8912f63a82468f3cae7008ee01641c756cf73d4",
+      "terms": "sha256:7c17f2d2cdf3f427950f7af2e7ca07c3b4d68eed9595f80b98c400c2a390e328",
+      "match": "sha256:ac4625b95bd1e72ecad9e86a3004fa165e52c760a52dc7fba1bfcce9a7fde95e"
+    }
+  },
+  "operation": "sha256:5d62993fb260b7b4a4c6a0e40c8546b318f3e1b5325c0ba3a3ca16aad1312834"
+}

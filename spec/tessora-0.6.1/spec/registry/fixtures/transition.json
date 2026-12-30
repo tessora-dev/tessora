@@ -1,0 +1,5 @@
+{
+  "expected": 1,
+  "state": "REVOKED",
+  "evidence": "sha256:eca7e46dba9d5a4d56715827f5fdac456be642a9a03fd94c215b2e30993eb198"
+}

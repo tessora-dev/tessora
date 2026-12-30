@@ -1,0 +1,20 @@
+{
+  "payload": {
+    "apiVersion": "extension.tessora.io/v1alpha1",
+    "name": "procurement",
+    "revision": 1,
+    "capability": "award@1.0.0",
+    "action": "procurement.award",
+    "authority": "sourcing",
+    "adapter": "sha256:131048fe516f2c31cff76e258cc64b731e6fd65ffb093a9fb172ad01d57586f6",
+    "inputSchema": "sha256:fb5cc6e9a6a5c464bd4af3baca5288ff9a5f03132c1b92f1abf712720aa20b98",
+    "outputSchema": "sha256:fb5cc6e9a6a5c464bd4af3baca5288ff9a5f03132c1b92f1abf712720aa20b98",
+    "resolver": "sha256:dccbe232e8cf0fdebd0eec48729c4e2fb3d9766d5acb6c04809a3185e8ec7da4",
+    "policy": "sha256:b07acc68992c69e76486b21b81e147172197576c55ab822ab57b55bb7cc3c5aa",
+    "delivery": "keyed_lookup",
+    "permissions": [
+      "procurement.award"
+    ]
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtZXh0ZW5zaW9uIiwidHlwIjoiZXh0ZW5zaW9uIn0..RaMpEtajLKBPLQppOqM28lzP-h9GX9OlSSVHqopAJ8fgmSinFho16FsxPt_MOIWNTxu3AU4AS0-CUABFrC-sDg"
+}

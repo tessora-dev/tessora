@@ -1,0 +1,883 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "begin",
+      "payloadRef": "#/payloads/p6",
+      "order": 3
+    },
+    {
+      "atMs": 2000,
+      "actor": "provider",
+      "action": "commitDropReply",
+      "payloadRef": "#/payloads/p7",
+      "order": 4
+    },
+    {
+      "atMs": 3000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p8",
+      "order": 5
+    },
+    {
+      "atMs": 4000,
+      "actor": "provider",
+      "action": "lookupReply",
+      "payloadRef": "#/payloads/p9",
+      "order": 6
+    },
+    {
+      "atMs": 5000,
+      "actor": "human",
+      "action": "claimIncident",
+      "payloadRef": "#/payloads/p3",
+      "order": 7
+    },
+    {
+      "atMs": 15000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p40",
+      "order": 8
+    },
+    {
+      "atMs": 20000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p10",
+      "order": 9
+    },
+    {
+      "atMs": 30000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p41",
+      "order": 10
+    },
+    {
+      "atMs": 40000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p11",
+      "order": 11
+    },
+    {
+      "atMs": 45000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p42",
+      "order": 12
+    },
+    {
+      "atMs": 60000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p43",
+      "order": 13
+    },
+    {
+      "atMs": 60000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p12",
+      "order": 14
+    },
+    {
+      "atMs": 75000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p44",
+      "order": 15
+    },
+    {
+      "atMs": 80000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p13",
+      "order": 16
+    },
+    {
+      "atMs": 90000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p45",
+      "order": 17
+    },
+    {
+      "atMs": 100000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p14",
+      "order": 18
+    },
+    {
+      "atMs": 105000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p46",
+      "order": 19
+    },
+    {
+      "atMs": 120000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p47",
+      "order": 20
+    },
+    {
+      "atMs": 120000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p15",
+      "order": 21
+    },
+    {
+      "atMs": 135000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p48",
+      "order": 22
+    },
+    {
+      "atMs": 140000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p16",
+      "order": 23
+    },
+    {
+      "atMs": 150000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p49",
+      "order": 24
+    },
+    {
+      "atMs": 160000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p17",
+      "order": 25
+    },
+    {
+      "atMs": 165000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p50",
+      "order": 26
+    },
+    {
+      "atMs": 180000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p51",
+      "order": 27
+    },
+    {
+      "atMs": 180000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p18",
+      "order": 28
+    },
+    {
+      "atMs": 195000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p52",
+      "order": 29
+    },
+    {
+      "atMs": 200000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p19",
+      "order": 30
+    },
+    {
+      "atMs": 210000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p53",
+      "order": 31
+    },
+    {
+      "atMs": 220000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p20",
+      "order": 32
+    },
+    {
+      "atMs": 225000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p54",
+      "order": 33
+    },
+    {
+      "atMs": 240000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p55",
+      "order": 34
+    },
+    {
+      "atMs": 240000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p21",
+      "order": 35
+    },
+    {
+      "atMs": 255000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p56",
+      "order": 36
+    },
+    {
+      "atMs": 260000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p22",
+      "order": 37
+    },
+    {
+      "atMs": 270000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p57",
+      "order": 38
+    },
+    {
+      "atMs": 280000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p23",
+      "order": 39
+    },
+    {
+      "atMs": 285000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p58",
+      "order": 40
+    },
+    {
+      "atMs": 300000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p59",
+      "order": 41
+    },
+    {
+      "atMs": 300000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p24",
+      "order": 42
+    },
+    {
+      "atMs": 315000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p60",
+      "order": 43
+    },
+    {
+      "atMs": 320000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p25",
+      "order": 44
+    },
+    {
+      "atMs": 330000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p61",
+      "order": 45
+    },
+    {
+      "atMs": 340000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p26",
+      "order": 46
+    },
+    {
+      "atMs": 345000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p62",
+      "order": 47
+    },
+    {
+      "atMs": 360000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p63",
+      "order": 48
+    },
+    {
+      "atMs": 360000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p27",
+      "order": 49
+    },
+    {
+      "atMs": 375000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p64",
+      "order": 50
+    },
+    {
+      "atMs": 380000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p28",
+      "order": 51
+    },
+    {
+      "atMs": 390000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p65",
+      "order": 52
+    },
+    {
+      "atMs": 400000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p29",
+      "order": 53
+    },
+    {
+      "atMs": 405000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p66",
+      "order": 54
+    },
+    {
+      "atMs": 420000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p67",
+      "order": 55
+    },
+    {
+      "atMs": 420000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p30",
+      "order": 56
+    },
+    {
+      "atMs": 435000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p68",
+      "order": 57
+    },
+    {
+      "atMs": 440000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p31",
+      "order": 58
+    },
+    {
+      "atMs": 450000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p69",
+      "order": 59
+    },
+    {
+      "atMs": 460000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p32",
+      "order": 60
+    },
+    {
+      "atMs": 465000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p70",
+      "order": 61
+    },
+    {
+      "atMs": 480000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p71",
+      "order": 62
+    },
+    {
+      "atMs": 480000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p33",
+      "order": 63
+    },
+    {
+      "atMs": 495000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p72",
+      "order": 64
+    },
+    {
+      "atMs": 500000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p34",
+      "order": 65
+    },
+    {
+      "atMs": 510000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p73",
+      "order": 66
+    },
+    {
+      "atMs": 520000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p35",
+      "order": 67
+    },
+    {
+      "atMs": 525000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p74",
+      "order": 68
+    },
+    {
+      "atMs": 540000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p75",
+      "order": 69
+    },
+    {
+      "atMs": 540000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p36",
+      "order": 70
+    },
+    {
+      "atMs": 555000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p76",
+      "order": 71
+    },
+    {
+      "atMs": 560000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p37",
+      "order": 72
+    },
+    {
+      "atMs": 570000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p77",
+      "order": 73
+    },
+    {
+      "atMs": 580000,
+      "actor": "runtime",
+      "action": "renew",
+      "payloadRef": "#/payloads/p38",
+      "order": 74
+    },
+    {
+      "atMs": 585000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p78",
+      "order": 75
+    },
+    {
+      "atMs": 600000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p4",
+      "order": 76
+    },
+    {
+      "atMs": 601000,
+      "actor": "runtime",
+      "action": "staleProposal",
+      "payloadRef": "#/payloads/p39",
+      "order": 77
+    },
+    {
+      "atMs": 1200000,
+      "actor": "human",
+      "action": "adopt",
+      "payloadRef": "#/payloads/p5",
+      "order": 78
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "r",
+      "release": "examples/publish-release.json",
+      "input": "examples/publish-inputs.json",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "publish",
+      "dispatch": "dp",
+      "session": "sp",
+      "epoch": 1
+    },
+    "p3": {
+      "actor": "dana",
+      "incident": "inc1",
+      "expectedVersion": 1
+    },
+    "p4": {
+      "cause": "deadline"
+    },
+    "p5": {
+      "actor": "dana",
+      "incident": "inc1",
+      "expectedVersion": 2,
+      "evidence": "sha256:74bbf2f42aa204fa4dad250a1bcf17ddd1abd8f5f302de876b5b518bff3482c6",
+      "decision": "resume",
+      "source": "examples/adoption-command.json"
+    },
+    "p6": {
+      "source": "examples/publish-begin-rpc.json"
+    },
+    "p7": {
+      "source": "examples/operation.json",
+      "receipt": "receipt-001",
+      "output": "examples/publish-output.json"
+    },
+    "p8": {
+      "cause": "lookup"
+    },
+    "p9": {
+      "source": "examples/publish-recovered-confirmation.json"
+    },
+    "p10": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p11": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p12": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p13": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p14": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p15": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p16": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p17": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p18": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p19": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p20": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p21": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p22": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p23": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p24": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p25": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p26": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p27": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p28": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p29": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p30": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p31": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p32": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p33": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p34": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p35": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p36": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p37": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p38": {
+      "session": "sp",
+      "task": "publish",
+      "epoch": 1
+    },
+    "p39": {
+      "source": "examples/publish-result.json"
+    },
+    "p40": {
+      "session": "sp"
+    },
+    "p41": {
+      "session": "sp"
+    },
+    "p42": {
+      "session": "sp"
+    },
+    "p43": {
+      "session": "sp"
+    },
+    "p44": {
+      "session": "sp"
+    },
+    "p45": {
+      "session": "sp"
+    },
+    "p46": {
+      "session": "sp"
+    },
+    "p47": {
+      "session": "sp"
+    },
+    "p48": {
+      "session": "sp"
+    },
+    "p49": {
+      "session": "sp"
+    },
+    "p50": {
+      "session": "sp"
+    },
+    "p51": {
+      "session": "sp"
+    },
+    "p52": {
+      "session": "sp"
+    },
+    "p53": {
+      "session": "sp"
+    },
+    "p54": {
+      "session": "sp"
+    },
+    "p55": {
+      "session": "sp"
+    },
+    "p56": {
+      "session": "sp"
+    },
+    "p57": {
+      "session": "sp"
+    },
+    "p58": {
+      "session": "sp"
+    },
+    "p59": {
+      "session": "sp"
+    },
+    "p60": {
+      "session": "sp"
+    },
+    "p61": {
+      "session": "sp"
+    },
+    "p62": {
+      "session": "sp"
+    },
+    "p63": {
+      "session": "sp"
+    },
+    "p64": {
+      "session": "sp"
+    },
+    "p65": {
+      "session": "sp"
+    },
+    "p66": {
+      "session": "sp"
+    },
+    "p67": {
+      "session": "sp"
+    },
+    "p68": {
+      "session": "sp"
+    },
+    "p69": {
+      "session": "sp"
+    },
+    "p70": {
+      "session": "sp"
+    },
+    "p71": {
+      "session": "sp"
+    },
+    "p72": {
+      "session": "sp"
+    },
+    "p73": {
+      "session": "sp"
+    },
+    "p74": {
+      "session": "sp"
+    },
+    "p75": {
+      "session": "sp"
+    },
+    "p76": {
+      "session": "sp"
+    },
+    "p77": {
+      "session": "sp"
+    },
+    "p78": {
+      "session": "sp"
+    }
+  },
+  "eventIds": [
+    "pubdelayed1",
+    "pubdelayed2",
+    "pubdelayed3",
+    "pubdelayed4",
+    "pubdelayed5",
+    "pubdelayed6",
+    "pubdelayed7",
+    "pubdelayed8",
+    "pubdelayed9",
+    "pubdelayed10",
+    "pubdelayed11",
+    "pubdelayed12",
+    "pubdelayed13",
+    "pubdelayed14",
+    "pubdelayed15",
+    "pubdelayed16",
+    "pubdelayed17",
+    "pubdelayed18",
+    "pubdelayed19",
+    "pubdelayed20"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "procurement",
+    "issuer": "matcher",
+    "audience": "tessora",
+    "run": "r",
+    "caseId": "pr",
+    "correlation": "pr",
+    "eventId": "e",
+    "expires": "2027-01-01T00:00:00Z",
+    "name": "invoice.matched",
+    "po": "sha256:b76b776c2f4afc1b5f176983c2935c11c40dc0b3cd2dc7ac443f80b77771125d",
+    "receipt": "sha256:cd31f49a5dcc81d56202fef43cef5b6a98a70b9fb11410aa8214dbbab009bf94",
+    "invoice": "sha256:e0db0e14e5805ccd0b3d67d640eece09084f6e330522d3d6325bf7cef2200bc0",
+    "intent": {
+      "document": "po-2026-001",
+      "po": "po-2026-001",
+      "invoice": "inv-1",
+      "installment": "part-01",
+      "revision": 1,
+      "amountMinor": 2850000,
+      "currency": "TWD",
+      "beneficiary": "vendor-a",
+      "account": "account",
+      "accountRevision": 3,
+      "award": "sha256:2fd40d3f27c6c51663e75478a8912f63a82468f3cae7008ee01641c756cf73d4",
+      "terms": "sha256:7c17f2d2cdf3f427950f7af2e7ca07c3b4d68eed9595f80b98c400c2a390e328",
+      "match": "sha256:ac4625b95bd1e72ecad9e86a3004fa165e52c760a52dc7fba1bfcce9a7fde95e"
+    },
+    "issuedAt": "2026-12-18T23:59:00Z",
+    "waitId": "wait1",
+    "node": "match",
+    "generation": 2,
+    "intentDigest": "sha256:c5a942053b7faa44774e4d2a88e10f39701245c8f56942f6a210312b153603d7",
+    "binding": "sha256:8180f9dd563735a2acc8dc39ac6a845418ecf059feb80a5382c29574f28cad12"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtYXNzZXJ0aW9uIiwidHlwIjoiYXNzZXJ0aW9uIn0..YHaigYbQp38NshOANB0b0zp9IdHq3BmA66XKdHrJew6-Oya6Rw6N9CcfaosVamqL9fIqMTRP77vQvg4o6OURAg"
+}

@@ -1,0 +1,97 @@
+[
+  {
+    "id": "53B1",
+    "requires": [
+      "B05"
+    ],
+    "deliverables": [
+      "Capability contract",
+      "Implementation binding",
+      "Exposure",
+      "Workflow capability"
+    ],
+    "gates": [
+      "C326",
+      "C327",
+      "C328",
+      "C329"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "53B2",
+    "requires": [
+      "53B1"
+    ],
+    "deliverables": [
+      "Agent capability",
+      "Tool projection",
+      "Skill package",
+      "Shared registry"
+    ],
+    "gates": [
+      "C330",
+      "C331",
+      "C332",
+      "C333"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "53B3",
+    "requires": [
+      "53B2"
+    ],
+    "deliverables": [
+      "Dependency graph",
+      "Signing and revocation",
+      "Discovery authorization",
+      "Progressive disclosure"
+    ],
+    "gates": [
+      "C334",
+      "C335",
+      "C336",
+      "C337"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "53B4",
+    "requires": [
+      "53B3"
+    ],
+    "deliverables": [
+      "Semantic search",
+      "Effects",
+      "Script sandbox",
+      "MCP import"
+    ],
+    "gates": [
+      "C338",
+      "C339",
+      "C340",
+      "C341"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "53B5",
+    "requires": [
+      "53B4"
+    ],
+    "deliverables": [
+      "MCP exposure",
+      "A2A mapping",
+      "Schema compatibility",
+      "Adversarial governance"
+    ],
+    "gates": [
+      "C342",
+      "C343",
+      "C344",
+      "C345"
+    ],
+    "status": "DESIGN_ONLY"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "id": "transfer",
+  "version": 1,
+  "action": "payment.execute",
+  "authority": "erp",
+  "approvalRole": "finance",
+  "independentOf": [
+    "requester"
+  ],
+  "maxAgeSeconds": 300
+}

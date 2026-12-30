@@ -1,0 +1,63 @@
+{
+  "id": "dependent",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "dispatch",
+      "expected": "first_started"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "fail",
+      "expected": "first_failed"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "second",
+      "expected": "blocked"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "close",
+      "expected": "failed"
+    }
+  ],
+  "history": [
+    {
+      "subject": "dependent",
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "first_started",
+      "previous": null
+    },
+    {
+      "subject": "dependent",
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "first_failed",
+      "previous": "sha256:d669c0cb5448a811e2d6d02b626228fe7d7d939b0e609d4cf8cf57782b91daf4"
+    },
+    {
+      "subject": "dependent",
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "blocked",
+      "previous": "sha256:163203878e7876ba5e3bf8b5dff650833d8ce99cebe5cefa4c6e660f585e6d37"
+    },
+    {
+      "subject": "dependent",
+      "seq": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "kind": "failed",
+      "previous": "sha256:12f49675a4009c05ec2af966ee953f39073fb22c193cbbbdea18f127e9752f87"
+    }
+  ],
+  "state": "FAILED",
+  "providerCalls": 0,
+  "usedMicroUSD": 0,
+  "heldMicroUSD": 0
+}

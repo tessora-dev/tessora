@@ -1,0 +1,13 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "issuer": "fixture",
+  "sourceSubject": "external1",
+  "actor": "carol",
+  "kind": "human",
+  "revision": 1,
+  "permissions": [
+    "tessora.decide"
+  ],
+  "active": true
+}

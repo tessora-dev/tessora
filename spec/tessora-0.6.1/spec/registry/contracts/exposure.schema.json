@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "capability": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "binding": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "workflow",
+          "tool",
+          "mcp",
+          "http",
+          "a2a"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true
+    },
+    "alias": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "private",
+        "namespace",
+        "shared"
+      ]
+    },
+    "loss": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "restricted",
+        "rejected"
+      ]
+    }
+  },
+  "required": [
+    "capability",
+    "binding",
+    "views",
+    "alias",
+    "visibility",
+    "loss"
+  ],
+  "additionalProperties": false
+}

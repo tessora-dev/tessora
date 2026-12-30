@@ -1,0 +1,81 @@
+{
+  "id": "delegate",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "admit",
+      "expected": "admitted"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "start",
+      "expected": "running"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "amplify",
+      "expected": "denied"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "authorize",
+      "expected": "authorized"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "retry",
+      "expected": "replay"
+    },
+    {
+      "order": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "action": "overdraw",
+      "expected": "denied"
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "subject": "run",
+      "kind": "admitted",
+      "previous": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "subject": "run",
+      "kind": "running",
+      "previous": "sha256:7d4a9334cba306a7836a1a4721f285846a6a35d5088aa501b3d37a6b79a6c3a9"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "subject": "run",
+      "kind": "denied",
+      "previous": "sha256:6d583afaa088117a5647d43a8a2b7256d5e068d4aa33837b069cc5ac35912787"
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "subject": "run",
+      "kind": "authorized",
+      "previous": "sha256:d364db92f8b55074907afffa5f40e6e9e3597ada4cab9146c9aa8e8549dab120"
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-19T00:00:06Z",
+      "subject": "run",
+      "kind": "denied",
+      "previous": "sha256:21027f09dc6a25db464558fc5a63e5ff58c53696e804ab6a9ade38ff515c4597"
+    }
+  ],
+  "state": "RUNNING",
+  "externalCalls": 0,
+  "recordCount": 1
+}

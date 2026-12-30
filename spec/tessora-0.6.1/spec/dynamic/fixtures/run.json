@@ -1,0 +1,12 @@
+{
+  "run": "run1",
+  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+  "generation": 1,
+  "version": 1,
+  "state": "ADMITTED",
+  "lastSeq": 1,
+  "caseId": "host1case",
+  "rootRun": "run1",
+  "mode": "ephemeral",
+  "owner": "bob"
+}

@@ -1,0 +1,14 @@
+{
+  "expectedVersion": 2,
+  "disposition": "rejected",
+  "providerRef": "req1",
+  "evidenceKind": "final_refusal",
+  "evidence": {
+    "ref": "proof-rejected",
+    "revision": 1,
+    "digest": "sha256:5d3a1e322001ae68dafd381bdc86e34d482f491d64af59a96e249911ae1ab190",
+    "size": 58,
+    "mediaType": "application/json",
+    "classification": "restricted"
+  }
+}

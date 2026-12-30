@@ -1,0 +1,13 @@
+{
+  "disposition": "confirmed",
+  "providerRef": "req1",
+  "evidenceKind": "transfer_receipt",
+  "evidence": {
+    "ref": "proof-confirmed",
+    "revision": 1,
+    "digest": "sha256:9dd8708db3f493a002040263b3879f01c6ca9bc1d61bd7631baf019826cd21e4",
+    "size": 61,
+    "mediaType": "application/json",
+    "classification": "restricted"
+  }
+}

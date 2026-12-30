@@ -1,0 +1,24 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "procurement",
+    "dispatch": "d",
+    "task": "pay",
+    "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+    "messageId": "result",
+    "worker": "worker",
+    "epoch": 2,
+    "expires": "2026-12-19T00:10:00Z",
+    "usage": {
+      "tokens": 0,
+      "microUSD": 0
+    },
+    "outcome": "FAILED",
+    "errorCode": "revoked",
+    "errorClass": "permission",
+    "capability": "sha256:d78ed9efa6ae77434392252f5e55039c106c229f28150fb5fbffbedbc40e15df",
+    "instance": "paypod",
+    "session": "paysession"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtcmVzdWx0IiwidHlwIjoicmVzdWx0In0..zrTjCM3Sdf51kum5Cojh3umYA8jCEeYNEUbngZOxQ9H5GwJK7Qq1QxZPZHI_WhN7NwWBaT2usto7myQx4za4Cg"
+}

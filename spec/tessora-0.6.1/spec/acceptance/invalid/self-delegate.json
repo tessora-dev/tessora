@@ -1,0 +1,10 @@
+{
+  "task": "gate1",
+  "seat": "seat1",
+  "version": 3,
+  "principal": "john",
+  "delegate": "john",
+  "validFrom": "2026-12-19T00:00:00Z",
+  "validTo": "2026-12-19T00:10:00Z",
+  "evidence": "sha256:be2ce65804d0bc8f8509f7a1be127c353c8b73899d5710de0d6449de449148a5"
+}

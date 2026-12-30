@@ -1,0 +1,8 @@
+{
+  "alg": "EdDSA",
+  "kty": "OKP",
+  "crv": "Ed25519",
+  "typ": "tessora-bridge-v1",
+  "kid": "bridge55",
+  "x": "1zDKH6hr4UGjZTADB_MQ2FfgZu-peLQwWCdxBGxLKNY"
+}

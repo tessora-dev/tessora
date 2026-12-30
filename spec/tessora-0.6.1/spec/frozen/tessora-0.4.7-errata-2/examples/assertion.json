@@ -1,0 +1,22 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "c",
+    "run": "r",
+    "issuer": "cms",
+    "audience": "kernel",
+    "eventId": "ev1",
+    "waitId": "wait1",
+    "node": "check",
+    "generation": 1,
+    "name": "content.ready",
+    "issuedAt": "2026-12-19T00:00:00Z",
+    "expires": "2026-12-19T00:10:00Z",
+    "payloadDigest": "sha256:33cd69dd7d583611107b2e024ecbbe10ab7eaa8d5658fb565f6ec1922819c919",
+    "schemaDigest": "sha256:497d2bffd1bfc988e12cb99cf32593eb267f8a96349b0f0e0007c6667be399e8",
+    "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+    "binding": "sha256:22017e0f561a242ce7f30c41a4d87dcfe093c5d8a688e31be00e76d30cb88f07"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtYXNzZXJ0aW9uIiwidHlwIjoiYXNzZXJ0aW9uIn0..AVyiIpHd8YBhMwz4x6VZEsk7mOTdqe9pSyj0WoIWZ6xB5JoyGlmO3aOV6rKmBRrmU8VfdQUZsPb0QfRAracdCg"
+}

@@ -1,0 +1,42 @@
+{
+  "worker": "publisher1",
+  "instance": "podp",
+  "region": "tw",
+  "trust": "internal",
+  "capacity": {
+    "cpuMilli": 500,
+    "memoryBytes": 268435456,
+    "gpu": 0,
+    "slots": 2
+  },
+  "handlers": [
+    {
+      "implementation": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+      "image": "sha256:96235cd11ae0f29bb97a6c8b18a61a05e7aed0855644ba5271cc98e85cd6e8e2",
+      "pool": "publish",
+      "executionClass": "cpu",
+      "concurrency": 2
+    }
+  ],
+  "attestation": "sha256:0245a48bc948f1810f1dfe621dadc365f6c4e0af52a26c88f05fde51e9296483",
+  "protocol": {
+    "major": 1,
+    "minor": 3,
+    "minimumMinor": 3,
+    "required": [
+      "signed_rpc",
+      "call_cas",
+      "worker_sets",
+      "pulse_sequence"
+    ],
+    "supported": [
+      "signed_rpc",
+      "call_cas",
+      "upload_parts",
+      "worker_sets",
+      "pulse_sequence"
+    ],
+    "manifest": "sha256:c8babbecbb2210c910d66abcc167a63873235636da3594cc4576db2ef10c1909"
+  },
+  "setDigest": "sha256:d63d9ff1abad72e3b3468c272b34b24c30e1b5c8127a7f278b3e5b720b57c733"
+}

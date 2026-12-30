@@ -1,0 +1,20 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "id": "bidreview@1.0.1",
+    "author": "alice",
+    "publisher": "pat",
+    "issued": "2026-12-19T00:00:00Z",
+    "source": "sha256:e12d5508f615152c67f3125432e25a7fa419be89239b9c34b4d945592094f4bb",
+    "ir": "sha256:108bdd358f33664565d65e3f2e1c480a5fcf7b244806c3dd694d959debd52205",
+    "pins": {
+      "inspector": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "child": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+      "buyer": "sha256:d86f79a5b9824671656626f66d995fa5661014f3614c5deea98ba391f4cbd812"
+    },
+    "coreCatalog": "sha256:95580ef7307aa400a6b57eea8c40823a6d090be4f59b7848c1bf5e341b919f7d",
+    "profile": "case-1"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbW8tcmVsZWFzZS1iaWQtcmV2aWV3LXIyIiwidHlwIjoidGVzc29yYS1yZWxlYXNlLWJpZC1yZXZpZXctdjEifQ..CRoW6xMvnl8W7pKJ1Uih3CEzjynVHPo1ruiuHQGcmEOfZWbfyeef6KIOq4iPsQItc7ww2z6r5IP4UgLOXF9PCA"
+}

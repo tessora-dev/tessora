@@ -1,0 +1,7 @@
+{
+  "precreateDays": 90,
+  "extendEveryDays": 30,
+  "warningDays": 30,
+  "criticalDays": 2,
+  "maxBatch": 5000
+}

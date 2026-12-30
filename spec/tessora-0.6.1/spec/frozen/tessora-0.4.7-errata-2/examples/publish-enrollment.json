@@ -1,0 +1,13 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "worker": "publisher1",
+  "instance": "podp",
+  "manifest": "sha256:c8babbecbb2210c910d66abcc167a63873235636da3594cc4576db2ef10c1909",
+  "attestation": "sha256:0245a48bc948f1810f1dfe621dadc365f6c4e0af52a26c88f05fde51e9296483",
+  "peer": "handler1",
+  "certificateDigest": "sha256:32c0ea956cde49eec849fcb889be10891557b4fe8ae112118e69dbd15d2abd67",
+  "bundleRevision": 1,
+  "expires": "2026-12-19T00:10:00Z",
+  "setDigest": "sha256:d63d9ff1abad72e3b3468c272b34b24c30e1b5c8127a7f278b3e5b720b57c733"
+}

@@ -1,0 +1,8 @@
+{
+  "allowed": [
+    "public",
+    "internal"
+  ],
+  "maxDays": 30,
+  "holdAuthority": "privacy"
+}

@@ -1,0 +1,114 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "suspend",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "resume",
+      "payloadRef": "#/payloads/p3",
+      "order": 3
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p4",
+      "order": 4
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p5",
+      "order": 5
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p6",
+      "order": 6
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p7",
+      "order": 7
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "forkrun",
+      "release": "examples/fork-release.json",
+      "input": "examples/inputs.json#/fork",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {},
+    "p3": {},
+    "p4": {
+      "task": "count",
+      "dispatch": "dcount",
+      "session": "scount",
+      "epoch": 1
+    },
+    "p5": {
+      "task": "echo",
+      "dispatch": "decho",
+      "session": "secho",
+      "epoch": 1
+    },
+    "p6": {
+      "task": "echo",
+      "epoch": 1,
+      "message": "msgecho",
+      "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778",
+      "outcome": "success"
+    },
+    "p7": {
+      "task": "count",
+      "epoch": 1,
+      "message": "msgcount",
+      "content": "sha256:d2c803eddc3dfc454a132f0254a85e4540c0817bba3a2c1b1dc98f0be4ee4e8a",
+      "outcome": "success"
+    }
+  },
+  "eventIds": [
+    "suspend1",
+    "suspend2",
+    "suspend3",
+    "suspend4",
+    "suspend5",
+    "suspend6",
+    "suspend7",
+    "suspend8",
+    "suspend9",
+    "suspend10",
+    "suspend11",
+    "suspend12",
+    "suspend13",
+    "suspend14",
+    "suspend15",
+    "suspend16",
+    "suspend17",
+    "suspend18",
+    "suspend19",
+    "suspend20",
+    "suspend21"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "task": "count",
+  "epoch": 1,
+  "session": "s1",
+  "requestId": "renew1",
+  "renewedAt": "2026-12-19T00:00:20Z",
+  "previousUntil": "2026-12-19T00:01:00Z",
+  "leaseUntil": "2026-12-19T00:01:20Z",
+  "sequence": 1
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "vendor": "a",
+    "revision": 1,
+    "amount": 2850000,
+    "unit": "twd",
+    "terms": "sha256:1fb72af06d642881d24cdac6f6d9030392cac4e648a464eeee9112643376f764"
+  },
+  {
+    "vendor": "b",
+    "revision": 1,
+    "amount": 2900000,
+    "unit": "twd",
+    "terms": "sha256:a296633b36f8526efb246bf60db3a755e6935bdaeef45f47a71a75570bba1784"
+  },
+  {
+    "vendor": "c",
+    "revision": 1,
+    "amount": 2990000,
+    "unit": "twd",
+    "terms": "sha256:237579146b0326e12fb04b28e0c06d038a17f66a9413b9c4158426088a913040"
+  }
+]

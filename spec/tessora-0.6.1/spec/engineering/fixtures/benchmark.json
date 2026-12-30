@@ -1,0 +1,9 @@
+{
+  "seed": 60,
+  "clients": 64,
+  "workers": 8,
+  "warmupSeconds": 60,
+  "measureSeconds": 300,
+  "repetitions": 5,
+  "duplicatePercent": 5
+}

@@ -1,0 +1,49 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "kind": "SessionOpened",
+    "actor": "coordinator",
+    "subject": "s1",
+    "body": {
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "budget": "child",
+      "epoch": 1
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "TurnReserved",
+    "actor": "gateway",
+    "subject": "s1",
+    "body": {
+      "turn": 1,
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "epoch": 1,
+      "reservation": "sha256:3f58c66ff1dc98702d841fa8fc3d1214a36f27c34ed99ef845fdbccfd0552b69"
+    },
+    "previous": "sha256:efacd3644e24e2a2a5f242061317f8020c59b82d8b548aa1f649b16829bfe412"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "UsageUnknown",
+    "actor": "gateway",
+    "subject": "s1",
+    "body": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32"
+    },
+    "previous": "sha256:0e1fa59ce1e25e70a7b5be37525dae2cbd7b9e1d0c1b859ab61e74bac0028667"
+  }
+]

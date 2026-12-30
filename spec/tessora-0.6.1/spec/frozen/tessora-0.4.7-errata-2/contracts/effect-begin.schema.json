@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "task": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "intent": {
+      "type": "object",
+      "properties": {
+        "authority": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "action": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*$"
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "extension": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "argumentsDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "precondition": {
+          "type": "object",
+          "properties": {
+            "resource": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "binding": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "requiredState": {
+              "const": "ENABLED"
+            },
+            "validation": {
+              "const": "at_execution"
+            }
+          },
+          "required": [
+            "resource",
+            "revision",
+            "binding",
+            "requiredState",
+            "validation"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "authority",
+        "subject",
+        "action",
+        "unit",
+        "extension",
+        "argumentsDigest",
+        "precondition"
+      ],
+      "additionalProperties": false
+    },
+    "approval": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "assertion": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "arguments": {
+      "type": "object",
+      "maxProperties": 128
+    }
+  },
+  "required": [
+    "task",
+    "epoch",
+    "intent",
+    "approval",
+    "assertion",
+    "arguments"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,9 @@
+{
+  "image": "sha256:4c5ce8b1f6e1e3777a041caf8e871504fc018272b4fd058ddfabcb5c401b8a65",
+  "script": "sha256:2e23250164957d519115f2dd253384e487806e87cb3557eb1372b937dff93959",
+  "network": "any",
+  "rootFs": "readonly",
+  "cpuMilli": 250,
+  "memoryMiB": 128,
+  "timeoutSeconds": 10
+}

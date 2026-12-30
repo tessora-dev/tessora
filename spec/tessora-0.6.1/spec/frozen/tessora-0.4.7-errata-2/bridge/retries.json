@@ -1,0 +1,94 @@
+{
+  "fresh": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "start",
+      "origin": {
+        "caseId": "case1",
+        "revision": 1,
+        "node": "inspect",
+        "generation": 1,
+        "item": "single",
+        "initiator": {
+          "kind": "service",
+          "subject": "source"
+        },
+        "approval": null,
+        "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+      },
+      "request": {
+        "caseId": "kc1",
+        "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+        "inputs": {
+          "text": "Tessora"
+        }
+      },
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:35Z",
+      "expires": "2026-12-19T00:01:05Z",
+      "nonce": "renewed",
+      "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..FvF5cg4wpVQ3MX4PISauYCJI056JqLHr2dULIESIpZAN28_ZNicHmlvYm7W0SQajUDJ0PB3_0gdTxXR_rNExAw"
+  },
+  "conflicting": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "start",
+      "origin": {
+        "caseId": "case1",
+        "revision": 1,
+        "node": "inspect",
+        "generation": 1,
+        "item": "single",
+        "initiator": {
+          "kind": "service",
+          "subject": "source"
+        },
+        "approval": null,
+        "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+      },
+      "request": {
+        "caseId": "kc1",
+        "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+        "inputs": {
+          "text": "changed"
+        }
+      },
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:35Z",
+      "expires": "2026-12-19T00:01:05Z",
+      "nonce": "altered",
+      "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..MYB-QrzpZp_eekYQJXK7BhvtdrGXggxi3moan1K1ynjVh6zezgNOZ31h-ebsG_1ExERVrVsCPf8DZatr_mN9Cw"
+  },
+  "missingOrigin": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "start",
+      "request": {
+        "caseId": "kc1",
+        "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+        "inputs": {
+          "text": "Tessora"
+        }
+      },
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:35Z",
+      "expires": "2026-12-19T00:01:05Z",
+      "nonce": "renewed",
+      "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..9WUyGElvx9kH13A_0yhVMZWugeL83KJRzzdZ6C7QOmkMwOIrLYGDLrYGM9k6F2x5hp7dZKFup_sxteFM9T7DBg"
+  }
+}

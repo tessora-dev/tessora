@@ -1,0 +1,9 @@
+{
+  "kind": "capability",
+  "name": "inspect@1.0.0",
+  "body": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+  "requires": [
+    "sha256:09af9d9932918e42c0c49b85da576f62379ea08c52f501a4ec9e97694759e781",
+    "sha256:597d88bf9d830a068c1127030a980de795897846bf0fae91e22ff89b374dd3ae"
+  ]
+}

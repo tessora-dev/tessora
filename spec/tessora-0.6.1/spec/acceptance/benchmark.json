@@ -1,0 +1,26 @@
+{
+  "status": "NOT_RUN",
+  "cases": [
+    1000,
+    10000
+  ],
+  "layouts": [
+    "single-parent",
+    "100-scopes"
+  ],
+  "warmSeconds": 120,
+  "measureSeconds": 600,
+  "repetitions": 3,
+  "attemptsPerCasePerMinute": 2,
+  "faultSeconds": [
+    120,
+    300,
+    450
+  ],
+  "maxP99AdmissionMs": 500,
+  "maxP99BarrierMs": 5000,
+  "maxTimerLateSeconds": 60,
+  "maxOutboxAgeSeconds": 120,
+  "maxDuplicateSpend": 0,
+  "maxLostDisposition": 0
+}

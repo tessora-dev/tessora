@@ -1,0 +1,20 @@
+{
+  "payload": {
+    "apiVersion": "extension.tessora.io/v1alpha1",
+    "name": "infrastructure",
+    "revision": 1,
+    "capability": "provision@1.0.0",
+    "action": "cloud.create",
+    "authority": "cloud",
+    "adapter": "sha256:5e09448018514c7ef6c0f109ec2a27148eca944a051c903ca4b59d3ae6c69ef7",
+    "inputSchema": "sha256:c7b5f1d132d261a2d65afdc148456082c31f41c053a6e12df23887f6affe5c82",
+    "outputSchema": "sha256:c7b5f1d132d261a2d65afdc148456082c31f41c053a6e12df23887f6affe5c82",
+    "resolver": "sha256:d08dd41ddb1b7425dfc8b49172a5e8459d992adfd57a20ab64649ea3388c6930",
+    "policy": "sha256:431312a99bdf5b0b815aef0b4073558e20574f6b6dcc9f5f2088079499f9473a",
+    "delivery": "keyed_lookup",
+    "permissions": [
+      "cloud.create"
+    ]
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtZXh0ZW5zaW9uIiwidHlwIjoiZXh0ZW5zaW9uIn0..bHnr4OzYK0rs-VYZCLcOicZmLCj_7wnqGVZCu2MVBJ6UqawDdvn3j29M5ILIHTKmLFFxT0UwOeTN9__yeQbNBw"
+}

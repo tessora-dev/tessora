@@ -1,0 +1,32 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "kind": "FundingRecorded",
+    "actor": "funding",
+    "subject": "root",
+    "body": {
+      "ref": "initial",
+      "tokens": 9000
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:10Z",
+    "kind": "FundingRecorded",
+    "actor": "funding",
+    "subject": "root",
+    "body": {
+      "ref": "extra",
+      "tokens": 1000
+    },
+    "previous": "sha256:151ef55f8c2233f008b3402b16bf4d888f5a401c016c4c833bc8eace9a180dab"
+  }
+]

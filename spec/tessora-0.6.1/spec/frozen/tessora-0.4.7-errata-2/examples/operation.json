@@ -1,0 +1,21 @@
+{
+  "intent": {
+    "authority": "studio",
+    "subject": "article1",
+    "action": "content.publish",
+    "unit": "edition3",
+    "extension": "sha256:1e5c6d20ec199c543f00098b09ef217f919091c9d5bafa6d321a302de993eb9d",
+    "argumentsDigest": "sha256:33cd69dd7d583611107b2e024ecbbe10ab7eaa8d5658fb565f6ec1922819c919",
+    "precondition": {
+      "resource": "article1",
+      "revision": 3,
+      "binding": "sha256:3ea72e1b8fa04e8d25a8d9cb619e443c057d6b28451caa3dd9b3bc6947aefa58",
+      "requiredState": "ENABLED",
+      "validation": "at_execution"
+    }
+  },
+  "operationKey": "sha256:54ff89cbf19a0b392e71fd7f1c27542285e49686636e96ecfb9b459d02f9cefd",
+  "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+  "adapter": "sha256:51dbdd7c0f51a5d9684405b3f987a71fa8b23841a361080289efa3bbbf1c51b6",
+  "delivery": "keyed_lookup"
+}

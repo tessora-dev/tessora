@@ -1,0 +1,165 @@
+[
+  {
+    "operation": "registry_validate",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/validate",
+    "request": "bundle",
+    "response": "validation",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "registry.validate",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "registry_publish",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/bundles",
+    "request": "signed-bundle",
+    "response": "head",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "human",
+    "x-permission": "registry.publish",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "registry_inspect",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/bundles/{digest}",
+    "request": null,
+    "response": "signed-bundle",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "registry.inspect",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "registry_head",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/bundles/{digest}/head",
+    "request": null,
+    "response": "head",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "registry.head",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "registry_transition",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/bundles/{digest}/commands",
+    "request": "transition",
+    "response": "head",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "human",
+    "x-permission": "registry.transition",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "registry_discover",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/discover",
+    "request": "discovery",
+    "response": "candidates",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "registry.discover",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "registry_project",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/project",
+    "request": "projection",
+    "response": "descriptor",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "registry.project",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "registry_ingest",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/imports",
+    "request": "import-candidate",
+    "response": "quarantine",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "service",
+    "x-permission": "registry.ingest",
+    "x-idempotency": "business"
+  }
+]

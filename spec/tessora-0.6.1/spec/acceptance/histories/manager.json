@@ -1,0 +1,93 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "kind": "TaskOpened",
+    "actor": "coordinator",
+    "subject": "gate1",
+    "body": {
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+      "version": 1,
+      "policy": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060",
+      "principal": "john"
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "TaskClaimed",
+    "actor": "john",
+    "subject": "gate1",
+    "body": {
+      "version": 2
+    },
+    "previous": "sha256:ee378936451c634a896ebb86ffe6ac4260907a731c7f55105e54e93a520a4293"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:04Z",
+    "kind": "TaskReassigned",
+    "actor": "dana",
+    "subject": "gate1",
+    "body": {
+      "version": 3,
+      "principal": "jane",
+      "directoryRevision": 8
+    },
+    "previous": "sha256:3d71778d25ac6148fde3a64081c489f847a50ab672220dfbfdc86fca9842581b"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 4,
+    "at": "2026-12-19T00:00:05Z",
+    "kind": "TaskClaimed",
+    "actor": "jane",
+    "subject": "gate1",
+    "body": {
+      "version": 4
+    },
+    "previous": "sha256:cd193a2b635a87bbcc2ab0b8b2e25c344aeb4e8e19c3a4fb6697e1a4f5ed3142"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 5,
+    "at": "2026-12-19T00:00:06Z",
+    "kind": "VoteRecorded",
+    "actor": "jane",
+    "subject": "gate1",
+    "body": {
+      "version": 5,
+      "decision": "approve",
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+    },
+    "previous": "sha256:da3e7d30ceabb2a94e166170b7c38f5919d936389f6df590529e7b8a72c29089"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 6,
+    "at": "2026-12-19T00:00:06Z",
+    "kind": "TaskApproved",
+    "actor": "coordinator",
+    "subject": "gate1",
+    "body": {
+      "version": 5
+    },
+    "previous": "sha256:e43bdec063cce4347659ad7b583dfee8df66eb74720304c1c34e76e102ff86cd"
+  }
+]

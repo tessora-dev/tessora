@@ -1,0 +1,9 @@
+{
+  "environment": "test",
+  "issuer": "fixture",
+  "keyId": "test-fixture-bundle",
+  "assertion": "sha256:8b6bff2424308503034b06764cd90d85d085fc566325791629e1e6ffc1a17f09",
+  "approval": "sha256:aee418dd1c33b2b78898c9f7e425538f09ef485d300846519cdd0b265e09b9bb",
+  "release": "sha256:7106ae590663f12e4a81e69001c98fa3263ac3b79125c5dbe08614363a9f12cc",
+  "signedApproval": "sha256:e4b69b4c8de0025ce87934459b77693483d22c1306a46709b695c8b4006a605a"
+}

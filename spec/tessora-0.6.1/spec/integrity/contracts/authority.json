@@ -1,0 +1,290 @@
+[
+  {
+    "operation": "integrity_host",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/hosts",
+    "request": "host-request",
+    "response": "host-receipt",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "service",
+    "x-permission": "integrity.host",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "integrity_dispatch",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/dispatch",
+    "request": "dispatch",
+    "response": "dispatch-receipt",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "service",
+    "x-permission": "integrity.dispatch",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "integrity_reserve",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/operations/reserve",
+    "request": "reserve",
+    "response": "meter-receipt",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "service",
+    "x-permission": "integrity.reserve",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "integrity_settle",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/operations/finish",
+    "request": "settle",
+    "response": "meter-receipt",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "service",
+    "x-permission": "integrity.settle",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "integrity_create_schedule",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/schedules",
+    "request": "schedule-create",
+    "response": "schedule",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "human",
+    "x-permission": "integrity.create_schedule",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "integrity_change_schedule",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/schedules/{id}/commands",
+    "request": "schedule-command",
+    "response": "schedule",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "human",
+    "x-permission": "integrity.change_schedule",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "integrity_triage",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/imports/triage",
+    "request": "triage",
+    "response": "triage",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "human",
+    "x-permission": "integrity.triage",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "integrity_audit",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/audit",
+    "request": "audit-entry",
+    "response": "proof",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "service",
+    "x-permission": "integrity.audit",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "integrity_list_runs",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/runs",
+    "request": null,
+    "response": "runs-page",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "integrity.list_runs",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "integrity_list_plans",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/plans",
+    "request": null,
+    "response": "plans-page",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "integrity.list_plans",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "integrity_list_allocations",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/allocations",
+    "request": null,
+    "response": "allocations-page",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "integrity.list_allocations",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "integrity_list_imports",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/imports",
+    "request": null,
+    "response": "imports-page",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "integrity.list_imports",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "integrity_list_schedules",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/schedules",
+    "request": null,
+    "response": "schedules-page",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "integrity.list_schedules",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "integrity_list_investigation",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/investigation",
+    "request": null,
+    "response": "investigation-page",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "integrity.list_investigation",
+    "x-idempotency": "none"
+  }
+]

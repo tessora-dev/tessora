@@ -1,0 +1,455 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost1",
+    "seq": 1,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunStarted",
+      "body": {
+        "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+        "input": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost2",
+    "seq": 2,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "count",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost3",
+    "seq": 3,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "echo",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost4",
+    "seq": 4,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "count",
+        "node": "count",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost5",
+    "seq": 5,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "echo",
+        "node": "echo",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost6",
+    "seq": 6,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "count",
+        "dispatch": "dcount",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost7",
+    "seq": 7,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "echo",
+        "dispatch": "decho",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost8",
+    "seq": 8,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "count",
+        "dispatch": "dcount",
+        "epoch": 1,
+        "session": "scount",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost9",
+    "seq": 9,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "echo",
+        "dispatch": "decho",
+        "epoch": 1,
+        "session": "secho",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost10",
+    "seq": 10,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "echo",
+        "epoch": 1,
+        "message": "msgecho",
+        "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost11",
+    "seq": 11,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskSucceeded",
+      "body": {
+        "task": "echo",
+        "epoch": 1,
+        "output": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost12",
+    "seq": 12,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "echo",
+        "target": "join",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost13",
+    "seq": 13,
+    "revision": 3,
+    "at": "2026-12-19T00:01:00Z",
+    "event": {
+      "kind": "AttemptLost",
+      "body": {
+        "task": "count",
+        "epoch": 1,
+        "due": "2026-12-19T00:01:01Z",
+        "reason": "lease_expired"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost14",
+    "seq": 14,
+    "revision": 3,
+    "at": "2026-12-19T00:01:00Z",
+    "event": {
+      "kind": "TimerArmed",
+      "body": {
+        "owner": "count",
+        "timer": "retry",
+        "generation": 1,
+        "due": "2026-12-19T00:01:01Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost15",
+    "seq": 15,
+    "revision": 3,
+    "at": "2026-12-19T00:01:00Z",
+    "event": {
+      "kind": "RunWaiting",
+      "body": {
+        "reason": "timer"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost16",
+    "seq": 16,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "RunAwakened",
+      "body": {
+        "reason": "timer"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost17",
+    "seq": 17,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "TimerFired",
+      "body": {
+        "owner": "count",
+        "timer": "retry",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost18",
+    "seq": 18,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "RetryDue",
+      "body": {
+        "task": "count",
+        "epoch": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost19",
+    "seq": 19,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "count",
+        "dispatch": "again1",
+        "deadline": "2026-12-19T00:06:01Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost20",
+    "seq": 20,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "count",
+        "epoch": 2,
+        "dispatch": "again1",
+        "session": "replacement",
+        "deadline": "2026-12-19T00:11:01Z",
+        "leaseUntil": "2026-12-19T00:02:01Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost21",
+    "seq": 21,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "count",
+        "epoch": 2,
+        "message": "reply2",
+        "content": "sha256:cf38e555a074e1ce4cbf9df7f918fe766efddf600a2801c925b2643e7e8ca9a2"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost22",
+    "seq": 22,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "TaskSucceeded",
+      "body": {
+        "task": "count",
+        "epoch": 2,
+        "output": "sha256:b0beaf5a3dbe82ae841ac88bdc3b1174d7e4dec57454b6539e556e58eaadc600"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost23",
+    "seq": 23,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "count",
+        "target": "join",
+        "generation": 1,
+        "content": "sha256:b0beaf5a3dbe82ae841ac88bdc3b1174d7e4dec57454b6539e556e58eaadc600"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost24",
+    "seq": 24,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "JoinFired",
+      "body": {
+        "node": "join",
+        "generation": 1,
+        "output": "sha256:5f069abb714ebf6a2cb2e23bc019cfda77cddd09072dca5985dac516d4fd2873"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost25",
+    "seq": 25,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "join",
+        "target": "exit",
+        "generation": 1,
+        "content": "sha256:5f069abb714ebf6a2cb2e23bc019cfda77cddd09072dca5985dac516d4fd2873"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runlost",
+    "eventId": "lost26",
+    "seq": 26,
+    "revision": 3,
+    "at": "2026-12-19T00:01:01Z",
+    "event": {
+      "kind": "RunCompleted",
+      "body": {
+        "output": "sha256:5f069abb714ebf6a2cb2e23bc019cfda77cddd09072dca5985dac516d4fd2873",
+        "outcome": "SUCCEEDED"
+      }
+    }
+  }
+]

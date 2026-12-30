@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "core",
+        "distributed",
+        "b02",
+        "k05_fixture",
+        "compatibility"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true
+    },
+    "adapters": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "minItems": 0,
+      "maxItems": 64,
+      "uniqueItems": true
+    },
+    "maxQuorum": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "delegation": {
+      "const": false
+    }
+  },
+  "required": [
+    "id",
+    "revision",
+    "nodes",
+    "adapters",
+    "maxQuorum",
+    "delegation"
+  ],
+  "additionalProperties": false
+}

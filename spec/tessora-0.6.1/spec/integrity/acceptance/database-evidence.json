@@ -1,0 +1,256 @@
+{
+  "date": "2026-12-20",
+  "version": "16.15",
+  "ddl": {
+    "storage/050-profile.sql": "ab14815e854affb0291baa106afe9670bcbd5207af61f16dee4b8336015211fc",
+    "registry/storage/053-registry.sql": "0b148cd83b2ddcf056fb211c1f71a3d10e7c85f46d31f19375cfe2bf4667db93",
+    "dynamic/storage/054-dynamic.sql": "52688a48892fdae6e817c3cf200aa72bcf4d890849bf6ac311f388d9d38ea5bf",
+    "storage/055-integrity.sql": "f10b522e157e6ed697d437eb1033357076968eb805fdba8ad5df5e7e236220d7"
+  },
+  "installer": "non-superuser database owner",
+  "serviceLogins": [
+    "svc_agent",
+    "svc_audit",
+    "svc_case",
+    "svc_catalog",
+    "svc_directory",
+    "svc_funding",
+    "svc_metering",
+    "svc_planner",
+    "svc_registry",
+    "svc_scheduler"
+  ],
+  "roleSwitch": "SET LOCAL ROLE",
+  "forcedRlsTables": 53,
+  "denials": 45,
+  "probes": [
+    {
+      "index": 1,
+      "role": "m2_registry",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 2,
+      "role": "m2_registry",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 3,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 4,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 5,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 6,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 7,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 8,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 9,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 10,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 11,
+      "role": "m2_agent",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 12,
+      "role": "m2_agent",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 13,
+      "role": "m2_agent",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 14,
+      "role": "m2_agent",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 15,
+      "role": "m2_agent",
+      "observedSqlstate": "42501",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 16,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 17,
+      "role": "m2_agent",
+      "observedSqlstate": "42501",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 18,
+      "role": "m2_funding",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 19,
+      "role": "m2_metering",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 20,
+      "role": "m2_agent",
+      "observedSqlstate": "42501",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 21,
+      "role": "m2_funding",
+      "observedSqlstate": "42501",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 22,
+      "role": "m2_registry",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 23,
+      "role": "m2_registry",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 24,
+      "role": "m2_registry",
+      "observedSqlstate": "42501",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 25,
+      "role": "m2_directory",
+      "observedSqlstate": "42501",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 26,
+      "role": "m2_directory",
+      "observedSqlstate": "42501",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 27,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 28,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 29,
+      "role": "m2_case",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 30,
+      "role": "m2_agent",
+      "observedSqlstate": "42501",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 31,
+      "role": "m2_metering",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 32,
+      "role": "m2_metering",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 33,
+      "role": "m2_metering",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 34,
+      "role": "m2_metering",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    },
+    {
+      "index": 35,
+      "role": "m2_metering",
+      "observedSqlstate": "23514",
+      "verifiedBy": "exact equality in isolated savepoint"
+    }
+  ],
+  "additional": [
+    "reject prior journal time",
+    "reject envelope calls=5",
+    "reject year 2999",
+    "reject late member",
+    "reject duplicate name",
+    "reject ADMITTED on plan",
+    "reject planner budget SELECT",
+    "duplicate tick waits then 23505",
+    "second reserve waits then 23514",
+    "NOINHERIT without role switch denied"
+  ],
+  "barrier": "shared acquisition denied under exclusive lock and acquired after commit",
+  "checks": {
+    "allowed": false,
+    "retained": false
+  },
+  "runtime": "NOT_RUN"
+}

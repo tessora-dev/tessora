@@ -1,0 +1,664 @@
+{
+  "boundary": {
+    "tenant": "company",
+    "namespace": "demo",
+    "principal": "bob",
+    "actor": "assistant",
+    "owner": "bob",
+    "capabilities": [
+      "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+    ],
+    "permissions": [
+      "records.read"
+    ],
+    "effects": [
+      "read"
+    ],
+    "classification": "internal",
+    "destinations": [
+      "records"
+    ],
+    "limits": {
+      "cpuMilli": 250,
+      "memoryMiB": 128,
+      "gpu": 0,
+      "concurrency": 3,
+      "tokens": 1000,
+      "microUSD": 1000,
+      "calls": 5,
+      "durationSeconds": 300,
+      "children": 3,
+      "depth": 2,
+      "replans": 2
+    },
+    "expires": "2026-12-19T00:05:00Z",
+    "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+    "scopeGeneration": 1,
+    "policyVersion": 1,
+    "canSchedule": false,
+    "canDelegate": true
+  },
+  "parent": {
+    "tenant": "company",
+    "namespace": "demo",
+    "id": "research",
+    "author": "assistant",
+    "owner": "bob",
+    "mode": "restricted",
+    "version": 1,
+    "parent": null,
+    "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+    "source": "agent",
+    "skill": null,
+    "nodes": [
+      {
+        "id": "vendora",
+        "needs": [],
+        "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+        "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+        "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+        "input": "sha256:c77ca4d1033bae64a17968defe06c48f53bada1a422fb80da1b1a9b906c70054",
+        "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+        "effect": "read"
+      },
+      {
+        "id": "vendorb",
+        "needs": [],
+        "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+        "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+        "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+        "input": "sha256:cd94cb2e0523b7911d7bf51144b3acc9c3b14fea022b99940b6c29789fce61d6",
+        "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+        "effect": "read"
+      },
+      {
+        "id": "vendorc",
+        "needs": [],
+        "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+        "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+        "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+        "input": "sha256:945308aeeba9c4c1fec774729b4789fd22267c64561a813a286b5b75af4e36a8",
+        "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+        "effect": "read"
+      }
+    ],
+    "requestedBoundary": "sha256:9fddf3bf08ee59bdd4e5a18bbcfde60665419705cddffcb7f76feab5304b5d25"
+  },
+  "admission": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "plan": "sha256:12801b1e28eab6bbdfc90daa17b8a21b6abfd8a5947f9e7bd8cae288c6985014",
+      "run": "parent",
+      "generation": 1,
+      "principal": "bob",
+      "actor": "assistant",
+      "boundary": "sha256:9fddf3bf08ee59bdd4e5a18bbcfde60665419705cddffcb7f76feab5304b5d25",
+      "budget": "parentbudget",
+      "bundles": [
+        "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63"
+      ],
+      "issued": "2026-12-19T00:00:00Z",
+      "expires": "2026-12-19T00:05:00Z",
+      "evidence": [
+        "sha256:72f931ee22d2fde3c86812dda25d361f37cd2566337d7e077d9c20954c4eae9a"
+      ],
+      "caseId": "parentcase",
+      "host": "sha256:ea37e696487cf6fd852d176fb34adb126de0765e7d00410206f40baa28b0ba7a",
+      "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+      "rootRun": "parent",
+      "rootGeneration": 1,
+      "activation": "sha256:12edc91917be2271e20f7ea1fc7070479aa484852ee0eb6065cd1aeba5605902",
+      "delegated": null,
+      "tick": null,
+      "owner": "bob",
+      "mode": "restricted"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InJlc2VhcmNoNjAiLCJ0eXAiOiJ0ZXNzb3JhLWFkbWlzc2lvbi12MSJ9..EYSxuz6kzC8c4vRy8ci0SyM8uAsqrfHSZLCTkU-lqrq0nieE1CUWxBvPwTnFlY6W67KJM0bg6sC7QFFqwV8XBQ"
+  },
+  "branches": [
+    {
+      "input": {
+        "record": "vendora"
+      },
+      "plan": {
+        "tenant": "company",
+        "namespace": "demo",
+        "id": "vendora",
+        "author": "reader",
+        "owner": "bob",
+        "mode": "restricted",
+        "version": 1,
+        "parent": null,
+        "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+        "source": "agent",
+        "skill": null,
+        "nodes": [
+          {
+            "id": "vendora",
+            "needs": [],
+            "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+            "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+            "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+            "input": "sha256:c77ca4d1033bae64a17968defe06c48f53bada1a422fb80da1b1a9b906c70054",
+            "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+            "effect": "read"
+          }
+        ],
+        "requestedBoundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1"
+      },
+      "delegation": {
+        "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+        "child": {
+          "tenant": "company",
+          "namespace": "demo",
+          "principal": "bob",
+          "actor": "reader",
+          "owner": "bob",
+          "capabilities": [
+            "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+          ],
+          "permissions": [
+            "records.read"
+          ],
+          "effects": [
+            "read"
+          ],
+          "classification": "internal",
+          "destinations": [
+            "records"
+          ],
+          "limits": {
+            "cpuMilli": 250,
+            "memoryMiB": 128,
+            "gpu": 0,
+            "concurrency": 1,
+            "tokens": 200,
+            "microUSD": 200,
+            "calls": 1,
+            "durationSeconds": 300,
+            "children": 0,
+            "depth": 1,
+            "replans": 0
+          },
+          "expires": "2026-12-19T00:05:00Z",
+          "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+          "scopeGeneration": 1,
+          "policyVersion": 1,
+          "canSchedule": false,
+          "canDelegate": false
+        },
+        "ordinal": 1,
+        "activation": "sha256:ad58087642be7318f179891af3577367d026b6bcb1e5024f6e5000fbce36e8ba",
+        "destinationEvidence": null,
+        "childPlan": "sha256:31c30bf7047c1a17a590560bea7512e6bf861313d96b90b6a80eb311c3cac783"
+      },
+      "allocation": {
+        "delegation": "sha256:a7f0094dd02c03f7563f7d4ad13ba2fc2b26db47589235aa6434cb27ebff1689",
+        "childBoundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1",
+        "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+        "state": "AUTHORIZED"
+      },
+      "admission": {
+        "payload": {
+          "tenant": "company",
+          "namespace": "demo",
+          "plan": "sha256:31c30bf7047c1a17a590560bea7512e6bf861313d96b90b6a80eb311c3cac783",
+          "run": "vendora",
+          "generation": 1,
+          "principal": "bob",
+          "actor": "reader",
+          "boundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1",
+          "budget": "vendorabudget",
+          "bundles": [
+            "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63"
+          ],
+          "issued": "2026-12-19T00:00:00Z",
+          "expires": "2026-12-19T00:05:00Z",
+          "evidence": [
+            "sha256:1d8c689651af901b097c44049ebce8c3e346c3e9ca922141b125bd21cb231bed"
+          ],
+          "caseId": "vendoracase",
+          "host": "sha256:ea37e696487cf6fd852d176fb34adb126de0765e7d00410206f40baa28b0ba7a",
+          "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+          "rootRun": "parent",
+          "rootGeneration": 1,
+          "activation": "sha256:94db30917b77889d02e756f9a649c7b4bfec7d0ca1c9c031935873abd5c5f3c5",
+          "delegated": {
+            "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+            "activation": "sha256:ad58087642be7318f179891af3577367d026b6bcb1e5024f6e5000fbce36e8ba",
+            "delegation": "sha256:a7f0094dd02c03f7563f7d4ad13ba2fc2b26db47589235aa6434cb27ebff1689",
+            "sourceNamespace": "demo",
+            "acceptance": "sha256:a1e93487fa043b02e7f12fe114cb2c1d196a1321aab0ddc7f960defc1568a2f0"
+          },
+          "tick": null,
+          "owner": "bob",
+          "mode": "restricted"
+        },
+        "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InJlc2VhcmNoNjAiLCJ0eXAiOiJ0ZXNzb3JhLWFkbWlzc2lvbi12MSJ9..kdNWN0JxeQ1cdmC60BGocXNMdc1LHgQo5ZrF5TwVVSK9S4kkPtM7hMqxxTXmR1f0MuXvfQVQI1_Nr6GC_ZpmBw"
+      },
+      "activation": "sha256:c095cb92404d308f24286a2017d2bde3590e161246613ff606d57099dd37ffd5",
+      "op": "sha256:0995ca033a9960e9c2dbf480790dc6dee3341e846b6379ae06205ac46210c42b",
+      "report": {
+        "status": "ratinga"
+      },
+      "tokens": 70,
+      "microUSD": 95
+    },
+    {
+      "input": {
+        "record": "vendorb"
+      },
+      "plan": {
+        "tenant": "company",
+        "namespace": "demo",
+        "id": "vendorb",
+        "author": "reader",
+        "owner": "bob",
+        "mode": "restricted",
+        "version": 1,
+        "parent": null,
+        "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+        "source": "agent",
+        "skill": null,
+        "nodes": [
+          {
+            "id": "vendorb",
+            "needs": [],
+            "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+            "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+            "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+            "input": "sha256:cd94cb2e0523b7911d7bf51144b3acc9c3b14fea022b99940b6c29789fce61d6",
+            "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+            "effect": "read"
+          }
+        ],
+        "requestedBoundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1"
+      },
+      "delegation": {
+        "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+        "child": {
+          "tenant": "company",
+          "namespace": "demo",
+          "principal": "bob",
+          "actor": "reader",
+          "owner": "bob",
+          "capabilities": [
+            "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+          ],
+          "permissions": [
+            "records.read"
+          ],
+          "effects": [
+            "read"
+          ],
+          "classification": "internal",
+          "destinations": [
+            "records"
+          ],
+          "limits": {
+            "cpuMilli": 250,
+            "memoryMiB": 128,
+            "gpu": 0,
+            "concurrency": 1,
+            "tokens": 200,
+            "microUSD": 200,
+            "calls": 1,
+            "durationSeconds": 300,
+            "children": 0,
+            "depth": 1,
+            "replans": 0
+          },
+          "expires": "2026-12-19T00:05:00Z",
+          "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+          "scopeGeneration": 1,
+          "policyVersion": 1,
+          "canSchedule": false,
+          "canDelegate": false
+        },
+        "ordinal": 2,
+        "activation": "sha256:dea57d4b3aedbb3dce9993cec29054aed340cf0319aeba73981a3a554ce8a174",
+        "destinationEvidence": null,
+        "childPlan": "sha256:54bdc4bb7668f47488c7cfb33b4fab2a1ada6100a9a5faa878e1e1b40cb44c79"
+      },
+      "allocation": {
+        "delegation": "sha256:a4c558089c0a693ef72cb2f113a653f3ac41e5fba3f3e00ca1282def313559ce",
+        "childBoundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1",
+        "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+        "state": "AUTHORIZED"
+      },
+      "admission": {
+        "payload": {
+          "tenant": "company",
+          "namespace": "demo",
+          "plan": "sha256:54bdc4bb7668f47488c7cfb33b4fab2a1ada6100a9a5faa878e1e1b40cb44c79",
+          "run": "vendorb",
+          "generation": 1,
+          "principal": "bob",
+          "actor": "reader",
+          "boundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1",
+          "budget": "vendorbbudget",
+          "bundles": [
+            "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63"
+          ],
+          "issued": "2026-12-19T00:00:00Z",
+          "expires": "2026-12-19T00:05:00Z",
+          "evidence": [
+            "sha256:4533587d8603dabb30d5c4644198b606cd35c833d904ebdc583a717336576109"
+          ],
+          "caseId": "vendorbcase",
+          "host": "sha256:ea37e696487cf6fd852d176fb34adb126de0765e7d00410206f40baa28b0ba7a",
+          "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+          "rootRun": "parent",
+          "rootGeneration": 1,
+          "activation": "sha256:c3db08d3794107a0f72acbb8fc933c1afd0f396e244ace8c70b782781b20c10a",
+          "delegated": {
+            "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+            "activation": "sha256:dea57d4b3aedbb3dce9993cec29054aed340cf0319aeba73981a3a554ce8a174",
+            "delegation": "sha256:a4c558089c0a693ef72cb2f113a653f3ac41e5fba3f3e00ca1282def313559ce",
+            "sourceNamespace": "demo",
+            "acceptance": "sha256:38595a2fd543be42aaa5b343551f1796581c633ae8a128a5cf9d8511b67a82d1"
+          },
+          "tick": null,
+          "owner": "bob",
+          "mode": "restricted"
+        },
+        "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InJlc2VhcmNoNjAiLCJ0eXAiOiJ0ZXNzb3JhLWFkbWlzc2lvbi12MSJ9..h8XSvISvCgs-51O5bFWj3QydysY-A_BMy6HWiCXvdIgPSAvi8Er1yJuRkbGYJHMBmBKxapWWcXY31SnYBl2iBg"
+      },
+      "activation": "sha256:a8258971f105537ecdc99a1dcc826d1cee16f1b62ab29c362467cd71ab89c4b6",
+      "op": "sha256:602e51cf3f28fa50f693f4d60ed3b78b43fdf08f2234ddd4038504c6d2902a29",
+      "report": {
+        "status": "ratingb"
+      },
+      "tokens": 70,
+      "microUSD": 95
+    },
+    {
+      "input": {
+        "record": "vendorc"
+      },
+      "plan": {
+        "tenant": "company",
+        "namespace": "demo",
+        "id": "vendorc",
+        "author": "reader",
+        "owner": "bob",
+        "mode": "restricted",
+        "version": 1,
+        "parent": null,
+        "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+        "source": "agent",
+        "skill": null,
+        "nodes": [
+          {
+            "id": "vendorc",
+            "needs": [],
+            "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+            "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+            "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+            "input": "sha256:945308aeeba9c4c1fec774729b4789fd22267c64561a813a286b5b75af4e36a8",
+            "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+            "effect": "read"
+          }
+        ],
+        "requestedBoundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1"
+      },
+      "delegation": {
+        "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+        "child": {
+          "tenant": "company",
+          "namespace": "demo",
+          "principal": "bob",
+          "actor": "reader",
+          "owner": "bob",
+          "capabilities": [
+            "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+          ],
+          "permissions": [
+            "records.read"
+          ],
+          "effects": [
+            "read"
+          ],
+          "classification": "internal",
+          "destinations": [
+            "records"
+          ],
+          "limits": {
+            "cpuMilli": 250,
+            "memoryMiB": 128,
+            "gpu": 0,
+            "concurrency": 1,
+            "tokens": 200,
+            "microUSD": 200,
+            "calls": 1,
+            "durationSeconds": 300,
+            "children": 0,
+            "depth": 1,
+            "replans": 0
+          },
+          "expires": "2026-12-19T00:05:00Z",
+          "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+          "scopeGeneration": 1,
+          "policyVersion": 1,
+          "canSchedule": false,
+          "canDelegate": false
+        },
+        "ordinal": 3,
+        "activation": "sha256:f6f6b4b0caaccce9c946a2097f7e220bba82060fc7c633b926a3449fb0d9834b",
+        "destinationEvidence": null,
+        "childPlan": "sha256:bf82d19708e3d7e838bc91bb3c3fdcb188aa75bebdeec9da5e4925b165290fe8"
+      },
+      "allocation": {
+        "delegation": "sha256:e11ca88e91ce889e6ad705e6b121117405170d5ee9eabaf5ad9c3a44777d48e7",
+        "childBoundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1",
+        "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+        "state": "AUTHORIZED"
+      },
+      "admission": {
+        "payload": {
+          "tenant": "company",
+          "namespace": "demo",
+          "plan": "sha256:bf82d19708e3d7e838bc91bb3c3fdcb188aa75bebdeec9da5e4925b165290fe8",
+          "run": "vendorc",
+          "generation": 1,
+          "principal": "bob",
+          "actor": "reader",
+          "boundary": "sha256:985454dc443cbcbeba2706aed1480809e301ba120d41c984c344cdf46d8221d1",
+          "budget": "vendorcbudget",
+          "bundles": [
+            "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63"
+          ],
+          "issued": "2026-12-19T00:00:00Z",
+          "expires": "2026-12-19T00:05:00Z",
+          "evidence": [
+            "sha256:e4cba8254880cc544d5870821ff9aa3a84e0f40c104fbd00322d11fdf2326c81"
+          ],
+          "caseId": "vendorccase",
+          "host": "sha256:ea37e696487cf6fd852d176fb34adb126de0765e7d00410206f40baa28b0ba7a",
+          "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+          "rootRun": "parent",
+          "rootGeneration": 1,
+          "activation": "sha256:a0679752a28af5942f1c3ebfc393a365da94024343dc028865b83154fdb7c740",
+          "delegated": {
+            "parent": "sha256:c3f8826850311237051214e6b1486090662fa41ec6eac75a4136ebb952af13fd",
+            "activation": "sha256:f6f6b4b0caaccce9c946a2097f7e220bba82060fc7c633b926a3449fb0d9834b",
+            "delegation": "sha256:e11ca88e91ce889e6ad705e6b121117405170d5ee9eabaf5ad9c3a44777d48e7",
+            "sourceNamespace": "demo",
+            "acceptance": "sha256:f73142d42639b02795ac612ea423f0bbfc3e05264132e61b5702a4a5f4dd7f5a"
+          },
+          "tick": null,
+          "owner": "bob",
+          "mode": "restricted"
+        },
+        "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InJlc2VhcmNoNjAiLCJ0eXAiOiJ0ZXNzb3JhLWFkbWlzc2lvbi12MSJ9..xrQjnDnoHr_MfJZXRaLvH_95TWDalT8rS883NprR5sz2qbPh2X_-Et2e8g_cTxgLv7He7UUJ-pPEhfGIOi0EBA"
+      },
+      "activation": "sha256:81b877760a95f990676e9f245133fcdf291f60dddcb08f625dc9f19682fb407c",
+      "op": "sha256:e3adf4f1b413d91526e5c4ff8c938310ca2bc4c40f63f0cb8e5f833eb78a1349",
+      "report": {
+        "status": "ratingc"
+      },
+      "tokens": 70,
+      "microUSD": 95
+    }
+  ],
+  "revision": {
+    "tenant": "company",
+    "namespace": "demo",
+    "id": "research",
+    "author": "assistant",
+    "owner": "bob",
+    "mode": "restricted",
+    "version": 2,
+    "parent": "sha256:12801b1e28eab6bbdfc90daa17b8a21b6abfd8a5947f9e7bd8cae288c6985014",
+    "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+    "source": "agent",
+    "skill": null,
+    "nodes": [
+      {
+        "id": "deliver",
+        "needs": [],
+        "bundle": "sha256:08b9c0c336fa6f1c1f98ed83dd993891c93740815105b5a664d8991988390b70",
+        "capability": "sha256:ee2156830bcea20a6a6528cf54bd236101722499e2e65c36e83ad05e8ee09374",
+        "binding": "sha256:43c38ad2215f6d78d8ee10497cdd637eb17fb112bba2139653f2ea680c3e38bb",
+        "input": "sha256:74106f074068bda6e38dab5c6edd14d3e825f6d105686eca10d7779d0a8663d5",
+        "outputSchema": "sha256:13ba977762d56cdb8f04dd4026f2c7c5d3f3f55e78a6db9b337f5fd6c2cb33a2",
+        "effect": "protected"
+      }
+    ],
+    "requestedBoundary": "sha256:7588e82fab3869eb0805a58715ca2d116ea21af146b9d873e85fc847398db01b"
+  },
+  "revisedBoundary": {
+    "tenant": "company",
+    "namespace": "demo",
+    "principal": "bob",
+    "actor": "assistant",
+    "owner": "bob",
+    "capabilities": [
+      "sha256:ee2156830bcea20a6a6528cf54bd236101722499e2e65c36e83ad05e8ee09374"
+    ],
+    "permissions": [
+      "mail.send"
+    ],
+    "effects": [
+      "protected"
+    ],
+    "classification": "internal",
+    "destinations": [
+      "mail"
+    ],
+    "limits": {
+      "cpuMilli": 250,
+      "memoryMiB": 128,
+      "gpu": 0,
+      "concurrency": 1,
+      "tokens": 790,
+      "microUSD": 715,
+      "calls": 2,
+      "durationSeconds": 300,
+      "children": 0,
+      "depth": 2,
+      "replans": 2
+    },
+    "expires": "2026-12-19T00:05:00Z",
+    "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+    "scopeGeneration": 1,
+    "policyVersion": 1,
+    "canSchedule": false,
+    "canDelegate": false
+  },
+  "revisedAdmission": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "plan": "sha256:87842213b511ad2ee8a94c23c4a52c0bd051290b2660d0e83b73f84da7f44cee",
+      "run": "revision",
+      "generation": 1,
+      "principal": "bob",
+      "actor": "assistant",
+      "boundary": "sha256:7588e82fab3869eb0805a58715ca2d116ea21af146b9d873e85fc847398db01b",
+      "budget": "revisionbudget",
+      "bundles": [
+        "sha256:08b9c0c336fa6f1c1f98ed83dd993891c93740815105b5a664d8991988390b70"
+      ],
+      "issued": "2026-12-19T00:00:00Z",
+      "expires": "2026-12-19T00:05:00Z",
+      "evidence": [
+        "sha256:cc4dc14f0d658ce0f9a273f4862903573f4a460154c5ffe43fd60a3b9e97bf0d"
+      ],
+      "caseId": "revisioncase",
+      "host": "sha256:ea37e696487cf6fd852d176fb34adb126de0765e7d00410206f40baa28b0ba7a",
+      "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+      "rootRun": "revision",
+      "rootGeneration": 1,
+      "activation": "sha256:ad90da3754543c057bc919088de485f22d635a7349a75ecd6281b5b51e36c0c4",
+      "delegated": null,
+      "tick": null,
+      "owner": "bob",
+      "mode": "restricted"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InJlc2VhcmNoNjAiLCJ0eXAiOiJ0ZXNzb3JhLWFkbWlzc2lvbi12MSJ9..6It1Ayop4lt8MG6sBfj3r5-7FhPs653JyMw3gI8-YfHOoUeOznUWPMt2_ljdv1bcdlEPQWonECpbHY9YxZNdAg"
+  },
+  "workflowRelease": "sha256:b4c3a0b6be9bb9f6afb29258e523f0c727467a80a08cc786d1cf7ac6f84c89a4",
+  "locks": {
+    "combine": {
+      "effect": "pure",
+      "input": "sha256:73b27b73a899aba48234aaf383f1c4965d7a30732f1ff4d259fef618d7e2b393",
+      "output": "sha256:13ba977762d56cdb8f04dd4026f2c7c5d3f3f55e78a6db9b337f5fd6c2cb33a2"
+    },
+    "reviewers": {
+      "seat": "bob",
+      "mfa": true
+    },
+    "deliver": {
+      "effect": "protected",
+      "service": "mail",
+      "operation": "send",
+      "input": "sha256:13ba977762d56cdb8f04dd4026f2c7c5d3f3f55e78a6db9b337f5fd6c2cb33a2"
+    }
+  },
+  "mergeInput": {
+    "reports": [
+      "sha256:561ddddb6ad96e0145e30cb64e5cea2012948df8ff949ec135f6577798c7e9cf",
+      "sha256:9709a9280983fff9c704bc2fcfd876f777dddd1def986dd23a936ab02b3b7e85",
+      "sha256:5548b2428196f578780342f6b080739ebf63232143fd80101be1f86df6d9808a"
+    ],
+    "recipients": [
+      "bob"
+    ],
+    "revision": 2
+  },
+  "summary": {
+    "reports": [
+      {
+        "status": "ratinga"
+      },
+      {
+        "status": "ratingb"
+      },
+      {
+        "status": "ratingc"
+      }
+    ]
+  },
+  "approval": {
+    "actor": "bob",
+    "mfa": true,
+    "admission": "sha256:2f8fac4568e27cc0b50654f6733411a5637d98002d004aac3068f2762ba664f6",
+    "subject": "sha256:71e3eb29670bc991588fa27f1d6f287588263b2b74f5dec65277511c40697713",
+    "target": "sha256:0206bb26eff82798adf77d897be9c0bf22004bae039431ef64be372ce21b4566",
+    "payload": "sha256:972084ed45bd6f79c949d858ea24eb99a3ff975e9280d70b2364a95cdadc2507"
+  },
+  "send": {
+    "admission": "sha256:2f8fac4568e27cc0b50654f6733411a5637d98002d004aac3068f2762ba664f6",
+    "approval": "sha256:dee7ed4e04cae025aa06bcb92ee68b7ebc4acc435ba5e534f22bd22b0668e0da",
+    "op": "sha256:4845c37847d981e7e5c1a45cc94f7c51770f6b9d7fbb4efd58d1d701424a93dd",
+    "request": {
+      "report": "sha256:6cd1f228a304495de81213cb8009db60fdd16a5f42836e44bba082dd9a39d919",
+      "recipients": [
+        "bob"
+      ],
+      "revision": 2
+    }
+  }
+}

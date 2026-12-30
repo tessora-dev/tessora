@@ -1,0 +1,34 @@
+{
+  "prefix": "ts.v1.{tenant}.{namespace}",
+  "protocol": "1.3",
+  "bootstrap": "boot",
+  "work": "work.{pool}.{class}",
+  "result": "result.{worker}.{instance}.{session}",
+  "effect": "effect.{effect}",
+  "core": [
+    "runtime.{worker}.{instance}.{sessionOrBoot}.rpc.{operation}",
+    "runtime.{worker}.{instance}.{sessionOrBoot}.reply.{requestId}",
+    "runtime.{worker}.desired",
+    "runtime.{worker}.{instance}.{session}.progress"
+  ],
+  "cancel": "runtime.{worker}.{instance}.{session}.cancel",
+  "operations": "nats-operations.json",
+  "streamPrefixes": {
+    "work": "w",
+    "result": "r",
+    "effect": "e",
+    "cancel": "x"
+  },
+  "consumerPrefixes": {
+    "work": "c",
+    "result": "d",
+    "effect": "f",
+    "cancel": "k"
+  },
+  "digest": "SHA-256",
+  "canonical": "RFC8785",
+  "prefixBytes": 16,
+  "encoding": "base32-lower-no-padding",
+  "bootstrapTimeoutSeconds": 30,
+  "retireSeconds": 300
+}

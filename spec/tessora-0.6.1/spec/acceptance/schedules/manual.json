@@ -1,0 +1,70 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "quote": 145
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "gateway",
+    "action": "lose_model_reply",
+    "subject": "s1",
+    "args": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "dana",
+    "action": "request_evidence",
+    "subject": "s1",
+    "args": {
+      "held": 145
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:01:30Z",
+    "actor": "carol",
+    "action": "approve_evidence",
+    "subject": "s1",
+    "args": {
+      "evidence": "sha256:a6c615af49297bd0da255064acb942aa86f8ba12dbdd371368919ed8f58c4935"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:01:31Z",
+    "actor": "meter",
+    "action": "settle",
+    "subject": "s1",
+    "args": {
+      "tokens": 70,
+      "microUSD": 95
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 6,
+    "at": "2026-12-19T00:01:32Z",
+    "actor": "dana",
+    "action": "resume_reviewed",
+    "subject": "s1",
+    "args": {
+      "next": 2
+    },
+    "expected": "ok"
+  }
+]

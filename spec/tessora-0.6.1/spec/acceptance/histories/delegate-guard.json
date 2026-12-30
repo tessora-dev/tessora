@@ -1,0 +1,17 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "AuthorityDelegated",
+    "actor": "john",
+    "subject": "gate1",
+    "body": {
+      "principal": "john",
+      "delegate": "jane"
+    },
+    "previous": null
+  }
+]

@@ -1,0 +1,423 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "RequestSubmitted",
+    "actor": "bob",
+    "subject": "pr1",
+    "body": {
+      "input": "sha256:bcd6cea07044fe5b4071431d2e8bc92b8c7b022b8a5f433de62fde84de3db345",
+      "revision": 1
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "AssessmentRecorded",
+    "actor": "inspector",
+    "subject": "check",
+    "body": {
+      "result": "complete"
+    },
+    "previous": "sha256:b6c91fd870197ede43c17bf82c9af32ec7cf15b8816de67ff25380f28eeddb5d"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "kind": "HumanApproved",
+    "actor": "john",
+    "subject": "manager",
+    "body": {
+      "target": "sha256:bcd6cea07044fe5b4071431d2e8bc92b8c7b022b8a5f433de62fde84de3db345",
+      "revision": 1
+    },
+    "previous": "sha256:c63d6832bf3d11595f492b71ca06bd5fe28b1318fa5a2ca107d111afdd08bba3"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "kind": "HumanApproved",
+    "actor": "may",
+    "subject": "source",
+    "body": {
+      "target": "sha256:bcd6cea07044fe5b4071431d2e8bc92b8c7b022b8a5f433de62fde84de3db345",
+      "revision": 1
+    },
+    "previous": "sha256:572a055297579dd66509932429003dfbaa67cad9e82a7456bd4a84bda7fdf29a"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "kind": "SourcingOpened",
+    "actor": "effect",
+    "subject": "rfq",
+    "body": {
+      "invited": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "previous": "sha256:0f71feda0c3ee15221f6dea6595a945ca0b46e6f3d91e91cc345a09114ec08d5"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 6,
+    "at": "2026-12-19T00:00:06Z",
+    "kind": "BidRecorded",
+    "actor": "vendor-a",
+    "subject": "freeze",
+    "body": {
+      "vendor": "a",
+      "bid": "sha256:8c39fd1098b3d5acd526023f4919b224c8b418ba0fa713ce1bc0c54007a31aa2"
+    },
+    "previous": "sha256:80f271f6205fb9f673cb7b54099fad0602e57b64a648f57aeb343f03f30e2fd3"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 7,
+    "at": "2026-12-19T00:00:07Z",
+    "kind": "BidRecorded",
+    "actor": "vendor-b",
+    "subject": "freeze",
+    "body": {
+      "vendor": "b",
+      "bid": "sha256:24a420bb43c46e1ba39f2acb88e60bc3649064fdef7d828fac22a8be6d59fc05"
+    },
+    "previous": "sha256:721a1a998d501c477a6c244eb153482593fa9e9dd54e94ba21b2ef58a101a104"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 8,
+    "at": "2026-12-19T00:00:08Z",
+    "kind": "BidRecorded",
+    "actor": "vendor-c",
+    "subject": "freeze",
+    "body": {
+      "vendor": "c",
+      "bid": "sha256:3b43b117ba396d6ac39a038cab0b7aa9b4c68a9c6679e90d685128e38c6ff827"
+    },
+    "previous": "sha256:4dfe8c37e824b35562877894aa71d0a68716ba2ba1c7fd79d0833964358c7c7a"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 9,
+    "at": "2026-12-19T00:00:09Z",
+    "kind": "BidsFrozen",
+    "actor": "sourcing",
+    "subject": "freeze",
+    "body": {
+      "snapshot": "sha256:83c47303c07a2b37e0dfacb02b820365aabb1b391d819cc0653693e871cb432f"
+    },
+    "previous": "sha256:b11b5d723890bbc856407153a14eabe71c43e03e76532ac16c552db04c26e780"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 10,
+    "at": "2026-12-19T00:00:10Z",
+    "kind": "ReviewRecorded",
+    "actor": "ai",
+    "subject": "reviews",
+    "body": {
+      "vendor": "a",
+      "bid": "sha256:8c39fd1098b3d5acd526023f4919b224c8b418ba0fa713ce1bc0c54007a31aa2",
+      "reviewer": "ai",
+      "outcome": "eligible"
+    },
+    "previous": "sha256:939e20552af4b7e0d17159f6bcae1ecaec2dd1f45fa2749f8e5f18b0257d7c6f"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 11,
+    "at": "2026-12-19T00:00:10Z",
+    "kind": "ReviewRecorded",
+    "actor": "may",
+    "subject": "reviews",
+    "body": {
+      "vendor": "a",
+      "bid": "sha256:8c39fd1098b3d5acd526023f4919b224c8b418ba0fa713ce1bc0c54007a31aa2",
+      "reviewer": "may",
+      "outcome": "eligible"
+    },
+    "previous": "sha256:21b92b565057446c0d5dd8455fda83a02bf8daac232492387a76ed879c7bed73"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 12,
+    "at": "2026-12-19T00:00:10Z",
+    "kind": "ReviewRecorded",
+    "actor": "ai",
+    "subject": "reviews",
+    "body": {
+      "vendor": "b",
+      "bid": "sha256:24a420bb43c46e1ba39f2acb88e60bc3649064fdef7d828fac22a8be6d59fc05",
+      "reviewer": "ai",
+      "outcome": "eligible"
+    },
+    "previous": "sha256:81c31026973ad1c83567e0afc35fa8928069b8c89949bdc8bdc4f5a31308cb19"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 13,
+    "at": "2026-12-19T00:00:10Z",
+    "kind": "ReviewRecorded",
+    "actor": "may",
+    "subject": "reviews",
+    "body": {
+      "vendor": "b",
+      "bid": "sha256:24a420bb43c46e1ba39f2acb88e60bc3649064fdef7d828fac22a8be6d59fc05",
+      "reviewer": "may",
+      "outcome": "eligible"
+    },
+    "previous": "sha256:369e2ecddec4801d7ea4d75104c06fc1297ad4f6346f2d8634974a16510d3f94"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 14,
+    "at": "2026-12-19T00:00:10Z",
+    "kind": "ReviewRecorded",
+    "actor": "ai",
+    "subject": "reviews",
+    "body": {
+      "vendor": "c",
+      "bid": "sha256:3b43b117ba396d6ac39a038cab0b7aa9b4c68a9c6679e90d685128e38c6ff827",
+      "reviewer": "ai",
+      "outcome": "eligible"
+    },
+    "previous": "sha256:16ef1e16a5465abd831cdb51132ff2a8dd25fa7b6f00c94c4626d2b080ed8875"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 15,
+    "at": "2026-12-19T00:00:10Z",
+    "kind": "ReviewRecorded",
+    "actor": "may",
+    "subject": "reviews",
+    "body": {
+      "vendor": "c",
+      "bid": "sha256:3b43b117ba396d6ac39a038cab0b7aa9b4c68a9c6679e90d685128e38c6ff827",
+      "reviewer": "may",
+      "outcome": "eligible"
+    },
+    "previous": "sha256:fbca7671b74ef7434a7477114527ad502a90ba8c550e6fbd8124a2a904a8b677"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 16,
+    "at": "2026-12-19T00:00:11Z",
+    "kind": "ComparisonRecorded",
+    "actor": "coordinator",
+    "subject": "compare",
+    "body": {
+      "comparison": "sha256:882ca18d471a4b9e3c15204f3280481c6acb5cb07d4bc4c40aeed83108b2efaa"
+    },
+    "previous": "sha256:788229e7645e6fefa4f473371614fadce3725722011685742622c17bdce08717"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 17,
+    "at": "2026-12-19T00:00:12Z",
+    "kind": "HumanApproved",
+    "actor": "may",
+    "subject": "recommend",
+    "body": {
+      "target": "sha256:882ca18d471a4b9e3c15204f3280481c6acb5cb07d4bc4c40aeed83108b2efaa",
+      "revision": 1
+    },
+    "previous": "sha256:8844e919c59824f9cbb1178f418bb825e4b1ac1fbcd1068292dde7a7b196d16d"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 18,
+    "at": "2026-12-19T00:00:13Z",
+    "kind": "DecisionEvaluated",
+    "actor": "coordinator",
+    "subject": "tier",
+    "body": {
+      "table": "sha256:d11272e92acfcbde4d2c7af03a4d59d34750599933ce39b1272ac241d31e5d3c",
+      "input": "sha256:9bbb43b87d604f89874e1b6d9311d866698081d7d5ce35f261d1502c9a6841d6",
+      "matches": [
+        "large"
+      ],
+      "outputs": [
+        "executive"
+      ],
+      "engine": "interval-1"
+    },
+    "previous": "sha256:f009b48222c9f3865ec552819cc08585cc5d0264e8416de684233f48eaba58fc"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 19,
+    "at": "2026-12-19T00:00:14Z",
+    "kind": "HumanApproved",
+    "actor": "alex",
+    "subject": "executive",
+    "body": {
+      "target": "sha256:882ca18d471a4b9e3c15204f3280481c6acb5cb07d4bc4c40aeed83108b2efaa",
+      "revision": 1
+    },
+    "previous": "sha256:c4711d346246a474e60c874502fab1bb08a31eab8b3e2f2e3cd7672ab89e147f"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 20,
+    "at": "2026-12-19T00:00:15Z",
+    "kind": "OrderConfirmed",
+    "actor": "effect",
+    "subject": "order",
+    "body": {
+      "po": "sha256:5527f792be84ca4307f08ab0d923d1aa692199d1189f2e38791fe83aad5028f0"
+    },
+    "previous": "sha256:382f6613eaec4fd55ac729d9a34af23b10b0ee7f1ad850d37b94100a494138e1"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 21,
+    "at": "2026-12-19T00:00:16Z",
+    "kind": "DeliveryRecorded",
+    "actor": "lee",
+    "subject": "delivery",
+    "body": {
+      "delivery": "sha256:db4f30012490a5602ec3fca63a31582a14b8d4f8195a7bf165e36f6d621fab52"
+    },
+    "previous": "sha256:78de198388dede43f90d5895f655c4659d0334878551200ef8264a7ccaa87f81"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 22,
+    "at": "2026-12-19T00:00:17Z",
+    "kind": "MatchDisputed",
+    "actor": "matcher",
+    "subject": "match",
+    "body": {
+      "invoice": "sha256:63bbed73787e3b546cd6b5cbe390437262d690f900c971c4214def4942b8fc45",
+      "generation": 1
+    },
+    "previous": "sha256:a75741b19e0bddff85bf96993277617c1f392907b223c670a429b3694a6e716f"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 23,
+    "at": "2026-12-19T00:00:18Z",
+    "kind": "MatchAccepted",
+    "actor": "matcher",
+    "subject": "match",
+    "body": {
+      "generation": 2,
+      "assertion": "sha256:e8f04ed44c5f38095f5306b147c193117b3f405e70754455c9d2f0088fadf46f",
+      "target": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5"
+    },
+    "previous": "sha256:bbc191fbb8322247e57d5251ee563e1cfa5aa367dc133b6726d03241aca75a9a"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 24,
+    "at": "2026-12-19T00:00:19Z",
+    "kind": "HumanApproved",
+    "actor": "carol",
+    "subject": "finance",
+    "body": {
+      "target": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+      "revision": 1
+    },
+    "previous": "sha256:caba689f874a0049b958834f2f2921f64102edfc488e5ae80c50ed8fb53021cd"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 25,
+    "at": "2026-12-19T00:00:20Z",
+    "kind": "SettlementUnknown",
+    "actor": "effect",
+    "subject": "pay",
+    "body": {
+      "intent": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5"
+    },
+    "previous": "sha256:039834d75ec61243bc7704e810584b7a9856b360f0e7b8385874078621d09db3"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 26,
+    "at": "2026-12-19T00:00:21Z",
+    "kind": "SettlementConfirmed",
+    "actor": "effect",
+    "subject": "pay",
+    "body": {
+      "intent": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+      "receipt": "paid1"
+    },
+    "previous": "sha256:1d8639aebfeeb20c611c1dc74bf2863e44c55a5e3bf903d0701bd88ab9927932"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 27,
+    "at": "2026-12-19T00:00:21Z",
+    "kind": "CaseClosed",
+    "actor": "coordinator",
+    "subject": "pr1",
+    "body": {
+      "outcome": "completed"
+    },
+    "previous": "sha256:c1d2094cbbd46fbc7b1604abb40e3463d1f3b0cd0774a0ddabaffe835acef467"
+  }
+]

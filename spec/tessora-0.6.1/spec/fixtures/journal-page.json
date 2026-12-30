@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:00Z",
+      "kind": "CaseStarted",
+      "hash": "sha256:d22f57c6078b4db3fece834ab5b7bdaf8fcafadc43e1b3d26005ee501131b36a",
+      "bodyDigest": "sha256:fe24af747ae103a38cac1c33470fe03b3eca12e12116f26154e0a752c80d4af1"
+    }
+  ],
+  "next": null
+}

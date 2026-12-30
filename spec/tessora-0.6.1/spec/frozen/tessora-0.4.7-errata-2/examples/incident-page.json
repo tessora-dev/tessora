@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "tenant": "company",
+      "namespace": "demo",
+      "run": "r",
+      "incident": "i1",
+      "task": "publish",
+      "version": 1,
+      "state": "OPEN",
+      "reason": "ambiguous_effect"
+    }
+  ],
+  "nextAfter": null
+}

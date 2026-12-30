@@ -1,0 +1,6 @@
+{
+  "producer": "*",
+  "pointer": "/status",
+  "shape": "sha256:bdb921bb755396b23a935379a7a6a8b7ca4a4c8ce44376a236094c903f9b92ac",
+  "field": "record"
+}

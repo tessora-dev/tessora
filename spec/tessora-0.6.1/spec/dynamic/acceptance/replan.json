@@ -1,0 +1,101 @@
+{
+  "id": "replan",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "admit",
+      "expected": "admitted"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "start",
+      "expected": "running"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "send",
+      "expected": "sent"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "revise",
+      "expected": "fenced"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "stale",
+      "expected": "discarded"
+    },
+    {
+      "order": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "action": "lookup",
+      "expected": "found"
+    },
+    {
+      "order": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "action": "close",
+      "expected": "cancelled"
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "subject": "run",
+      "kind": "admitted",
+      "previous": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "subject": "run",
+      "kind": "running",
+      "previous": "sha256:7d4a9334cba306a7836a1a4721f285846a6a35d5088aa501b3d37a6b79a6c3a9"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "subject": "run",
+      "kind": "sent",
+      "previous": "sha256:6d583afaa088117a5647d43a8a2b7256d5e068d4aa33837b069cc5ac35912787"
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "subject": "run",
+      "kind": "fenced",
+      "previous": "sha256:6ccf2bea9d7980dcc4166c00e6147bb63df2f11daa19007e38a96b272146b85f"
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "subject": "run",
+      "kind": "discarded",
+      "previous": "sha256:5d591664e8fb15412afe947e0afae65bd02d62f584af3ce955c04a8542c53a80"
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "subject": "run",
+      "kind": "found",
+      "previous": "sha256:89021a4c836c587d45d3bda6f2163c4c5dd73485de925ac8c35b19071750e335"
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "subject": "run",
+      "kind": "cancelled",
+      "previous": "sha256:c8e47aebde2f501b3c60358b00256fb55ceb71a50cb0a9e069110ae6f7148d94"
+    }
+  ],
+  "state": "CANCELLED",
+  "externalCalls": 1,
+  "recordCount": 1
+}

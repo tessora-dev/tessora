@@ -1,0 +1,9 @@
+{
+  "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+  "kind": "worker",
+  "target": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+  "adapter": "sha256:037b30860fc6712e6e4ec62e6222a0c48c43ea0081f37c2afcfd2b1e983224d4",
+  "region": "local",
+  "trust": "internal",
+  "timeoutSeconds": 15
+}

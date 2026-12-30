@@ -1,0 +1,9 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "account": "account",
+  "revision": 3,
+  "beneficiary": "vendor-a",
+  "vaultRef": "masked1",
+  "state": "ACTIVE"
+}

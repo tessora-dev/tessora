@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "edition": {
+      "type": "string",
+      "enum": [
+        "0.6.0"
+      ]
+    },
+    "suite": {
+      "type": "string",
+      "enum": [
+        "contracts",
+        "schemas",
+        "signatures",
+        "histories",
+        "database",
+        "authority",
+        "integration"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL",
+        "BLOCKED"
+      ]
+    },
+    "exit": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]{64}$"
+      },
+      "minItems": 0,
+      "maxItems": 64,
+      "uniqueItems": true
+    },
+    "reason": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    }
+  },
+  "required": [
+    "edition",
+    "suite",
+    "status",
+    "exit",
+    "evidence",
+    "reason"
+  ],
+  "additionalProperties": false
+}

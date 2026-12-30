@@ -1,0 +1,64 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "kind": "BudgetOpened",
+    "actor": "funding",
+    "subject": "root",
+    "body": {
+      "owner": "case1",
+      "profile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6"
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "BudgetSettled",
+    "actor": "meter",
+    "subject": "root",
+    "body": {
+      "owner": "case1",
+      "tokens": 70,
+      "microUSD": 95
+    },
+    "previous": "sha256:424a7840d49537022b35324ce8a0957cf04128a9a8e1277c173eb9237bc747b2"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "BudgetOpened",
+    "actor": "funding",
+    "subject": "root",
+    "body": {
+      "owner": "case2",
+      "profile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6"
+    },
+    "previous": "sha256:bbb883219ecc55032efb8b3be199d7ac805fb5e31f16513bc8ea6b7ea8a54883"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 4,
+    "at": "2026-12-19T00:00:03Z",
+    "kind": "BudgetSettled",
+    "actor": "meter",
+    "subject": "root",
+    "body": {
+      "owner": "case2",
+      "tokens": 70,
+      "microUSD": 95
+    },
+    "previous": "sha256:efee35674d9f8c7de028b8c887715484d2ba78022cd1def595407f5fbda35b2b"
+  }
+]

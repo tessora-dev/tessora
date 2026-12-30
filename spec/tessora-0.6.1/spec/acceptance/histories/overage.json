@@ -1,0 +1,63 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "LiabilityQuarantined",
+    "actor": "gateway",
+    "subject": "child",
+    "body": {
+      "held": 145,
+      "actual": 175,
+      "excess": 30
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:03Z",
+    "kind": "LiabilityReview",
+    "actor": "dana",
+    "subject": "child",
+    "body": {
+      "version": 2
+    },
+    "previous": "sha256:eba0763397b18d3e389740184e01cc595f6f4fe3634b2dcae6da594ab65cf98d"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:05Z",
+    "kind": "LiabilityAccepted",
+    "actor": "carol",
+    "subject": "child",
+    "body": {
+      "version": 3
+    },
+    "previous": "sha256:dbed5c141f76d7850f9f85e818fc45b9856cb64b6d5e86823f2b47f8c696d0fd"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 4,
+    "at": "2026-12-19T00:00:06Z",
+    "kind": "LiabilitySettled",
+    "actor": "dana",
+    "subject": "child",
+    "body": {
+      "version": 4,
+      "posted": 145,
+      "tokens": 70,
+      "external": 30
+    },
+    "previous": "sha256:3a173a00c9c8eba3e99cc6e9f207e5f2e992ce57dc8b9aaea23082bf022a44a2"
+  }
+]

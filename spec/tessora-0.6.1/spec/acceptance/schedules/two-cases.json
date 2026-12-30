@@ -1,0 +1,52 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "actor": "funding",
+    "action": "instantiate",
+    "subject": "root",
+    "args": {
+      "owner": "case1",
+      "profile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "meter",
+    "action": "post",
+    "subject": "root",
+    "args": {
+      "owner": "case1",
+      "tokens": 70,
+      "microUSD": 95
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "funding",
+    "action": "instantiate",
+    "subject": "root",
+    "args": {
+      "owner": "case2",
+      "profile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "meter",
+    "action": "post",
+    "subject": "root",
+    "args": {
+      "owner": "case2",
+      "tokens": 70,
+      "microUSD": 95
+    },
+    "expected": "ok"
+  }
+]

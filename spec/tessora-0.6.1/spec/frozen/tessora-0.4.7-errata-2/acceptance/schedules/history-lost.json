@@ -1,0 +1,177 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p3",
+      "order": 3
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p4",
+      "order": 4
+    },
+    {
+      "atMs": 0,
+      "actor": "harness",
+      "action": "stopRenewals",
+      "payloadRef": "#/payloads/p9",
+      "order": 5
+    },
+    {
+      "atMs": 15000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p10",
+      "order": 6
+    },
+    {
+      "atMs": 30000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p11",
+      "order": 7
+    },
+    {
+      "atMs": 45000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p12",
+      "order": 8
+    },
+    {
+      "atMs": 60000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p5",
+      "order": 9
+    },
+    {
+      "atMs": 61000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p6",
+      "order": 10
+    },
+    {
+      "atMs": 61000,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p7",
+      "order": 11
+    },
+    {
+      "atMs": 61000,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p8",
+      "order": 12
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "runlost",
+      "release": "examples/fork-release.json",
+      "input": "examples/inputs.json#/fork",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "count",
+      "dispatch": "dcount",
+      "session": "scount",
+      "epoch": 1
+    },
+    "p3": {
+      "task": "echo",
+      "dispatch": "decho",
+      "session": "secho",
+      "epoch": 1
+    },
+    "p4": {
+      "task": "echo",
+      "epoch": 1,
+      "message": "msgecho",
+      "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778",
+      "outcome": "success"
+    },
+    "p5": {
+      "cause": "lease_expired"
+    },
+    "p6": {
+      "cause": "timer"
+    },
+    "p7": {
+      "task": "count",
+      "dispatch": "again1",
+      "session": "replacement",
+      "epoch": 2
+    },
+    "p8": {
+      "task": "count",
+      "epoch": 2,
+      "message": "reply2",
+      "content": "sha256:cf38e555a074e1ce4cbf9df7f918fe766efddf600a2801c925b2643e7e8ca9a2",
+      "outcome": "success"
+    },
+    "p9": {
+      "task": "count",
+      "epoch": 1
+    },
+    "p10": {
+      "session": "scount"
+    },
+    "p11": {
+      "session": "scount"
+    },
+    "p12": {
+      "session": "scount"
+    }
+  },
+  "eventIds": [
+    "lost1",
+    "lost2",
+    "lost3",
+    "lost4",
+    "lost5",
+    "lost6",
+    "lost7",
+    "lost8",
+    "lost9",
+    "lost10",
+    "lost11",
+    "lost12",
+    "lost13",
+    "lost14",
+    "lost15",
+    "lost16",
+    "lost17",
+    "lost18",
+    "lost19",
+    "lost20",
+    "lost21",
+    "lost22",
+    "lost23",
+    "lost24",
+    "lost25",
+    "lost26"
+  ]
+}

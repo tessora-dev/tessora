@@ -1,0 +1,117 @@
+{
+  "claim": {
+    "request": "#/components/schemas/ClaimRequest",
+    "path": [
+      "task"
+    ],
+    "taskGrant": false,
+    "response": "openapi:claim"
+  },
+  "renew": {
+    "request": "#/components/schemas/RenewRequest",
+    "path": [
+      "task"
+    ],
+    "taskGrant": true,
+    "response": "openapi:renew"
+  },
+  "release": {
+    "request": "#/components/schemas/ReleaseRequest",
+    "path": [
+      "task"
+    ],
+    "taskGrant": true,
+    "response": "openapi:release"
+  },
+  "stage": {
+    "request": "#/components/schemas/StageRequest",
+    "path": [
+      "task"
+    ],
+    "taskGrant": true,
+    "response": "openapi:stage"
+  },
+  "complete": {
+    "request": "#/components/schemas/CompleteRequest",
+    "path": [
+      "task",
+      "output"
+    ],
+    "taskGrant": true,
+    "response": "openapi:complete"
+  },
+  "begin": {
+    "request": "#/components/schemas/BeginRequest",
+    "path": [],
+    "taskGrant": true,
+    "response": "openapi:begin"
+  },
+  "effect_status": {
+    "request": "empty",
+    "path": [
+      "effect"
+    ],
+    "taskGrant": true,
+    "response": "openapi:effect_status"
+  },
+  "register": {
+    "request": "#/components/schemas/worker-register",
+    "path": [],
+    "taskGrant": false,
+    "response": "openapi:register"
+  },
+  "advertise": {
+    "request": "#/components/schemas/worker-advertise",
+    "path": [],
+    "taskGrant": false,
+    "response": "openapi:advertise"
+  },
+  "drain": {
+    "request": "#/components/schemas/worker-drain",
+    "path": [],
+    "taskGrant": false,
+    "response": "openapi:drain"
+  },
+  "artifact_access": {
+    "request": "#/components/schemas/artifact-read",
+    "path": [
+      "task"
+    ],
+    "taskGrant": true,
+    "response": "openapi:artifact_access"
+  },
+  "sync": {
+    "request": "empty",
+    "path": [],
+    "taskGrant": false,
+    "response": "runtime-desired"
+  },
+  "observe": {
+    "request": "runtime-observed",
+    "path": [],
+    "taskGrant": false,
+    "response": "runtime-desired"
+  },
+  "cancel_ack": {
+    "request": "runtime-cancel",
+    "path": [],
+    "taskGrant": false,
+    "response": "empty"
+  },
+  "call_read": {
+    "request": "empty",
+    "path": [
+      "task"
+    ],
+    "taskGrant": true,
+    "response": "adapter-call"
+  },
+  "call_update": {
+    "request": "adapter-call-update",
+    "path": [
+      "task"
+    ],
+    "taskGrant": true,
+    "response": "adapter-call"
+  }
+}

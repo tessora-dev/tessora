@@ -1,0 +1,10 @@
+{
+  "id": "record-review@1.0.0",
+  "instructions": "sha256:00881f218292fc342cf0062086448e7d3a9c868bb29a08460dec8f15e66ddff6",
+  "resources": [],
+  "scripts": [],
+  "suggested": [
+    "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+  ],
+  "maxContextTokens": 512
+}

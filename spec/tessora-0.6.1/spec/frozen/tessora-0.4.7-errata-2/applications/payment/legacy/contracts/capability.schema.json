@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "uses": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Za-z0-9]{0,63}$"
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Za-z0-9]{0,63}$"
+      }
+    },
+    "pool": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "region": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "trust": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "repository": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "image": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "sbom": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "signer": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "policy": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*$"
+      },
+      "maxItems": 10000,
+      "uniqueItems": true,
+      "minItems": 1
+    },
+    "resources": {
+      "type": "object",
+      "properties": {
+        "cpuMilli": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "memoryBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "slots": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "gpu": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "cpuMilli",
+        "memoryBytes",
+        "slots",
+        "gpu"
+      ],
+      "additionalProperties": false
+    },
+    "effect": {
+      "type": "string",
+      "enum": [
+        "pure",
+        "read",
+        "idempotent-write",
+        "financial",
+        "irreversible"
+      ]
+    },
+    "approval": {
+      "type": "boolean"
+    },
+    "reconcile": {
+      "type": "boolean"
+    },
+    "replay": {
+      "type": "string",
+      "enum": [
+        "recorded",
+        "mock",
+        "forbidden"
+      ]
+    },
+    "action": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*$"
+    },
+    "authority": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    }
+  },
+  "required": [
+    "uses",
+    "inputs",
+    "outputs",
+    "pool",
+    "region",
+    "trust",
+    "repository",
+    "image",
+    "sbom",
+    "signer",
+    "policy",
+    "permissions",
+    "resources",
+    "effect",
+    "approval",
+    "reconcile",
+    "replay"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "effect": {
+            "type": "string",
+            "enum": [
+              "financial",
+              "irreversible",
+              "idempotent-write"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reconcile": {
+            "const": true
+          },
+          "replay": {
+            "type": "string",
+            "enum": [
+              "forbidden"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "effect": {
+            "type": "string",
+            "enum": [
+              "financial",
+              "irreversible"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "approval": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "effect": {
+            "type": "string",
+            "enum": [
+              "financial",
+              "irreversible",
+              "idempotent-write"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "action",
+          "authority"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "authority"
+              ]
+            },
+            {
+              "required": [
+                "action"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

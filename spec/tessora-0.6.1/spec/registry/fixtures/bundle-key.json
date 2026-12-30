@@ -1,0 +1,8 @@
+{
+  "kid": "registry-test",
+  "typ": "tessora-bundle-v1",
+  "alg": "EdDSA",
+  "kty": "OKP",
+  "crv": "Ed25519",
+  "x": "KBiMejJ4IpKmmsRckkj9iaK9zGEWrBguxJjQRlo86ZE"
+}

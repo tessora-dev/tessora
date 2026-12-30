@@ -1,0 +1,32 @@
+{
+  "desired": {
+    "tenant": "company",
+    "namespace": "demo",
+    "worker": "worker",
+    "generation": 1,
+    "manifest": "sha256:750fe4dd1e2adf02b298800dda16c71b7e6ab86933d9e1553d26e58e7f884281",
+    "state": "ACTIVE",
+    "slots": 2,
+    "disabled": [],
+    "credentialRevision": 1,
+    "setDigest": "sha256:fa13e2ade885216e74c47adda62fd7888780b7016aaa65b35ff6fc1164b55b37",
+    "replicas": 3,
+    "admissionGeneration": 1
+  },
+  "observed": [
+    {
+      "tenant": "company",
+      "namespace": "demo",
+      "worker": "worker",
+      "session": "s1",
+      "generation": 1,
+      "state": "READY",
+      "running": 0,
+      "manifest": "sha256:750fe4dd1e2adf02b298800dda16c71b7e6ab86933d9e1553d26e58e7f884281",
+      "observedAt": "2026-12-19T00:00:00Z",
+      "setDigest": "sha256:fa13e2ade885216e74c47adda62fd7888780b7016aaa65b35ff6fc1164b55b37",
+      "instance": "pod1",
+      "sequence": 1
+    }
+  ]
+}

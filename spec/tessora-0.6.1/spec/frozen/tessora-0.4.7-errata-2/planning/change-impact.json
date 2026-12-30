@@ -1,0 +1,275 @@
+[
+  {
+    "id": "D47-01",
+    "change": "Automatic settlement",
+    "root": "contracts/recovery-policy.schema.json",
+    "review": "C46-01",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C207",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-02",
+    "change": "System identity",
+    "root": "contracts/incident-command.schema.json",
+    "review": "C46-01",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C208",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-03",
+    "change": "Independent guards",
+    "root": "contracts/event-catalog.json",
+    "review": "C46-01",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C209",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-04",
+    "change": "Output adoption",
+    "root": "contracts/adoption-command.schema.json",
+    "review": "C46-01",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C210",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-05",
+    "change": "Resolution race",
+    "root": "docs/recovery.md",
+    "review": "C46-01",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C211",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-06",
+    "change": "Lookup bounds",
+    "root": "docs/007-recovery.sql",
+    "review": "C46-01",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C212",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-07",
+    "change": "Process loss",
+    "root": "examples/history-publish-crash.json",
+    "review": "C46-01",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C213",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-08",
+    "change": "Scheduled inputs",
+    "root": "contracts/intervention-schedule.schema.json",
+    "review": "C46-02",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C214",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-09",
+    "change": "Clock ordering",
+    "root": "acceptance/golden-matrix.json",
+    "review": "C46-02",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C215",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-10",
+    "change": "Independent counts",
+    "root": "contracts/observation-log.schema.json",
+    "review": "C46-02",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C216",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-11",
+    "change": "Hold referential integrity",
+    "root": "contracts/retention-hold.schema.json",
+    "review": "C46-03",
+    "affectedTickets": [
+      "F11"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C217",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D47-12",
+    "change": "Hold concurrency",
+    "root": "docs/maintenance.md",
+    "review": "C46-03",
+    "affectedTickets": [
+      "F11"
+    ],
+    "regenerate": "Reverse closure plus embedded copies and matrix digests",
+    "compatibility": "Requires 0.4.7 frozen core profile",
+    "gate": "C218",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-01",
+    "change": "Canonical artifact hold",
+    "root": "contracts/openapi.json",
+    "review": "C47-01",
+    "affectedTickets": [
+      "F11"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C219",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-02",
+    "change": "Component equivalence",
+    "root": "contracts/component-map.json",
+    "review": "C47-01",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C220",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-03",
+    "change": "Stable diagnostic names",
+    "root": "contracts/error-registry.json",
+    "review": "C47-02",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C221",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-04",
+    "change": "Evidence phase",
+    "root": "acceptance/negative.json",
+    "review": "Additional review check",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C222",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-05",
+    "change": "Diagnostic coverage",
+    "root": "acceptance/verifier.md",
+    "review": "C47-02",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C223",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-06",
+    "change": "Lookup sequence and budget",
+    "root": "docs/007-recovery.sql",
+    "review": "C47-03",
+    "affectedTickets": [
+      "F11"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C224",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-07",
+    "change": "Lookup lineage and time",
+    "root": "examples/lookup-probe.json",
+    "review": "C47-03",
+    "affectedTickets": [
+      "F11"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C225",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-08",
+    "change": "Post-resolution loss",
+    "root": "examples/history-publish-post-auto-loss.json",
+    "review": "Review observation",
+    "affectedTickets": [
+      "K05"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C226",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "E47-09",
+    "change": "Version governance",
+    "root": "planning/core-freeze.json",
+    "review": "Review observation",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "Check component map, diagnostics, fixture graph and archive pins",
+    "compatibility": "No change to event or workflow semantics",
+    "gate": "C227",
+    "evidence": "OPEN"
+  }
+]

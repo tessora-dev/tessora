@@ -1,0 +1,8 @@
+{
+  "caseId": "case1",
+  "node": "review",
+  "generation": 1,
+  "kind": "deadline",
+  "due": "2026-12-19T01:00:00Z",
+  "fired": null
+}

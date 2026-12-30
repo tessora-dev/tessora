@@ -1,0 +1,11 @@
+{
+  "epoch": 1,
+  "artifact": {
+    "ref": "in1",
+    "revision": 1,
+    "digest": "sha256:1bf8f2639b2d3891513e5d3c240e49058c67dbf5736a8249a023632aae0a1ca8",
+    "size": 9,
+    "mediaType": "application/json",
+    "classification": "internal"
+  }
+}

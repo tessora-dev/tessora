@@ -1,0 +1,7 @@
+{
+  "session": "s1",
+  "operation": "renew",
+  "streamKey": "count/1",
+  "sequence": 1,
+  "lastHash": "sha256:329a654c66f2cdd13de772c5cd6080d114b9a5a34cafe1924b51b4a4b999479c"
+}

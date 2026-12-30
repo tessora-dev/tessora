@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "id": "sha256:0869aa1180a61b756086d0ed1a202e87228fa535f22fa3ec86420a629e365cbe",
+      "at": "2026-12-19T00:00:00Z",
+      "action": "admit_tool",
+      "outcome": "permit",
+      "target": "sha256:82e882df6872395e5ade9a1373d596888a0524a1bab95d1f0ff10309a5183952"
+    }
+  ],
+  "next": null
+}

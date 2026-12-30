@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "kty": {
+      "type": "string",
+      "enum": [
+        "OKP"
+      ]
+    },
+    "crv": {
+      "type": "string",
+      "enum": [
+        "Ed25519"
+      ]
+    },
+    "kid": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "alg": {
+      "type": "string",
+      "enum": [
+        "EdDSA"
+      ]
+    },
+    "use": {
+      "type": "string",
+      "enum": [
+        "sig"
+      ]
+    },
+    "x": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    }
+  },
+  "required": [
+    "kty",
+    "crv",
+    "kid",
+    "alg",
+    "use",
+    "x"
+  ],
+  "additionalProperties": false
+}

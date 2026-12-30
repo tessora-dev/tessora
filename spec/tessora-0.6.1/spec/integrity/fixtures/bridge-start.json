@@ -1,0 +1,35 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "service": "bridge1",
+    "operation": "start",
+    "origin": {
+      "caseId": "host1case",
+      "revision": 1,
+      "node": "lookup",
+      "generation": 1,
+      "item": "single",
+      "initiator": {
+        "kind": "service",
+        "subject": "assistant"
+      },
+      "approval": null,
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4"
+    },
+    "request": {
+      "caseId": "kc1",
+      "release": "sha256:7f4b2b251854008d9680dc39884caf966a9b60873dfa1b2e5c45e4af63afc56c",
+      "inputs": {
+        "record": "item1"
+      }
+    },
+    "issuer": "bridge55",
+    "audience": "kernel-bridge",
+    "issued": "2026-12-19T00:00:03Z",
+    "expires": "2026-12-19T00:00:33Z",
+    "nonce": "n1",
+    "key": "sha256:8c2a4bfa4818d4188dcfd97bf8ad3a4e4d92228fe4474b125ad543dfdf6d312a"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImJyaWRnZTU1IiwidHlwIjoidGVzc29yYS1icmlkZ2UtdjEifQ..CEMvRc1T3DVmZlkZEWVlwQoLF56eOijOXwlqtGnpd9Si4MXEVgLqqtuKvPmar9tcsPnkwiQ2uMS73IwoVwjpBw"
+}

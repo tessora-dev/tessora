@@ -1,0 +1,6 @@
+{
+  "capability": "rfq@1.0.0",
+  "effect": "protected",
+  "adapter": "sha256:686775fbc6aa7869ff5f6a5352a901dbdcf976e75c702624af6027c4bbd4ee62",
+  "profile": "test"
+}

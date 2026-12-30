@@ -1,0 +1,110 @@
+[
+  {
+    "id": "first",
+    "prior": 0,
+    "ordinal": 1,
+    "run": "r",
+    "offsetMs": 1000,
+    "openedShiftMs": 0,
+    "expect": "ACCEPT"
+  },
+  {
+    "id": "gap",
+    "prior": 1,
+    "ordinal": 3,
+    "run": "r",
+    "offsetMs": 7000,
+    "openedShiftMs": 0,
+    "expect": "23514"
+  },
+  {
+    "id": "reported",
+    "prior": 1,
+    "ordinal": 5,
+    "run": "r",
+    "offsetMs": 8000,
+    "openedShiftMs": 0,
+    "expect": "23514"
+  },
+  {
+    "id": "over",
+    "prior": 3,
+    "ordinal": 4,
+    "run": "r",
+    "offsetMs": 15000,
+    "openedShiftMs": 0,
+    "expect": "23514"
+  },
+  {
+    "id": "duplicate",
+    "prior": 1,
+    "ordinal": 1,
+    "run": "r",
+    "offsetMs": 2000,
+    "openedShiftMs": 0,
+    "expect": "23505"
+  },
+  {
+    "id": "early",
+    "prior": 0,
+    "ordinal": 1,
+    "run": "r",
+    "offsetMs": 999,
+    "openedShiftMs": 0,
+    "expect": "23514"
+  },
+  {
+    "id": "second",
+    "prior": 1,
+    "ordinal": 2,
+    "run": "r",
+    "offsetMs": 3000,
+    "openedShiftMs": 0,
+    "expect": "ACCEPT"
+  },
+  {
+    "id": "third",
+    "prior": 2,
+    "ordinal": 3,
+    "run": "r",
+    "offsetMs": 7000,
+    "openedShiftMs": 0,
+    "expect": "ACCEPT"
+  },
+  {
+    "id": "last",
+    "prior": 2,
+    "ordinal": 3,
+    "run": "r",
+    "offsetMs": 29999,
+    "openedShiftMs": 0,
+    "expect": "ACCEPT"
+  },
+  {
+    "id": "cutoff",
+    "prior": 2,
+    "ordinal": 3,
+    "run": "r",
+    "offsetMs": 30000,
+    "openedShiftMs": 0,
+    "expect": "23514"
+  },
+  {
+    "id": "lineage",
+    "prior": 0,
+    "ordinal": 1,
+    "run": "other",
+    "offsetMs": 2000,
+    "openedShiftMs": 0,
+    "expect": "23514"
+  },
+  {
+    "id": "forged",
+    "prior": 0,
+    "ordinal": 1,
+    "run": "r",
+    "offsetMs": 2000,
+    "openedShiftMs": 1000,
+    "expect": "23514"
+  }
+]

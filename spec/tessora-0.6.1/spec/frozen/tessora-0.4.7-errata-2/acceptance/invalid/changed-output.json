@@ -1,0 +1,9 @@
+{
+  "action": "adopt",
+  "expectedVersion": 2,
+  "epoch": 1,
+  "effect": "eff1",
+  "confirmedVersion": 5,
+  "evidence": "sha256:74bbf2f42aa204fa4dad250a1bcf17ddd1abd8f5f302de876b5b518bff3482c6",
+  "output": "sha256:b0c9434158ea2d060772cd215265fc98b1a676806378f2e55aa5d7406b1891a4"
+}

@@ -1,0 +1,443 @@
+[
+  {
+    "id": "actor-spoof",
+    "control": "fixtures/task-command.json",
+    "schema": "contracts/task-command.schema.json",
+    "input": "acceptance/invalid/actor-spoof.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/actor"
+  },
+  {
+    "id": "silent-approval",
+    "control": "fixtures/task-command.json",
+    "schema": "contracts/task-command.schema.json",
+    "input": "acceptance/invalid/silent-approval.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/decision"
+  },
+  {
+    "id": "empty-quorum",
+    "control": "fixtures/seat-policy.json",
+    "schema": "contracts/seat-policy.schema.json",
+    "input": "acceptance/invalid/empty-quorum.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/quorum"
+  },
+  {
+    "id": "unknown-kind",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/unknown-kind.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/nodes/1/kind"
+  },
+  {
+    "id": "cycle",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/cycle.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/1/needs"
+  },
+  {
+    "id": "overlap",
+    "control": "fixtures/decision-table.json",
+    "schema": "contracts/decision-table.schema.json",
+    "input": "acceptance/invalid/overlap.json",
+    "phase": "compile",
+    "reason": "invalid_table",
+    "pointer": "/rules/1/lower"
+  },
+  {
+    "id": "gap",
+    "control": "fixtures/decision-table.json",
+    "schema": "contracts/decision-table.schema.json",
+    "input": "acceptance/invalid/gap.json",
+    "phase": "compile",
+    "reason": "invalid_table",
+    "pointer": "/rules/1/lower"
+  },
+  {
+    "id": "unit",
+    "control": "fixtures/decision-input.json",
+    "schema": "contracts/decision-input.schema.json",
+    "input": "acceptance/invalid/unit.json",
+    "phase": "evaluate",
+    "reason": "invalid_binding",
+    "pointer": "/unit"
+  },
+  {
+    "id": "training",
+    "control": "fixtures/governance.json",
+    "schema": "contracts/governance.schema.json",
+    "input": "acceptance/invalid/training.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/allowTraining"
+  },
+  {
+    "id": "tool-swap",
+    "control": "fixtures/tool-proposal.json",
+    "schema": "contracts/tool-proposal.schema.json",
+    "input": "acceptance/invalid/tool-swap.json",
+    "phase": "authorize",
+    "reason": "denied",
+    "pointer": "/tool"
+  },
+  {
+    "id": "wrong-price",
+    "control": "fixtures/reservation.json",
+    "schema": "contracts/reservation.schema.json",
+    "input": "acceptance/invalid/wrong-price.json",
+    "phase": "budget",
+    "reason": "invalid_binding",
+    "pointer": "/microUSD"
+  },
+  {
+    "id": "overspend",
+    "control": "fixtures/budget.json",
+    "schema": "contracts/budget.schema.json",
+    "input": "acceptance/invalid/overspend.json",
+    "phase": "budget",
+    "reason": "quota",
+    "pointer": "/reserved/tokens"
+  },
+  {
+    "id": "skip",
+    "control": "fixtures/checkpoint.json",
+    "schema": "contracts/checkpoint.schema.json",
+    "input": "acceptance/invalid/skip.json",
+    "phase": "replay",
+    "reason": "generation_conflict",
+    "pointer": "/next"
+  },
+  {
+    "id": "forged",
+    "control": "fixtures/signed-assertion.json",
+    "schema": "contracts/signed-assertion.schema.json",
+    "input": "acceptance/invalid/forged.json",
+    "phase": "trust",
+    "reason": "invalid_evidence",
+    "pointer": "/jws"
+  },
+  {
+    "id": "self-publish",
+    "control": "fixtures/release.json",
+    "schema": "contracts/release.schema.json",
+    "input": "acceptance/invalid/self-publish.json",
+    "phase": "publish",
+    "reason": "denied",
+    "pointer": "/publisher"
+  },
+  {
+    "id": "stale-target",
+    "control": "fixtures/task-command.json",
+    "schema": "contracts/task-command.schema.json",
+    "input": "acceptance/invalid/stale-target.json",
+    "phase": "authorize",
+    "reason": "invalid_binding",
+    "pointer": "/target"
+  },
+  {
+    "id": "bad-price",
+    "control": "fixtures/observation.json",
+    "schema": "contracts/observation.schema.json",
+    "input": "acceptance/invalid/bad-price.json",
+    "phase": "budget",
+    "reason": "invalid_evidence",
+    "pointer": "/cost"
+  },
+  {
+    "id": "wrong-memory",
+    "control": "fixtures/context.json",
+    "schema": "contracts/context.schema.json",
+    "input": "acceptance/invalid/wrong-memory.json",
+    "phase": "context",
+    "reason": "invalid_binding",
+    "pointer": "/totalTokens"
+  },
+  {
+    "id": "unknown-predecessor",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/unknown-predecessor.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/1/needs/0"
+  },
+  {
+    "id": "unknown-route",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/unknown-route.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/6/routes/standard"
+  },
+  {
+    "id": "unknown-return",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/unknown-return.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/2/returnTo"
+  },
+  {
+    "id": "return-forward",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/return-forward.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/2/returnTo"
+  },
+  {
+    "id": "duplicate-node",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/duplicate-node.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/2/id"
+  },
+  {
+    "id": "missing-route",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/missing-route.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/6/routes"
+  },
+  {
+    "id": "merge-mismatch",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/merge-mismatch.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/9/needs"
+  },
+  {
+    "id": "merge-choice",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/merge-choice.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/9/choice"
+  },
+  {
+    "id": "unreachable",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/unreachable.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/7/needs"
+  },
+  {
+    "id": "bad-binding",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/bad-binding.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/1/input"
+  },
+  {
+    "id": "unknown-profile",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/unknown-profile.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/1/budget"
+  },
+  {
+    "id": "cross-edge",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/cross-edge.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/8/needs/1"
+  },
+  {
+    "id": "two-starts",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/two-starts.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/11/kind"
+  },
+  {
+    "id": "no-end",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/no-end.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes"
+  },
+  {
+    "id": "orphan",
+    "control": "fixtures/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/orphan.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/11"
+  },
+  {
+    "id": "fanout",
+    "control": "applications/procurement/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/fanout.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/nodes/6/parallel"
+  },
+  {
+    "id": "child-pin",
+    "control": "applications/procurement/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/child-pin.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/6/child"
+  },
+  {
+    "id": "missing-grant",
+    "control": "applications/procurement/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/missing-grant.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/4/approval"
+  },
+  {
+    "id": "duplicate-grant",
+    "control": "applications/procurement/workflow.json",
+    "schema": "contracts/workflow.schema.json",
+    "input": "acceptance/invalid/duplicate-grant.json",
+    "phase": "compile",
+    "reason": "invalid_release",
+    "pointer": "/nodes/14/approval"
+  },
+  {
+    "id": "typo",
+    "control": "fixtures/context.json",
+    "schema": "contracts/context.schema.json",
+    "input": "acceptance/invalid/typo.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/classification"
+  },
+  {
+    "id": "pilot-restricted",
+    "control": "fixtures/context.json",
+    "schema": "contracts/context.schema.json",
+    "input": "acceptance/invalid/pilot-restricted.json",
+    "phase": "authorize",
+    "reason": "denied",
+    "pointer": "/classification"
+  },
+  {
+    "id": "pilot-confidential",
+    "control": "fixtures/context.json",
+    "schema": "contracts/context.schema.json",
+    "input": "acceptance/invalid/pilot-confidential.json",
+    "phase": "authorize",
+    "reason": "denied",
+    "pointer": "/classification"
+  },
+  {
+    "id": "excess-child",
+    "control": "fixtures/budget-profile.json",
+    "schema": "contracts/budget-profile.schema.json",
+    "input": "acceptance/invalid/excess-child.json",
+    "phase": "budget",
+    "reason": "invalid_binding",
+    "pointer": "/limits/tokens"
+  },
+  {
+    "id": "changed-parent",
+    "control": "fixtures/budget-profile.json",
+    "schema": "contracts/budget-profile.schema.json",
+    "input": "acceptance/invalid/changed-parent.json",
+    "phase": "budget",
+    "reason": "invalid_binding",
+    "pointer": "/parentProfile"
+  },
+  {
+    "id": "self-review",
+    "control": "fixtures/usage-review.json",
+    "schema": "contracts/usage-review.schema.json",
+    "input": "acceptance/invalid/self-review.json",
+    "phase": "authorize",
+    "reason": "denied",
+    "pointer": "/approver"
+  },
+  {
+    "id": "bad-key",
+    "control": "fixtures/case-start.json",
+    "schema": "contracts/case-start.schema.json",
+    "input": "acceptance/invalid/bad-key.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/businessKey"
+  },
+  {
+    "id": "self-delegate",
+    "control": "fixtures/delegation-proof.json",
+    "schema": "contracts/delegation-proof.schema.json",
+    "input": "acceptance/invalid/self-delegate.json",
+    "phase": "semantic",
+    "reason": "invalid_binding",
+    "pointer": "/delegate"
+  },
+  {
+    "id": "no-overage",
+    "control": "fixtures/liability.json",
+    "schema": "contracts/liability.schema.json",
+    "input": "acceptance/invalid/no-overage.json",
+    "phase": "semantic",
+    "reason": "invalid_binding",
+    "pointer": "/actualMicroUSD"
+  },
+  {
+    "id": "unbounded",
+    "control": "fixtures/sweep-ticket.json",
+    "schema": "contracts/sweep-ticket.schema.json",
+    "input": "acceptance/invalid/unbounded.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/limit"
+  },
+  {
+    "id": "future-watermark",
+    "control": "fixtures/case-view.json",
+    "schema": "contracts/case-view.schema.json",
+    "input": "acceptance/invalid/future-watermark.json",
+    "phase": "semantic",
+    "reason": "invalid_binding",
+    "pointer": "/appliedSeq"
+  },
+  {
+    "id": "bad-shard",
+    "control": "fixtures/scope-head.json",
+    "schema": "contracts/scope-head.schema.json",
+    "input": "acceptance/invalid/bad-shard.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/shard"
+  }
+]

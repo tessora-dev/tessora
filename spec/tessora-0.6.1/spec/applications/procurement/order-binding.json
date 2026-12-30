@@ -1,0 +1,6 @@
+{
+  "capability": "order@1.0.0",
+  "effect": "protected",
+  "adapter": "sha256:da009d5d75955d4a45a3416c62a72a4ee2899fbe0bdae31d9d54326e0ec4c794",
+  "profile": "test"
+}

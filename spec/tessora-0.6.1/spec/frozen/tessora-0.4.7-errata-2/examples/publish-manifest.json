@@ -1,0 +1,24 @@
+{
+  "payload": {
+    "apiVersion": "runtime.tessora.io/v1alpha1",
+    "tenant": "company",
+    "namespace": "demo",
+    "worker": "publisher1",
+    "runtimeImage": "sha256:2d52cd9073053426a522ce4fb85745902ca2f9482e61774b7c1fa6c44a68931d",
+    "workerImage": "sha256:96235cd11ae0f29bb97a6c8b18a61a05e7aed0855644ba5271cc98e85cd6e8e2",
+    "mode": "sidecar",
+    "handlers": [
+      {
+        "implementation": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+        "handler": "publish",
+        "concurrency": 2,
+        "adapter": {
+          "profile": "http_v1",
+          "socket": "/run/tessora/worker.sock"
+        }
+      }
+    ],
+    "secretRefs": []
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtcnVudGltZS1tYW5pZmVzdCIsInR5cCI6InJ1bnRpbWUtbWFuaWZlc3QifQ..bWqmseiwOFKmUw_BYK3SC8DDJQ6qQoQlNutNVpqJ3smBgGMukx2xavH4rbB22WPW-zIEghizI0PcE4UznJ4qDA"
+}

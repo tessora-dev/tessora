@@ -1,0 +1,26 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "actor": "funding",
+    "action": "allocate",
+    "subject": "root",
+    "args": {
+      "ref": "initial",
+      "tokens": 9000
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:10Z",
+    "actor": "funding",
+    "action": "topup",
+    "subject": "root",
+    "args": {
+      "ref": "extra",
+      "tokens": 1000
+    },
+    "expected": "ok"
+  }
+]

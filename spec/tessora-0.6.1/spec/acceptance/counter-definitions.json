@@ -1,0 +1,137 @@
+{
+  "modelCalls": {
+    "source": "provider",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "toolCalls": {
+    "source": "provider",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "charges": {
+    "source": "meter",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "tokens": {
+    "source": "meter",
+    "unit": "tokens",
+    "aggregation": "sum settled"
+  },
+  "microUSD": {
+    "source": "meter",
+    "unit": "microUSD",
+    "aggregation": "sum settled"
+  },
+  "providerWrites": {
+    "source": "provider",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "heldTokens": {
+    "source": "meter",
+    "unit": "tokens",
+    "aggregation": "closing balance"
+  },
+  "heldMicroUSD": {
+    "source": "meter",
+    "unit": "microUSD",
+    "aggregation": "closing balance"
+  },
+  "votes": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "escalations": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "consumptions": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "grants": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "routes": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "merges": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "corrections": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "orders": {
+    "source": "provider",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "bids": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "reviews": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "settlementWrites": {
+    "source": "provider",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "lookups": {
+    "source": "provider",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "financeApprovals": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "count"
+  },
+  "fundedTokens": {
+    "source": "meter",
+    "unit": "tokens",
+    "aggregation": "net credited"
+  },
+  "excess": {
+    "source": "meter",
+    "unit": "microUSD",
+    "aggregation": "sum accepted excess once per operation"
+  },
+  "timerEffects": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "unique fired timers"
+  },
+  "applied": {
+    "source": "case-audit",
+    "unit": "seq",
+    "aggregation": "maximum contiguous watermark"
+  },
+  "dispatches": {
+    "source": "provider",
+    "unit": "count",
+    "aggregation": "received requests"
+  },
+  "delegations": {
+    "source": "case-audit",
+    "unit": "count",
+    "aggregation": "accepted assignments"
+  }
+}

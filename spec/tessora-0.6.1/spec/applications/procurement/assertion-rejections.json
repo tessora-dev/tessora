@@ -1,0 +1,117 @@
+[
+  {
+    "id": "signature",
+    "envelope": {
+      "payload": {
+        "tenant": "company",
+        "namespace": "demo",
+        "caseId": "pr1",
+        "node": "match",
+        "generation": 2,
+        "revision": 3,
+        "issuer": "matcher",
+        "audience": "tessora",
+        "name": "invoice_matched",
+        "correlation": "po1",
+        "nonce": "n2",
+        "fact": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+        "issued": "2026-12-19T00:00:18Z",
+        "expires": "2026-12-19T00:05:18Z"
+      },
+      "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbW8tbWF0Y2hlciIsInR5cCI6InRlc3NvcmEtbWF0Y2hlci12MSJ9..kI5iXwIZMBlyB6xNx2Av8EVGOXwY0Hd_8D9-s3c7o-iAEYqQGiAsbRV0WQAVwnVrbblePJGW4kh34QKmf5uxAg"
+    },
+    "expect": "invalid_evidence"
+  },
+  {
+    "id": "expired",
+    "expect": "expired",
+    "envelope": {
+      "payload": {
+        "tenant": "company",
+        "namespace": "demo",
+        "caseId": "pr1",
+        "node": "match",
+        "generation": 2,
+        "revision": 1,
+        "issuer": "matcher",
+        "audience": "tessora",
+        "name": "invoice_matched",
+        "correlation": "po1",
+        "nonce": "n2",
+        "fact": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+        "issued": "2026-12-19T00:00:00Z",
+        "expires": "2026-12-19T00:00:17Z"
+      },
+      "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbW8tbWF0Y2hlciIsInR5cCI6InRlc3NvcmEtbWF0Y2hlci12MSJ9..qx3NVuk8ksuO7KGmAYyZmCii-fJBuS0EmIDgFYUyZWYjbJZ73H4kfQnX-BEtJFET0QSMzWTwhEEpEqBU_TQcDQ"
+    }
+  },
+  {
+    "id": "wrong-binding",
+    "expect": "invalid_binding",
+    "envelope": {
+      "payload": {
+        "tenant": "company",
+        "namespace": "demo",
+        "caseId": "pr1",
+        "node": "match",
+        "generation": 2,
+        "revision": 1,
+        "issuer": "matcher",
+        "audience": "tessora",
+        "name": "invoice_matched",
+        "correlation": "po1",
+        "nonce": "n2",
+        "fact": "sha256:d78ed9efa6ae77434392252f5e55039c106c229f28150fb5fbffbedbc40e15df",
+        "issued": "2026-12-19T00:00:18Z",
+        "expires": "2026-12-19T00:05:18Z"
+      },
+      "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbW8tbWF0Y2hlciIsInR5cCI6InRlc3NvcmEtbWF0Y2hlci12MSJ9..DidPMFmV5pfWGWxmb_pF-WwVW1agwP9OiPb5lxHrhR4dDz99OLNSHTqJ1AYHWwzMoBRpoqp_cd9kFSbpU671Cg"
+    }
+  },
+  {
+    "id": "earlier-generation",
+    "expect": "generation_conflict",
+    "envelope": {
+      "payload": {
+        "tenant": "company",
+        "namespace": "demo",
+        "caseId": "pr1",
+        "node": "match",
+        "generation": 1,
+        "revision": 1,
+        "issuer": "matcher",
+        "audience": "tessora",
+        "name": "invoice_matched",
+        "correlation": "po1",
+        "nonce": "n2",
+        "fact": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+        "issued": "2026-12-19T00:00:18Z",
+        "expires": "2026-12-19T00:05:18Z"
+      },
+      "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbW8tbWF0Y2hlciIsInR5cCI6InRlc3NvcmEtbWF0Y2hlci12MSJ9..lUwBog_CSYFtaz6pTZXlfxM7HpuhMvY1JwOf60uUeB6x0GmIYSWSs99HwoHR9weRnYcLHErzxLSRNIcXtOIyDg"
+    }
+  },
+  {
+    "id": "nonce-reuse",
+    "expect": "key_reuse",
+    "envelope": {
+      "payload": {
+        "tenant": "company",
+        "namespace": "demo",
+        "caseId": "pr1",
+        "node": "match",
+        "generation": 2,
+        "revision": 1,
+        "issuer": "matcher",
+        "audience": "tessora",
+        "name": "invoice_matched",
+        "correlation": "po1",
+        "nonce": "used",
+        "fact": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+        "issued": "2026-12-19T00:00:18Z",
+        "expires": "2026-12-19T00:05:18Z"
+      },
+      "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbW8tbWF0Y2hlciIsInR5cCI6InRlc3NvcmEtbWF0Y2hlci12MSJ9..MahI423M9iXUrtGrjJhEoc7URHT-wfmI_RFpCgKpW9fe1w39ibiF7BBEAgo7zYmz9lVuidtbb8sDzZdRbSCpDA"
+    }
+  }
+]

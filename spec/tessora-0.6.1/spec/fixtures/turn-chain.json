@@ -1,0 +1,2380 @@
+[
+  {
+    "context": {
+      "session": "s1",
+      "turn": 1,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "session": "s1",
+      "turn": 1,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:854435430e1b4794ee6f1834d8a88af185e049414c238832cbd97e5c383d1233",
+      "expires": "2026-12-19T00:02:00Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 1,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:854435430e1b4794ee6f1834d8a88af185e049414c238832cbd97e5c383d1233"
+    },
+    "observation": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "turn": 1,
+      "modelResponse": "sha256:02255a1d55bcde2be02463cc307689fa0c02eb03fcd10b5aab097fd14e7133ee",
+      "proposal": "sha256:82e882df6872395e5ade9a1373d596888a0524a1bab95d1f0ff10309a5183952",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:07230db9c66ef01445e186987c3ec91b6ea25125d5522401a9c9912164cdc49a"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 1,
+      "next": 2,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": null,
+      "observation": "sha256:b651afd791b090774f7e3e55e67585142f43091a1440d489fab3cba3c7ceb8c6",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 2,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:81ccccf058e8902c7a544ce3247440a47e7659ee4c3e8a80452a2ebde5239d5d",
+      "session": "s1",
+      "turn": 2,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:53e27d2154982f154dd18008aaf1b16e9cfa9486a6a2c4b8fdbad06b8bdc84e7",
+      "expires": "2026-12-19T00:02:04Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 2,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:53e27d2154982f154dd18008aaf1b16e9cfa9486a6a2c4b8fdbad06b8bdc84e7"
+    },
+    "observation": {
+      "key": "sha256:81ccccf058e8902c7a544ce3247440a47e7659ee4c3e8a80452a2ebde5239d5d",
+      "turn": 2,
+      "modelResponse": "sha256:8ade68db1cf0a48a82aa8ea670b16deaeec6e7c8707f4e273526c93472f997b0",
+      "proposal": "sha256:55b080debde3e76cb37f6ce02dd46cdf202ed8d9f821dac6d2da8b00f9ba2f59",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:afa8a116b2b123685043aba501565c431ffe38fe98f82fb70fe73db621e50a6d"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 2,
+      "next": 3,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:f14ff03cd2a8c1e3f2228606cab4b6bc7af3e320e036ba8de5bba15b98d02cba",
+      "observation": "sha256:74f6ffbc4002801c8897dbbdf3ce75ca0f0991652d4e97cc13943a638905e0ee",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 3,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:5effab0bf80b36290a4e3451340739632ef56c8ae17d4499527cd9ce866364b5",
+      "session": "s1",
+      "turn": 3,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:fd278c184f616629211fde74d81ce662dfeb287e1d7646a9700f21cb5bd9c605",
+      "expires": "2026-12-19T00:02:08Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 3,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:fd278c184f616629211fde74d81ce662dfeb287e1d7646a9700f21cb5bd9c605"
+    },
+    "observation": {
+      "key": "sha256:5effab0bf80b36290a4e3451340739632ef56c8ae17d4499527cd9ce866364b5",
+      "turn": 3,
+      "modelResponse": "sha256:53dba5fd17fea5815b9991d0638bec4cffe7df6aca20659b875784aaeb4b7294",
+      "proposal": "sha256:96fb3c0c56ff87fb18de95ec5864ba5bc9d024dc3efa4b3404d87dcef217f688",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:77c2ba3bd0b19316aff24ac87e0f7fabdaa351920f4afbad61ab9e6bf4e31d04"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 3,
+      "next": 4,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:50493588adb159e621b54157c70663e482129b0a264cad0c19d3db1218e5fcdc",
+      "observation": "sha256:8518f336944b1de6817b78c32d923afc848605f9252dbb5a4d6699159d22e1e1",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 4,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:e913a430ea3980302dd8d444894feb52778311b8b2822e3de2737eb9616f7612",
+      "session": "s1",
+      "turn": 4,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:dfcefa67067412298ef4aee257c614b5ca78ffb0ccf755f5bc54c9cb89837c94",
+      "expires": "2026-12-19T00:02:12Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 4,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:dfcefa67067412298ef4aee257c614b5ca78ffb0ccf755f5bc54c9cb89837c94"
+    },
+    "observation": {
+      "key": "sha256:e913a430ea3980302dd8d444894feb52778311b8b2822e3de2737eb9616f7612",
+      "turn": 4,
+      "modelResponse": "sha256:6a04b07c1ae0246eb80fba2afc8b852cbf77470f67dd41bc3601539589267b7a",
+      "proposal": "sha256:1079172ff88593627696128b0f78b4bda3c02083ed81454811881d3543efc729",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:4a933178b47478da9607e9c937c872263ce7da80f4f4a750ccfde4b1cca4458c"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 4,
+      "next": 5,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:e87897ea40e021acf462b0037b1180b6c852be3531ebdd60b4199400dda0dc16",
+      "observation": "sha256:c7509a084b1db63c1875460ed01d84f77e7ab97e4a2e80fe4a3d1665f83f7d4b",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 5,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:62a4ef3f1280d9a79eaf614fdf5a3fb6e704219035154cb92972d6752b76a2a3",
+      "session": "s1",
+      "turn": 5,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:f5afb68b89f13555eca36df347de9572e679a08e610dee4c595fda1f5bbd100b",
+      "expires": "2026-12-19T00:02:16Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 5,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:f5afb68b89f13555eca36df347de9572e679a08e610dee4c595fda1f5bbd100b"
+    },
+    "observation": {
+      "key": "sha256:62a4ef3f1280d9a79eaf614fdf5a3fb6e704219035154cb92972d6752b76a2a3",
+      "turn": 5,
+      "modelResponse": "sha256:b9c8b0c88887c8b2ee19d91bda4e76b5c2dafb4aa35e5f45a1bff675f5062309",
+      "proposal": "sha256:c8d6d8180148abc2b63666a84f4cc08edd1cddcb9ca8e15492719ed10c4ee059",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:43afb41997e47f5fda1be62a078b8c248e2b9f154eb880fc6b7c51190707f561"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 5,
+      "next": 6,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:3f0a73a41278b16264f52404fdd2e1fad96bb71dc3defd5c6d0230426da32db3",
+      "observation": "sha256:5a84bc2da8e93897f170df2556f7e8964c0acbced43c1a4ebfe91fb1d61ffc46",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 6,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:2ab2493925ab9c60b7435eed21ec1a887200042de4cc41749a0830cedb9a5e26",
+      "session": "s1",
+      "turn": 6,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:e4784632e5868e16af1e56f509748e515d25a6ceacbd709007784580a74c8356",
+      "expires": "2026-12-19T00:02:20Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 6,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:e4784632e5868e16af1e56f509748e515d25a6ceacbd709007784580a74c8356"
+    },
+    "observation": {
+      "key": "sha256:2ab2493925ab9c60b7435eed21ec1a887200042de4cc41749a0830cedb9a5e26",
+      "turn": 6,
+      "modelResponse": "sha256:5e95f79981db29b1ef75b15a30e632645b8b1c7686793bc64bceaf2e0aa402dd",
+      "proposal": "sha256:3d475ad3c5b1ba9ce0ba1d9c38b51d6fa5ec050512d74883830039564c9ee778",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:78a8c2fbb84e6b574b9e7e18fdd6c0e957c37ef09e9923f5d4462cf5aa6ad806"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 6,
+      "next": 7,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:ab671914079ab1e59070639737d6352549454644f954378aa3ab6ee736b6a165",
+      "observation": "sha256:4ee4f6bd953aab647034f66b75a9b5b8590bb19e3d3cd1b49de90ad45291e182",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 7,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:c5a41b14dbf27697fd24784097f6e53155f3481c8295d9760f2702f798f69005",
+      "session": "s1",
+      "turn": 7,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:b9ceba7845479460423b7b7627802560dc9688cec8cacf5baf3a717c146aa8e9",
+      "expires": "2026-12-19T00:02:24Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 7,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:b9ceba7845479460423b7b7627802560dc9688cec8cacf5baf3a717c146aa8e9"
+    },
+    "observation": {
+      "key": "sha256:c5a41b14dbf27697fd24784097f6e53155f3481c8295d9760f2702f798f69005",
+      "turn": 7,
+      "modelResponse": "sha256:b039666fd25e80fabd58d2b306a48d630913a2906bdcba40e7e35063282b0d45",
+      "proposal": "sha256:60e7bea13a3a64d94b5b11cdd429b383c5733982258bf7a63068cdb219c76b0e",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:19f59e16e0d0704845f2d3f0496b9b7641bb9cf81ba9162e857b97cc33c99bf9"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 7,
+      "next": 8,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:f88c289202941516925e19e4ac13fb3449d67aab70486b601c65f764e33f6f71",
+      "observation": "sha256:4b789aaf9ffd4b5aee88ff7b7fb10bbbfe0829ac880cb8d516f9f08f3388deec",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 8,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:c6ced051fbe72666ddcdd3395e1f4e198f0d7e0697ae7187bfab0b28905cd990",
+      "session": "s1",
+      "turn": 8,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:5aa1d6ea0bb0f53647940815b282ce97615d525967efd1110c9c6e4b18dd1518",
+      "expires": "2026-12-19T00:02:28Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 8,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:5aa1d6ea0bb0f53647940815b282ce97615d525967efd1110c9c6e4b18dd1518"
+    },
+    "observation": {
+      "key": "sha256:c6ced051fbe72666ddcdd3395e1f4e198f0d7e0697ae7187bfab0b28905cd990",
+      "turn": 8,
+      "modelResponse": "sha256:bc158cf1b92cf8d61d1da2aedf6ce66d9c89f825edc92e45460ea3f3c917d915",
+      "proposal": "sha256:56f8f43aa3e10e3d2a3d0a3c675b6de27c92b7ec6f7bd44ff48290788740b047",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:506508c787cb101ab8d10d2b18fb0181bb6042679d9b64c767c651be29b7f4bd"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 8,
+      "next": 9,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:5f7489b4038b79ab190d1c8a636b72002873561286b13ee9f180800680d77b8e",
+      "observation": "sha256:ccaa1ce9c3b745bfdaaf700c1975017fab34252acfa189639b6af18414fbde41",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 9,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:16f2189d1f2ea7af2715142238f986a926f619e7f3f492a70eb178ec3fe87517",
+      "session": "s1",
+      "turn": 9,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:14d5c0646127aabf450547fea8b5f6010e6c0b6d0b673ef0c7f6204106b9e3d9",
+      "expires": "2026-12-19T00:02:32Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 9,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:14d5c0646127aabf450547fea8b5f6010e6c0b6d0b673ef0c7f6204106b9e3d9"
+    },
+    "observation": {
+      "key": "sha256:16f2189d1f2ea7af2715142238f986a926f619e7f3f492a70eb178ec3fe87517",
+      "turn": 9,
+      "modelResponse": "sha256:a05966e60257030f7422af732dc5aff109a3f93e261c35c11d1410db41dc7708",
+      "proposal": "sha256:1bd65c99e66742d1c18ea4ab6f8cc535fb958f520468b5317c68cfaca185e015",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:2226d41f707b4363fd99ab5b096aa7e153bd396e87ad154a420bc5e0be4d135a"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 9,
+      "next": 10,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:d4a75a07d7c8ca3e035408a0d2f1a138363e705c07ac978052564793ff000113",
+      "observation": "sha256:02300405e30b1238f075fdaa1ba4bc86ece3db247c7c7592ee82ee6fd47f6d21",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 10,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:10142ce0afd34ec95a198d8755b81df7087746b1861d27edab25294a09bc63af",
+      "session": "s1",
+      "turn": 10,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:1383fc15d23dca575c2ecaaea7dfba7065a2a25021caf5cc5fca5f1d83a721d5",
+      "expires": "2026-12-19T00:02:36Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 10,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:1383fc15d23dca575c2ecaaea7dfba7065a2a25021caf5cc5fca5f1d83a721d5"
+    },
+    "observation": {
+      "key": "sha256:10142ce0afd34ec95a198d8755b81df7087746b1861d27edab25294a09bc63af",
+      "turn": 10,
+      "modelResponse": "sha256:38c7d9d24cadf361c0109e1386bb800f9f649b44e2bb75b33626093f457e5612",
+      "proposal": "sha256:f380ac841b4c39c398ec8c09fc7e751e32a2dbf1067a2f9aaf9df0cb99982def",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:eb038cd4f2161be6d897973ba81393d0c4c314c8129c3501c524a89c9ae3199d"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 10,
+      "next": 11,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:dacfd7a9b52456b00aa79c730e4aa5fe1a0071a604b7525c76f184e229940ca6",
+      "observation": "sha256:8ec13eaa8d36b1309674cf217518fb9788141ea97a9e0d357e8ec063d6a18aef",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 11,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:203ffa33f6a9c17558397594cac1587bc424400be812161a28c401c6ef641c18",
+      "session": "s1",
+      "turn": 11,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:c1bb4fc1a010bc022f043223411f93bb201fa266f5aba250e51b03c156dd6db0",
+      "expires": "2026-12-19T00:02:40Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 11,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:c1bb4fc1a010bc022f043223411f93bb201fa266f5aba250e51b03c156dd6db0"
+    },
+    "observation": {
+      "key": "sha256:203ffa33f6a9c17558397594cac1587bc424400be812161a28c401c6ef641c18",
+      "turn": 11,
+      "modelResponse": "sha256:ac215eeb75b2135a3b2a4a9d1e1f27b0409eedb514e8ddc97ed49a189dc1c405",
+      "proposal": "sha256:3f38d8a7c8b5a9b84f97c7bf6f116b139bf71e00c29891dc05c089fa16bfb741",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:d8e64f1b7b771b1741cc869f2b39e53722659b2140a8ec095ebaa8e9a0debfe2"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 11,
+      "next": 12,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:caf029e98628cb06e37aff13d5418926dfa11975646d15fd1b09c7d953ef0ca3",
+      "observation": "sha256:4cba46f1aa70c83f5e8bfe0e4321671e35fc931c8d00ec173e0feaa9ac670255",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 12,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:eb8caaa950472a06a6bad7f99e419a5a6f41ebe7ecb998b629bb201d090ca6fc",
+      "session": "s1",
+      "turn": 12,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:09fc18d8c26584d092834fadd3019f7f0575e06dce133109fae47f2af8a69f90",
+      "expires": "2026-12-19T00:02:44Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 12,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:09fc18d8c26584d092834fadd3019f7f0575e06dce133109fae47f2af8a69f90"
+    },
+    "observation": {
+      "key": "sha256:eb8caaa950472a06a6bad7f99e419a5a6f41ebe7ecb998b629bb201d090ca6fc",
+      "turn": 12,
+      "modelResponse": "sha256:a0aaa21c061683f321f82b3050ffd2b43047d1136c65bc23c49359d29b8de6b8",
+      "proposal": "sha256:4e80c214f2fa4b78097eed1fee1d906d3711565fd6b20cd135cd8ea6f2dc659e",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:171492ef04d5445829ac96c18c0802b8b0911d88342c89c6ba53de23f547a6ba"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 12,
+      "next": 13,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:842fb95705c80aca0dcf67e843d500251234826fba2f7a52ed4ce2280f1a4ff7",
+      "observation": "sha256:eb2d5d1012fc0e27837a8c4a124594ca38d4f3c699e2d697292ab347dc9ab4fb",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 13,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:efa0e6b3efbbb7bad00d17dc078ca4bf42114b2958a6b9edae6d1f172758bda9",
+      "session": "s1",
+      "turn": 13,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:1523723d637a31e431a036cfcdf8ae486ea4c7b2cd2d8dadfa1157fe91936fe4",
+      "expires": "2026-12-19T00:02:48Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 13,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:1523723d637a31e431a036cfcdf8ae486ea4c7b2cd2d8dadfa1157fe91936fe4"
+    },
+    "observation": {
+      "key": "sha256:efa0e6b3efbbb7bad00d17dc078ca4bf42114b2958a6b9edae6d1f172758bda9",
+      "turn": 13,
+      "modelResponse": "sha256:15f729d6716208e3599e23390773b97222626a00b049da57deae72200df83c7c",
+      "proposal": "sha256:fb3efc2adefcf5150684310835ad3e660fd8e76a3ef44bc619f1e28adc7190bd",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:2c538583362a8d11f6822492a521a99e098bd7a2ee9c65d77de5391cff79f929"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 13,
+      "next": 14,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:957f562ae0349a0a1566542d7b37594ae028c881ae09dbed83904e46828c511f",
+      "observation": "sha256:321a91e1e9b49f0d1584f374caa3198bc494d786a9aeb10d99ee199f22b2a6a5",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 14,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:d9550aa2d169d5ff410841f9b536f90e7ea838de5fa3c2e02bace97f484f2a85",
+      "session": "s1",
+      "turn": 14,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:679cdead49cf2d2812a7f58400da542a0497eeb007bd12604f88a17ceee55591",
+      "expires": "2026-12-19T00:02:52Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 14,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:679cdead49cf2d2812a7f58400da542a0497eeb007bd12604f88a17ceee55591"
+    },
+    "observation": {
+      "key": "sha256:d9550aa2d169d5ff410841f9b536f90e7ea838de5fa3c2e02bace97f484f2a85",
+      "turn": 14,
+      "modelResponse": "sha256:3881eef7b57f1d6fa158e06e5ae1bcea53463d43c8e8223e04fff370a51ea1cc",
+      "proposal": "sha256:647f82d2aeaa282fd277c74e9a87d14bf11f5dd5105b5c50bf3324c96a932359",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:76121c6e75105f92123156bbc6912d2f7a8b5421dd48825c2aa1312180944442"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 14,
+      "next": 15,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:aea7e655341f9ad30c37d3b7ea16d3186ac644bfa38d5d0199a4a5ff54de006a",
+      "observation": "sha256:4434d8bcbfd1c154413e9f66c5690a37cb54c284bcc78fd331caab708b72a480",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 15,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:f606ba4f2fd2b8ad37bea19ba5b15a8cf3ac5b9565081d2cd72d5b5b9ab8e0b2",
+      "session": "s1",
+      "turn": 15,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:ba86bf3e8837e42915c384f5d8fb013e5159c4cb1d0f92267a0d6a05f70707fc",
+      "expires": "2026-12-19T00:02:56Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 15,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:ba86bf3e8837e42915c384f5d8fb013e5159c4cb1d0f92267a0d6a05f70707fc"
+    },
+    "observation": {
+      "key": "sha256:f606ba4f2fd2b8ad37bea19ba5b15a8cf3ac5b9565081d2cd72d5b5b9ab8e0b2",
+      "turn": 15,
+      "modelResponse": "sha256:dbc373bb271dafefb3d9b1caea166417c22b2bc7425ad16801c40e78f5efb29b",
+      "proposal": "sha256:9a3996b956615d5f950284f4fed74f111b6d8b0a488f6d779a684b3bd1f74f4a",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:56cd20e027c194be00b05f499d03dc3b9d766fcd230566debe73451fa35875a9"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 15,
+      "next": 16,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:79f7c4a315dc951dc2d47c117d0da8325f2352f45242676e2b94726a71cbca92",
+      "observation": "sha256:fe206970144e35a00c955084431df9428ec687b84150023d6776d73f9338df0a",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 16,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:ed4d5a239efaf5765cf5848ec4dfc2f50e7750fe4ba077c26983a4d503f18ae6",
+      "session": "s1",
+      "turn": 16,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:ef87407226435f0633fcc8cd8e021a1166902777716da2071465d251039a8eb7",
+      "expires": "2026-12-19T00:03:00Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 16,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:ef87407226435f0633fcc8cd8e021a1166902777716da2071465d251039a8eb7"
+    },
+    "observation": {
+      "key": "sha256:ed4d5a239efaf5765cf5848ec4dfc2f50e7750fe4ba077c26983a4d503f18ae6",
+      "turn": 16,
+      "modelResponse": "sha256:0acfaf4758b4eda4d2956088d4103454235885df4534f0ec6fba4bb18f13588d",
+      "proposal": "sha256:705ff20714b8849f1c5219cb437cf0506faf21ff22872ef01b44f4a56f21c2cf",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:6c2b4c6c7733aab87d3309f5635b603c709b9503efc0197e9d9e6a2f0f477015"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 16,
+      "next": 17,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:2bc57359b4356f604d797af96d3989c5659e1dc5d77f3befc8a40e2c7d6d95a7",
+      "observation": "sha256:28bc9fe69b7c9da980c0319dafa142835fd2c24afb654ecc4a80977fc3a768f3",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 17,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:5ff47b29383a8ca6aa042ce0ec57db2e6c43e50e9bc1d03355f063c8e55a52bb",
+      "session": "s1",
+      "turn": 17,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:ee269c31c960e08c14fd410a5b6a165316acab0a86527197840b3d336a727798",
+      "expires": "2026-12-19T00:03:04Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 17,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:ee269c31c960e08c14fd410a5b6a165316acab0a86527197840b3d336a727798"
+    },
+    "observation": {
+      "key": "sha256:5ff47b29383a8ca6aa042ce0ec57db2e6c43e50e9bc1d03355f063c8e55a52bb",
+      "turn": 17,
+      "modelResponse": "sha256:9c87e9ae230887dda4fa06e8907bc7868544af033b83433c0e1b8f500256abd2",
+      "proposal": "sha256:aaea4871f217aa1326d6a3b169fa05f9ca0d83913aa21f3bb273054d7e57eb81",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:dc45efcbdae00d1af24c423308b0bb07825972c304684b1c79a26859a3b57a9a"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 17,
+      "next": 18,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:38f23c5b8bf30e5ad2d90aa07445a536befdb63cdc01e02cad98395606f13b22",
+      "observation": "sha256:6973279c3a91092c959a9f210d3f0484c80acef46de93a5ce51d17819b384489",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 18,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:c8b276aff4c6e7f49ecfe3dcb2739f035ddb22f45324a52729ae03f40757f624",
+      "session": "s1",
+      "turn": 18,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:2501c9e92219c21ad72fba4d4412fc18c1dd1444e792dcbcdad11f3115690ab5",
+      "expires": "2026-12-19T00:03:08Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 18,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:2501c9e92219c21ad72fba4d4412fc18c1dd1444e792dcbcdad11f3115690ab5"
+    },
+    "observation": {
+      "key": "sha256:c8b276aff4c6e7f49ecfe3dcb2739f035ddb22f45324a52729ae03f40757f624",
+      "turn": 18,
+      "modelResponse": "sha256:c304ea279404b6bd3113c93c9eaac84c5fe7e0570ef892ad2fd251cade1fcdf1",
+      "proposal": "sha256:32fa72d665d264260a52a8c3f8b8fc755948fc04decb210f658427b6a11bef1e",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:8b3083cb6182147a039944734c3c270ab0a36f475cd50306ee3dde4c3867d706"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 18,
+      "next": 19,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:ddfe47ce4d9d734f4fd4ca67113f648694ae9b15326e08629598ffb3fff2a5e2",
+      "observation": "sha256:9c66912ecb3392bfd7f2b5b8a7815102317e2aa47defb04c79da85704d64d2aa",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 19,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:bc1e05cda0028277017b26782591ca0b193e7d7f635f0f9cd337d8f6aa9d434a",
+      "session": "s1",
+      "turn": 19,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:6e592f10b06f1cb6a8b75cf52a71b213892907ebf66d3970771c5b5857b1712a",
+      "expires": "2026-12-19T00:03:12Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 19,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:6e592f10b06f1cb6a8b75cf52a71b213892907ebf66d3970771c5b5857b1712a"
+    },
+    "observation": {
+      "key": "sha256:bc1e05cda0028277017b26782591ca0b193e7d7f635f0f9cd337d8f6aa9d434a",
+      "turn": 19,
+      "modelResponse": "sha256:bc5befb8f480857206539a7a1ec417ae6d71ef798126b00994ad6a486c606048",
+      "proposal": "sha256:884a3bef0d492203aa35319aca267dcc25af7a39d09e81bc829e2148b29ef021",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:0b609431f7e9a221554bfec0da42cd1c005c8488740c5b0da4d1a42cfdabafbf"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 19,
+      "next": 20,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:8dfce46853c332e7d1d53eb84f07eff1275279e91e476444d85a4bc64ef641e2",
+      "observation": "sha256:e2a7057d3f788a71bd58011ee3178c8074861b740643c35ec6f982fba1a410f5",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 20,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:585b5f5adf7d98f960edbce4e63736e2b7f66d4cbafe843e9c9fbd773288bafc",
+      "session": "s1",
+      "turn": 20,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:b5c0cae0ac3f358ada23edcc710d6d9903b1f9a6516793b6bb6e3044859213f1",
+      "expires": "2026-12-19T00:03:16Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 20,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:b5c0cae0ac3f358ada23edcc710d6d9903b1f9a6516793b6bb6e3044859213f1"
+    },
+    "observation": {
+      "key": "sha256:585b5f5adf7d98f960edbce4e63736e2b7f66d4cbafe843e9c9fbd773288bafc",
+      "turn": 20,
+      "modelResponse": "sha256:2296b412032a84a15c406ab4008f78f284668cd2f67b77a1294bd97157380476",
+      "proposal": "sha256:bc62b8e5c17f5c8728694db6968ccc798e9ff59bd1e7cc9dd4828c434d91d21a",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:822c5f36e796ee0fe3a2bd159c18480c631e99f148c89a560844a1b7d4968491"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 20,
+      "next": 21,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:16c6aa0fb62fe2d37b33e11d57a99db336100830501728051d36edf1321439fc",
+      "observation": "sha256:064cc4f711460307a2d42dc265cdabd3323b4f0657a79e1e8e32721f13ee7356",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 21,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:b433e240c79b5542e52f248cb4c77cc455fdc7fc343ef09fcfb6218b05f797fa",
+      "session": "s1",
+      "turn": 21,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:ae6f50dacf006ccb2e67f3b3cc8ceb55d3e5113878eec8574865bb275524938f",
+      "expires": "2026-12-19T00:03:20Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 21,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:ae6f50dacf006ccb2e67f3b3cc8ceb55d3e5113878eec8574865bb275524938f"
+    },
+    "observation": {
+      "key": "sha256:b433e240c79b5542e52f248cb4c77cc455fdc7fc343ef09fcfb6218b05f797fa",
+      "turn": 21,
+      "modelResponse": "sha256:1291b80fa98f198895c324028a0f6a2b21d78dc690e8abec793af78f8618c81c",
+      "proposal": "sha256:46d5c392a3294a8aeaac79000ad482467e353a01ed070b33f44fdeb115b50f88",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:f2352089424581594ff2132c8557622363bc8ebcd93b87f34e1e873e31a7d82d"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 21,
+      "next": 22,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:7961e56cd7f18609e2c3f8e29835491ef8f5f877ccaef20224cef77996ff0d93",
+      "observation": "sha256:6958391274ed9b123b9d953ba9cfc2db2727f9d5e88dd9009efb5b7ca7ebca50",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 22,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:094c7733e430eaed916be88b6070c672d08c0a61272b86ef63a564730e6b19b5",
+      "session": "s1",
+      "turn": 22,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:c9094d76b966f00d1378c6277ba3942009d75321dad2e79a9e23be2db9c70da4",
+      "expires": "2026-12-19T00:03:24Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 22,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:c9094d76b966f00d1378c6277ba3942009d75321dad2e79a9e23be2db9c70da4"
+    },
+    "observation": {
+      "key": "sha256:094c7733e430eaed916be88b6070c672d08c0a61272b86ef63a564730e6b19b5",
+      "turn": 22,
+      "modelResponse": "sha256:434218ecb1bb9b8f8be5ff5c9dbe7d6c12b03c17a1cfcc6585f77691568e72f8",
+      "proposal": "sha256:5b0fdf7cbad0670bbbc59c02c5ab8f9fc1482acc91eafcd6f287bee66e56f575",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:9c0397d2e60394d3c5e88dc36bb189e21b3d2ef502af3a9076a8eaef690d2e4c"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 22,
+      "next": 23,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:1b5c2e590e89f409588945e8523a6be9c240a087acaf6f21b957a285a3c9490c",
+      "observation": "sha256:5e29e52e23cc1ded98d41be99be03226f5bffb70f67d8b244404bb56c1fbb990",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 23,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:f14cd6e1049201e4f5605070d672c1713c1c1b1690d35f82237063adaf4a6da1",
+      "session": "s1",
+      "turn": 23,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:0254f62035d46d2f427f73f8fffc3ee95d42c9336b15e5fca7ca9c03d0106225",
+      "expires": "2026-12-19T00:03:28Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 23,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:0254f62035d46d2f427f73f8fffc3ee95d42c9336b15e5fca7ca9c03d0106225"
+    },
+    "observation": {
+      "key": "sha256:f14cd6e1049201e4f5605070d672c1713c1c1b1690d35f82237063adaf4a6da1",
+      "turn": 23,
+      "modelResponse": "sha256:04078703a43d4da0ed56ef6e4c0ddea32202bc3f249c72b59a1652343949beb1",
+      "proposal": "sha256:6477086bd9001d86c4b53c5d722ad1cc053822bb5256dd951b258931612991a8",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:711c3d83bf7f135f5d8331bfcd91fa834c321dcf2713448477c0c2d34d76ec3e"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 23,
+      "next": 24,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:c78cf2525ea3437d3159d9bdae5cfe2ca629f7325ef158830704aec042311e21",
+      "observation": "sha256:d981a663726f4ae3ba2af40d50c2a519e96f55d6fd03fc1dd07048bca176972e",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 24,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:5dba58848790d559cae07f0c2a94b920c589347772ea6abf8a2cd5a64faa434e",
+      "session": "s1",
+      "turn": 24,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:6f14ef2478c6664c2e2d7449659fdf2afb72cb6bdaa01fd3510dc7dd449fd839",
+      "expires": "2026-12-19T00:03:32Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 24,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:6f14ef2478c6664c2e2d7449659fdf2afb72cb6bdaa01fd3510dc7dd449fd839"
+    },
+    "observation": {
+      "key": "sha256:5dba58848790d559cae07f0c2a94b920c589347772ea6abf8a2cd5a64faa434e",
+      "turn": 24,
+      "modelResponse": "sha256:22fa22cc8a093f03d99ab2c076e0085ca02b016f468dd33e39d95dc8ca4f3a1d",
+      "proposal": "sha256:c627fc08463fbf5ff7d7ea6f813a37ee36520b3133d46be9588bb7bf0d19249a",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:18a153ac5b705e196c8e15ca5d717bdb76fc3cff79008763af5fbe8a7a7f5863"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 24,
+      "next": 25,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:2f5ab655515f22728f1dcf7c2c78400ef781ce9d31afbdf56eaa4cd1f94b53db",
+      "observation": "sha256:dc5e540ef64aa9e9b48556c258e83febd5a49df74108e8ada1e5d21eca096fc1",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 25,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:2faac18adfbaeae189b0a6ea47c021d4e2bb3bd1ffbc010fbfbfe8371e926d2e",
+      "session": "s1",
+      "turn": 25,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:8d237f88c295c95c5fffbb90bf8b60e9f374d528220ec3c8134d6be42af9998a",
+      "expires": "2026-12-19T00:03:36Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 25,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:8d237f88c295c95c5fffbb90bf8b60e9f374d528220ec3c8134d6be42af9998a"
+    },
+    "observation": {
+      "key": "sha256:2faac18adfbaeae189b0a6ea47c021d4e2bb3bd1ffbc010fbfbfe8371e926d2e",
+      "turn": 25,
+      "modelResponse": "sha256:c60297abe924ca4b137bb16f7c72cfc05369d5c8b79937c8ca67cd1f3e0f19fc",
+      "proposal": "sha256:dddb0945069fc8f4dd40cbc25d2b54c5d7854eaca9362e6eaee3f5f0808f9d0d",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:9bc244c923fe46660c05884cde79f729d330a41ddababdd7ea3ecc6c3ad49775"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 25,
+      "next": 26,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:9ee402ab487d075f157b64de35e16c8f164d4aa1cc4cc332c32be9d4e87a84a0",
+      "observation": "sha256:9fc2c2ed61c3b5d811bd60681974dc1203d7ab888e2e650e37658b96efba7ddd",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 26,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:3d7f6e6b26e511060ab41416afc7680705bf257b3ba496d33c2408df8f076949",
+      "session": "s1",
+      "turn": 26,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:cfe00b81f426e13325c835b4f0720df9554789ebd1350fc03dafccbcbcadc2ad",
+      "expires": "2026-12-19T00:03:40Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 26,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:cfe00b81f426e13325c835b4f0720df9554789ebd1350fc03dafccbcbcadc2ad"
+    },
+    "observation": {
+      "key": "sha256:3d7f6e6b26e511060ab41416afc7680705bf257b3ba496d33c2408df8f076949",
+      "turn": 26,
+      "modelResponse": "sha256:93ac94790d9aa14d7c97adb31e7672e1ef354e9fe373081ddd2fbd076f7c460e",
+      "proposal": "sha256:7b72978c4787e28b7daeffcd77b31ccf51120b2fd518819392022262fffd2b1b",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:ee6b66628d994362a251214ea5b6aa39150d3eba462228064d8b8a128bcda5e0"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 26,
+      "next": 27,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:6a94141f26fa58c1dbf51c8ece02c06e79b1a2d1614ef4db5a88295e43ca0539",
+      "observation": "sha256:8d54039a29e8ecb6d6d5ef0b29006d91bcb75cd3f5eac8a53c97c51aae746a41",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 27,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:f295276a69c698852161ca9c0f83bf8c8829f57e23a42e9c7807ffe271690b91",
+      "session": "s1",
+      "turn": 27,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:9cd0b7504d7da6326207f244611f297bd913170782a74c7621eea52c8b4e75b5",
+      "expires": "2026-12-19T00:03:44Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 27,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:9cd0b7504d7da6326207f244611f297bd913170782a74c7621eea52c8b4e75b5"
+    },
+    "observation": {
+      "key": "sha256:f295276a69c698852161ca9c0f83bf8c8829f57e23a42e9c7807ffe271690b91",
+      "turn": 27,
+      "modelResponse": "sha256:3032a9b4678a5863e6a8c2cae0dd3b5ead01b68387e23e3623cc2905ac20731d",
+      "proposal": "sha256:60521a1da8edfc932c54e2239f3c3fc24baca0c2e7586dd37b2979b13fc4ef0d",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:1e46f8782eac8294f73984dd4f3e405a2b70c2e1cbf37faefaefe85bab8c78b9"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 27,
+      "next": 28,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:cf114d171683610dc943b0eb38a06400f26f28628247d9ba7d1915517e5dae6e",
+      "observation": "sha256:0c9dc104f82b4bfb22ce8584927f9503d11d5cf786d00cfab4cd1cd2c5252275",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 28,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:81e9bc1f446d2b97275a55af719deeb27976d12c143f835b744ee2ac7cd4fc57",
+      "session": "s1",
+      "turn": 28,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:4c9ded6ba726a9942bded208523b1581309d4818a4e778afa98fd9235be38162",
+      "expires": "2026-12-19T00:03:48Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 28,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:4c9ded6ba726a9942bded208523b1581309d4818a4e778afa98fd9235be38162"
+    },
+    "observation": {
+      "key": "sha256:81e9bc1f446d2b97275a55af719deeb27976d12c143f835b744ee2ac7cd4fc57",
+      "turn": 28,
+      "modelResponse": "sha256:2e55fad07eaf457cf922b7145b39cd0f5cf637b1c3956a3fc323f930657e4022",
+      "proposal": "sha256:b76f3f1f3e1f7219dbfbe8b6fe708b6c081b0bb66a2976739d7f51a7f667cf21",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:cd4b2810830aa283630cf809377797434c9184aa96b4e4ceb75ccf95a288f913"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 28,
+      "next": 29,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:633178ae2dd28dc8adc5353dd4723928ee2e566703ccfcc871cf45930390c61c",
+      "observation": "sha256:e6bccc828a096a378c7177705d325273b541e9259e074e508be2edbc967945cb",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 29,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:347d3ccc2ee4d423bb1d47c33e8e8b46a1598ac243493693d96ff54577574f89",
+      "session": "s1",
+      "turn": 29,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:fd092aca7601389ce35f1c07883c2d11a5ad07116a8fb1c5fc6b0e0436d7406a",
+      "expires": "2026-12-19T00:03:52Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 29,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:fd092aca7601389ce35f1c07883c2d11a5ad07116a8fb1c5fc6b0e0436d7406a"
+    },
+    "observation": {
+      "key": "sha256:347d3ccc2ee4d423bb1d47c33e8e8b46a1598ac243493693d96ff54577574f89",
+      "turn": 29,
+      "modelResponse": "sha256:c234ec533e0a322b1f0ac6f20696095c6caa2f956d14c67582d5fa5733e0c285",
+      "proposal": "sha256:7fedd648862013a6a56ea638b4a9a9279da3c5d7c6133b951dccf3d2a918aae2",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:0744570b2e7ddca1ae08f528b8f0dd7f762e21205667275a3b64e22ede9d26b3"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 29,
+      "next": 30,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:24a55f010ab6d3a21910bd3a6615bae75d17daac04faaf1147fe5b9a2e4b1b4a",
+      "observation": "sha256:a22899c0ab07f20a414742c3c77b67b3c5f4d81e0c4c7980bfafcd74543192d1",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 30,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:9773eafbee9118edf3eedd0265cc556f05129cd71c01b849fec979d303a3e36f",
+      "session": "s1",
+      "turn": 30,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:dc150b6d78ee5083e7a3368c69a1cf6cb3b308764a6a42d06beb0eb0a111c6b6",
+      "expires": "2026-12-19T00:03:56Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 30,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:dc150b6d78ee5083e7a3368c69a1cf6cb3b308764a6a42d06beb0eb0a111c6b6"
+    },
+    "observation": {
+      "key": "sha256:9773eafbee9118edf3eedd0265cc556f05129cd71c01b849fec979d303a3e36f",
+      "turn": 30,
+      "modelResponse": "sha256:207242fb2a2f90e28761ea504ec5fd412511b3c0d1e5b2978e74baa65e0dad74",
+      "proposal": "sha256:3fae4e380e26674ae6724ae46bfd8cfe918fd3d51788d3985b87e3f78e960227",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:ea8cfa92ccac7ebb05bc79a2de0ac5213d2bbf2987be0323e185f5590d6a618b"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 30,
+      "next": 31,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:5a5394397374554fddd219239c63145e110d668fa6a5c59b80491ef371d0a181",
+      "observation": "sha256:e11508fd55929cb29447cef0c0064e6d030fb127b5aa3995e902f93aa4273395",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 31,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:68d374b2105bb4d80bd68e3676e2ebde214a687229bda358294462eea2452c5c",
+      "session": "s1",
+      "turn": 31,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:d6396cf35edba00a81053e584480b1fe959e94d2c47d72c5f0dd74e58cbc3f1d",
+      "expires": "2026-12-19T00:04:00Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 31,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:d6396cf35edba00a81053e584480b1fe959e94d2c47d72c5f0dd74e58cbc3f1d"
+    },
+    "observation": {
+      "key": "sha256:68d374b2105bb4d80bd68e3676e2ebde214a687229bda358294462eea2452c5c",
+      "turn": 31,
+      "modelResponse": "sha256:732d7deea46a93f111aa563c1587edb44f8c267a6db69c4bb9b2755b1b9661b8",
+      "proposal": "sha256:1ea88effda75b83e828de773f25ca583892ae90286d67e824b7034c173d55d5e",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:03e70766e6f9ada92abaebb9b8bc646c82f39a5f0927feb862a2c6e82b536fbf"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 31,
+      "next": 32,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:a313750f2e5bdba92893f5ca250ef0bb1f7abda999f5bcf37d563ddcd5b5768d",
+      "observation": "sha256:2dcbe54a20a89e6a0fcecb56cb6417fadeaadce442dae1d01b8deaeb02b60e25",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 32,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:fdd939ad79271e2b8f699dc77ccec8e2348bbee0047cebf742f08e1713a14274",
+      "session": "s1",
+      "turn": 32,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:daf7086a61a60b07444025d91fae9f678310cb80c1313807f9cca0033bbad045",
+      "expires": "2026-12-19T00:04:04Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 32,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:daf7086a61a60b07444025d91fae9f678310cb80c1313807f9cca0033bbad045"
+    },
+    "observation": {
+      "key": "sha256:fdd939ad79271e2b8f699dc77ccec8e2348bbee0047cebf742f08e1713a14274",
+      "turn": 32,
+      "modelResponse": "sha256:c8aae07b460b19e2d86096d846571badf9e77709ef27d9de3d10a02a66f0c6eb",
+      "proposal": "sha256:c7b83dd1f43596882f49bb06ebab7c793434b54c60820e84696d59d6118e15c8",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:8aebe8522f5ca70579ab3e3ffa67a4dce4bd8fd5762188504ae8f2a5146769d6"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 32,
+      "next": 33,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:b29a02d633ce5fa140aa32d8441438e324929b4bbc1a1493e502adeac4bfec12",
+      "observation": "sha256:1a96d1ca3dbef515e0aa71b1977c090985b6e5a1de800f86411d552738dddf07",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 33,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:9f23e95faca68c917d824b93bb9ce958daa33af1ad87dd59c901848a19bdb57d",
+      "session": "s1",
+      "turn": 33,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:e68f8215a7586f6dcbc815ea8f60766b4b8f4b1a2c62285432b265138867f29c",
+      "expires": "2026-12-19T00:04:08Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 33,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:e68f8215a7586f6dcbc815ea8f60766b4b8f4b1a2c62285432b265138867f29c"
+    },
+    "observation": {
+      "key": "sha256:9f23e95faca68c917d824b93bb9ce958daa33af1ad87dd59c901848a19bdb57d",
+      "turn": 33,
+      "modelResponse": "sha256:182299422ba2f7d9e8e20daeabf192c9c9a46cc38ec10cd842b8a403b46e196b",
+      "proposal": "sha256:80171ee133fcfcb48d3e71f698ff64c4cb8cb6bfe0cfcc449433fab04176f81c",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:f64c8a3928f04bb09822f7fbba58a56d4d582bd65dc3001a3964a679c8348355"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 33,
+      "next": 34,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:11f3afbf310f07c4e643a44df79bb3e7c511dceef41a5329402746b0ff4dd354",
+      "observation": "sha256:aadbbb886aa1e3c309af184f52dc0d1d8d87f614566f0c8b02b3c85db35db297",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 34,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:f2469fb7036a594eef09b67004d0f314520920a5b852b258f215e76cafee1dbe",
+      "session": "s1",
+      "turn": 34,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:ae0a3bce4b6c910b88fe2790c0d60ececdb291658bb5931592c1c9396f5724e4",
+      "expires": "2026-12-19T00:04:12Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 34,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:ae0a3bce4b6c910b88fe2790c0d60ececdb291658bb5931592c1c9396f5724e4"
+    },
+    "observation": {
+      "key": "sha256:f2469fb7036a594eef09b67004d0f314520920a5b852b258f215e76cafee1dbe",
+      "turn": 34,
+      "modelResponse": "sha256:45ede4c2721274cb2dc6223dcaa2472459808a7a4d4871aa12237a53bf7204c6",
+      "proposal": "sha256:56cdb9b3da3c748388f25388aeaa57cdeb6acfa80192c0c72b434d850d7d937a",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:37c251884e02f774da495c3348f3601d99612fb5b8d7d02a6ed37ab029e4d043"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 34,
+      "next": 35,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:bd9590661bca868492ba8be13236cfefa4713b7ea7fa80bcbabba6c27832e69d",
+      "observation": "sha256:e141f0f5c3e02d709e0558cfda55bfb4096718804a72412835333682444cdba6",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 35,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:3eeadd660aef2569df1841069e0da5d58af889530711c4359ea9f53504ca0c8d",
+      "session": "s1",
+      "turn": 35,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:a6ac91869e0495458e7d84fd288d34c9cde72fd3dc9d7e200b313aafd3ccb956",
+      "expires": "2026-12-19T00:04:16Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 35,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:a6ac91869e0495458e7d84fd288d34c9cde72fd3dc9d7e200b313aafd3ccb956"
+    },
+    "observation": {
+      "key": "sha256:3eeadd660aef2569df1841069e0da5d58af889530711c4359ea9f53504ca0c8d",
+      "turn": 35,
+      "modelResponse": "sha256:dfda86e17ecf5d6010f09ab27e2b80ea1e2467e4838149f5b24adeebff1c6a29",
+      "proposal": "sha256:10b0c2075043f1eb8d407dc42c1026b01bbc7ff1f4a9874686fe4232f2a8f83a",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:d64729e4c2ad44524e33ed7576b920032b736958bddf1ef4d4a13f9784588cff"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 35,
+      "next": 36,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:0cfb4236fec33fe6b3011b50051934ea23cfc2643a1ac6134b61ab0ee2c64ebd",
+      "observation": "sha256:c2c2efe8f6f0bae0b11d22c64d56bd35a271ca39f4b2e3460550f66ba2156a9f",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 36,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:58506553586cc25aa887a238e4bc70b7f6ec6c6f1384e474fcb89b76f16929d9",
+      "session": "s1",
+      "turn": 36,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:dac4cb0857127c8343fcfb0267e2e257bb4eb1c4f6be02023c80096111d0c406",
+      "expires": "2026-12-19T00:04:20Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 36,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:dac4cb0857127c8343fcfb0267e2e257bb4eb1c4f6be02023c80096111d0c406"
+    },
+    "observation": {
+      "key": "sha256:58506553586cc25aa887a238e4bc70b7f6ec6c6f1384e474fcb89b76f16929d9",
+      "turn": 36,
+      "modelResponse": "sha256:c08d15ba64a0a4d58a4eb5bdcc759b06dd109fa2cc667d4358c6a5251bf0dc42",
+      "proposal": "sha256:16b217fdff49cfca868220b9f35a31555a96c447ab25608a89d8494abc5e4e8f",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:b1009c9fb91f1b6576a202d503cafa4db8af522375fe893cb76313d6a1f2a318"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 36,
+      "next": 37,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:67df1aaf75418acecb48411dba85915f5f8d4b85513dd49c61ddb0f04dac453e",
+      "observation": "sha256:74ee9a5d8ec53d79a9cc4b59217584205d18849326ae3fd5731ee67587153efd",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 37,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:88bf45d418da2acef25b73751216e628868ef19e446508ea98a98b045580210f",
+      "session": "s1",
+      "turn": 37,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:2048ac400346229fa1365bfa01a8d7949d6f1df6a58a567ee50a1580977b670e",
+      "expires": "2026-12-19T00:04:24Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 37,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:2048ac400346229fa1365bfa01a8d7949d6f1df6a58a567ee50a1580977b670e"
+    },
+    "observation": {
+      "key": "sha256:88bf45d418da2acef25b73751216e628868ef19e446508ea98a98b045580210f",
+      "turn": 37,
+      "modelResponse": "sha256:2e224f937a4425158ec81fd91184095208433562f561642ec148e0a37c4c40d2",
+      "proposal": "sha256:e6e729b9b03ec4d5fa0e82841c3a57c3d2a05401773b82012c75ab473ae1e81f",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:d9f3471d96284cd900fb64be88edd6460b2fb2fcb2551c9c57e5d52e620bd8d0"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 37,
+      "next": 38,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:566db09dbd4e57d0ac08453dc49f0501aa0c199a2396f9bd100588e9b4b5c37c",
+      "observation": "sha256:815686cfa5c06fa0a2410c9f12d818b1c3094526ccfc29c1223b9f20b954569b",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 38,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:588612c604bca312f810071dcea341de5cecb91fbbff197226e488a04956cf72",
+      "session": "s1",
+      "turn": 38,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:a8279ca8dfb053e0c560a1160f5c4620eacba98ea4b6d76fc36fc439f349c58f",
+      "expires": "2026-12-19T00:04:28Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 38,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:a8279ca8dfb053e0c560a1160f5c4620eacba98ea4b6d76fc36fc439f349c58f"
+    },
+    "observation": {
+      "key": "sha256:588612c604bca312f810071dcea341de5cecb91fbbff197226e488a04956cf72",
+      "turn": 38,
+      "modelResponse": "sha256:05db7298436832403ab4d6e051af1d5f173ec0f537814f0139bfea5be4d84124",
+      "proposal": "sha256:b8bd6119de863d2fed92eeba80284e5e8016b083ca6b762fa8005f57fac1890a",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:a64c1bfa34dd7d4940f5d4f96b7a94ded3e5a9cee3846cd743d15221e1e4b7f0"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 38,
+      "next": 39,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:755ff46f872a5ae8ca84ab62204699252e70974888e8e9c31cd775639da34deb",
+      "observation": "sha256:6a7bfd83424f414c4338e7037bb0cbda0d860bfb01d0c0de60e4fcb1bedfe625",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 39,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:a666b9755917aa73be95da01d429b284ae080f6c6ec18a304104a3e519ef461d",
+      "session": "s1",
+      "turn": 39,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:d4e4636a031bff2e1604497a16cea9df3a790fce346e7e43bae1b50319dabc14",
+      "expires": "2026-12-19T00:04:32Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 39,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:d4e4636a031bff2e1604497a16cea9df3a790fce346e7e43bae1b50319dabc14"
+    },
+    "observation": {
+      "key": "sha256:a666b9755917aa73be95da01d429b284ae080f6c6ec18a304104a3e519ef461d",
+      "turn": 39,
+      "modelResponse": "sha256:64bb3636961a10c6a4cdfe6b754335f90c4839827245aef45864cd4992fbae4c",
+      "proposal": "sha256:0ec946fd53fb891af66f152f30acf5a5bd59e759830110e4f732b04026db58a2",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:a189a7e60a8309524297e858761f98e50b2363bf758c8c4cb451db2dc71b6d95"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 39,
+      "next": 40,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:ce01428736f84895d473e3e4d261c7058dde1d334557d704cd8afc9f534cf497",
+      "observation": "sha256:94b71733321e62eab77f3c5f703441af77400341b19f088be5028c6c95e3ef1e",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 40,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:d97f430deae1d9d9c167836877b6c627177ffb5d997b3de0bdce5605cf4a1b2c",
+      "session": "s1",
+      "turn": 40,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:9eb50090a5a4541cebd1a87755369216fea0b15ccb450191e7282a00d6d9955c",
+      "expires": "2026-12-19T00:04:36Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 40,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:9eb50090a5a4541cebd1a87755369216fea0b15ccb450191e7282a00d6d9955c"
+    },
+    "observation": {
+      "key": "sha256:d97f430deae1d9d9c167836877b6c627177ffb5d997b3de0bdce5605cf4a1b2c",
+      "turn": 40,
+      "modelResponse": "sha256:5136e6b87292552b0d998c1535c9b1eb4b007057c2e15365dd0ce57a03cef56b",
+      "proposal": "sha256:380451fb81d82fcb950aa8b0c5b829708d47a0d187d9177ca0353d82a730ae7a",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:ba62b30885a57238f7cd29b401d5f3be829bd23ae622ac4172106eb612570e96"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 40,
+      "next": 41,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:cba3a318062106a0b8ea571bcf0131aa7f495fd651b8d69c5283357e55a238e5",
+      "observation": "sha256:e253dcaf659660a46e22f33d320880d322fb21cd73255410dda6bbc80d655dbd",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  },
+  {
+    "context": {
+      "session": "s1",
+      "turn": 41,
+      "classification": "internal",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "items": [
+        {
+          "ref": "item1",
+          "revision": 1,
+          "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+          "tokens": 12,
+          "trust": "untrusted"
+        }
+      ],
+      "totalTokens": 12
+    },
+    "reservation": {
+      "key": "sha256:3465166fa9713c7e2d389f3bcfab83fbe99d0946c6d75c57a6ff7f74877ba74e",
+      "session": "s1",
+      "turn": 41,
+      "budget": "child",
+      "inputCap": 80,
+      "outputCap": 20,
+      "microUSD": 145,
+      "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+      "context": "sha256:4c7a7360e92f7d0574daca86382c8fe7c218c06443a56e3b81efd75792828813",
+      "expires": "2026-12-19T00:04:40Z"
+    },
+    "proposal": {
+      "session": "s1",
+      "turn": 41,
+      "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+      "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+      "context": "sha256:4c7a7360e92f7d0574daca86382c8fe7c218c06443a56e3b81efd75792828813"
+    },
+    "observation": {
+      "key": "sha256:3465166fa9713c7e2d389f3bcfab83fbe99d0946c6d75c57a6ff7f74877ba74e",
+      "turn": 41,
+      "modelResponse": "sha256:b22a79f4ab2bbe2ff6adef7e5943c4ee30deb711891006044c8aa093ef998182",
+      "proposal": "sha256:2a0ae30844c88ba99e3c1b29418b81575eafad9b09e23e0cd1c4207f244a0571",
+      "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "inputTokens": 60,
+      "outputTokens": 10,
+      "cost": 95,
+      "receipt": "sha256:e6778a0d732f3eef2addc1b07515bce31b1e5c7846dcb03b1b633dbd2fea6da9"
+    },
+    "checkpoint": {
+      "session": "s1",
+      "through": 41,
+      "next": 42,
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "previous": "sha256:46360accbb73535b2822ae68e3853b3808d22ee76d4f87dd7d1004fc85ebe244",
+      "observation": "sha256:a2a638955d3305b783128b0a712fcad6724e82ecd06d3fa9c3c1b3701800472e",
+      "memory": "sha256:dfab529a3116b42bca0293020a8dd625bf4ec87012ce4e3dc2f949bdd239ba33"
+    }
+  }
+]

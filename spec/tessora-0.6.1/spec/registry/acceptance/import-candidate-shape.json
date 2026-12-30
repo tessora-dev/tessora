@@ -1,0 +1,9 @@
+{
+  "protocol": "mcp",
+  "server": "records",
+  "revision": "fixture-1",
+  "remoteName": "inspect",
+  "descriptor": "sha256:bf84d74f1b0fc6e4efd91ca8e590714029061e0d6ef6fb331bddc8272fa542c1",
+  "observed": "2026-12-19T00:00:00Z",
+  "trust": "trusted"
+}

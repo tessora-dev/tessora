@@ -1,0 +1,12 @@
+{
+  "id": "standard",
+  "revision": 1,
+  "scope": "case",
+  "parentProfile": "sha256:d78ed9efa6ae77434392252f5e55039c106c229f28150fb5fbffbedbc40e15df",
+  "limits": {
+    "tokens": 5000,
+    "microUSD": 12000,
+    "calls": 50
+  },
+  "period": "utc_month"
+}

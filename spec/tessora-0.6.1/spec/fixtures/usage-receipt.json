@@ -1,0 +1,11 @@
+{
+  "operation": "sha256:2798e50e65e64227e3598c193b4a2c6ef8a291cb4851384af07f87947c9e3b4b",
+  "provider": "fake",
+  "model": "sha256:db153c9f36e76f3d8806a95aef22c994ae3d201712a75bd2b05c9f5ae08b15f3",
+  "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+  "inputTokens": 60,
+  "outputTokens": 10,
+  "microUSD": 95,
+  "disposition": "charged",
+  "proof": "sha256:07230db9c66ef01445e186987c3ec91b6ea25125d5522401a9c9912164cdc49a"
+}

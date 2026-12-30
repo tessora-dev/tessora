@@ -1,0 +1,11 @@
+{
+  "caseId": "case1",
+  "revision": 1,
+  "node": "inspect",
+  "generation": 1,
+  "scopeGeneration": 1,
+  "session": "s1",
+  "epoch": 1,
+  "kind": "SessionRequested",
+  "content": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6"
+}

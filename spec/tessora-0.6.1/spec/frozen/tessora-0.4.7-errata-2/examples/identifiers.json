@@ -1,0 +1,7 @@
+{
+  "node": "count",
+  "subjectToken": "count",
+  "uses": "count@1.0.0",
+  "permission": "count.execute",
+  "idempotencyKey": "req1"
+}

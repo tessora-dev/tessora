@@ -1,0 +1,20 @@
+{
+  "session": "s1",
+  "tokenizer": "sha256:c1988d7c41b0a97c462923e70e4b3924c48012fa1c057f1bf4a4d97e0d38e78d",
+  "framing": 48,
+  "mandatory": [
+    "item1"
+  ],
+  "optional": [
+    "prior"
+  ],
+  "selected": [
+    "item1"
+  ],
+  "rejected": [
+    "prior"
+  ],
+  "inputCap": 80,
+  "outputCap": 20,
+  "context": "sha256:854435430e1b4794ee6f1834d8a88af185e049414c238832cbd97e5c383d1233"
+}

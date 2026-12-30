@@ -1,0 +1,15 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "kind": "award",
+  "document": "po-2026-001",
+  "revision": 1,
+  "installment": "part-01",
+  "beneficiary": "vendor-a",
+  "money": {
+    "amount": "2850000",
+    "currency": "TWD",
+    "scale": 0
+  },
+  "sourceDigest": "sha256:7da06b80a5f1c60344c3aecce771b25b1ed23e9eceb19f2244ae016ea456ed45"
+}

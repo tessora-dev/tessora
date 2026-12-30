@@ -1,0 +1,12 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "worker": "worker",
+  "session": "s1",
+  "task": "count",
+  "epoch": 1,
+  "command": "cancel1",
+  "deadline": "2026-12-19T00:10:00Z",
+  "setDigest": "sha256:fa13e2ade885216e74c47adda62fd7888780b7016aaa65b35ff6fc1164b55b37",
+  "instance": "pod1"
+}

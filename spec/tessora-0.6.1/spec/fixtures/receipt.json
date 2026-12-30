@@ -1,0 +1,7 @@
+{
+  "id": "rc1",
+  "resource": "gate1",
+  "version": 3,
+  "command": "sha256:f063ee70726b12f084fac12afbe0ce45a88319f3905a6c881b85a07e67e8b3ed",
+  "status": "committed"
+}

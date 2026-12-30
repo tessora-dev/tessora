@@ -1,0 +1,42 @@
+{
+  "expected": 1,
+  "boundary": {
+    "tenant": "company",
+    "namespace": "demo",
+    "principal": "bob",
+    "actor": "assistant",
+    "owner": "bob",
+    "capabilities": [
+      "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf"
+    ],
+    "permissions": [
+      "records.read"
+    ],
+    "effects": [
+      "read"
+    ],
+    "classification": "internal",
+    "destinations": [
+      "records"
+    ],
+    "limits": {
+      "cpuMilli": 250,
+      "memoryMiB": 128,
+      "gpu": 0,
+      "concurrency": 1,
+      "tokens": 1000,
+      "microUSD": 1000,
+      "calls": 5,
+      "durationSeconds": 300,
+      "children": 2,
+      "depth": 2,
+      "replans": 2
+    },
+    "expires": "2026-12-19T00:05:00Z",
+    "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+    "scopeGeneration": 1,
+    "policyVersion": 1,
+    "canSchedule": false,
+    "canDelegate": true
+  }
+}

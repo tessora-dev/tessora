@@ -1,0 +1,29 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "service": "bridge1",
+    "operation": "create",
+    "origin": {
+      "caseId": "host1case",
+      "revision": 1,
+      "node": "entry",
+      "generation": 1,
+      "item": "single",
+      "initiator": {
+        "kind": "service",
+        "subject": "assistant"
+      },
+      "approval": null,
+      "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4"
+    },
+    "request": {},
+    "issuer": "bridge55",
+    "audience": "kernel-bridge",
+    "issued": "2026-12-19T00:00:00Z",
+    "expires": "2026-12-19T00:00:30Z",
+    "nonce": "n0",
+    "key": "sha256:210c36d68fda7826ac0ee9fed5d0408db749dd4068b48e94d3cb65cc1ea79972"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImJyaWRnZTU1IiwidHlwIjoidGVzc29yYS1icmlkZ2UtdjEifQ..mFuvpnK3kiDpqAY09ooW64WEUmoIXanij5pne-PkPxuGmh9bzuGEwcj-syfUhxud7rkM_NkQzBjrqiC8RrJMDQ"
+}

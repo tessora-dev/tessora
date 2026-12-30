@@ -1,0 +1,54 @@
+{
+  "id": "ranking",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "publish",
+      "expected": "published"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "discover",
+      "expected": "visible"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "lose_access",
+      "expected": "changed"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "discover",
+      "expected": "empty"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "project",
+      "expected": "denied"
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "subject": "bundle",
+      "kind": "published",
+      "previous": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-19T00:00:05Z",
+      "subject": "bundle",
+      "kind": "denied",
+      "previous": "sha256:aaa4362fe7f3b600a5f3551b875c7aa6c400e0dba67fa173287abcf1c79314dd"
+    }
+  ],
+  "state": "PUBLISHED",
+  "externalCalls": 0,
+  "recordCount": 1
+}

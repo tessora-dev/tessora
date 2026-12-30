@@ -1,0 +1,9 @@
+{
+  "id": "po1",
+  "revision": 1,
+  "award": "sha256:882ca18d471a4b9e3c15204f3280481c6acb5cb07d4bc4c40aeed83108b2efaa",
+  "vendor": "a",
+  "amount": 2850000,
+  "unit": "twd",
+  "quantity": 12
+}

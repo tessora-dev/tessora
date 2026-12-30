@@ -1,0 +1,136 @@
+{
+  "id": "typed",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "compile",
+      "expected": "compiled",
+      "input": {
+        "language": "dataflow-1",
+        "plan": {
+          "tenant": "company",
+          "namespace": "demo",
+          "id": "flow",
+          "author": "assistant",
+          "owner": "bob",
+          "mode": "restricted",
+          "version": 1,
+          "parent": null,
+          "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+          "source": "agent",
+          "skill": null,
+          "nodes": [
+            {
+              "id": "first",
+              "needs": [],
+              "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+              "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+              "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+              "input": "sha256:c77ca4d1033bae64a17968defe06c48f53bada1a422fb80da1b1a9b906c70054",
+              "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+              "effect": "read"
+            },
+            {
+              "id": "second",
+              "needs": [
+                "first"
+              ],
+              "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+              "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+              "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+              "input": "sha256:ab8c07f03e5803190c1ff6d104051f9f9d8d425593323f2cf2bf18200dca8b5d",
+              "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+              "effect": "read"
+            }
+          ],
+          "requestedBoundary": "sha256:9fddf3bf08ee59bdd4e5a18bbcfde60665419705cddffcb7f76feab5304b5d25"
+        },
+        "edges": [
+          {
+            "consumer": "second",
+            "reference": {
+              "producer": "first",
+              "pointer": "/status",
+              "shape": "sha256:bdb921bb755396b23a935379a7a6a8b7ca4a4c8ce44376a236094c903f9b92ac",
+              "field": "record"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "commit",
+      "expected": "recorded",
+      "input": {
+        "tenant": "company",
+        "namespace": "demo",
+        "plan": "sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42",
+        "run": "typed",
+        "generation": 1,
+        "node": "first",
+        "artifact": "sha256:561ddddb6ad96e0145e30cb64e5cea2012948df8ff949ec135f6577798c7e9cf",
+        "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+        "receipt": "sha256:bf25dacaf53a6db2236ea942f7b5f6805de6a23a858f926b7ac16d4efe97db59",
+        "classification": "internal"
+      }
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "dispatch",
+      "expected": "resolved",
+      "input": {
+        "plan": "sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42",
+        "run": "typed",
+        "generation": 1,
+        "node": "second",
+        "proofs": [
+          "sha256:01e1dabcf10635f3a571a3b9575c4f79c513b62548a8faf453e7dffbaa7cd7d9"
+        ],
+        "input": "sha256:27eea5cf294939f31eb9a46ece42c523cb1080022cc31e46bfe13071fd68aa20"
+      }
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "retry",
+      "expected": "replay",
+      "input": {
+        "plan": "sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42",
+        "run": "typed",
+        "generation": 1,
+        "node": "second",
+        "proofs": [
+          "sha256:01e1dabcf10635f3a571a3b9575c4f79c513b62548a8faf453e7dffbaa7cd7d9"
+        ],
+        "input": "sha256:27eea5cf294939f31eb9a46ece42c523cb1080022cc31e46bfe13071fd68aa20"
+      }
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "previous": null,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "compiled",
+      "input": "sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42"
+    },
+    {
+      "seq": 2,
+      "previous": "sha256:84eb15ffbca54ef22bfe969f168749aaca8f6bdbea20dda7d67a0e82e35c1167",
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "recorded",
+      "input": "sha256:01e1dabcf10635f3a571a3b9575c4f79c513b62548a8faf453e7dffbaa7cd7d9"
+    },
+    {
+      "seq": 3,
+      "previous": "sha256:fe4b18a7172621560e307dc60178edbd4b358f3de8f2f5baee1746caacc27d0a",
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "resolved",
+      "input": "sha256:289a1da560d81d6ee632f6aa6a4a284bade0933440300b849d1a640c3e933441"
+    }
+  ]
+}

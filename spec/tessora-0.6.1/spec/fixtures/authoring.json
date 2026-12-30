@@ -1,0 +1,115 @@
+{
+  "workflow": {
+    "apiVersion": "business.tessora.io/v1alpha1",
+    "name": "inspection@1.0.1",
+    "corrections": 3,
+    "nodes": [
+      {
+        "id": "entry",
+        "kind": "start",
+        "needs": []
+      },
+      {
+        "id": "inspect",
+        "kind": "agent",
+        "needs": [
+          "entry"
+        ],
+        "agent": "inspector",
+        "budget": "child",
+        "input": "input"
+      },
+      {
+        "id": "review",
+        "kind": "human",
+        "needs": [
+          "inspect"
+        ],
+        "policy": "manager",
+        "target": "input",
+        "returnTo": "entry"
+      },
+      {
+        "id": "wait",
+        "kind": "signal",
+        "needs": [
+          "review"
+        ],
+        "name": "ready",
+        "source": "source",
+        "timeout": 600
+      },
+      {
+        "id": "verify",
+        "kind": "assertion",
+        "needs": [
+          "wait"
+        ],
+        "name": "verified",
+        "source": "verifier",
+        "timeout": 600
+      },
+      {
+        "id": "route",
+        "kind": "decision",
+        "needs": [
+          "verify"
+        ],
+        "table": "routing",
+        "input": "steps.verify.score"
+      },
+      {
+        "id": "branch",
+        "kind": "choice",
+        "needs": [
+          "route"
+        ],
+        "decision": "route",
+        "routes": {
+          "standard": "short",
+          "enhanced": "long"
+        }
+      },
+      {
+        "id": "short",
+        "kind": "timer",
+        "needs": [
+          "branch"
+        ],
+        "seconds": 1
+      },
+      {
+        "id": "long",
+        "kind": "timer",
+        "needs": [
+          "branch"
+        ],
+        "seconds": 5
+      },
+      {
+        "id": "merge",
+        "kind": "merge",
+        "needs": [
+          "short",
+          "long"
+        ],
+        "choice": "branch"
+      },
+      {
+        "id": "end",
+        "kind": "end",
+        "needs": [
+          "merge"
+        ]
+      }
+    ]
+  },
+  "bindings": {
+    "inspector": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+    "manager": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060",
+    "routing": "sha256:d2fae9e285b1c91a8a4a7a0a3f408112ffcaa24aec96ed5ea2ae56a6b8f920cc",
+    "child": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+    "source": "sha256:073171f7f5e1438ae632cb252bda87d19e1bfab1a0ba309e91bdd645886f24ea",
+    "verifier": "sha256:21ec31b3140e223fc25bdac6de13863b41009fa92299b5895b185a2ea9f4f77a"
+  }
+}

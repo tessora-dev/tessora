@@ -1,0 +1,57 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "coordinator",
+    "action": "request",
+    "subject": "case1",
+    "args": {
+      "generation": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "worker",
+    "action": "finish",
+    "subject": "case1",
+    "args": {
+      "epoch": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "bob",
+    "action": "observe",
+    "subject": "case1",
+    "args": {
+      "caseId": "case1"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "coordinator",
+    "action": "reduce",
+    "subject": "case1",
+    "args": {
+      "seq": 2
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "coordinator",
+    "action": "reduce",
+    "subject": "case1",
+    "args": {
+      "seq": 2
+    },
+    "expected": "replay"
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "id": "sibling",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "first",
+      "expected": "reserved"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "second",
+      "expected": "denied"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "wait",
+      "expected": "waiting"
+    }
+  ],
+  "history": [
+    {
+      "subject": "root",
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "reserved",
+      "previous": null
+    },
+    {
+      "subject": "root",
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "denied",
+      "previous": "sha256:4b910629931ec9b77de3618fbe1289870e39f64187bade5b47914a569592b0a9"
+    },
+    {
+      "subject": "root",
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "waiting",
+      "previous": "sha256:ceef46c70bee50ee2b6f6c6c2ace2dc0b0c44dac4a3ac5cdb51c2e99f8ce7866"
+    }
+  ],
+  "state": "WAITING",
+  "providerCalls": 0,
+  "usedMicroUSD": 0,
+  "heldMicroUSD": 600
+}
