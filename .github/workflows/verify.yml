@@ -69,6 +69,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # The recovery pilot upgrades from a build of an older commit.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@v5
         with:
