@@ -42,36 +42,59 @@ fenced by epoch, and the operations of `nats-operations.json` are unchanged.
    plane's mode table. The embedded Runtime carries the same fencing, lease, desired
    state and observation obligations as the sidecar.
 3. **One packaging per pod.** A pod uses the sidecar or the embedded Runtime, never
-   both. In a pod that has a sidecar, the worker container receives no NATS credentials.
+   both. In a pod that has a sidecar, the worker container receives no Tessora NATS
+   credentials. A worker that uses NATS for its own business gets credentials for a
+   separate account, and neither account can see the other.
 4. **The worker calls the sidecar.** The local interface is REST, with the worker as
    client. A worker needs an HTTP client and no server. The Runtime-calls-handler
    interface of 0.6.1 (Health, Invoke, Inspect, Cancel in `local.openapi.json` and
    `local.proto`) is deferred. It is not removed, and it is not to be built now.
 5. **Local connection.** The default is loopback inside the pod with a mounted token
    file. A Unix domain socket is also supported.
-6. **Liveness.** When the worker has sent no heartbeat for a task for 15 seconds, the
-   sidecar stops renewing that task's lease, so the task can be dispatched again.
-7. **Transport split, unchanged from 0.6.1.** Claim and renew use NATS request and
+6. **Liveness, heartbeat optional.** A worker that never sends a heartbeat for a task
+   is renewed by the sidecar until the pool's per-task time limit. Once a worker has
+   sent a heartbeat for a task, 15 seconds without another one stops renewal, so the
+   task can be dispatched again. A worker that sends heartbeats also learns of
+   cancellation. A worker that sends none and crashes is redispatched only at the time
+   limit.
+7. **Smallest worker.** `next` and `complete` are enough. `fail`, `heartbeat` and
+   `health` are optional.
+8. **Long poll, claim on demand.** `next` is a long poll. The sidecar may pull a
+   dispatch ahead of time, but claims it only when a worker is waiting.
+9. **Sidecar lifecycle.** The sidecar is a Kubernetes native sidecar container. It
+   starts before the worker and restarts on its own. While it is unhealthy the pod is
+   not ready. A finished result is stored on the pod's scratch volume before it is
+   sent, and sending resumes after a restart. Work in progress when the sidecar
+   restarts is dispatched again, which presupposes a retry policy.
+10. **Embedded mode is the weaker isolation level.** Its credentials are limited to the
+    worker's own pool and reply inbox, are short-lived and are bound to the session. The
+    Controller still refuses claims from a paused session. A pool can be set to accept
+    sidecar workers only.
+11. **Large data.** Task input and output carry references. The sidecar offers optional
+    upload and download calls that relay to object storage, using the existing
+    `artifact_access` operation.
+12. **Transport split, unchanged from 0.6.1.** Claim and renew use NATS request and
    reply. Results use JetStream.
 
 Nothing in a worker pod calls the Controller over HTTP, in either mode.
 
 ## Local interface
 
-The five calls below are decided as a set. Paths and field names are a proposal and may
+The five calls below are decided as a set. Only `next` and `complete` are required of a
+worker. Paths and field names are a proposal and may
 change when the contract is written.
 
 | Call | The worker uses it to | The sidecar does |
 |---|---|---|
 | `GET /v1/health` | Read the sidecar's state (active, paused, draining) and whether NATS is connected | Keeps the connection, registers, follows the Controller's desired state |
 | `POST /v1/tasks/next` | Long-poll for the next task. Receives input, deadline and a local token | Pulls dispatch from NATS, claims with the Controller, holds the lease and epoch |
-| `POST /v1/tasks/{id}/heartbeat` | Report liveness and optional progress. The reply says whether the task was cancelled | Renews the lease. Stops renewing when heartbeats stop |
+| `POST /v1/tasks/{id}/heartbeat` | Report liveness and optional progress. The reply says whether the task was cancelled | Renews the lease. Stops renewing when heartbeats, once started, stop for 15 seconds |
 | `POST /v1/tasks/{id}/complete` | Hand over the output | Stores it durably, publishes to NATS, answers success only after acknowledgement, resends after a disconnect |
 | `POST /v1/tasks/{id}/fail` | Report failure and whether it is retryable | Same as complete |
 
 The worker holds only the local token. The lease, the epoch and the NATS credentials stay
-in the sidecar. The sidecar renews every 20 seconds while the worker is alive, and
-returns a task from `next` only after the Controller accepted the claim.
+in the sidecar. The sidecar renews every 20 seconds, and returns a task from `next` only
+after the Controller accepted the claim.
 
 Proposed details, to be settled with the contract: every request carries the token from
 the mounted file. `next` waits at most 30 seconds and answers `204` when there is no
@@ -103,7 +126,16 @@ Two limits apply.
   its own side as well, for example by refusing a claim from a paused worker. The
   sidecar is an enforcement and observation point. It is not the only defence.
 
+## Decided later, after measurement
+
+- Whether `complete` may return the next task in its reply, to save a round trip.
+- When to build the upload and download calls.
+- The latency the local hop adds. It has not been measured.
+
 ## Consequences
+
+- A compromised embedded worker can pull work from its own pool. Sensitive pools should
+  be set to sidecar only.
 
 - A local trust question from 0.6.1 stays open in the default configuration: any
   container in the pod can reach loopback. The token file is the mitigation. A pod that

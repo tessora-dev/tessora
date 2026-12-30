@@ -36,7 +36,7 @@ Release records under `design/` describe what was built. They never change a con
 Decided by the owner on 30 December 2026. NATS is the only path between a worker pod and
 the Controller (ADR 042 in the specification). A worker reaches it in one of two ways.
 
-- **Sidecar mode.** The pod holds the worker process and a Runtime sidecar. The worker calls the sidecar over REST, so a language without an SDK needs only an HTTP client. Only the sidecar holds NATS credentials. The worker gets none. The Controller pauses dispatch, drains and reads status through the sidecar, without help from the worker.
+- **Sidecar mode.** The pod holds the worker process and a Runtime sidecar. The worker calls the sidecar over REST, so a language without an SDK needs only an HTTP client. Only the sidecar holds Tessora's NATS credentials. The worker gets none of them. The Controller pauses dispatch, drains and reads status through the sidecar, without help from the worker.
 - **Embedded mode.** The Go SDK embeds the same Runtime code and speaks the same protocol to the Controller over NATS. There is no second protocol for a direct connection.
 - Nothing in a worker pod calls the Controller over HTTP. On `main` the SDK does, for claim and renew, and there is no sidecar and no embedded Runtime. That binding is legacy. Do not add worker operations to it, and do not describe it as the design in new documents.
 - This differs from the 0.6.1 specification in two places: there the Runtime calls a handler that the worker serves, and embedded mode is not allowed. [ADR 005](design/release-gates/ADR-005-worker-runtime-modes.md) records the revision and governs those points. Its contracts are not written yet.
