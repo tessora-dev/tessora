@@ -83,7 +83,7 @@ layers do not exist yet. `tests/kubernetes.py` checks rendered manifests only.
 | D7 | Decided 2026-12-30: #12, #14, #15 and #16 closed as not planned |
 | D8 | Decided 2026-12-30: the worker calls the sidecar (pull, local REST). The Invoke contract of v0.6.1, where the Runtime calls a local handler, is deferred. Direct NATS means the embedded Runtime, which requires a new specification version because v0.6.1 reserves and rejects embedded mode. Local transport defaults to loopback with a mounted token file, with a Unix socket as an option. Heartbeats are optional: without them the sidecar renews up to the pool's task time limit, and with them it stops renewing after 15 seconds of silence. Also decided: `next` is a long poll, the sidecar is a native Kubernetes sidecar container that stores results before sending, the worker gets no Tessora credentials but may hold credentials of a separate account, attachments go through optional sidecar calls, and a pool can be restricted to sidecar-only |
 | D9 | Which evidence mechanisms (chain, checkpoints, signed verification) are required for the product and which become optional |
-| D10 | Packaging of the M2 capabilities. Proposed: those that must commit with a state transition (approval checks, budgets, liability) become engine features that are off by default and take pluggable policy. Those that are work done for a run (agent turns, external effects, audit explanation) become optional Domain Packs or services behind the Runtime |
+| D10 | Decided 2026-12-30: split as listed in "M2 capabilities to carry over" below. Capabilities that must commit with a state transition are engine features, off by default, with pluggable policy. Capabilities that are work done for a run, or read-only output, are optional Domain Packs or services behind the Runtime |
 
 ## Already done, still unchecked in #18
 
@@ -105,3 +105,24 @@ day passed all of `tests/integration.sh` and `tests/restore.sh`. It did not run
 `tests/m2.sh`, `tests/shadow.sh` or `tests/matrix.sh`, which need the
 specification files outside the repository, and it confirmed the `cmd/control`
 gap in item 6 and found item 13.
+
+## M2 capabilities to carry over
+
+`internal/m2` is retired only after each row below has an item on this list
+or an explicit owner decision to drop it. The inventory was made from the
+function list and comments of each file, not a line-by-line read, and the
+mainline counterparts were located by file name. The exact gap in each row is
+confirmed when the row is implemented. `internal/m2/resolve.go` imports
+`internal/dataflow`, so the two are removed together.
+
+| M2 file | Capability | Mainline counterpart today | Packaging |
+|---|---|---|---|
+| `human.go` | Approval gate that takes identity, directory revision, object ACL and action-bound MFA from a trusted resolver, and records a signed receipt | `internal/store/human.go`, `domainpack.HumanPolicy` and `AssignmentPolicy` | Engine, off by default. Resolver and policy are pluggable |
+| `meter.go` | Charges posted along a budget path of several levels, with separate authority to execute and to dispose of a hold | `internal/store/budget.go` (`reserveUsage`, `settleUsage`), `domainpack.Meter` | Engine, off by default. Rates and limits come from the Pack |
+| `liability.go` | Review of an unknown external outcome. A reservation is released only on verified evidence | `internal/store/effect_review.go`, `reconciliation.go` | Engine, off by default. Verifier is pluggable |
+| `effect.go` | External effect with a durable intent, provider submit and lookup, an independent verifier, and lookup-only recovery | `internal/store/effect_series.go`, `effect_review.go` | Intent and disposition in the engine. Provider adapter and verifier as a plugin |
+| `agent.go` | Agent turns under a pinned model quote, cost estimate per plan, and a model that never sees grants or credentials | `internal/store/agents.go`, `domainpack.AgentFlow` | Plugin (Domain Pack plus worker). Budget hold stays in the engine |
+| `catalog.go`, `prepare.go`, `provision.go` | Signed catalog inspect, validate, publish and preflight. Case provisioning and funding | `internal/domainpack` bundles, `internal/store/pack_lifecycle.go`, `pack_permit.go` | Engine. Compare before adding anything, most of this may already exist |
+| `explain.go`, `resolve.go` (vault) | Audit decision committed with the privileged change, stored in a scoped immutable vault, with an explain endpoint | `internal/store/witness.go` | Decision record in the engine. Explain endpoint as an optional service |
+| `health.go` | Per-scope health, storage capacity forecast from eight daily samples, metrics export without identifiers in labels | none found by name | Optional service, read only |
+| `migration.go`, `store.go` | Own schema and migration command | mainline migrations | Not carried. Mainline migrations are used |
