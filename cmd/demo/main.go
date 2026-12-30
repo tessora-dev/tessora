@@ -92,11 +92,15 @@ func main() {
 	key := "lab-run-1"
 	target := endpoint{client: http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 	if len(os.Args) == 2 && os.Args[1] == "canary" {
-		cfg, err := workload.Identity("canary")
+		scope, err := workload.FromEnv()
+		if err != nil {
+			log.Fatal("missing cell scope")
+		}
+		cfg, err := scope.Identity("canary")
 		if err != nil {
 			log.Fatal("missing canary credential")
 		}
-		target.url = workload.API + "/v1/namespaces/" + workload.Namespace + "/"
+		target.url = workload.API + "/v1/namespaces/" + scope.Namespace + "/"
 		target.client.Transport = &http.Transport{TLSClientConfig: cfg}
 		// A new pod may start before its service routing has converged.
 		// Prove connectivity with a read before issuing the first mutation.
@@ -116,7 +120,7 @@ func main() {
 		if res.StatusCode != 200 {
 			log.Fatal("canary readiness: ", res.Status)
 		}
-		src = bytes.Replace(src, []byte("namespace: lab"), []byte("namespace: "+workload.Namespace), 1)
+		src = bytes.Replace(src, []byte("namespace: lab"), []byte("namespace: "+scope.Namespace), 1)
 		key = rand.Text()
 	} else {
 		if len(os.Args) != 1 {

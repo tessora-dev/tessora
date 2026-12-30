@@ -25,7 +25,8 @@ choose credentials.
    the locally deparsed reference and preserves login assignments.
 4. Enroll each existing runtime login in exactly one scope. Use
    [the lab assignment](../../deploy/local/tenant-binding.sql) or
-   [the staging assignments](../../deploy/staging-binding.sql) for the
+   [the cell assignments](../../deploy/staging-binding.sql), with the
+   cell's tenant and namespace as `-v tenant=` and `-v ns=`, for the
    corresponding fresh cell. Run only the matching file. Review existing
    rows before adding an assignment. Conflicting inserts abort. The
    migration job does not hold the registrar's authority.

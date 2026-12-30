@@ -31,17 +31,19 @@ func Handler(db store.Store, sessions map[string]store.Principal) http.Handler {
 	})
 }
 
-// StagingHandler accepts only certificate-bound principals. The canary
-// exercises synthetic workflows. It has no human or provider authority.
-func StagingHandler(db store.Store) http.Handler {
+// StagingHandler accepts only certificate-bound principals of one deployed
+// cell. A worker role is worker- followed by a pool of the configured Pack.
+// The canary exercises synthetic workflows. It has no human or provider
+// authority.
+func StagingHandler(db store.Store, cell workload.Cell) http.Handler {
+	pools := db.Pack.Pools()
 	return executionHandler(db, func(r *http.Request) (store.Principal, bool) {
-		for _, role := range []string{"canary", "worker-echo", "worker-length"} {
-			if workload.Authorize(r, role) {
-				p := store.Principal{Tenant: workload.Tenant, Namespace: workload.Namespace, Actor: role}
-				if role != "canary" {
-					p.Pool = strings.TrimPrefix(role, "worker-")
-				}
-				return p, true
+		if cell.Authorize(r, "canary") {
+			return store.Principal{Tenant: cell.Tenant, Namespace: cell.Namespace, Actor: "canary"}, true
+		}
+		for _, pool := range pools {
+			if role := "worker-" + pool; cell.Authorize(r, role) {
+				return store.Principal{Tenant: cell.Tenant, Namespace: cell.Namespace, Actor: role, Pool: pool}, true
 			}
 		}
 		return store.Principal{}, false

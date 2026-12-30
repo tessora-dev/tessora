@@ -14,12 +14,12 @@ import (
 	"example.com/tessora/internal/workload"
 )
 
-func start(client *http.Client, release, key string) (int, string) {
+func start(client *http.Client, namespace, release, key string) (int, string) {
 	body, err := json.Marshal(map[string]any{"releaseId": release, "businessKey": key, "input": map[string]string{"text": "hello"}})
 	if err != nil {
 		log.Fatal(err)
 	}
-	req, err := http.NewRequest(http.MethodPost, workload.API+"/v1/namespaces/"+workload.Namespace+"/executions", bytes.NewReader(body))
+	req, err := http.NewRequest(http.MethodPost, workload.API+"/v1/namespaces/"+namespace+"/executions", bytes.NewReader(body))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -45,7 +45,11 @@ func main() {
 	if len(os.Args) != 2 {
 		log.Fatal("expected release ID")
 	}
-	cfg, err := workload.Identity("canary")
+	scope, err := workload.FromEnv()
+	if err != nil {
+		log.Fatal(err)
+	}
+	cfg, err := scope.Identity("canary")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -59,7 +63,7 @@ func main() {
 			defer wg.Done()
 			key := fmt.Sprintf("lag-%03d", i)
 			sent := time.Since(t).Milliseconds()
-			code, id := start(client, os.Args[1], key)
+			code, id := start(client, scope.Namespace, os.Args[1], key)
 			fmt.Println(key, sent, time.Since(t).Milliseconds(), code, id)
 		}()
 	}

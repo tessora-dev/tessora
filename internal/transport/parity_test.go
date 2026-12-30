@@ -14,6 +14,7 @@ import (
 	shipmentadapter "example.com/tessora/examples/shipment"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
+	"example.com/tessora/internal/workload"
 )
 
 // Exercise the same conditional assembly as cmd/server and compare both directions.
@@ -81,7 +82,7 @@ func TestRouteParity(t *testing.T) {
 	if !slices.Equal(actual, expected) {
 		t.Fatalf("mounted route drift\ngot %q\nwant %q", actual, expected)
 	}
-	stage := StagingHandler(l.db)
+	stage := StagingHandler(l.db, workload.Cell{Tenant: "acme", Namespace: "staging"})
 	probe := func(h http.Handler, method, path, token string, status int, pattern string) {
 		t.Helper()
 		url := strings.NewReplacer("{namespace}", l.scope.Namespace, "{id}", "missing").Replace(path)

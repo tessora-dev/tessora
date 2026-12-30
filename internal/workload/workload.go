@@ -1,5 +1,6 @@
-// Package workload defines the isolated synthetic staging cell. Its trust
-// domain, endpoints and scope are deployment constants, never request fields.
+// Package workload defines one isolated deployed cell. Its trust domain and
+// endpoints are constants. Its tenant and namespace are deployment
+// configuration, read once at startup and never taken from a request.
 package workload
 
 import (
@@ -9,6 +10,7 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -16,27 +18,55 @@ import (
 )
 
 const (
-	Tenant    = "acme"
-	Namespace = "staging"
-	Prefix    = "spiffe://tessora.internal/acme/staging/"
-	API       = "https://api.tessora.svc:8443"
-	Broker    = "tls://nats.data.svc:4222"
+	API    = "https://api.tessora.svc:8443"
+	Broker = "tls://nats.data.svc:4222"
 )
 
 var ErrIdentity = errors.New("invalid workload identity")
 
-func Trusted(cert *x509.Certificate, role string, now time.Time) bool {
-	return cert != nil && len(cert.URIs) == 1 && cert.URIs[0].String() == Prefix+role &&
+// Cell is the single tenant and namespace that one deployment serves.
+type Cell struct{ Tenant, Namespace string }
+
+// A scope name is one SPIFFE path segment and one NATS subject token.
+var scopeName = regexp.MustCompile("^[a-z][a-z0-9_]{0,30}$")
+
+// A role is one path segment and one subject token: a control role, or
+// worker- followed by a pool.
+var roleName = regexp.MustCompile("^[a-z][a-z0-9_-]{0,95}$")
+
+func (c Cell) Valid() bool {
+	return scopeName.MatchString(c.Tenant) && scopeName.MatchString(c.Namespace)
+}
+
+// FromEnv reads the deployment's scope. There is no default cell.
+func FromEnv() (Cell, error) {
+	c := Cell{os.Getenv("TESSORA_TENANT"), os.Getenv("TESSORA_NAMESPACE")}
+	if !c.Valid() {
+		return Cell{}, ErrIdentity
+	}
+	return c, nil
+}
+
+// Prefix is empty for an invalid cell, so no certificate can match it.
+func (c Cell) Prefix() string {
+	if !c.Valid() {
+		return ""
+	}
+	return "spiffe://tessora.internal/" + c.Tenant + "/" + c.Namespace + "/"
+}
+
+func (c Cell) Trusted(cert *x509.Certificate, role string, now time.Time) bool {
+	return c.Valid() && roleName.MatchString(role) && cert != nil && len(cert.URIs) == 1 && cert.URIs[0].String() == c.Prefix()+role &&
 		cert.NotAfter.Sub(cert.NotBefore) <= 24*time.Hour && !now.Before(cert.NotBefore) && now.Before(cert.NotAfter)
 }
 
-func Identity(role string) (*tls.Config, error) {
+func (c Cell) Identity(role string) (*tls.Config, error) {
 	pair, err := tls.LoadX509KeyPair("/identity/tls.crt", "/identity/tls.key")
 	if err != nil {
 		return nil, ErrIdentity
 	}
 	leaf, err := x509.ParseCertificate(pair.Certificate[0])
-	if err != nil || !Trusted(leaf, role, time.Now()) {
+	if err != nil || !c.Trusted(leaf, role, time.Now()) {
 		return nil, ErrIdentity
 	}
 	pair.Leaf = leaf
@@ -48,8 +78,17 @@ func Identity(role string) (*tls.Config, error) {
 	return &tls.Config{MinVersion: tls.VersionTLS13, RootCAs: roots, ClientCAs: roots, ClientAuth: tls.RequireAndVerifyClientCert, Certificates: []tls.Certificate{pair}}, nil
 }
 
+// Connect names the private inbox after the verified role, the last path
+// segment of the workload's own identity.
 func Connect(config *tls.Config) (*nats.Conn, error) {
-	role := strings.TrimPrefix(config.Certificates[0].Leaf.URIs[0].String(), Prefix)
+	leaf := config.Certificates[0].Leaf
+	if leaf == nil || len(leaf.URIs) != 1 {
+		return nil, ErrIdentity
+	}
+	role := leaf.URIs[0].Path[strings.LastIndexByte(leaf.URIs[0].Path, '/')+1:]
+	if !roleName.MatchString(role) {
+		return nil, ErrIdentity
+	}
 	peers, err := DataPeers(os.Getenv("TESSORA_NATS_PEERS"), "nats", 3)
 	if err != nil {
 		return nil, err
@@ -113,13 +152,13 @@ func Serve(ctx context.Context, cfg *tls.Config, addr string, handler http.Handl
 	return err
 }
 
-func Authorize(r *http.Request, role string) bool {
-	return r.TLS != nil && len(r.TLS.VerifiedChains) > 0 && len(r.TLS.PeerCertificates) > 0 && Trusted(r.TLS.PeerCertificates[0], role, time.Now())
+func (c Cell) Authorize(r *http.Request, role string) bool {
+	return r.TLS != nil && len(r.TLS.VerifiedChains) > 0 && len(r.TLS.PeerCertificates) > 0 && c.Trusted(r.TLS.PeerCertificates[0], role, time.Now())
 }
 
-func Metrics(h http.Handler) http.Handler {
+func (c Cell) Metrics(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "GET" || r.URL.Path != "/metrics" || !Authorize(r, "metrics") {
+		if r.Method != "GET" || r.URL.Path != "/metrics" || !c.Authorize(r, "metrics") {
 			w.WriteHeader(403)
 			return
 		}

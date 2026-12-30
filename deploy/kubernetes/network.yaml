@@ -3,7 +3,10 @@ kind: Service
 metadata: {name: api}
 spec:
   selector: {app: api}
-  ports: [{name: https, port: 8443, targetPort: 8443}]
+  ports:
+    - {name: https, port: 8443, targetPort: 8443}
+    # Members with an OIDC session. Open only when the cell configures login.
+    - {name: operator, port: 8444, targetPort: 8444}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -67,6 +70,19 @@ spec:
     - from:
         - podSelector: {matchLabels: {api-client: allowed}}
       ports: [{port: 8443}]
+---
+# The operator listener takes no workload certificate. Admit only the
+# deployment's own gateway, and add egress to the OIDC issuer in an overlay.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: operator}
+spec:
+  podSelector: {matchLabels: {app: api}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {operator-gateway: allowed}}
+      ports: [{port: 8444}]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

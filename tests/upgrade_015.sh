@@ -346,7 +346,7 @@ BEGIN
 END $$;
 DELETE FROM wf_security.binding;
 SQL
-sql < deploy/staging-binding.sql
+docker exec -i "$cid" psql -X -q -v ON_ERROR_STOP=1 -v tenant=acme -v ns=staging -U postgres < deploy/staging-binding.sql
 sql <<'SQL'
 DO $$
 BEGIN

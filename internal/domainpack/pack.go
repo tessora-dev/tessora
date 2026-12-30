@@ -51,6 +51,7 @@ type Pack struct {
 	agents       AgentLoader
 	runtime      Runtime
 	extensions   Extensions
+	routes       []Route
 	studio       Declaration
 	readable     map[string]bool
 	roles        policy.Access

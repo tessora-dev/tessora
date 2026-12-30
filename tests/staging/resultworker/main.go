@@ -78,7 +78,11 @@ func main() {
 		os.Exit(2)
 	}
 	pool := os.Args[2]
-	cfg, err := workload.Identity("worker-" + pool)
+	scope, err := workload.FromEnv()
+	if err != nil {
+		log.Fatal("cell scope missing")
+	}
+	cfg, err := scope.Identity("worker-" + pool)
 	if err != nil {
 		log.Fatal("identity rejected")
 	}
@@ -110,7 +114,7 @@ func main() {
 		log.Fatal(workload.Probes(ctx, cfg, func(context.Context) bool { return nc.IsConnected() && nc.ConnectedServerName() == "js-0" }))
 	}()
 	client := &http.Client{Transport: &http.Transport{TLSClientConfig: cfg.Clone()}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	worker := sdk.Worker{Client: client, JS: gate, Tenant: workload.Tenant, Namespace: workload.Namespace, Pool: pool, API: workload.API, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}}
+	worker := sdk.Worker{Client: client, JS: gate, Tenant: scope.Tenant, Namespace: scope.Namespace, Pool: pool, API: workload.API, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}}
 	if worker.Run(ctx) != nil && ctx.Err() == nil {
 		log.Fatal("worker stopped")
 	}

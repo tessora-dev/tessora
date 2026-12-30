@@ -33,6 +33,7 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 64Mi}
             limits: {cpu: 500m, memory: 192Mi}
+          envFrom: [{configMapRef: {name: cell}}]
           volumeMounts: [{name: identity, mountPath: /identity, readOnly: true}]
 ---
 apiVersion: v1
@@ -57,11 +58,19 @@ spec:
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: DoNotSchedule
           labelSelector: {matchLabels: {app: api}}
-      volumes: [{name: identity, secret: {secretName: api-identity, defaultMode: 288}}]
+      volumes:
+        - {name: identity, secret: {secretName: api-identity, defaultMode: 288}}
+        # The signed Domain Pack release, when the cell configures one.
+        - {name: pack, configMap: {name: pack, optional: true}}
+        # The OIDC client secret and issuer roots, when operators sign in.
+        - {name: oidc, secret: {secretName: oidc, optional: true, defaultMode: 288}}
       containers:
         - name: main
           image: registry.invalid/tessora/control:unbound
           args: [api]
+          volumeMounts:
+            - {name: pack, mountPath: /pack, readOnly: true}
+            - {name: oidc, mountPath: /oidc, readOnly: true}
           resources:
             requests: {cpu: 250m, memory: 128Mi}
             limits: {cpu: 1, memory: 384Mi}
@@ -103,11 +112,15 @@ spec:
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: DoNotSchedule
           labelSelector: {matchLabels: {app: scheduler}}
-      volumes: [{name: identity, secret: {secretName: scheduler-identity, defaultMode: 288}}]
+      volumes:
+        - {name: identity, secret: {secretName: scheduler-identity, defaultMode: 288}}
+        # The signed Domain Pack release, when the cell configures one.
+        - {name: pack, configMap: {name: pack, optional: true}}
       containers:
         - name: main
           image: registry.invalid/tessora/control:unbound
           args: [scheduler]
+          volumeMounts: [{name: pack, mountPath: /pack, readOnly: true}]
           resources:
             requests: {cpu: 250m, memory: 128Mi}
             limits: {cpu: 1, memory: 384Mi}
@@ -149,11 +162,15 @@ spec:
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: DoNotSchedule
           labelSelector: {matchLabels: {app: dispatcher}}
-      volumes: [{name: identity, secret: {secretName: dispatcher-identity, defaultMode: 288}}]
+      volumes:
+        - {name: identity, secret: {secretName: dispatcher-identity, defaultMode: 288}}
+        # The signed Domain Pack release, when the cell configures one.
+        - {name: pack, configMap: {name: pack, optional: true}}
       containers:
         - name: main
           image: registry.invalid/tessora/control:unbound
           args: [dispatcher]
+          volumeMounts: [{name: pack, mountPath: /pack, readOnly: true}]
           resources:
             requests: {cpu: 250m, memory: 128Mi}
             limits: {cpu: 1, memory: 384Mi}
@@ -288,4 +305,5 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 64Mi}
             limits: {cpu: 500m, memory: 192Mi}
+          envFrom: [{configMapRef: {name: cell}}]
           volumeMounts: [{name: identity, mountPath: /identity, readOnly: true}]

@@ -9,11 +9,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/workload"
+	"example.com/tessora/sdk/go/pack"
 )
 
 // Use real TLS client certificate verification and the actual staging mux.
@@ -28,7 +31,17 @@ func TestStagingIdentity(t *testing.T) {
 	check(t, err)
 	roots := x509.NewCertPool()
 	roots.AddCert(ca)
-	api := httptest.NewUnstartedServer(StagingHandler(store.Store{}))
+	// The scope and the custom pool are deployment configuration.
+	cell := workload.Cell{Tenant: "northwind", Namespace: "pilot"}
+	task := pack.Task{Uses: "inspection.check@1.0.0", Effect: "pure", Inputs: pack.Ports{"asset": "string"}, Outputs: pack.Ports{"asset": "string"}}
+	raw, err := (pack.Bundle{API: pack.Version, Editions: []pack.Edition{{Identity: pack.Identity{ID: "inspection", Title: "Inspection", Version: "1.0.0"}, Tasks: []pack.Task{task}}}}).Encode()
+	check(t, err)
+	catalog, err := domainpack.FromBundle(raw, pack.Pin(raw))
+	check(t, err)
+	configured, err := catalog.Load("inspection")
+	check(t, err)
+	custom := "worker-" + configured.Pool(task.Uses)
+	api := httptest.NewUnstartedServer(StagingHandler(store.Store{Pack: configured}, cell))
 	api.TLS = &tls.Config{MinVersion: tls.VersionTLS13, ClientCAs: roots, ClientAuth: tls.RequireAndVerifyClientCert}
 	api.StartTLS()
 	defer api.Close()
@@ -37,11 +50,14 @@ func TestStagingIdentity(t *testing.T) {
 		life time.Duration
 		want int
 	}{
-		{workload.Prefix + "worker-echo", time.Hour, 403},
-		{workload.Prefix + "worker-length", time.Hour, 403},
-		{workload.Prefix + "worker-echo", 48 * time.Hour, 401},
-		{"spiffe://tessora.internal/other/staging/worker-echo", time.Hour, 401},
-		{workload.Prefix + "lab-user", time.Hour, 401},
+		{cell.Prefix() + "worker-echo", time.Hour, 403},
+		{cell.Prefix() + "worker-length", time.Hour, 403},
+		{cell.Prefix() + custom, time.Hour, 403},
+		{cell.Prefix() + "worker-echo", 48 * time.Hour, 401},
+		{"spiffe://tessora.internal/other/pilot/worker-echo", time.Hour, 401},
+		{"spiffe://tessora.internal/acme/staging/worker-echo", time.Hour, 401},
+		{cell.Prefix() + "worker-dp_" + strings.Repeat("0", 64), time.Hour, 401},
+		{cell.Prefix() + "lab-user", time.Hour, 401},
 	} {
 		uri, e := url.Parse(c.uri)
 		check(t, e)
@@ -53,7 +69,7 @@ func TestStagingIdentity(t *testing.T) {
 		transport := api.Client().Transport.(*http.Transport).Clone()
 		transport.TLSClientConfig.Certificates = []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: priv}}
 		client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
-		req, e := http.NewRequest("GET", api.URL+"/v1/namespaces/staging/executions/example", nil)
+		req, e := http.NewRequest("GET", api.URL+"/v1/namespaces/pilot/executions/example", nil)
 		check(t, e)
 		req.Header.Set("Authorization", "Bearer lab-user")
 		res, e := client.Do(req)
