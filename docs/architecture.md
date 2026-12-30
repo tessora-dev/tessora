@@ -68,7 +68,7 @@ The task path is BLOCKED, READY, QUEUED, RUNNING, RESULT_PENDING, SUCCEEDED
 - A durable timer returns the task from RETRY_WAIT to READY. Each of these transitions applies once.
 - When the allowance is exhausted the task goes to INCIDENT. An authorized recovery can schedule it again from there.
 - `maxAttempts` counts claims, including an explicit relinquishment. Expiry in the queue consumes no attempt ([distributed](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/distributed.md)).
-- A non-retryable failure, or an ambiguous external write, does not retry. It opens an incident or a lookup.
+- An ambiguous external write is not retried. The effect service looks the result up with its original key.
 
 On `main` this is not built. A failure reported by a worker opens an incident at once.
 Only lease expiry redispatches, and that is fixed at three epochs. There is no
