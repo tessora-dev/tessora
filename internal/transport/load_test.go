@@ -94,23 +94,32 @@ func TestT35(t *testing.T) {
 		}()
 	}
 	done := make(chan string, 100)
-	sub, err := c.Consume(func(m jetstream.Msg) {
-		var f result
-		if e := json.Unmarshal(m.Data(), &f); e != nil {
-			fail <- e
-			return
-		}
-		if e := b.Receive(ctx, m); e != nil {
-			fail <- e
-			return
-		}
-		select {
-		case done <- f.ExecutionID:
-		case <-ctx.Done():
-		}
-	})
+	// Two receivers, as in the two staging schedulers. Each settles one result at
+	// a time, so a single receiver would cap the rate at its commit latency.
+	peer, err := replica.Setup(ctx)
 	check(t, err)
-	defer sub.Stop()
+	for _, r := range []struct {
+		broker   Broker
+		consumer jetstream.Consumer
+	}{{b, c}, {replica, peer}} {
+		sub, err := r.consumer.Consume(func(m jetstream.Msg) {
+			var f result
+			if e := json.Unmarshal(m.Data(), &f); e != nil {
+				fail <- e
+				return
+			}
+			if e := r.broker.Receive(ctx, m); e != nil {
+				fail <- e
+				return
+			}
+			select {
+			case done <- f.ExecutionID:
+			case <-ctx.Done():
+			}
+		})
+		check(t, err)
+		defer sub.Stop()
+	}
 	seen := map[string]bool{}
 	// Match the two staging publishers with separate database pools,
 	// NATS connections and ring state. Stagger the offered work evenly.
@@ -146,6 +155,24 @@ func TestT35(t *testing.T) {
 			}
 		}()
 	}
+	// Clients start replacements in parallel. One serial client would cap the
+	// rate at its own Start latency, about 60/s on two cores, and the test
+	// would measure that client instead of dispatch.
+	replace := make(chan struct{}, 100)
+	defer close(replace)
+	for range 8 {
+		go func() {
+			for range replace {
+				if e := start(); e != nil {
+					select {
+					case fail <- e:
+					case <-ctx.Done():
+					}
+					return
+				}
+			}
+		}()
+	}
 	var cold time.Duration
 	next := began.Add(time.Minute)
 	previous, duplicates := 0, 0
@@ -166,7 +193,7 @@ func TestT35(t *testing.T) {
 				cold = time.Since(began)
 			}
 			seen[id] = true
-			check(t, start())
+			replace <- struct{}{}
 		}
 		if !time.Now().Before(next) {
 			windows = append(windows, len(seen)-previous)
