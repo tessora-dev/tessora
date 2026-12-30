@@ -34,7 +34,7 @@ code and baseline differ, the difference is recorded in
 |---|---|---|---|
 | 1 | Put the v0.6.1 specification in the repository and align the documents (PR #33) | `design/protocol.md` still says "Claim and renewal use HTTP". `AGENTS.md` does not mention the specification | The specification is verifiable in the checkout and the documents agree with it |
 | 2 | Build the Runtime and route all worker traffic through NATS | Owner's design, decided 2026-12-30. The design is `design/release-gates/ADR-005-worker-runtime-modes.md` (PR #33). One Runtime, two packagings: a sidecar in the worker Pod that any language reaches over local REST, and the same code embedded in the Go SDK. Both speak one NATS protocol to the Controller: request-reply for claim and renew, JetStream for dispatch and results. Nothing in the Pod calls the Controller over HTTP. The Controller can pause, drain and read status through the Runtime without the worker's cooperation, and enforces the same on its own side. Today `sdk/go/worker.go` claims and renews over HTTP against the control API, no Runtime process exists, and `internal/native` implements 6 of 16 operations in isolation with a listener fixed to tenant `company`. Agent claim and complete also use HTTP | A worker written with only an HTTP client completes a task through the sidecar with two local calls (next, complete). Health, heartbeat and fail also work. The Go SDK does the same with the embedded Runtime. A worker container beside a sidecar has no NATS credentials. Pause, drain and status work against a worker that does not implement them. No worker route to the control API remains. End-to-end tests run in hosted CI |
-| 3 | Wait and retry after a retryable failure | `docs/08` specifies `RETRY_WAIT`. No Go code implements it, and a reported failure opens an incident | A retryable failure requeues with bounded backoff, and a permanent one does not |
+| 3 | Wait and retry after a retryable failure | The original design intends a wait and automatic retry (`RETRY_WAIT`). No Go code implements it. A reported failure opens an incident, and only an expired lease is redelivered, a fixed three times | A retryable failure requeues with bounded backoff, and a permanent one does not |
 | 4 | Resolve the parallel implementations | `cmd/server`, `cmd/control` and `cmd/worker` do not import `internal/shadow`, `internal/m2`, `internal/dataflow` or `internal/native` | Each is adopted on the mainline or retired, per owner decision D1 |
 | 5 | Run the skipped suites in hosted CI | The workflow reports `m2.sh`, `shadow.sh`, `restore.sh` and the remaining integration tests as UNVERIFIED | They run on pull requests, or the owner records why one cannot |
 | 6 | Bring the deployable control plane up to the lab server | `cmd/control` fixes tenant `acme`, namespace `staging` and the pools `echo` and `length`, loads no Domain Pack, and serves seven routes with no incident review. Multi-tenant scheduling is only in `cmd/server` | Agreed features run on Kubernetes |
@@ -46,9 +46,29 @@ code and baseline differ, the difference is recorded in
 | 13 | Make the image comparison tests independent of build attestations | `tests/pack_kit.py` and the `tests/developer047/preview.py` sample fail on Docker 29 with the containerd image store because provenance attestations change the image ID. They pass with `BUILDX_NO_DEFAULT_ATTESTATIONS=1` (rerun on `003945f`, 2026-12-30) | Both pass on a default Docker 29 installation |
 | 12 | Make lease length, task time limit and per-pool concurrency configurable | The lease is fixed at 60 seconds, the SDK stops a task at 45 seconds and handles one message at a time, and each pool consumer has `MaxAckPending` 2 | A pool can run a task longer than a minute and more than two at once, by configuration |
 
-Items 1 to 7 come before new features. Items 8 to 10 correspond to the
-suggested 0.49 to 0.51 roadmap. The architecture review of 2026-12-30 suggests
-doing items 6, 2, 3 and 12 first, in that order.
+## Proposed phases
+
+The development and verification plan of 2026-12-30 groups the items into five
+phases, done one at a time. A phase ends only when its gate is a test that
+passes in hosted CI against the deployed composition. The plan is a proposal
+until the owner approves the order.
+
+| Phase | Items | Gate |
+|---|---|---|
+| 0 Clear the ground | 1, 4, 5, 13, and a migration ledger | The CI summary has no UNVERIFIED entry, and no internal package is unlinked from every binary |
+| 1 Deployable control plane | 6 | A worker on a custom pool completes a run on Kubernetes, and a failed task's incident is reviewed there |
+| 2 Runtime | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
+| 3 Execution semantics | 3, 12 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
+| 4 Human acceptance and first release | 7 | An operator and a developer outside development finish without help, and the first tag is cut |
+
+Items 8 to 11 wait until after phase 4.
+
+Verification has eight layers. Unit and offline checks, full integration, an
+end-to-end run of the deployed composition, and contract conformance with a
+non-Go client run on every pull request. Fault injection runs before merge and
+nightly. Mutation checks, long runs with measurements, and human acceptance run
+at the end of a phase. The deployed end-to-end, conformance and fault-injection
+layers do not exist yet. `tests/kubernetes.py` checks rendered manifests only.
 
 ## Owner decisions
 
@@ -56,8 +76,8 @@ doing items 6, 2, 3 and 12 first, in that order.
 |---|---|
 | D1 | Adopt or retire each isolated package. The architecture review suggests keeping `internal/native` as the start of the sidecar, retiring `internal/shadow` and `internal/dataflow`, and choosing between `internal/m2` and the `wf/v1` human tasks |
 | D2 | Record whether Phases 2 to 6 of #1 were authorized |
-| D3 | Confirm ADR-001 and ADR-002, and renumber them to avoid ADR-01 to ADR-10 in `docs/02` |
-| D4 | Accept the edited baseline chapters with a new manifest, or restore them. `SHA256SUMS` reports 25 mismatches at this revision |
+| D3 | Confirm ADR-001 and ADR-002, and renumber them so they do not collide with the ADR-01 to ADR-10 of the removed 0.1 baseline chapters |
+| D4 | Withdrawn. The 0.1 baseline chapters and the root `SHA256SUMS` are removed in PR #33 |
 | D5 | Accept gRPC as a direct dependency. Item 2 may make it unnecessary |
 | D6 | Decide whether an earlier reviewer may settle a liability. The code allows it |
 | D7 | Decided 2026-12-30: #12, #14, #15 and #16 closed as not planned |
