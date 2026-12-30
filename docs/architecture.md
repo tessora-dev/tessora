@@ -159,7 +159,7 @@ retired. They are still in the tree and no binary links them.
 
 | Built into the engine, off by default, with replaceable rules | Offered as a plugin: a Domain Pack or a service behind the Runtime |
 |---|---|
-| Strict checks on a human approval | Agent turns and model price quotes |
+| Strict checks on a human approval: identity source, directory version, object permission | Agent turns and model price quotes |
 | Hierarchical budgets and billing | External operations and their receipts |
 | Responsibility assignment | Audit explanations |
 | | Capacity and health output |
@@ -178,13 +178,13 @@ impersonated without the mechanism.
 | Required, always on | Signature verification and revocation for Domain Packs |
 | Required, always on | The check that a restored copy and its original cannot both take over |
 | Not built | Witnessing of checkpoints by an outside party |
-| Not built | Signed receipts for a human approval bound to multi-factor verification |
+| Not built | A signed receipt for a human approval |
+| Not built | Multi-factor verification bound to one approval. An approval is as trustworthy as the sign-in that made it |
 | Not built | An offline verification tool for auditors |
 | Release pipeline only | Signing of release artifacts, build provenance and image comparison. These run in CI and are not a runtime path |
 
-Two points are open.
+One point is open.
 
-- Signed approval receipts with multi-factor binding appear both among the `internal/m2` capabilities that are all wanted and among the audit items that are not built. The owner has been asked which applies.
 - How tightly the hash chain and outside witnessing are coupled in the code has not been examined.
 
 Where a topic in the table above depends on one of the retired packages or on a
