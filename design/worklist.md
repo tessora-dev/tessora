@@ -90,6 +90,12 @@ audit of main `a18c84d` was checked against the code:
 - Phase 2: the Runtime is addressed by tenant, namespace, worker, instance and
   session, as `internal/native` already does, so that one worker instance can
   be paused or drained on its own.
+- Phase 2, from a comparison with Dapr 1.19 that the owner asked for: the
+  sidecar adds `GET /v1/metadata` (pool, desired state, tasks in hand),
+  reports liveness and broker connectivity separately, and on shutdown stops
+  handing out tasks while accepting results for a configurable drain time.
+  An optional probe of the worker is deferred. Dapr itself is not used as the
+  sidecar, because it has no lease or epoch fencing and no per-worker pause.
 - `internal/floweditor` is used only by `examples/research/cmd/editor`. Keeping
   or retiring it is decided after phase 4.
 
