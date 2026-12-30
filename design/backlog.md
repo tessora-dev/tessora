@@ -5281,3 +5281,56 @@ No schema, domain behavior, workflow profile or public route changed.
   smoke and service checks, with no hosted 0.45 result claimed.
   Next exercise failure recovery and operator handoff under backlog.
   No production deployment or release authorization.
+
+## 2026-12-30 · K05 / B03 · 0.46.0 fault recovery and operator handoff
+
+[Runbook and evidence contract](stabilization/handoff-0.46.0.md).
+Based on 957f148 (0.45.0, PR #28). Adds an opt-in fault exercise to
+TestPilot044, TestEffect046Reconcile, a live legacy-session write probe,
+post-activation checks and a local run/verify command. No production
+interface or schema change. In a clean checkout with the documented
+prerequisites, run:
+
+```sh
+python3 -B -m unittest discover -s tests/recovery046 -v
+python3 -B tests/recovery046/handoff.py run
+python3 -B tests/recovery046/handoff.py verify "$EVIDENCE" "$REVISION" "$MANIFEST_SHA256"
+```
+
+- On 1b3e0d5, Commander and Agy ran independently with fresh cells. Both
+  matched the scoped SQL exports at 44 Map and 10 scripted reviews, 54
+  receipts and 142 outputs, zero unmatched, in-flight or incident rows.
+  Five and six migrations respectively. Each exercise ran two fresh
+  upgrade and restore rounds. Each had one witness winner, three finished
+  roots there and no new history at the source or the losing copy.
+- Each run interrupted a real SDK subprocess after claim (exit 86).
+  The other tenant completed one result before replacement. WORK and
+  RESULTS each delivered sequence one twice, with one attempt and one
+  output. Both ACK waits returned to 90 seconds. TestReliabilityReplay
+  separately observed consumer exit 76, two deliveries, two blocked
+  writers and ACK floor one. The local provider lost a committed reply.
+  Reopening and reconciling did not resubmit the unknown operation.
+  Discarded reconciliation replies replayed the original receipts.
+  Wrong evidence and revoked authorization were denied.
+- Each live legacy session passed a zero-row UPDATE control, then failed
+  it with 42501 after role revocation. Termination and login denial held.
+  The migration and Pack rollback exercised the local pilot only.
+- On 1b3e0d5, `go vet ./...`, `go test -race -count=1 ./...`, the offline
+  verifier, 18 tests under tests/pilot044 and supported parity 43/43
+  passed. Known legacy parity stays at 43/44 (deprecated resolveIncident).
+  `TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m` returned
+  zero with 477 top-level passes and 73 skips. The opt-in pilot ran
+  separately. No pass claimed for other omitted profiles.
+- On 519cd32 the only subsequent code changes are stricter Python evidence
+  validation and tests. All 19 passed. Both prior reports passed again.
+  A fresh full run and offline verification passed at this revision.
+  Manifest SHA-256 `0531b7777db5c6e4e18df75a1ae52a10e555ebb4951eb3d85822dd9f01c7abda`.
+  Claude implemented the provider exercise and reviewed the handoff.
+  Agy implemented legacy-session checks and independently reran the drill.
+  OpenCode independently reported rejection of 18 synthetic negative
+  examples. These are separate from measured application outcomes.
+- The original worker lease remained valid. The witness shares the
+  PostgreSQL cluster. No physical outage, real provider, independent
+  human sign-off, hosted 0.46 CI, deployment or release is claimed.
+  Next unblocked work is 0.47 external developer onboarding and a
+  separately witnessed operator handoff.
