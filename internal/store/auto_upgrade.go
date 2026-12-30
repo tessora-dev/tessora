@@ -12,9 +12,12 @@ import (
 // Do not store session material or inherit authority from the scheduler.
 func (db Store) enableAuto(ctx context.Context, tx pgx.Tx, i identity, j *upgradeJob, out Object) error {
 	p := i.Principal
+	if e := j.canDrainTraffic(ctx, tx, p); e != nil {
+		return e
+	}
 	// Avoid leaving a competing approval queued to close the same source
 	// later, after another operator has aborted or reopened it.
-	if e := lockOps(ctx, tx, p, "auto/"+j.source, true); e != nil {
+	if e := protectTraffic(ctx, tx, p, j.source, j.id); e != nil {
 		return e
 	}
 	var active bool

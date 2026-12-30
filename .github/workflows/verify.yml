@@ -54,15 +54,15 @@ jobs:
       - name: Probe workflow continuity and legacy routes with PostgreSQL, JetStream and SeaweedFS
         shell: bash
         run: |
-          tests/integration.sh -v -run '^Test(RouteParity|Lifecycle(Nested|Human|Stack|Fork)|Continuity040(Map|Pause|Human|Fork|Compensation)|Upgrade042(Auto|ConcurrentReplicas|PauseResume|Abort|Crash|Revoked|Locked|Preflight|Tenants|Takeover|Backoff|Progress)|Upgrade041(Batch|Conflicts|Drain|Pages|Compensating|Crash|Locks|Isolation))$' | tee "$RUNNER_TEMP/routes.log"
-          for test in RouteParity LifecycleNested LifecycleHuman LifecycleStack LifecycleFork Continuity040Map Continuity040Pause Continuity040Human Continuity040Fork Continuity040Compensation Upgrade041Batch Upgrade041Conflicts Upgrade041Drain Upgrade041Pages Upgrade041Compensating Upgrade041Crash Upgrade041Locks Upgrade041Isolation Upgrade042Auto Upgrade042ConcurrentReplicas Upgrade042PauseResume Upgrade042Abort Upgrade042Crash Upgrade042Revoked Upgrade042Locked Upgrade042Preflight Upgrade042Tenants Upgrade042Takeover Upgrade042Backoff Upgrade042Progress; do
+          tests/integration.sh -v -run '^Test(RouteParity|Lifecycle(Nested|Human|Stack|Fork)|Continuity040(Map|Pause|Human|Fork|Compensation)|Traffic043(Switch|Guards|HTTP|Protection|Race|Tree|Suffix|Nested|Mixed)|Upgrade042(Auto|ConcurrentReplicas|PauseResume|Abort|Crash|Revoked|Locked|Preflight|Tenants|Takeover|Backoff|Progress)|Upgrade041(Batch|Conflicts|Drain|Pages|Compensating|Crash|Locks|Isolation))$' | tee "$RUNNER_TEMP/routes.log"
+          for test in RouteParity LifecycleNested LifecycleHuman LifecycleStack LifecycleFork Continuity040Map Continuity040Pause Continuity040Human Continuity040Fork Continuity040Compensation Upgrade041Batch Upgrade041Conflicts Upgrade041Drain Upgrade041Pages Upgrade041Compensating Upgrade041Crash Upgrade041Locks Upgrade041Isolation Traffic043Switch Traffic043Guards Traffic043HTTP Traffic043Protection Traffic043Race Traffic043Tree Traffic043Suffix Traffic043Nested Traffic043Mixed Upgrade042Auto Upgrade042ConcurrentReplicas Upgrade042PauseResume Upgrade042Abort Upgrade042Crash Upgrade042Revoked Upgrade042Locked Upgrade042Preflight Upgrade042Tenants Upgrade042Takeover Upgrade042Backoff Upgrade042Progress; do
             grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/routes.log"
           done
       - name: Report external verification scope
         if: always()
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          Integration selection covers workflow lifecycle, continuity and automatic upgrades, route parity, independent and signed packs, migration, container isolation and five overlay checks.
+          Integration selection covers workflow lifecycle, continuity, automatic upgrades, coordinated traffic, route parity, independent and signed packs, migration, container isolation and five overlay checks.
           The remaining integration tests, tests/m2.sh (default, approved and revoked),
           tests/shadow.sh and tests/restore.sh are skipped and UNVERIFIED.
           EOF

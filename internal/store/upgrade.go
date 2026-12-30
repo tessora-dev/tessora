@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"time"
 
 	"example.com/tessora/internal/kernel"
@@ -14,7 +15,7 @@ import (
 
 func upgradeAction(a string) bool {
 	switch a {
-	case "planUpgrade", "scanUpgrade", "upgradeStatus", "takeOverUpgrade", "autoUpgrade", "drainUpgrade", "advanceUpgrade", "pauseUpgrade", "resumeUpgrade", "finishUpgrade", "abortUpgrade", "reopenUpgrade":
+	case "stopTraffic", "setTraffic", "planUpgrade", "scanUpgrade", "upgradeStatus", "takeOverUpgrade", "autoUpgrade", "drainUpgrade", "advanceUpgrade", "pauseUpgrade", "resumeUpgrade", "finishUpgrade", "abortUpgrade", "reopenUpgrade":
 		return true
 	}
 	return false
@@ -36,6 +37,7 @@ func draining(ctx context.Context, tx pgx.Tx, p Principal, id string) (bool, err
 
 type upgradeJob struct {
 	background                                bool
+	pairs                                     map[string]string
 	id, source, destination, reference, phase string
 }
 
@@ -123,6 +125,13 @@ func (db Store) upgrade(ctx context.Context, tx pgx.Tx, i identity, anchor, key 
 			}
 		}
 		switch cmd.Action {
+		case "stopTraffic":
+			e = j.stopTraffic(ctx, tx, p)
+		case "setTraffic":
+			if automatic && !manual {
+				return nil, kernel.ErrConflict
+			}
+			e = db.setTraffic(ctx, tx, p, j, cmd, out)
 		case "takeOverUpgrade":
 			if !automatic || manual || (j.phase != "paused" && j.phase != "planned" && j.phase != "draining") {
 				return nil, kernel.ErrConflict
@@ -141,6 +150,9 @@ func (db Store) upgrade(ctx context.Context, tx pgx.Tx, i identity, anchor, key 
 			page, err := j.page(ctx, tx, p, cmd)
 			if err == nil && automatic {
 				err = j.autoStatus(ctx, tx, p, page)
+			}
+			if err == nil {
+				err = j.trafficStatus(ctx, tx, p, page)
 			}
 			return page, err
 		case "scanUpgrade", "advanceUpgrade":
@@ -174,8 +186,16 @@ func (db Store) upgrade(ctx context.Context, tx pgx.Tx, i identity, anchor, key 
 
 func (j *upgradeJob) change(ctx context.Context, tx pgx.Tx, p Principal, a string, out Object) error {
 	t, n := p.Tenant, p.Namespace
+	if a == "abortUpgrade" || a == "reopenUpgrade" {
+		if e := lockOps(ctx, tx, p, "traffic/"+j.id, true); e != nil {
+			return e
+		}
+	}
 	switch {
 	case a == "drainUpgrade" && j.phase == "planned":
+		if err := j.canDrainTraffic(ctx, tx, p); err != nil {
+			return err
+		}
 		// Never wait on a starter that already owns a shared dependency lock.
 		var held bool
 		if e := tx.QueryRow(ctx, "SELECT pg_try_advisory_xact_lock(hashtextextended($1,1))", t+"/"+n+"/release/"+j.source).Scan(&held); e != nil {
@@ -183,6 +203,9 @@ func (j *upgradeJob) change(ctx context.Context, tx pgx.Tx, p Principal, a strin
 		}
 		if !held {
 			return kernel.ErrConflict
+		}
+		if err := protectTraffic(ctx, tx, p, j.source, j.id); err != nil {
+			return err
 		}
 		var other bool
 		if e := tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.upgrade_job j JOIN wf.upgrade_auto a
@@ -280,6 +303,23 @@ func (j upgradeJob) page(ctx context.Context, tx pgx.Tx, p Principal, cmd Recove
 // including successor creation, command receipt and progress.
 func (db Store) upgradeBatch(ctx context.Context, tx pgx.Tx, p Principal, j upgradeJob, cmd RecoveryCommand, out Object) error {
 	apply := cmd.Action == "advanceUpgrade"
+	// Only explicitly promoted pairs can change a future child pin. Recheck
+	// the graph and all dependency pins before every batch, including retries.
+	var approved map[string]string
+	err := tx.QueryRow(ctx, `SELECT pairs FROM (SELECT percent,pairs FROM wf.upgrade_traffic WHERE tenant=$1 AND ns=$2 AND job=$3 ORDER BY revision DESC LIMIT 1) t WHERE percent=100`, p.Tenant, p.Namespace, j.id).Scan(&approved)
+	if err != nil && err != pgx.ErrNoRows {
+		return err
+	}
+	if err == nil {
+		verified, e := db.trafficPairs(ctx, tx, p, j)
+		if e != nil {
+			return e
+		}
+		if !maps.Equal(verified, approved) {
+			return ErrEvidence
+		}
+		j.pairs = verified
+	}
 	selection := "result IN ('pending','blocked') ORDER BY checked_at NULLS FIRST,run_id"
 	if apply {
 		selection = "result='ready' ORDER BY checked_at,run_id"
@@ -447,11 +487,11 @@ func (db Store) upgradeOne(ctx context.Context, tx pgx.Tx, p Principal, j upgrad
 	if e != nil {
 		return e
 	}
-	if issues := old.UpgradeIssues(next, s.Visits[s.Pending].Node, s.Counts()); len(issues) != 0 {
+	if issues := old.CoordinatedIssues(next, s.Visits[s.Pending].Node, s.Counts(), j.pairs); len(issues) != 0 {
 		item.Issues = issues
 		return nil
 	}
-	id, e := db.checkpointRun(ctx, tx, p, item.Run, owner, r, RecoveryCommand{Action: "migrate", Target: s.Pending, Revision: r.revision, Release: j.destination, Reference: j.reference, Reason: "version_upgrade"})
+	id, e := db.checkpointWithPairs(ctx, tx, p, item.Run, owner, r, j.pairs, RecoveryCommand{Action: "migrate", Target: s.Pending, Revision: r.revision, Release: j.destination, Reference: j.reference, Reason: "version_upgrade"})
 	if e != nil {
 		return e
 	}

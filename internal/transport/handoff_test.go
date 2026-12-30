@@ -324,7 +324,7 @@ func TestHandoffPolicies(t *testing.T) {
 	x := transfer(t)
 	db := x.create("misconfigured")
 	check(t, db.CheckBinding(x.ctx, x.p, "recovery"))
-	for _, grant := range []string{"UPDATE (operator_id) ON wf.upgrade_auto", "UPDATE (member_revision) ON wf.upgrade_auto", "DELETE ON wf.upgrade_auto", "UPDATE (source) ON wf.upgrade_job", "DELETE ON wf.upgrade_item", "TRUNCATE ON wf.upgrade_job", "UPDATE (actor) ON wf.upgrade_log"} {
+	for _, grant := range []string{"DELETE ON wf.traffic_start", "UPDATE (percent) ON wf.upgrade_traffic", "UPDATE (operator_id) ON wf.upgrade_auto", "UPDATE (member_revision) ON wf.upgrade_auto", "DELETE ON wf.upgrade_auto", "UPDATE (source) ON wf.upgrade_job", "DELETE ON wf.upgrade_item", "TRUNCATE ON wf.upgrade_job", "UPDATE (actor) ON wf.upgrade_log"} {
 		x.sql("misconfigured", "GRANT "+grant+" TO recovery")
 		if err := db.CheckBinding(x.ctx, x.p, "recovery"); !errors.Is(err, store.ErrDenied) {
 			t.Fatal(grant, err)

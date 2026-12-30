@@ -10,6 +10,10 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Coordinated workflow traffic 0.43.0](design/stabilization/traffic-0.43.0.md)
+adds scoped percentage routing and coordinated future child upgrades.
+Install 035 and refresh isolation before replacing all writers.
+
 [Automatic workflow upgrades 0.42.0](design/stabilization/automatic-upgrades-0.42.0.md)
 adds operator delegation, tenant scheduling, replica takeover and manual
 recovery. Install 034 and refresh login isolation before starting servers.

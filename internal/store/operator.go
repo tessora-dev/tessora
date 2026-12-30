@@ -10,6 +10,7 @@ import (
 )
 
 type RecoveryCommand struct {
+	Percent   *int   `json:"percent,omitempty"`
 	Job       string `json:"job,omitempty"`
 	After     string `json:"after,omitempty"`
 	From      *int   `json:"from,omitempty"`
@@ -34,8 +35,16 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		return nil, ErrHidden
 	}
 	batch := upgradeAction(cmd.Action)
-	if batch || cmd.Job != "" || cmd.After != "" || cmd.Action == "lineage" || cmd.Action == "previewUpgrade" || cmd.Action == "tree" || cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
-		raw, e := json.Marshal(cmd)
+	if batch || cmd.Percent != nil || cmd.Job != "" || cmd.After != "" || cmd.Action == "lineage" || cmd.Action == "previewUpgrade" || cmd.Action == "tree" || cmd.From != nil || cmd.Through != nil || cmd.Limit != 0 || cmd.Cursor != "" || cmd.Action == "segments" || cmd.Action == "events" || cmd.Action == "compactBatch" || cmd.Action == "abortBatch" || cmd.Keep != nil || cmd.Action == "trace" || cmd.Action == "compact" || cmd.Action == "migrate" || cmd.Action == "continue" || cmd.Action == "retry" {
+		var body any = cmd
+		if cmd.Action == "setTraffic" {
+			// Revision zero is the explicit compare-and-set for a new route.
+			body = struct {
+				RecoveryCommand
+				Revision int `json:"revision"`
+			}{cmd, cmd.Revision}
+		}
+		raw, e := json.Marshal(body)
 		if e != nil || !registry.Decode("recoverWorkflow", raw, &RecoveryCommand{}) {
 			return nil, kernel.ErrInput
 		}

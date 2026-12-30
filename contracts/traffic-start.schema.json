@@ -1,0 +1,9 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"startRouted v1",
+  "type":"object","additionalProperties":false,"required":["businessKey","input"],
+  "properties":{
+    "businessKey":{"type":"string","minLength":1,"maxLength":512},
+    "input":{"type":"object"}
+  }
+}

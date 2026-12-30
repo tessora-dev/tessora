@@ -25,6 +25,8 @@ func TestRouteRegistrations(t *testing.T) {
 	want := append(evidence.Excluded,
 		// The two apiMux forwarding calls use their pattern parameter.
 		"pattern", "pattern",
+		// Opt-in traffic admission and fallback.
+		"POST /v1/namespaces/{namespace}/traffic/{job}/executions", "/",
 		// Dataflow v1 upload, lease-bound read and fallback.
 		"POST /v1/namespaces/{namespace}/flow-objects",
 		"GET /v1/namespaces/{namespace}/tasks/{id}/inputs/{port}", "/",
