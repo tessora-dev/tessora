@@ -128,8 +128,11 @@ Two limits apply.
 
 ## Decided later, after measurement
 
-- Whether `complete` may return the next task in its reply, to save a round trip.
-- When to build the upload and download calls.
+The direction of both items is agreed. Whether and when to build them depends on
+measurement.
+
+- `complete` returning the next task in its reply, to save a round trip.
+- The upload and download calls of decision 11.
 - The latency the local hop adds. It has not been measured.
 
 ## Consequences
