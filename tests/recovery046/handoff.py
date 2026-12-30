@@ -55,6 +55,30 @@ def check_log(text, tests):
     require("FAIL" not in text and "SKIP" not in text, "failed or skipped test")
 
 
+def check_stage(data, revision, *, pilot):
+    """Validate the complete reduced log, including nested tests and probes."""
+    lines = data.decode().splitlines()
+    require(lines and lines[0] == f"revision {revision}", "wrong stage revision")
+    if pilot:
+        tests = {"Pilot044", "Pilot044/concurrent", "Pilot044/concurrent/acme", "Pilot044/concurrent/beta"}
+        probes = [r"pilot binary sha256=[0-9a-f]{64}", re.escape(PROBE)]
+    else:
+        tests = set(TESTS) | {"Effect046Reconcile/" + case for case in SUBTESTS}
+        probes = ["consumer exit=76, sequence=1, deliveries=2, blocked writers=2, ack floor=1"]
+    for line in lines[1:]:
+        match = re.fullmatch(r"( *)--- PASS: Test([A-Za-z0-9_/]+) \([0-9]+(?:\.[0-9]+)?s\)", line)
+        if match:
+            name = match[2]
+            require(name in tests and len(match[1]) == 4 * name.count("/"), "unexpected test result")
+            tests.remove(name)
+            continue
+        message = re.sub(r"^    [a-z0-9_]+_test\.go:[0-9]+: ", "", line)
+        probe = next((pattern for pattern in probes if re.fullmatch(pattern, message)), None)
+        require(probe is not None, "unexpected or repeated stage evidence")
+        probes.remove(probe)
+    require(not tests and not probes, "incomplete stage evidence")
+
+
 def check_restore(text, revision):
     lines = text.splitlines()
     require(lines and re.fullmatch(r"baseline 7cf9a75d153b442e966b1527d56c63ed12d8ea64 candidate "
@@ -84,13 +108,8 @@ def verify(path, revision, pin):
     data = {name: read(name) for name in FILES}
     require(raw == manifest(revision, data), "revision, file set or content mismatch")
     check_restore(data["restore.txt"].decode(), revision)
-    for name in ("mixed.txt", "effects.txt"):
-        require(data[name].startswith(f"revision {revision}\n".encode()), "wrong stage revision")
-    check_log(data["effects.txt"].decode(), TESTS)
-    mixed = data["mixed.txt"].decode()
-    check_log(mixed, ["Pilot044"])
-    require(len(re.findall(r"pilot binary sha256=[0-9a-f]{64}$", mixed, re.M)) == 1, "missing binary identity")
-    require(sum(line.endswith(PROBE) for line in mixed.splitlines()) == 1, "missing fault evidence")
+    check_stage(data["mixed.txt"], revision, pilot=True)
+    check_stage(data["effects.txt"], revision, pilot=False)
     roots = parse_json(data["roots.json"].decode())
     snapshots = {t: parse_json(data[f"roots.json.{t}.json"].decode()) for t in ("acme", "beta")}
     summary = audit(roots, snapshots, 4, 5)

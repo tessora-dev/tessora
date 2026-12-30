@@ -48,6 +48,10 @@ class HandoffTest(unittest.TestCase):
         for name in ("mixed.txt", "effects.txt"):
             self.data[name] = f"revision {self.revision}\n".encode() + self.data[name]
         self.data["mixed.txt"] += b"pilot binary sha256=" + b"c"*64 + b"\n"
+        self.data["mixed.txt"] += (
+            b"    --- PASS: TestPilot044/concurrent (0.00s)\n"
+            b"        --- PASS: TestPilot044/concurrent/acme (1.00s)\n"
+            b"        --- PASS: TestPilot044/concurrent/beta (1.00s)\n")
         self.write()
 
     def write(self):
@@ -121,3 +125,51 @@ class HandoffTest(unittest.TestCase):
         self.data["mixed.txt"] = self.data["mixed.txt"].replace(b"pilot binary", b"omitted")
         self.write()
         self.assertRaises(ValueError, self.verify)
+
+    def test_conflicting_revision(self):
+        for name in ("mixed.txt", "effects.txt"):
+            with self.subTest(name=name):
+                original = self.data[name]
+                self.data[name] += b"\nrevision " + b"b"*40 + b"\n"
+                self.write()
+                self.assertRaises(ValueError, self.verify)
+                self.data[name] = original
+
+    def test_missing_peer(self):
+        self.data["mixed.txt"] = self.data["mixed.txt"].replace(b"/beta", b"/acme")
+        self.write()
+        self.assertRaises(ValueError, self.verify)
+
+    def test_conflicting_probe(self):
+        self.data["mixed.txt"] += h.PROBE.replace("outputs=1 ", "outputs=0 ").encode()
+        self.write()
+        self.assertRaises(ValueError, self.verify)
+
+    def test_missing_stage_file(self):
+        (self.path / "roots.json.beta.json").unlink()
+        self.assertRaises(ValueError, self.verify)
+
+    def test_duplicate_json_key(self):
+        self.data["roots.json"] = b'{"acme": [],' + self.data["roots.json"][1:]
+        self.write()
+        self.assertRaises(h.ReconciliationError, self.verify)
+
+    def test_duplicate_root(self):
+        for name, rows in (("roots.json", self.report),
+                           ("roots.json.acme.json", self.snapshots["acme"])):
+            with self.subTest(name=name):
+                original = self.data[name]
+                items = rows if isinstance(rows, list) else rows["acme"]
+                items[1] = items[0].copy()
+                self.data[name] = h.encode(rows)
+                self.write()
+                self.assertRaises(h.ReconciliationError, self.verify)
+                self.data[name] = original
+
+    def test_extra_receipt_in_both_exports(self):
+        self.report["beta"][0]["receipts"] = 2
+        self.snapshots["beta"][0]["receipts"] = 2
+        self.data["roots.json"] = h.encode(self.report)
+        self.data["roots.json.beta.json"] = h.encode(self.snapshots["beta"])
+        self.write()
+        self.assertRaises(h.ReconciliationError, self.verify)
