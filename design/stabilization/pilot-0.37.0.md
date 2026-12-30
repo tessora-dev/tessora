@@ -36,16 +36,18 @@ python3 -B tests/pilot/run.py
 ```
 
 Record the candidate, baseline, image IDs, binary hashes, exit status and
-number of completed rounds. Expect two fresh cells, each with four PASS
+number of completed rounds. Expect two fresh cells, each with six PASS
 messages for drain, upgrade, Pack rollback and restore. Require exit 0 and
 `PASS two clean pilot runs and cleanup`. Any other result stops acceptance.
-These four lines must each appear exactly twice.
+These six lines must each appear exactly twice.
 
 ```text
 PASS NOLOGIN alone leaves original session alive, preflight rejects until drain
-PASS 014-032 migration login, scoped reads and writes, old workload excluded, app takeover
+PASS revoked live writer denied with 42501, terminated login stays blocked
+PASS 014-035 migration login, upgrade isolation policies, scoped reads and writes, old workload excluded, app takeover
 PASS same image and database, Pack 1.0 to 1.1 to 1.0, stale claims denied
 PASS sealed dump, two restores, one witnessed writer, three completions, three outputs
+PASS post-handoff source and loser offline, histories unchanged, unique witness
 ```
 
 Success output contains build identities and status. Treat failures and
@@ -95,7 +97,8 @@ production provisioning.
    disables the retiring login, revokes runtime membership and CONNECT,
    terminates its remaining sessions and verifies zero sessions and prepared
    transactions. The lab proves NOLOGIN alone leaves the same backend able
-   to read. Fresh legacy login must fail with 28000 and the live client
+   to read. In that session a zero-row UPDATE succeeds before revocation
+   of runtime membership and must fail with 42501 afterwards. Fresh legacy login must fail with 28000 and the live client
    must observe 57P01. Keep retired names disabled. A stale workload given
    the replacement login can still write.
 3. **Isolate and migrate.** On the dedicated offline lab database the DBA
@@ -117,7 +120,7 @@ production provisioning.
 
    Read-only checks alone use `deploy/pilot-preflight.sql` with the same
    arguments. The entrypoint holds a cooperative session advisory lock and
-   checks scope before and after 014–032 and tenant isolation. The two
+   checks scope before and after 014–035 and tenant isolation. The two
    baseline sentinel tables cannot detect arbitrary schema drift. Each
    migration commits separately. On a partial failure stay offline, preserve
    diagnostics and rebuild from a verified clean baseline. Never guess a
@@ -154,7 +157,9 @@ production provisioning.
    CONNECT on both, check zero sessions and actual 42501 denials for both
    logins. Allow only the runtime login on the winner. Finish the third
    case there and verify exactly three successes, three attempts and three
-   outputs with no forbidden run. After activation use a new authorized
+   outputs with no forbidden run. Recheck the unique activation, denied
+   logins and unchanged histories of source and loser after completion.
+   After activation use a new authorized
    handoff for any future move. Never unseal the old source.
 
 ## Failure and sign-off

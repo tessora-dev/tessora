@@ -60,6 +60,10 @@ type row044 struct {
 }
 
 func setup044(t *testing.T, tenant string, split int) *pilot044 {
+	return setupWorker044(t, tenant, split, launch044)
+}
+
+func setupWorker044(t *testing.T, tenant string, split int, launch func(*testing.T, access044)) *pilot044 {
 	ctx := t.Context()
 	admin, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
 	check(t, e)
@@ -98,7 +102,7 @@ func setup044(t *testing.T, tenant string, split int) *pilot044 {
 	api := httptest.NewServer(mux)
 	t.Cleanup(api.Close)
 	p.endpoint = api.URL + "/v1/namespaces/lab/"
-	launch044(t, access044{tenant, api.URL, token, server.url, server.worker})
+	launch(t, access044{tenant, api.URL, token, server.url, server.worker})
 	_, leaf := l.nested039()
 	p.src, p.dst = l.upgradePair(map040(leaf))
 	p.review = l.mixedRelease("apiVersion: wf/v1\nkind: Workflow\nname: review\nversion: 1.0.0\nnamespace: lab\nstart: first\nnodes:\n" + strings.Replace(parallelReview, "quorum:2", "all", 1))
@@ -429,7 +433,12 @@ func TestPilot044(t *testing.T) {
 	if rounds < 1 || rounds > 100 {
 		t.Fatal("rounds must be 1..100")
 	}
-	a, b := setup044(t, "acme", 30), setup044(t, "beta", 70)
+	launch := launch044
+	var restart access044
+	if os.Getenv("TESSORA_RECOVERY_046") == "1" {
+		launch = func(_ *testing.T, access access044) { restart = access }
+	}
+	a, b := setupWorker044(t, "acme", 30, launch), setup044(t, "beta", 70)
 	a.plan()
 	b.plan()
 	for _, pair := range [][2]*pilot044{{a, b}, {b, a}} {
@@ -461,6 +470,9 @@ func TestPilot044(t *testing.T) {
 		gate, e = NewFairGate(32, map[string]Share{"acme": {Weight: 1, Rate: 8}, "beta": {Weight: 1, Rate: 28}})
 		check(t, e)
 		t.Log("shared dispatch gate enabled, total=32 acme=8 beta=28 pending=4")
+	}
+	if restart.Tenant != "" {
+		recover046(t, a, b, gate, restart)
 	}
 	t.Run("concurrent", func(t *testing.T) {
 		settled := [2]chan struct{}{make(chan struct{}), make(chan struct{})}
@@ -511,6 +523,9 @@ func TestWorker044(t *testing.T) {
 	js, e := jetstream.New(nc)
 	check(t, e)
 	w := sdk.Worker{JS: js, Tenant: a.Tenant, Namespace: "lab", Pool: "echo", API: a.API, Session: a.Token, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
+	if os.Getenv("EXIT_AFTER_CLAIM_046") == "1" {
+		w.Client = &http.Client{Transport: exitOnClaim046{}}
+	}
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
 	go func() { var end bool; _ = d.Decode(&end); stop() }()

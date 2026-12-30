@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow recovery and operator handoff 0.46.0](design/stabilization/handoff-0.46.0.md)
+rehearses worker interruption, lost acknowledgements, external reconciliation
+and database cutover. Use `python3 -B tests/recovery046/handoff.py run` in a
+clean lab checkout and verify the resulting evidence offline.
+
 [Fair tenant scheduling 0.45.0](design/stabilization/fairness-0.45.0.md)
 adds opt-in weighted dispatch, local rate limits, broker backpressure
 and per-slot alerts. Run `sh tests/fair045.sh smoke` for a short service

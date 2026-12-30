@@ -164,7 +164,8 @@ class Pilot:
                 self.sql("ALTER ROLE oldreader NOLOGIN; NOTIFY cutover")
                 need(self.wait("old_still_live") == pid, "session changed")
                 need(self.execute("denied") == "denied", "old login still enabled")
-                self.sql("REVOKE tessora_runtime FROM oldreader")
+                self.sql("REVOKE tessora_runtime FROM oldreader; NOTIFY cutover")
+                need(self.wait("old_write_denied") == pid, "revoked session changed")
                 self.sql(guard, "migration", failure="cell is not drained")
                 need(self.sql(f"SELECT pg_terminate_backend(pid,5000) FROM pg_stat_activity "
                               f"WHERE pid={pid} AND usename='oldreader'") == "t", "termination")
@@ -173,10 +174,15 @@ class Pilot:
                 if not proc.done():
                     docker("stop", "-t", "2", cid)
         need(docker("inspect", "-f", "{{.State.Status}}", cid) == "exited", "old process alive")
+        need(self.execute("denied") == "denied", "old login accepted after termination")
+        need(self.sql("SELECT NOT rolcanlogin AND NOT pg_has_role(oid,'tessora_runtime','MEMBER') "
+                      "AND NOT has_table_privilege(oid,'wf.runs','UPDATE') "
+                      "FROM pg_roles WHERE rolname='oldreader'") == "t", "old writer still has access")
         self.sql(guard, "migration", failure="other logins can connect")
         self.sql("REVOKE CONNECT ON DATABASE pilot FROM PUBLIC; GRANT CONNECT ON DATABASE pilot TO migration")
         self.sql(guard, "migration")
         print("PASS NOLOGIN alone leaves original session alive, preflight rejects until drain", flush=True)
+        print("PASS revoked live writer denied with 42501, terminated login stays blocked", flush=True)
 
     def rollout(self, base, current, steps):
         self.current = current
@@ -312,7 +318,17 @@ class Pilot:
         need(self.execute("offline-recovery", winner) == "offline", "winner accepts recovery login")
         need(self.execute("finish", winner) == "ok", "new writer")
         self.counts(winner, 3, release)
+        need(self.history(winner) != frozen, "winner history did not advance")
+        for db in ("pilot", loser):
+            need(self.execute("offline", db) == "offline", "source or loser re-enabled runtime login")
+            need(self.execute("offline-recovery", db) == "offline", "source or loser re-enabled recovery login")
+            need(self.history(db) == frozen, "source or loser history changed after winner completion")
+            self.counts(db, 2, release)
+        witness = self.sql("SELECT count(*), min(dbname::text), min(digest) FROM custody.activation",
+                           db="tessora_witness")
+        need(witness == f"1|{winner}|{seal}", "witness drift after winner completion")
         print("PASS sealed dump, two restores, one witnessed writer, three completions, three outputs", flush=True)
+        print("PASS post-handoff source and loser offline, histories unchanged, unique witness", flush=True)
 
 
 def main():
