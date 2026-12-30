@@ -205,7 +205,24 @@ func (p *pilot044) reviewOne(i int) {
 	p.request(path+"/decisions", token, rand.Text(), decision(task), 200)
 }
 
-func (p *pilot044) pump() {
+func (p *pilot044) pump(gate *FairGate) {
+	// Keep manual sweep checkpoints for upgrade assertions. Only the
+	// publication path changes when running the 0.45 variant.
+	publish := func(ctx context.Context) (bool, error) {
+		sent := false
+		err := p.broker.Relay(ctx, func() { sent = true })
+		return sent, err
+	}
+	if gate != nil {
+		lane, err := NewFairLane(p.broker, gate, 4)
+		check(p.t, err)
+		publish = func(ctx context.Context) (bool, error) {
+			dispatch, cancel := context.WithTimeout(ctx, 2*time.Second)
+			defer cancel()
+			d, err := lane.lanes[0].dispatcher.Dispatch(dispatch)
+			return d.ID != "", err
+		}
+	}
 	ctx, cancel := context.WithCancel(p.t.Context())
 	done := make(chan error, 2)
 	go func() {
@@ -220,8 +237,8 @@ func (p *pilot044) pump() {
 	}()
 	go func() {
 		for ctx.Err() == nil {
-			sent := false
-			if e := p.broker.Relay(ctx, func() { sent = true }); e != nil && ctx.Err() == nil {
+			sent, e := publish(ctx)
+			if e != nil && ctx.Err() == nil {
 				done <- e
 				cancel()
 				return
@@ -439,6 +456,12 @@ func TestPilot044(t *testing.T) {
 			t.Fatal("cross-scope start accepted")
 		}
 	}
+	var gate *FairGate
+	if os.Getenv("TESSORA_PILOT_FAIR") == "1" {
+		gate, e = NewFairGate(32, map[string]Share{"acme": {Weight: 1, Rate: 8}, "beta": {Weight: 1, Rate: 28}})
+		check(t, e)
+		t.Log("shared dispatch gate enabled, total=32 acme=8 beta=28 pending=4")
+	}
 	t.Run("concurrent", func(t *testing.T) {
 		settled := [2]chan struct{}{make(chan struct{}), make(chan struct{})}
 		for i, p := range []*pilot044{a, b} {
@@ -447,7 +470,7 @@ func TestPilot044(t *testing.T) {
 				fork := *p.lab
 				fork.t = t
 				p.lab = &fork
-				p.pump()
+				p.pump(gate)
 				p.run(n, rounds, settled[i], settled[1-i])
 				p.reconcile(n, rounds)
 			})

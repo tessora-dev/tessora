@@ -67,6 +67,7 @@ jobs:
           for test in Pressure045 Weighted045 SchedulerHost T38; do
             grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/fair.log"
           done
+          TESSORA_PILOT_FAIR=1 sh tests/pilot044/run.sh
           sh tests/fair045.sh smoke
       - name: Report external verification scope
         if: always()
