@@ -172,12 +172,28 @@ func TestT07ThroughT10(t *testing.T) {
 	// T10. Advance only the disposable attempt deadline.
 	a, old := claim("length")
 	worker := b.Workers["length"]
+	// A running task has one lease. A second delivery cannot take it.
+	if _, err = b.DB.Claim(ctx, worker, rand.Text(), a.TaskID, a.DispatchID); !errors.Is(err, store.ErrStale) {
+		t.Fatal("running task claimed again: ", err)
+	}
 	_, err = b.DB.Renew(ctx, worker, rand.Text(), a.TaskID, old.Attempt, old.Epoch)
 	check(t, err)
 	testSQL(t, b, `WITH expired AS (UPDATE wf.attempts SET expires_at=now()-interval '1 second' WHERE task_id=$1 RETURNING task_id),
  due AS (UPDATE wf.tasks SET due_at=now()-interval '1 second' WHERE id IN (SELECT task_id FROM expired) RETURNING id) SELECT count(*) FROM due`, a.TaskID)
+	// The deadline ends the lease by itself, before any reaper runs.
+	late := store.Result{Run: run.ID, Task: a.TaskID, Dispatch: a.DispatchID, Attempt: old.Attempt, Epoch: old.Epoch, Status: "success", Payload: store.Object{"length": 99}}
+	if _, err = b.DB.Renew(ctx, worker, rand.Text(), a.TaskID, old.Attempt, old.Epoch); !errors.Is(err, store.ErrStale) {
+		t.Fatal("expired lease renewed: ", err)
+	}
+	if err = b.DB.Apply(ctx, worker, rand.Text(), late); !errors.Is(err, store.ErrStale) {
+		t.Fatal("expired lease delivered a result: ", err)
+	}
 	check(t, b.DB.Expire(ctx, b.Service))
 	check(t, b.Relay(ctx, nil))
+	// The retry has a new dispatch ID. The first delivery cannot claim it.
+	if _, err = b.DB.Claim(ctx, worker, rand.Text(), a.TaskID, a.DispatchID); !errors.Is(err, store.ErrStale) {
+		t.Fatal("replaced dispatch claimed: ", err)
+	}
 	second, current := claim("length")
 	if second.TaskID != a.TaskID || second.DispatchID == a.DispatchID || current.Epoch != 2 {
 		t.Fatal("incorrect retry identity")
@@ -185,9 +201,23 @@ func TestT07ThroughT10(t *testing.T) {
 	if _, err = b.DB.Renew(ctx, worker, rand.Text(), a.TaskID, old.Attempt, old.Epoch); !errors.Is(err, store.ErrStale) {
 		t.Fatal(err)
 	}
-	late := store.Result{Run: run.ID, Task: a.TaskID, Dispatch: a.DispatchID, Attempt: old.Attempt, Epoch: old.Epoch, Status: "success", Payload: store.Object{"length": 99}}
 	if !errors.Is(b.DB.Apply(ctx, worker, rand.Text(), late), store.ErrStale) {
 		t.Fatal("late result accepted")
+	}
+	// A result counts only on the subject of its own pool. Broker permissions
+	// hold a worker to that subject, so the body alone proves nothing.
+	forged := rand.Text()
+	raw, err := json.Marshal(obj{"id": forged, "kind": "result", "version": 1, "tenant": tenant, "namespace": "lab", "pool": "length", "executionId": run.ID, "taskId": a.TaskID, "dispatchId": second.DispatchID, "attemptId": current.Attempt, "epoch": current.Epoch, "status": "success", "payload": obj{"length": 77}})
+	check(t, err)
+	_, err = b.JS.Publish(ctx, "evt.v1."+tenant+".echo.result", raw, jetstream.WithMsgID(forged))
+	check(t, err)
+	results, err := b.JS.Consumer(ctx, "RESULTS", "kernel-"+tenant)
+	check(t, err)
+	crossed, err := results.Next(jetstream.FetchMaxWait(2 * time.Second))
+	check(t, err)
+	check(t, b.Receive(ctx, crossed))
+	if testSQL(t, b, "SELECT count(*) FROM wf.outputs WHERE payload->>'length'='77'") != 0 {
+		t.Fatal("result accepted from the subject of another pool")
 	}
 	late.Dispatch, late.Attempt, late.Epoch, late.Payload = second.DispatchID, current.Attempt, current.Epoch, store.Object{"length": 5}
 	check(t, b.DB.Apply(ctx, worker, rand.Text(), late))

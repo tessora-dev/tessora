@@ -180,6 +180,10 @@ func TestT16(t *testing.T) {
 	l.call("a", "rfqs/rfq/bids/a", nil, 200)
 	l.now = l.now.Add(90 * time.Second)
 	l.call("b", "read-handles/"+handle, nil, 404)
+	// A session ends at its own expiry.
+	l.call("a", "rfqs/rfq/bids/a", nil, 200)
+	l.now = l.now.Add(time.Hour)
+	l.call("a", "rfqs/rfq/bids/a", nil, 401)
 }
 
 func TestLivePolicyAndCards(t *testing.T) {
