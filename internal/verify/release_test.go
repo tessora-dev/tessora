@@ -19,9 +19,9 @@ func TestScheduleCorrection(t *testing.T) {
 		flags   []string
 		blocker string
 	}{
-		{[]string{"--sandbox", "docker-local"}, "missing_docker"},
+		{[]string{"--sandbox", "docker-local"}, "driver_retired"},
 		{[]string{"--schedule-correction", correctionID}, "replay_unavailable"},
-		{[]string{"--schedule-correction", correctionID, "--sandbox", "docker-local"}, "missing_docker"},
+		{[]string{"--schedule-correction", correctionID, "--sandbox", "docker-local"}, "driver_retired"},
 	} {
 		ev := runSuite(t, "histories", root, 1, "intervention_mismatch", trial.flags...)
 		if ev["blocker"] != trial.blocker || ev["replay"] != "PARTIAL" {

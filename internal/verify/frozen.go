@@ -7,30 +7,6 @@ import (
 	"time"
 )
 
-// FrozenFiles authenticates the entire read-only fixture set before handing a
-// snapshot to the shadow reader. Never reopen a path for execution afterwards.
-func FrozenFiles(root string) (data map[string][]byte, err error) {
-	defer func() {
-		if recover() != nil {
-			data = nil
-			err = errors.New("invalid frozen edition")
-		}
-	}()
-	// Refuse a wrong root before walking an unrelated directory tree.
-	name := filepath.Join(root, "SHA256SUMS")
-	info, e := os.Lstat(name)
-	if e != nil || !info.Mode().IsRegular() || info.Size() > 1<<20 {
-		return nil, errors.New("missing frozen manifest")
-	}
-	b, e := os.ReadFile(name)
-	if e != nil || digest(b) != frozenPin {
-		return nil, errors.New("wrong frozen manifest")
-	}
-	f := readTree(root)
-	require(digest(f["SHA256SUMS"]) == frozenPin && manifest(f, "") == 571, "frozen_manifest")
-	return f, nil
-}
-
 // SignedFixture checks an edition fixture at a simulated instant. Its keys
 // are unsuitable for authorizing any live operation.
 func SignedFixture(raw, key []byte, typ string, at time.Time) (payload map[string]any, ok bool) {

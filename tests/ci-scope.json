@@ -5,8 +5,6 @@
       "helper": true,
       "tests": [
         "cmd/server:TestProcessHost048",
-        "internal/shadow:TestJoinProcess",
-        "internal/shadow:TestResultProcess",
         "internal/transport:TestDistributedProcess",
         "internal/transport:TestEffectProcess",
         "internal/transport:TestGovernanceReceiver",

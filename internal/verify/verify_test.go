@@ -105,6 +105,7 @@ func TestEdition(t *testing.T) {
 	runSuite(t, "contracts", root, 2, "independent_baseline_required", "--baseline", filepath.Join(root, frozen))
 	runSuite(t, "database", root, 2, "isolated_driver_required", "--database", "unsafe")
 	runSuite(t, "integration", root, 2, "isolated_driver_required", "--sandbox", "unsafe")
+	runSuite(t, "integration", root, 2, "driver_retired", "--sandbox", "docker-local")
 	runSuite(t, "authority", root, 2, "authority_driver_unavailable")
 	runSuite(t, "integration", root, 2, "sandbox_driver_unavailable")
 	// Use a separate physical copy. Even refreshing both manifests cannot
@@ -199,22 +200,17 @@ func TestSemanticControls(t *testing.T) {
 
 func TestLiveObservationSources(t *testing.T) {
 	key := "sha256:" + strings.Repeat("a", 64)
-	row := func(name string) string {
-		return "observed Bridge " + name + " rows=8 history=" + key + " tail=" + key + "\n"
-	}
-	log := row("life") + row("lost") + row("refused")
 	projection := "scripted reference history " + key + "\n"
-	if len(bridgeObservations(log+projection)) != 3 || oneObservation(reference, projection) != key {
-		t.Fatal("mixed evidence")
+	if oneObservation(reference, projection) != key {
+		t.Fatal("wrong evidence")
 	}
-	fails(t, "duplicate_observation", func() { bridgeObservations(log + row("lost")) })
 	fails(t, "duplicate_observation", func() { oneObservation(reference, projection+projection) })
 	defer func() {
 		if p := recover(); p != (result{2, "missing_observation"}) {
 			t.Fatal("missing observation", p)
 		}
 	}()
-	bridgeObservations(row("life") + row("lost") + "observed Bridge refused rows=0\n")
+	oneObservation(reference, "scripted reference history\n")
 }
 
 func TestReportResolvesBeforeValidation(t *testing.T) {

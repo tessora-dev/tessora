@@ -21,4 +21,4 @@ python3 -B -m unittest discover -s sdk/python -v
 tests/integration.sh -v
 ```
 
-The legacy lab server wires the example implementations at existing endpoints. Its store retains the existing transaction boundaries, SQL projections and approval checks for previously persisted data. The sample ERP never receives live credentials. Do not attach the example ledger to a production account. The shadow harness uses a separate database and exercises a pure workflow with no ERP dependency.
+The legacy lab server wires the example implementations at existing endpoints. Its store retains the existing transaction boundaries, SQL projections and approval checks for previously persisted data. The sample ERP never receives live credentials. Do not attach the example ledger to a production account.
