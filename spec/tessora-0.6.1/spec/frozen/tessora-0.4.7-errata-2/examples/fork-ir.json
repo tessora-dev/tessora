@@ -1,0 +1,104 @@
+{
+  "semantics": "0.4.1",
+  "definition": {
+    "apiVersion": "tessora.io/v1alpha3",
+    "name": "fork@1.0.0",
+    "inputs": {
+      "text": "Text"
+    },
+    "outputs": {
+      "count": "CountResult",
+      "echo": "EchoResult"
+    },
+    "nodes": [
+      {
+        "id": "entry",
+        "type": "start",
+        "needs": []
+      },
+      {
+        "id": "count",
+        "type": "task",
+        "needs": [
+          "entry"
+        ],
+        "uses": "count@1.0.0",
+        "bind": {
+          "text": "inputs.text"
+        }
+      },
+      {
+        "id": "echo",
+        "type": "task",
+        "needs": [
+          "entry"
+        ],
+        "uses": "echo@1.0.0",
+        "bind": {
+          "text": "inputs.text"
+        }
+      },
+      {
+        "id": "join",
+        "type": "join",
+        "needs": [
+          "count",
+          "echo"
+        ]
+      },
+      {
+        "id": "exit",
+        "type": "end",
+        "needs": [
+          "join"
+        ],
+        "bind": {
+          "count": "steps.join.count",
+          "echo": "steps.join.echo"
+        }
+      }
+    ]
+  },
+  "levels": [
+    [
+      "entry"
+    ],
+    [
+      "count",
+      "echo"
+    ],
+    [
+      "join"
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "outputTypes": {
+    "entry": {
+      "text": "Text"
+    },
+    "count": {
+      "count": "Count"
+    },
+    "echo": {
+      "text": "Text"
+    },
+    "join": {
+      "count": "CountResult",
+      "echo": "EchoResult"
+    },
+    "exit": {
+      "count": "CountResult",
+      "echo": "EchoResult"
+    }
+  },
+  "dependencies": {
+    "types": "sha256:abcc0cd7d2b1738fbd1d8dc661aa85b3740fca5dafa0f47588a36ce317d4d687",
+    "capabilities": {
+      "count": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+      "echo": "sha256:14f1ad17a8730d5ac413c43844d202c421c50d6f1927180d80c1f518176abd3a"
+    },
+    "children": {}
+  }
+}

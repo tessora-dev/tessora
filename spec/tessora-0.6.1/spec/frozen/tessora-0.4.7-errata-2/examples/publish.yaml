@@ -1,0 +1,25 @@
+apiVersion: tessora.io/v1alpha3
+name: publication@1.0.0
+inputs:
+  payload: PublishInput
+  grant: Token
+outputs:
+  publication: Token
+nodes:
+- id: entry
+  type: start
+  needs: []
+- id: publish
+  type: task
+  needs:
+  - entry
+  uses: publish@1.0.0
+  bind:
+    payload: inputs.payload
+  grant: inputs.grant
+- id: exit
+  type: end
+  needs:
+  - publish
+  bind:
+    publication: steps.publish.publication

@@ -1,0 +1,10 @@
+{
+  "tenant": "company",
+  "source": "demo",
+  "destination": "review",
+  "recipient": "reviewer",
+  "activation": "sha256:ef8e28b423898f8758e892c7560dc60a48fb1448a15a289325379db35d27231e",
+  "parent": "sha256:8dce3cf046545b25bce8f800609dca5df9c20a4db5feb9e60bb3c89ec43628cf",
+  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+  "expires": "2026-12-19T00:05:00Z"
+}

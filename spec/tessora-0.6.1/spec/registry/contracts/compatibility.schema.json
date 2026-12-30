@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "projection": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "protocol": {
+      "type": "string",
+      "enum": [
+        "mcp",
+        "a2a",
+        "tool",
+        "workflow",
+        "http"
+      ]
+    },
+    "grade": {
+      "type": "string",
+      "enum": [
+        "exact",
+        "restricted",
+        "rejected"
+      ]
+    },
+    "dropped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "adapter": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "source",
+    "projection",
+    "protocol",
+    "grade",
+    "dropped",
+    "adapter"
+  ],
+  "additionalProperties": false
+}

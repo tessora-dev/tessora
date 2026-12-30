@@ -1,0 +1,9 @@
+{
+  "run": "run1",
+  "caseId": "host1case",
+  "activation": "sha256:8002fd9f7101b48c00575c0d10c96f1585e96fdbc9493ce568139bb94ea46b64",
+  "host": "sha256:a918daa88700201ff8232cb7e8cb13072fbeb301a2c0384825c189eab5bdb530",
+  "budget": "host1budget",
+  "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+  "businessKey": "dyn-8002fd9f7101b48c00575c0d10c96f1585e96fdbc9493ce568139bb94ea46b64"
+}

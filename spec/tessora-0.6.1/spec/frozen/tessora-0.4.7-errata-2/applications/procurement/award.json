@@ -1,0 +1,7 @@
+{
+  "request": "pr1",
+  "vendor": "vendor-a",
+  "comparison": "sha256:1fa627e35abda105b23ef20e3450a4e51eba1873a8a826c5fe941742df38a519",
+  "selectedBy": "may",
+  "approvedBy": "alex"
+}

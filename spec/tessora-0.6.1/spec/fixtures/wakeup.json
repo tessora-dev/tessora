@@ -1,0 +1,9 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "caseId": "case1",
+  "seq": 1,
+  "topic": "agent",
+  "id": "sha256:b0b3dc14424b2098e48ea0d937654303be4d621770a18cf3bd875054cb17fa82",
+  "event": "sha256:efacd3644e24e2a2a5f242061317f8020c59b82d8b548aa1f649b16829bfe412"
+}

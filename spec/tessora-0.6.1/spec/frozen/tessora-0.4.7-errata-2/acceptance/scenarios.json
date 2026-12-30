@@ -1,0 +1,2258 @@
+[
+  {
+    "id": "C01",
+    "runtime_ticket": "K05",
+    "given": "external write submitted and response lost",
+    "when": "Restart after provider success",
+    "expect": "Ledger confirmed after lookup, one provider external write",
+    "forbid": "Second submission",
+    "profile": "core"
+  },
+  {
+    "id": "C02",
+    "runtime_ticket": "K05",
+    "given": "Epoch 2 owns EXECUTING",
+    "when": "Epoch 1 invokes begin",
+    "expect": "409 with original ledger row intact",
+    "forbid": "Provider call",
+    "profile": "core"
+  },
+  {
+    "id": "C03",
+    "runtime_ticket": "K05",
+    "given": "Approved intent resource v3",
+    "when": "Substitute resource v4 at begin",
+    "expect": "Grant invalidated, new approval required",
+    "forbid": "Money movement",
+    "profile": "core"
+  },
+  {
+    "id": "C04",
+    "runtime_ticket": "K05",
+    "given": "Authoritative non-execution",
+    "when": "Retry with consumed grant then new grant",
+    "expect": "Old grant denied, new grant admits one attempt with original key",
+    "forbid": "New operation key",
+    "profile": "core"
+  },
+  {
+    "id": "C05",
+    "runtime_ticket": "K03",
+    "given": "Expired worker credential",
+    "when": "Replay prior claim",
+    "expect": "401 or 403 according to credential state",
+    "forbid": "Projected input disclosure",
+    "profile": "core"
+  },
+  {
+    "id": "C06",
+    "runtime_ticket": "K03",
+    "given": "Staged digest mismatch",
+    "when": "Complete upload",
+    "expect": "Reject and quarantine",
+    "forbid": "Committed output",
+    "profile": "core"
+  },
+  {
+    "id": "C07",
+    "runtime_ticket": "K03",
+    "given": "Permission error marked transient",
+    "when": "Publish signed failure",
+    "expect": "Class mismatch quarantined",
+    "forbid": "Retry",
+    "profile": "core"
+  },
+  {
+    "id": "C08",
+    "runtime_ticket": "K02",
+    "given": "Same actor and key",
+    "when": "Command on run A then B then altered A",
+    "expect": "Independent A and B receipts, changed A conflicts",
+    "forbid": "Cross-target reuse",
+    "profile": "core"
+  },
+  {
+    "id": "C09",
+    "runtime_ticket": "B01",
+    "given": "Two subscriptions with same case and generation",
+    "when": "Deliver RFQ closure twice with different keys",
+    "expect": "One RFQ consumption, match remains pending",
+    "forbid": "Advancing match",
+    "profile": "future"
+  },
+  {
+    "id": "C10",
+    "runtime_ticket": "K03",
+    "given": "Renew at 20 seconds lost",
+    "when": "Renew at 40 seconds with progress",
+    "expect": "Active until bounded expiry",
+    "forbid": "Spurious cancellation at 30 seconds",
+    "profile": "core"
+  },
+  {
+    "id": "C11",
+    "runtime_ticket": "K05",
+    "given": "Operation exists in namespace A",
+    "when": "Submit same external write via B",
+    "expect": "Deny B and keep one tenant ledger entry",
+    "forbid": "Disclosure of A receipt",
+    "profile": "core"
+  },
+  {
+    "id": "C12",
+    "runtime_ticket": "K04",
+    "given": "10000 items over 64 KiB",
+    "when": "Process pages out of order with duplicates",
+    "expect": "Exactly 10000 unique ordered results via manifest",
+    "forbid": "Oversized inline result",
+    "profile": "core"
+  },
+  {
+    "id": "C13",
+    "runtime_ticket": "B03",
+    "given": "Untrusted vendor has valid user token",
+    "when": "Submit invoice.matched as ordinary signal",
+    "expect": "No match or grant issued",
+    "forbid": "Payment",
+    "profile": "future"
+  },
+  {
+    "id": "C14",
+    "runtime_ticket": "B04",
+    "given": "40 completed tool calls",
+    "when": "Restart before call 41 with depleted budget",
+    "expect": "Session blocked at ordinal 41",
+    "forbid": "Replay of prior tools or new charge",
+    "profile": "future"
+  },
+  {
+    "id": "C15",
+    "source": "V3-B1",
+    "runtime_ticket": "K05",
+    "given": "Tenant A owns PO in N1. N2 is foreign",
+    "when": "Attempt N2 begin, race N1 begins and enumerate under a second tenant",
+    "expect": "Foreign and absent document lookups yield the same 404. Concurrent owner begins create one operation. Another tenant sees zero rows. Reconciliation is read only.",
+    "forbid": "Duplicate effect, raw unique violation or unauthorized metadata",
+    "profile": "core"
+  },
+  {
+    "id": "C16",
+    "source": "V3-B2",
+    "runtime_ticket": "K05",
+    "given": "Separate v2 execution and v4 reconciliation fixtures",
+    "when": "Record rejection, race independent evidence, then stage mismatched receipt in a confirmed branch",
+    "expect": "Definitive rejection at v2 yields FAILED v3 without UNKNOWN. Two v4 recorders race and only one commits v5. A confirmed token matches staged content.",
+    "forbid": "Automatic transfer retry, overwritten proof or false completion",
+    "profile": "core"
+  },
+  {
+    "id": "C17",
+    "source": "V3-B3",
+    "runtime_ticket": "B03",
+    "given": "Payment graph and pinned catalog",
+    "when": "Resolve manifest and mutate grant edges separately",
+    "expect": "Recompute all four hashes. Reject missing, unused, duplicated and cross-item grants before execution.",
+    "forbid": "Unapproved dispatch or order-dependent target",
+    "profile": "future"
+  },
+  {
+    "id": "C18",
+    "source": "V3-S1",
+    "runtime_ticket": "K01",
+    "given": "Clean checkout and fixed vector clock",
+    "when": "Use an independent validator and retain evidence",
+    "expect": "Reproduce hashes, verify five detached signatures and compare all rejection codes. Do not close the execution gate on inspection.",
+    "forbid": "Pass based on counts alone",
+    "profile": "core"
+  },
+  {
+    "id": "C19",
+    "source": "V3-S2",
+    "runtime_ticket": "B02",
+    "given": "Completed rejected proposal and active run",
+    "when": "Read both and attempt contradictory persisted outcomes",
+    "expect": "Reject missing or null outcome on COMPLETED and populated outcome on ACTIVE. Query rejected case returns REJECTED.",
+    "forbid": "Confusing technical failure with rejection",
+    "profile": "future"
+  },
+  {
+    "id": "C20",
+    "source": "V3-S3",
+    "runtime_ticket": "B01",
+    "given": "Bound service, worker and finance identities",
+    "when": "Repeat authorized requests with mTLS or rights removed",
+    "expect": "RFQ service with mTLS may signal. Token alone fails. Only a scoped finance reader sees effect status. Workers cannot vote.",
+    "forbid": "Bearer-only workload access or role elevation",
+    "profile": "future"
+  },
+  {
+    "id": "C21",
+    "source": "V3-S4",
+    "runtime_ticket": "B05",
+    "given": "Independent registry publication",
+    "when": "Verify against external draft and publication records",
+    "expect": "Reject unknown issuer, changed signed payload, future time and author publishing own work even through delegation.",
+    "forbid": "Trusting author strings alone",
+    "profile": "future"
+  },
+  {
+    "id": "C22",
+    "source": "V3-S5",
+    "runtime_ticket": "B01",
+    "given": "Four conflicting requests with known causes",
+    "when": "Inspect response code, reason and retryable",
+    "expect": "Return distinct reasons for key reuse, stale effect, expiry and fencing. No automatic retry on 409 or 422.",
+    "forbid": "Undifferentiated conflict or secret leakage",
+    "profile": "future"
+  },
+  {
+    "id": "C23",
+    "source": "V3-S6",
+    "runtime_ticket": "K02",
+    "given": "Nonempty payment ledger and task table",
+    "when": "Attempt direct mutation and append two events in one transition",
+    "expect": "Reject invalid task state and financial field updates. Same transition uses one UTC instant with distinct event sequence.",
+    "forbid": "Intent rewrite or inconsistent event time",
+    "profile": "application"
+  },
+  {
+    "id": "C24",
+    "source": "V3-S7",
+    "runtime_ticket": "B03",
+    "given": "Only the isolated payment example exists",
+    "when": "Attempt T18 and T19 sign-off",
+    "expect": "T18 and T19 stay blocked until the full case covers boundaries, three bids, six reviews and correction limits.",
+    "forbid": "Marking a partial case passed",
+    "profile": "future"
+  },
+  {
+    "id": "C25",
+    "source": "V3-S8",
+    "runtime_ticket": "B03",
+    "given": "Declared match wait",
+    "when": "Submit alternate trusted name then ordinary matching signal",
+    "expect": "Reject unknown trusted assertion kinds and ordinary invoice.matched signals without consuming a wait or grant.",
+    "forbid": "Advancing a trusted wait through notification",
+    "profile": "future"
+  },
+  {
+    "id": "C26",
+    "source": "V3-S9",
+    "runtime_ticket": "K01",
+    "given": "Timestamp vectors considered at parse layer only",
+    "when": "Validate lexical form and real calendar separately",
+    "expect": "Reject impossible month, day and non-leap February 29. Accept 2028-02-29T00:00:00Z.",
+    "forbid": "Normalizing invalid input",
+    "profile": "core"
+  },
+  {
+    "id": "C27",
+    "source": "R-01",
+    "runtime_ticket": "K03",
+    "given": "Signed result capability",
+    "when": "Swap capability and re-sign both outcomes",
+    "expect": "Quarantine mismatch against dispatch",
+    "forbid": "Accept stale output or schedule retry",
+    "profile": "core"
+  },
+  {
+    "id": "C28",
+    "source": "R-02",
+    "runtime_ticket": "K05",
+    "given": "Reconcile and retry commands",
+    "when": "Race two versioned requests for each operation",
+    "expect": "One lookup or reservation wins with one version increment",
+    "forbid": "Transfer during preparation",
+    "profile": "core"
+  },
+  {
+    "id": "C29",
+    "source": "R-03",
+    "runtime_ticket": "K03",
+    "given": "Signed Runtime grant on a protected RPC",
+    "when": "Lose renewal response then replay grant before and after fencing",
+    "expect": "Original acknowledgement then denial",
+    "forbid": "Extended lease from replay",
+    "profile": "core"
+  },
+  {
+    "id": "C30",
+    "source": "R-04",
+    "runtime_ticket": "K01",
+    "given": "Node-keyed dependency maps",
+    "when": "Resolve both versions and reserved-looking node in dependency vector",
+    "expect": "Distinct exact pins with types digest intact",
+    "forbid": "Overwritten pin",
+    "profile": "core"
+  },
+  {
+    "id": "C31",
+    "source": "R-05",
+    "runtime_ticket": "K05",
+    "given": "Attempt data integrity",
+    "when": "Prepare retry with stale proof or change epoch on failure",
+    "expect": "Reject both and preserve original proof in evidence history",
+    "forbid": "Changed dispatch identity",
+    "profile": "core"
+  },
+  {
+    "id": "C32",
+    "source": "R-06",
+    "runtime_ticket": "K02",
+    "given": "Owner-scoped issuer reads",
+    "when": "Register with explicit conflict target and read back own row",
+    "expect": "Owner reads own binding, foreign scope sees no row",
+    "forbid": "Owner disclosure via public API",
+    "profile": "core"
+  },
+  {
+    "id": "C33",
+    "source": "R-07",
+    "runtime_ticket": "R03",
+    "given": "Named OpenAPI components",
+    "when": "Resolve component references in clients",
+    "expect": "Stable shared types and equivalent schema validation",
+    "forbid": "Anonymous duplicates for common responses",
+    "profile": "future"
+  },
+  {
+    "id": "C34",
+    "source": "R-08",
+    "runtime_ticket": "K02",
+    "given": "Time and DDL bounds",
+    "when": "Try year zero, bad action and nonpositive counters",
+    "expect": "Reject all and verify partial ready index",
+    "forbid": "Terminal rows in ready index",
+    "profile": "core"
+  },
+  {
+    "id": "C35",
+    "source": "R-09",
+    "runtime_ticket": "K05",
+    "given": "Role separation and live fencing",
+    "when": "Fence task just before begin obtains task lock",
+    "expect": "Deny stale dispatch, kernel has no direct effects access",
+    "forbid": "Transfer after fencing",
+    "profile": "core"
+  },
+  {
+    "id": "C36",
+    "source": "R-10",
+    "runtime_ticket": "B01",
+    "given": "Provider-neutral identity",
+    "when": "Apply identity oracles ID-01 through ID-06",
+    "expect": "Stable actor under reviewed rebinding",
+    "forbid": "Product-specific dependency",
+    "profile": "future"
+  },
+  {
+    "id": "C37",
+    "source": "R-11",
+    "runtime_ticket": "B03",
+    "given": "Generic schema and locked policy",
+    "when": "Rename pay capability and omit grant",
+    "expect": "Compiler rejects protected invocation",
+    "forbid": "Bypass by version change",
+    "profile": "future"
+  },
+  {
+    "id": "C38",
+    "source": "R-12",
+    "runtime_ticket": "K03",
+    "given": "Standalone signed task grant",
+    "when": "Compare claim wrapper and standalone grant then alter holder",
+    "expect": "Same valid object, forged or wrong holder rejected",
+    "forbid": "Bearer-only task access",
+    "profile": "core"
+  },
+  {
+    "id": "C39",
+    "source": "R-13",
+    "runtime_ticket": "K03",
+    "given": "Trace context",
+    "when": "Call each route with absent, valid and zero trace IDs",
+    "expect": "Generate, propagate child, or reject 400 respectively",
+    "forbid": "Authorization by metadata",
+    "profile": "core"
+  },
+  {
+    "id": "C40",
+    "source": "V31-S1",
+    "runtime_ticket": "K05",
+    "given": "Independent manual resolution",
+    "when": "Attempt manual proof with missing, mismatched or reused reference",
+    "expect": "Only matching unused independent authorization commits",
+    "forbid": "Manual transfer authority",
+    "profile": "core"
+  },
+  {
+    "id": "C41",
+    "source": "V31-S2",
+    "runtime_ticket": "K01",
+    "given": "Canonical policy document",
+    "when": "Recompute policy and change finance seat",
+    "expect": "Original pins agree, changed policy fails current lock",
+    "forbid": "Unreviewed policy substitution",
+    "profile": "application"
+  },
+  {
+    "id": "C42",
+    "source": "V31-S3",
+    "runtime_ticket": "K05",
+    "given": "Initial state guard",
+    "when": "Insert confirmed v7 or pending with evidence",
+    "expect": "Both denied, clean pending v1 allowed",
+    "forbid": "Preconfirmed payment",
+    "profile": "application"
+  },
+  {
+    "id": "C43",
+    "source": "V31-S4",
+    "runtime_ticket": "K01",
+    "given": "Diagnostic precedence",
+    "when": "Run each negative fixture at stated layer",
+    "expect": "Exact reason and source pointer, calendar separated",
+    "forbid": "Generic exceptions counted as pass",
+    "profile": "core"
+  },
+  {
+    "id": "C44",
+    "source": "V31-S5",
+    "runtime_ticket": "K05",
+    "given": "Permanent grant history",
+    "when": "Use g1, then g2, then attempt g1 again",
+    "expect": "Third reservation denied, first two consumptions preserved",
+    "forbid": "Restoring spent approval",
+    "profile": "core"
+  },
+  {
+    "id": "C45",
+    "source": "V31-N1",
+    "runtime_ticket": "K03",
+    "given": "Operation-specific errors",
+    "when": "Compare query and renew reasons to route registry",
+    "expect": "Only renewal admits expired lease of these two",
+    "forbid": "Unrelated reasons on query",
+    "profile": "core"
+  },
+  {
+    "id": "C46",
+    "runtime_ticket": "F12",
+    "source": "V32-A21, V32-B02",
+    "given": "wrong-approver and bad-source paired with payment.yaml",
+    "when": "Validate as workflows then evaluate policy",
+    "expect": "Both structures pass and policy rejects with APPROVER and ISSUER at indexed pointers",
+    "forbid": "Selecting policy.schema.json for a workflow",
+    "profile": "application"
+  },
+  {
+    "id": "C47",
+    "runtime_ticket": "F06",
+    "source": "V32-A11, V32-B15",
+    "given": "Valid trace and date controls",
+    "when": "Append newline, zero either ID, use year zero or impossible leap date",
+    "expect": "Go and Rust agree on lexical rejection except non-leap date rejected at calendar phase",
+    "forbid": "Different layer or silent trimming",
+    "profile": "core"
+  },
+  {
+    "id": "C48",
+    "runtime_ticket": "K02",
+    "source": "V32-A05, V32-B01",
+    "given": "Committed versions 1\u20133 with notification 2 missing",
+    "when": "Deliver 3 then duplicate 1 and restart",
+    "expect": "Three consecutive imports, three unique receipts, one history writer",
+    "forbid": "Gap or duplicate transition",
+    "profile": "core"
+  },
+  {
+    "id": "C49",
+    "runtime_ticket": "K02",
+    "source": "V32-A07",
+    "given": "Two concurrent kernel commands and a rolled-back import",
+    "when": "Allocate sequences under the same run lock",
+    "expect": "Unique gap-free committed sequence, retry imports once",
+    "forbid": "Sequence from wall time",
+    "profile": "core"
+  },
+  {
+    "id": "C50",
+    "runtime_ticket": "K05",
+    "source": "V32-A12, V32-B10",
+    "given": "Two first begins for one document and installment",
+    "when": "Race the inserts and a foreign namespace request",
+    "expect": "One operation and one consumption, foreign caller learns no owner data",
+    "forbid": "Second provider submission",
+    "profile": "application"
+  },
+  {
+    "id": "C51",
+    "runtime_ticket": "K05",
+    "source": "V32-A24",
+    "given": "Cancellation and begin compete for one task",
+    "when": "Force both possible lock winners",
+    "expect": "Cancel first gives zero dispatches, begin first leaves one reconciliation obligation",
+    "forbid": "Dispatch after cancellation wins",
+    "profile": "core"
+  },
+  {
+    "id": "C52",
+    "runtime_ticket": "K05",
+    "source": "V32-A13",
+    "given": "EXECUTING v2 at execute_by",
+    "when": "Two sweepers race with delayed reply",
+    "expect": "One UNKNOWN v3 if sweep wins, reconcile before accepting receipt",
+    "forbid": "Timeout treated as certified absence",
+    "profile": "core"
+  },
+  {
+    "id": "C53",
+    "runtime_ticket": "K05",
+    "source": "V32-A08, V32-B05",
+    "given": "Valid proposal arrives before confirmation import",
+    "when": "Hold import for 60 seconds then repair",
+    "expect": "One projection_lag incident, zero dispatches, one promotion after authorized resume",
+    "forbid": "Worker receipt alone settles payment",
+    "profile": "application"
+  },
+  {
+    "id": "C54",
+    "runtime_ticket": "K05",
+    "source": "V32-A06",
+    "given": "Two eligible humans claim OPEN v1",
+    "when": "Submit different keys then replay winning command",
+    "expect": "One CLAIMED v2, one stale_version, original receipt on replay",
+    "forbid": "Two owners",
+    "profile": "core"
+  },
+  {
+    "id": "C55",
+    "runtime_ticket": "K05",
+    "source": "V32-A06",
+    "given": "CLAIMED ambiguous payment incident",
+    "when": "Owner requests retry with evidence",
+    "expect": "409 invalid_transition, unchanged version and provider count",
+    "forbid": "Incident substitutes for authorization",
+    "profile": "application"
+  },
+  {
+    "id": "C56",
+    "runtime_ticket": "K03",
+    "source": "V32-A25, V32-A-E1",
+    "given": "JetStream unavailable after SQL commit",
+    "when": "Lose all progress hints, restore broker, redeliver",
+    "expect": "Original message ID, one accepted dispatch and complete history",
+    "forbid": "Fallback to a second transport",
+    "profile": "core"
+  },
+  {
+    "id": "C57",
+    "runtime_ticket": "K05",
+    "source": "V32-A08, V32-A24",
+    "given": "Fixture approval consumed, final refusal confirmed",
+    "when": "Try old grant again then a freshly authorized grant",
+    "expect": "Old grant rejected, two distinct consumptions after second begin, stable operation key",
+    "forbid": "Live authority from synthetic fixture",
+    "profile": "core"
+  },
+  {
+    "id": "C58",
+    "runtime_ticket": "K01",
+    "source": "0.4.0",
+    "given": "Literal path-shaped text and an actual path",
+    "when": "Compile both bindings",
+    "expect": "Distinct IR values with identical port type",
+    "forbid": "Implicit interpolation",
+    "profile": "core"
+  },
+  {
+    "id": "C59",
+    "runtime_ticket": "K01",
+    "source": "0.4.0",
+    "given": "Default attempts 3 and ceiling 2",
+    "when": "Publish override 2 then 4",
+    "expect": "First resolves to 2 and second fails at limits/maxAttempts",
+    "forbid": "Silent widening",
+    "profile": "core"
+  },
+  {
+    "id": "C60",
+    "runtime_ticket": "K01",
+    "source": "0.4.0",
+    "given": "Existing signed lock",
+    "when": "Change image while retaining old implementation digest",
+    "expect": "Reject before run allocation",
+    "forbid": "Placement changes signed code",
+    "profile": "core"
+  },
+  {
+    "id": "C61",
+    "runtime_ticket": "K02",
+    "source": "0.4.0",
+    "given": "Fork history sequence 1 to 18",
+    "when": "Replay with repeated transport delivery",
+    "expect": "One join and exact terminal digest",
+    "forbid": "Second output",
+    "profile": "core"
+  },
+  {
+    "id": "C62",
+    "runtime_ticket": "K02",
+    "source": "0.4.0",
+    "given": "Unknown revision at sequence 8",
+    "when": "Replay",
+    "expect": "Stop after 7 and report offending ID",
+    "forbid": "Live redispatch",
+    "profile": "core"
+  },
+  {
+    "id": "C63",
+    "runtime_ticket": "K02",
+    "source": "0.4.0",
+    "given": "65 enabled pure steps",
+    "when": "Commit first 64 then restart",
+    "expect": "One durable continuation finishes the remainder",
+    "forbid": "Unbounded transaction",
+    "profile": "core"
+  },
+  {
+    "id": "C64",
+    "runtime_ticket": "K03",
+    "source": "0.4.0",
+    "given": "Session advertised at second 0",
+    "when": "Advertise again at second 45",
+    "expect": "Expiry wins and registration required",
+    "forbid": "Renewal by delayed packet",
+    "profile": "core"
+  },
+  {
+    "id": "C65",
+    "runtime_ticket": "K03",
+    "source": "0.4.0",
+    "given": "One worker with two handlers and 500 millicores",
+    "when": "Race two 300 millicore claims",
+    "expect": "One accepted and one capacity_exhausted",
+    "forbid": "Per-handler overbooking",
+    "profile": "core"
+  },
+  {
+    "id": "C66",
+    "runtime_ticket": "K03",
+    "source": "0.4.0",
+    "given": "Worker draining with live lease",
+    "when": "Deliver new work and existing result",
+    "expect": "No new claim, valid result accepted before cutoff",
+    "forbid": "Lease extended beyond drain",
+    "profile": "core"
+  },
+  {
+    "id": "C67",
+    "runtime_ticket": "K03",
+    "source": "0.4.0",
+    "given": "Work committed, PubAck lost",
+    "when": "Republish and redeliver twice",
+    "expect": "One dispatch and one winning epoch",
+    "forbid": "Duplicate holds",
+    "profile": "core"
+  },
+  {
+    "id": "C68",
+    "runtime_ticket": "K03",
+    "source": "0.4.0",
+    "given": "Epoch 1 worker dies before result",
+    "when": "Claim epoch 2 then receive signed epoch 1 success",
+    "expect": "Only epoch 2 advances",
+    "forbid": "Stale output promotion",
+    "profile": "core"
+  },
+  {
+    "id": "C69",
+    "runtime_ticket": "K03",
+    "source": "0.4.0",
+    "given": "Inbox committed but ACK lost",
+    "when": "Restart consumer and applier",
+    "expect": "Single accepted proposal and one output",
+    "forbid": "New claim while pending",
+    "profile": "core"
+  },
+  {
+    "id": "C70",
+    "runtime_ticket": "K03",
+    "source": "0.4.0",
+    "given": "Same bytes at another artifact ref",
+    "when": "Request alternate descriptor",
+    "expect": "Deny access before issuing ticket",
+    "forbid": "Digest alone authorizes",
+    "profile": "core"
+  },
+  {
+    "id": "C71",
+    "runtime_ticket": "K03",
+    "source": "0.4.0",
+    "given": "Live grant with 10 seconds of lease left",
+    "when": "Issue ticket and read at second 10",
+    "expect": "Ticket expired and no bytes returned",
+    "forbid": "Ticket extends lease",
+    "profile": "core"
+  },
+  {
+    "id": "C72",
+    "runtime_ticket": "K04",
+    "source": "0.4.0",
+    "given": "Equal-cost workloads and weights 1 to 2",
+    "when": "Measure 3000 saturated admissions",
+    "expect": "Shares within five percentage points of target",
+    "forbid": "Payload visible in scheduling projection",
+    "profile": "core"
+  },
+  {
+    "id": "C73",
+    "runtime_ticket": "K04",
+    "source": "0.4.0",
+    "given": "Two scoped slices of 4 and 6 slots",
+    "when": "Race 20 admissions with duplicate close",
+    "expect": "At most 10 held, release each once",
+    "forbid": "Borrow idle slice",
+    "profile": "core"
+  },
+  {
+    "id": "C74",
+    "runtime_ticket": "K04",
+    "source": "0.4.0",
+    "given": "Map with keys b,a and reverse completion",
+    "when": "Replay child a twice",
+    "expect": "Two outputs in b,a order",
+    "forbid": "Sort by completion",
+    "profile": "core"
+  },
+  {
+    "id": "C75",
+    "runtime_ticket": "K04",
+    "source": "0.4.0",
+    "given": "Input page with overlapping ordinals",
+    "when": "Validate before child creation",
+    "expect": "Reject manifest with zero children",
+    "forbid": "Partial execution",
+    "profile": "core"
+  },
+  {
+    "id": "C76",
+    "runtime_ticket": "K05",
+    "source": "0.4.0",
+    "given": "A keyed provider returns empty search results",
+    "when": "Attempt retry after ambiguous submit",
+    "expect": "Remain unresolved pending explicit proof",
+    "forbid": "Assume certified absence",
+    "profile": "core"
+  },
+  {
+    "id": "C77",
+    "runtime_ticket": "K05",
+    "source": "0.4.0",
+    "given": "Single-attempt email loses response",
+    "when": "Restore from earlier checkpoint",
+    "expect": "Manual investigation and zero automatic resends",
+    "forbid": "Delivery success inferred from submission",
+    "profile": "core"
+  },
+  {
+    "id": "C78",
+    "runtime_ticket": "K02",
+    "source": "V40-A01",
+    "given": "Both fork histories",
+    "when": "Swap claims then move echo edge past first claim",
+    "expect": "Both claim orders pass, late edge fails at seq 3",
+    "forbid": "Comparing only final digest",
+    "profile": "core"
+  },
+  {
+    "id": "C79",
+    "runtime_ticket": "K02",
+    "source": "V40-A02",
+    "given": "Five original retry and failure baselines in golden-matrix.json",
+    "when": "Replay permanent, exhausted, transient and lost",
+    "expect": "Permanent and exhausted outcomes block. Transient and recoverable loss succeed. Final lost attempt records the cause and blocks.",
+    "forbid": "Recovery for invalid_input",
+    "profile": "core"
+  },
+  {
+    "id": "C80",
+    "runtime_ticket": "F12",
+    "source": "V40-A03",
+    "given": "Clean ZIP",
+    "when": "Remove a required event while repairing file hashes",
+    "expect": "Semantic phase fails with run and seq",
+    "forbid": "Treat manifest checks as replay evidence",
+    "profile": "core"
+  },
+  {
+    "id": "C81",
+    "runtime_ticket": "K04",
+    "source": "V40-A04",
+    "given": "Ranks 1 and 6 and equal capacity",
+    "when": "Advance first_ready by six elapsed minutes for rank 1 only",
+    "expect": "Rank 7 wins before rank 6",
+    "forbid": "Rank above signed ceiling at publication",
+    "profile": "core"
+  },
+  {
+    "id": "C82",
+    "runtime_ticket": "K03",
+    "source": "V40-A05",
+    "given": "worker-session.json",
+    "when": "Compute consumer digest and alter filter",
+    "expect": "Exact original name accepted and altered mapping refused",
+    "forbid": "Worker-created fallback consumer",
+    "profile": "core"
+  },
+  {
+    "id": "C83",
+    "runtime_ticket": "K02",
+    "source": "V40-A06",
+    "given": "Seven isolated group roles",
+    "when": "Provision release, capacity and assignment then write task as controller",
+    "expect": "Provision succeeds and task mutation denied",
+    "forbid": "Controller acting as table owner",
+    "profile": "core"
+  },
+  {
+    "id": "C84",
+    "runtime_ticket": "K04",
+    "source": "V40-A07",
+    "given": "New scope enabled mid-round",
+    "when": "Scan with assigned and unassigned login",
+    "expect": "Next full round sees assigned scope only and commits audit",
+    "forbid": "Reading payload through directory",
+    "profile": "core"
+  },
+  {
+    "id": "C85",
+    "runtime_ticket": "K03",
+    "source": "V40-A08",
+    "given": "100, 1000 and 10000 leases",
+    "when": "Compare both measurement profiles",
+    "expect": "Record p99 below 5 seconds and zero false expiries to pass steady state",
+    "forbid": "Claiming production readiness without comparative evidence",
+    "profile": "core"
+  },
+  {
+    "id": "C86",
+    "runtime_ticket": "K05",
+    "source": "V40-A09",
+    "given": "signed-fixture.json",
+    "when": "Load under test then production roots",
+    "expect": "Test verifies, production denies before writes",
+    "forbid": "Marker selecting trust roots",
+    "profile": "application"
+  },
+  {
+    "id": "C87",
+    "runtime_ticket": "K01",
+    "source": "V40-A10",
+    "given": "Defaults with attempts 8 and ceiling 16",
+    "when": "Publish, then remove defaults source",
+    "expect": "Effective 8 then publication refused",
+    "forbid": "Runtime clamp to five",
+    "profile": "core"
+  },
+  {
+    "id": "C88",
+    "runtime_ticket": "F06",
+    "source": "V40-A11",
+    "given": "Both header declarations",
+    "when": "Compile in Go and Rust and check lengths 0,1,6144,6145 and LF",
+    "expect": "Only 1 and 6144 legal for valid characters",
+    "forbid": "Accepting newline",
+    "profile": "core"
+  },
+  {
+    "id": "C89",
+    "runtime_ticket": "K02",
+    "source": "V40-A12",
+    "given": "OPEN v1",
+    "when": "Claim then attempt version jump and reopen after resolution",
+    "expect": "Only v2 claim and v3 resolution persist",
+    "forbid": "Second resolution",
+    "profile": "core"
+  },
+  {
+    "id": "C90",
+    "runtime_ticket": "K05",
+    "source": "V40-A13",
+    "given": "Three visible incidents and a hidden fourth",
+    "when": "Page limit 2, fetch detail, revoke visibility",
+    "expect": "Two plus one then 404 on hidden detail",
+    "forbid": "Leaking owner or total",
+    "profile": "core"
+  },
+  {
+    "id": "C91",
+    "runtime_ticket": "F12",
+    "source": "V40-A14",
+    "given": "positive-controls.json",
+    "when": "Resolve all pointers and delete one mapping",
+    "expect": "94 controls pass then coverage fails",
+    "forbid": "Unmapped schema reported green",
+    "profile": "core"
+  },
+  {
+    "id": "C92",
+    "runtime_ticket": "K01",
+    "source": "V40-A15",
+    "given": "Two violations in different mappings",
+    "when": "Reorder keys and change stale layout",
+    "expect": "Same first diagnostic and executable digest for layout-only change",
+    "forbid": "Using stale coordinates",
+    "profile": "core"
+  },
+  {
+    "id": "C93",
+    "runtime_ticket": "K03",
+    "source": "V40-B01",
+    "given": "Stale directory and pending relay",
+    "when": "Revoke assignment, interrupt scan then restore",
+    "expect": "No unassigned scan, authorized pending work resumes",
+    "forbid": "Broad kernel SQL grant",
+    "profile": "core"
+  },
+  {
+    "id": "C94",
+    "runtime_ticket": "K04",
+    "source": "V40-B02",
+    "given": "Input before first claim and large map",
+    "when": "Register input and map pages, try orphan worker and financial read",
+    "expect": "First two valid, latter two denied",
+    "forbid": "Fake producer attempt",
+    "profile": "core"
+  },
+  {
+    "id": "C95",
+    "runtime_ticket": "K03",
+    "source": "V40-B03",
+    "given": "Valid descriptor and expired ticket",
+    "when": "Read, then repeat with unavailable authorizer and fresh ticket",
+    "expect": "409 ticket_expired then 503 dependency_unavailable, both traceable",
+    "forbid": "Returning bytes",
+    "profile": "core"
+  },
+  {
+    "id": "C96",
+    "runtime_ticket": "K04",
+    "source": "V40-B04",
+    "given": "Live provider hold and two execution holds",
+    "when": "Cancel, sweep at seconds 59 and 60, race two sweepers",
+    "expect": "Execution released on close and provider once at 60",
+    "forbid": "Capacity returned twice",
+    "profile": "core"
+  },
+  {
+    "id": "C97",
+    "runtime_ticket": "K01",
+    "source": "V40-B05",
+    "given": "Signed execution map",
+    "when": "Substitute a class or ceiling document",
+    "expect": "Digest mismatch blocks publication before run",
+    "forbid": "Mutable source overriding lock",
+    "profile": "core"
+  },
+  {
+    "id": "C98",
+    "runtime_ticket": "K03",
+    "source": "V40-B06",
+    "given": "Revision 1 queued, deployment moves to 2",
+    "when": "Race claim and invalidation with change winning",
+    "expect": "409 deployment_changed, one release and one fresh dispatch",
+    "forbid": "Old image accepted",
+    "profile": "core"
+  },
+  {
+    "id": "C99",
+    "runtime_ticket": "K03",
+    "source": "V40-B07",
+    "given": "ACTIVE with sequence 1",
+    "when": "Skip to 3, drain, advertise and repeat after expiry",
+    "expect": "sequence_conflict, session_draining, session_expired",
+    "forbid": "Task epoch errors",
+    "profile": "core"
+  },
+  {
+    "id": "C100",
+    "runtime_ticket": "K02",
+    "source": "V40-B08",
+    "given": "Two runs in one namespace",
+    "when": "Reuse event ID at different run seq",
+    "expect": "Unique constraint rejects second ID",
+    "forbid": "Run-local counters used as global IDs",
+    "profile": "core"
+  },
+  {
+    "id": "C101",
+    "runtime_ticket": "K03",
+    "source": "V40-B09",
+    "given": "Same-run fan-out and separate map children",
+    "when": "Inject burst and failover",
+    "expect": "Record both profiles, no stale promotion",
+    "forbid": "Extrapolating contention from aggregate rate",
+    "profile": "core"
+  },
+  {
+    "id": "C102",
+    "runtime_ticket": "K01",
+    "source": "V40-B10",
+    "given": "Valid registry, catalog and JWK",
+    "when": "Inject cycle, mismatched uses, private key or end literal",
+    "expect": "Each invalid mutation independently rejected",
+    "forbid": "Implicit literal coercion",
+    "profile": "core"
+  },
+  {
+    "id": "C103",
+    "runtime_ticket": "K04",
+    "source": "V40-B11",
+    "given": "Two quota writers and failed scheduler",
+    "when": "Reverse candidate enumeration and restart leader",
+    "expect": "Canonical locks, recover latest round by scoped index",
+    "forbid": "Repeated admission charge",
+    "profile": "core"
+  },
+  {
+    "id": "C104",
+    "runtime_ticket": "K05",
+    "source": "V40-B12",
+    "given": "Provider committed before worker loss",
+    "when": "Exercise both lock winners and delay projection",
+    "expect": "One submission, no stale output, audited recovery",
+    "forbid": "Resend on absent projection",
+    "profile": "core"
+  },
+  {
+    "id": "C105",
+    "runtime_ticket": "F12",
+    "source": "V40-B13",
+    "given": "Inherited retry wording and updated M1 rules",
+    "when": "Scan normative references and validate release semantics",
+    "expect": "One active policy, 0.4.1 interpreter only",
+    "forbid": "Historical defaults at runtime",
+    "profile": "core"
+  },
+  {
+    "id": "C106",
+    "runtime_ticket": "K01",
+    "source": "V40-B14",
+    "given": "Reserved agent and business nodes",
+    "when": "Try to start under M1",
+    "expect": "Reject before mutation and keep future profiles gated",
+    "forbid": "Implicit capability enablement",
+    "profile": "core"
+  },
+  {
+    "id": "C107",
+    "runtime_ticket": "K02",
+    "source": "Tessora-041",
+    "given": "Retryable failures at epochs 1,2,7 with budget",
+    "when": "Replay timer after restart then test cutoff equality",
+    "expect": "Delays 1,2,60 seconds and deadline_exceeded at equality",
+    "forbid": "Redrawing delay",
+    "profile": "core"
+  },
+  {
+    "id": "C108",
+    "runtime_ticket": "K05",
+    "source": "Tessora-041",
+    "given": "Read-only exhausted task with one approved unit",
+    "when": "Resolve twice using different incident IDs after another loss",
+    "expect": "At most one additional claim across incidents",
+    "forbid": "Resetting allowance",
+    "profile": "core"
+  },
+  {
+    "id": "C109",
+    "runtime_ticket": "X01",
+    "source": "ADR-042",
+    "given": "Signed manifest and valid attestation",
+    "when": "Replace worker image",
+    "expect": "No registration or broker permission",
+    "forbid": "Running code selected by payload",
+    "profile": "core"
+  },
+  {
+    "id": "C110",
+    "runtime_ticket": "X01",
+    "source": "ADR-042",
+    "given": "Scoped manifest with two handlers",
+    "when": "Exhaust combined capacity",
+    "expect": "At most signed capacity, excess waits",
+    "forbid": "One process per capability requirement",
+    "profile": "core"
+  },
+  {
+    "id": "C111",
+    "runtime_ticket": "X02",
+    "source": "ADR-042",
+    "given": "RPC committed, reply lost",
+    "when": "Repeat same requestId with refreshed timestamps",
+    "expect": "Prior disposition and fresh response signature",
+    "forbid": "New epoch or extended lease",
+    "profile": "core"
+  },
+  {
+    "id": "C112",
+    "runtime_ticket": "X02",
+    "source": "ADR-042",
+    "given": "Valid signed RPC on foreign subject",
+    "when": "Substitute reply destination",
+    "expect": "Reject before mutation",
+    "forbid": "Reply to unbound inbox",
+    "profile": "core"
+  },
+  {
+    "id": "C113",
+    "runtime_ticket": "X02",
+    "source": "ADR-042",
+    "given": "Lost generation hint",
+    "when": "Apply generations 2 and 3, then sync",
+    "expect": "Observe 3, stale report cannot roll back",
+    "forbid": "Claims from paused session",
+    "profile": "core"
+  },
+  {
+    "id": "C114",
+    "runtime_ticket": "X02",
+    "source": "ADR-042",
+    "given": "Two administrators write generation 2",
+    "when": "Race expectedGeneration 1",
+    "expect": "One success and one stale_version",
+    "forbid": "Overwriting winner",
+    "profile": "core"
+  },
+  {
+    "id": "C115",
+    "runtime_ticket": "X03",
+    "source": "ADR-042",
+    "given": "Local HTTP and gRPC count handler",
+    "when": "Invoke same key and compare output",
+    "expect": "Both produce count 7 with one invocation each",
+    "forbid": "Duplicate execution on retry",
+    "profile": "core"
+  },
+  {
+    "id": "C116",
+    "runtime_ticket": "X03",
+    "source": "ADR-042",
+    "given": "Healthy Runtime and crashed handler",
+    "when": "Fail two inspections",
+    "expect": "Stop renewals and fence",
+    "forbid": "Renew on process health alone",
+    "profile": "core"
+  },
+  {
+    "id": "C117",
+    "runtime_ticket": "X03",
+    "source": "ADR-042",
+    "given": "New Runtime, orphaned old invocation",
+    "when": "Restart and deliver late result",
+    "expect": "No inherited grant or stale output",
+    "forbid": "Blind local restart",
+    "profile": "core"
+  },
+  {
+    "id": "C118",
+    "runtime_ticket": "X03",
+    "source": "ADR-042",
+    "given": "Cancelled epoch 1 then new claim",
+    "when": "Redeliver cancellation to epoch 2",
+    "expect": "Only old command acknowledged as stale",
+    "forbid": "Cancelling replacement",
+    "profile": "core"
+  },
+  {
+    "id": "C119",
+    "runtime_ticket": "X03",
+    "source": "ADR-042",
+    "given": "Result published and PubAck lost",
+    "when": "Retry after worker exit",
+    "expect": "Identical signed bytes and one accepted output",
+    "forbid": "New logical message",
+    "profile": "core"
+  },
+  {
+    "id": "C120",
+    "runtime_ticket": "X04",
+    "source": "ADR-042",
+    "given": "Two Pods with distinct trust roots",
+    "when": "Attempt unauthorized local socket and artifact access",
+    "expect": "Deny both, no credential exposure",
+    "forbid": "Trust based on localhost",
+    "profile": "core"
+  },
+  {
+    "id": "C121",
+    "runtime_ticket": "X05",
+    "source": "ADR-042",
+    "given": "Conductor single and batch polls with no demand",
+    "when": "Call both endpoints",
+    "expect": "204 and empty list respectively",
+    "forbid": "Creating phantom claims",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C122",
+    "runtime_ticket": "X05",
+    "source": "ADR-042",
+    "given": "Conductor count task with 45-second cutoff",
+    "when": "Submit completion twice then changed content",
+    "expect": "Same plain ID twice then 409, one result",
+    "forbid": "Second invocation",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C123",
+    "runtime_ticket": "X05",
+    "source": "ADR-042",
+    "given": "Conductor poll with wrong domain or long task",
+    "when": "Try unsupported routing and callback",
+    "expect": "Reject before exposure or reject unsupported update with 422",
+    "forbid": "Lease renewal from polling",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C124",
+    "runtime_ticket": "X05",
+    "source": "ADR-042",
+    "given": "Lost poll response after reserve",
+    "when": "Expire and submit late update",
+    "expect": "Fence local mapping and reject late result",
+    "forbid": "Redelivering one attempt twice",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C125",
+    "runtime_ticket": "X06",
+    "source": "ADR-042",
+    "given": "Native wrapper with approved codec",
+    "when": "Run a successful Activity",
+    "expect": "One wrapper and one Activity attempt with validated output",
+    "forbid": "Workflow import or remote retry",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C126",
+    "runtime_ticket": "X06",
+    "source": "ADR-042",
+    "given": "Native start times out",
+    "when": "Reconcile by stored ID and pinned run",
+    "expect": "At most one execution and no blind second start",
+    "forbid": "Fallback profile on timeout",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C127",
+    "runtime_ticket": "X06",
+    "source": "ADR-042",
+    "given": "Preview feature absent or disabled",
+    "when": "Enroll standalone binding",
+    "expect": "Refuse before claim",
+    "forbid": "Silent wrapper substitution",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C128",
+    "runtime_ticket": "X06",
+    "source": "ADR-042",
+    "given": "Temporal cancellation ignored",
+    "when": "Receive native success after fencing",
+    "expect": "Evidence only and no promoted output",
+    "forbid": "Assuming remote stop",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C129",
+    "runtime_ticket": "X04",
+    "source": "ADR-042",
+    "given": "Broker outage during supervised termination",
+    "when": "Terminate before final ACK",
+    "expect": "Old session fenced, no stale grant, recover durable results",
+    "forbid": "Shutdown hook as safety dependency",
+    "profile": "core"
+  },
+  {
+    "id": "C130",
+    "runtime_ticket": "X04",
+    "source": "ADR-042",
+    "given": "Profile workload matrix",
+    "when": "Measure 1,16,128 slots and staged payloads",
+    "expect": "Record overhead and tail latency by mode",
+    "forbid": "Undocumented sizing assumptions",
+    "profile": "core"
+  },
+  {
+    "id": "C131",
+    "runtime_ticket": "X05",
+    "source": "ADR-042",
+    "given": "Foreign adapter requests payment or secret",
+    "when": "Publish binding",
+    "expect": "Reject before enrollment",
+    "forbid": "Foreign access to approval or credentials",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C132",
+    "runtime_ticket": "X06",
+    "source": "ADR-042",
+    "given": "Different codec, build or queue after certification",
+    "when": "Attempt remote enrollment",
+    "expect": "Require fresh validation and reject stale binding",
+    "forbid": "Treating task name as identity",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C133",
+    "runtime_ticket": "F04",
+    "source": "H01",
+    "given": "Correct permission in wrong audience",
+    "when": "Submit protected command",
+    "expect": "401 invalid_identity before receipt lookup",
+    "forbid": "Authority from unverified claims",
+    "profile": "core"
+  },
+  {
+    "id": "C134",
+    "runtime_ticket": "F04",
+    "source": "H02",
+    "given": "Two issuers share a source subject",
+    "when": "Change issuer without a new binding",
+    "expect": "No actor inheritance or automatic enrollment",
+    "forbid": "Matching by display name",
+    "profile": "core"
+  },
+  {
+    "id": "C135",
+    "runtime_ticket": "X01",
+    "source": "H03",
+    "given": "One attested bootstrap challenge",
+    "when": "Reuse challenge or change local peer",
+    "expect": "One enrolled workload, replacement peer denied",
+    "forbid": "Trust based on loopback",
+    "profile": "core"
+  },
+  {
+    "id": "C136",
+    "runtime_ticket": "X02",
+    "source": "H04",
+    "given": "Pending result under newly revoked key",
+    "when": "Apply after revocation",
+    "expect": "Quarantine and preserve audit evidence",
+    "forbid": "Promotion based on earlier grant",
+    "profile": "core"
+  },
+  {
+    "id": "C137",
+    "runtime_ticket": "K02",
+    "source": "H05",
+    "given": "One committed RPC and lost reply",
+    "when": "Refresh times and retry the same key",
+    "expect": "Original logical disposition, fresh correlation",
+    "forbid": "Second execution",
+    "profile": "core"
+  },
+  {
+    "id": "C138",
+    "runtime_ticket": "K05",
+    "source": "H06",
+    "given": "Two simultaneous begins and later redaction",
+    "when": "Race then reuse after expiry",
+    "expect": "One winning dispatch, tombstone rejects reuse",
+    "forbid": "Erasing operation identity",
+    "profile": "core"
+  },
+  {
+    "id": "C139",
+    "runtime_ticket": "K03",
+    "source": "H07",
+    "given": "Two-part 8388609-byte object",
+    "when": "Upload second part first, repeat, resume and complete",
+    "expect": "One object of correct digest and size",
+    "forbid": "Accepting changed part",
+    "profile": "core"
+  },
+  {
+    "id": "C140",
+    "runtime_ticket": "K03",
+    "source": "H08",
+    "given": "One reserved quota balance and legal hold",
+    "when": "Race allocation then collect after 30 days",
+    "expect": "No overbooking and held evidence retained",
+    "forbid": "GC while held",
+    "profile": "core"
+  },
+  {
+    "id": "C141",
+    "runtime_ticket": "B03",
+    "source": "H09",
+    "given": "Five indexed assertion mutations",
+    "when": "Check signature, time, reuse, binding and generation",
+    "expect": "Exact five indexed rejections, zero grants",
+    "forbid": "Reusing an earlier wait",
+    "profile": "future"
+  },
+  {
+    "id": "C142",
+    "runtime_ticket": "B02",
+    "source": "H10",
+    "given": "Valid target, expired MFA assurance",
+    "when": "Approve at 301 seconds and with fresh MFA",
+    "expect": "First refused, fresh eligible decision signs once",
+    "forbid": "Client-created grant",
+    "profile": "future"
+  },
+  {
+    "id": "C143",
+    "runtime_ticket": "K05",
+    "source": "H11",
+    "given": "TWD 2850000 and account revision 3",
+    "when": "Change scale to 2 or revise account",
+    "expect": "Reject both, unchanged mapping yields exactly 2850000 TWD",
+    "forbid": "Implicit rounding",
+    "profile": "application"
+  },
+  {
+    "id": "C144",
+    "runtime_ticket": "K05",
+    "source": "H12",
+    "given": "Same invoice ID, changed source bytes",
+    "when": "Recompute all role digests",
+    "expect": "Different approval target requires new decision",
+    "forbid": "Accept old evidence",
+    "profile": "application"
+  },
+  {
+    "id": "C145",
+    "runtime_ticket": "K01",
+    "source": "H13",
+    "given": "Nested unknown keyword or unbounded integer",
+    "when": "Compile registry",
+    "expect": "Reject offending port before release",
+    "forbid": "Accept unrestricted schemas",
+    "profile": "core"
+  },
+  {
+    "id": "C146",
+    "runtime_ticket": "K01",
+    "source": "H14",
+    "given": "B02 with quorum 2, delegation, return or unsupported agent",
+    "when": "Attempt publication for each",
+    "expect": "Each rejected independently",
+    "forbid": "Silently changing decisions",
+    "profile": "core"
+  },
+  {
+    "id": "C147",
+    "runtime_ticket": "X02",
+    "source": "H15",
+    "given": "Missing call_cas or major 2",
+    "when": "Register then retry with approved 1.3",
+    "expect": "Reject incompatible offers, pin compatible digest",
+    "forbid": "Fallback to weaker version",
+    "profile": "core"
+  },
+  {
+    "id": "C148",
+    "runtime_ticket": "F12",
+    "source": "H16",
+    "given": "Remove x-permission or x-worker-transport",
+    "when": "Validate extension policy",
+    "expect": "Fail operation coverage with exact pointer",
+    "forbid": "Assuming standard tooling enforces extensions",
+    "profile": "core"
+  },
+  {
+    "id": "C149",
+    "runtime_ticket": "X01",
+    "source": "H17",
+    "given": "Kernel and controller logins",
+    "when": "Lock scopes and race first generation",
+    "expect": "Both required locks allowed, only one generation 1",
+    "forbid": "Business column update",
+    "profile": "core"
+  },
+  {
+    "id": "C150",
+    "runtime_ticket": "X02",
+    "source": "H18",
+    "given": "15-second RPC lifetime",
+    "when": "Test future offset +2s, +2.000001s and exact expiry",
+    "expect": "Only first admissible with other guards valid",
+    "forbid": "Extending the lease",
+    "profile": "core"
+  },
+  {
+    "id": "C151",
+    "runtime_ticket": "X02",
+    "source": "H19",
+    "given": "Active remote handle",
+    "when": "Rebind, collide within connector, jump version, reopen terminal",
+    "expect": "Reject all four, allow same reference across independent connectors",
+    "forbid": "Mutable terminal disposition",
+    "profile": "core"
+  },
+  {
+    "id": "C152",
+    "runtime_ticket": "X02",
+    "source": "H20",
+    "given": "Current version 1",
+    "when": "Submit CLOSED, disposition, stale expectedVersion then ACTIVE",
+    "expect": "Reject first three, one event at v2",
+    "forbid": "Worker closes journal",
+    "profile": "core"
+  },
+  {
+    "id": "C153",
+    "runtime_ticket": "X03",
+    "source": "H21",
+    "given": "Invalid invocation path or unknown handler",
+    "when": "Compare HTTP and gRPC",
+    "expect": "Uniform token grammar and mapped error family",
+    "forbid": "Divergent SDK retries",
+    "profile": "core"
+  },
+  {
+    "id": "C154",
+    "runtime_ticket": "X05",
+    "source": "H22",
+    "given": "Certified client with empty logs",
+    "when": "Repeat with nonzero callback or another workerId",
+    "expect": "Only benign approved fields normalize",
+    "forbid": "Arbitrary unknown fields",
+    "profile": "compatibility"
+  },
+  {
+    "id": "C155",
+    "runtime_ticket": "X02",
+    "source": "H23",
+    "given": "Matching command with later deadline",
+    "when": "ACK at 59 seconds and 60 seconds after fencing",
+    "expect": "First records receipt only, second rejected",
+    "forbid": "Renew or restore authority",
+    "profile": "core"
+  },
+  {
+    "id": "C156",
+    "runtime_ticket": "X04",
+    "source": "H24",
+    "given": "Core and distributed ready, external adapters untested",
+    "when": "Start pure fork and request Temporal",
+    "expect": "Native path eligible, optional connector refused",
+    "forbid": "Implicit preview or live migration",
+    "profile": "core"
+  },
+  {
+    "id": "C157",
+    "runtime_ticket": "F12",
+    "source": "H25",
+    "given": "Purpose-bound public fixture keys",
+    "when": "Verify test signatures then use in production",
+    "expect": "Test controls pass and production rejects",
+    "forbid": "Custom public key fallback",
+    "profile": "core"
+  },
+  {
+    "id": "C158",
+    "runtime_ticket": "F11",
+    "source": "H26",
+    "given": "Seven role groups and scoped fixtures",
+    "when": "Race quota, holds and independent role checks",
+    "expect": "No leakage or double release, record renewal benchmark separately",
+    "forbid": "Runtime sign-off from static checks",
+    "profile": "core"
+  },
+  {
+    "id": "C159",
+    "runtime_ticket": "X01",
+    "source": "S01",
+    "given": "One scoped worker and signed revision with three replicas",
+    "when": "Enroll pod1, pod2 and pod3 against the same manifest",
+    "expect": "Three distinct live sessions share one pool and one target",
+    "forbid": "Per-Pod publication or worker alias",
+    "profile": "core"
+  },
+  {
+    "id": "C160",
+    "runtime_ticket": "X01",
+    "source": "S02",
+    "given": "Three replicas and two slots each",
+    "when": "Set total to seven, both rollout bounds to zero, or swap manifest after signing",
+    "expect": "Reject each independently before registration",
+    "forbid": "Partial revision",
+    "profile": "core"
+  },
+  {
+    "id": "C161",
+    "runtime_ticket": "X01",
+    "source": "S03",
+    "given": "Two distinct challenges and one copied attestation",
+    "when": "Replay challenge from a different instance and reconnect the original",
+    "expect": "Deny copy and preserve original session under valid proof",
+    "forbid": "Transferable identity",
+    "profile": "core"
+  },
+  {
+    "id": "C162",
+    "runtime_ticket": "X02",
+    "source": "S04",
+    "given": "pod1 draining while pod2 and pod3 are active",
+    "when": "Race a second live pod1 and advertise pod2",
+    "expect": "Duplicate fails 23505 and pod2 advances exactly one sequence",
+    "forbid": "Set-wide fencing",
+    "profile": "core"
+  },
+  {
+    "id": "C163",
+    "runtime_ticket": "X04",
+    "source": "S05",
+    "given": "Zero pods then five eligible one-slot tasks with total cap four",
+    "when": "Wake, sample, claim concurrently, then observe twenty idle samples",
+    "expect": "Recommend two pods, admit four, hold fifth, reach zero only after idle and recovery checks",
+    "forbid": "Quota multiplied by replicas",
+    "profile": "core"
+  },
+  {
+    "id": "C164",
+    "runtime_ticket": "X04",
+    "source": "S06",
+    "given": "Three ready instances with surge one and unavailable zero",
+    "when": "Introduce revision two, fail its readiness then roll back",
+    "expect": "At most four live, no healthy source retired early, rollback advances generation",
+    "forbid": "Attempt adoption or downgrade of generation",
+    "profile": "core"
+  },
+  {
+    "id": "C165",
+    "runtime_ticket": "X02",
+    "source": "S07",
+    "given": "replica-bindings.json on a clean account",
+    "when": "Compare all names, cancel pod2 and inject a simulated short-name collision",
+    "expect": "One shared work consumer, three distinct cancel filters, only pod2 notified, collision refused",
+    "forbid": "Fallback consumer or sibling delivery",
+    "profile": "application"
+  },
+  {
+    "id": "C166",
+    "runtime_ticket": "K03",
+    "source": "S08",
+    "given": "Session s1 owns an epoch and s2 presents its grant",
+    "when": "Attempt renewal, result, artifact, callback and effect begin as s2",
+    "expect": "Deny mismatched holder, retain original lease and zero provider writes",
+    "forbid": "Authority from set membership",
+    "profile": "core"
+  },
+  {
+    "id": "C167",
+    "runtime_ticket": "F11",
+    "source": "S09",
+    "given": "Generation one committed",
+    "when": "Insert five then race two authorized writers for two",
+    "expect": "23503 on gap, one committed two, other CAS conflict or 23505 on raw insert",
+    "forbid": "Gap or overwritten audit",
+    "profile": "core"
+  },
+  {
+    "id": "C168",
+    "runtime_ticket": "K03",
+    "source": "S10",
+    "given": "Claim at zero, renew at 20, replay at 40",
+    "when": "Sweep at 60 then 80 and replay history-loss-exhausted separately",
+    "expect": "One pulse, no run write on renew, live at 60, loss at 80, final loss retry_exhausted with cause and epoch",
+    "forbid": "Synthetic result, resurrection or second receipt",
+    "profile": "core"
+  },
+  {
+    "id": "C169",
+    "runtime_ticket": "X02",
+    "source": "S11",
+    "given": "Valid signed request with lifetime 15 seconds",
+    "when": "Test future offsets 2 and 2.000001 seconds then exact expiry",
+    "expect": "Accept boundary, signed 408 request_not_yet_valid then request_expired with matching serverTime and digest",
+    "forbid": "Clock leak before authentication",
+    "profile": "core"
+  },
+  {
+    "id": "C170",
+    "runtime_ticket": "F12",
+    "source": "S12",
+    "given": "Two valid detached signatures with swapped purpose keys",
+    "when": "Verify wrong-purpose and wrong-reply-purpose controls",
+    "expect": "KEY_PURPOSE at /jws for both before dispatch",
+    "forbid": "Trust by algorithm alone",
+    "profile": "core"
+  },
+  {
+    "id": "C171",
+    "runtime_ticket": "X02",
+    "source": "S13",
+    "given": "Fenced connector, strict Conductor listener and aged feasible backlog",
+    "when": "Attempt terminal mutation, update-v2 and ordering after seven minutes",
+    "expect": "23514, unsupported route denied, FIFO with stable ID tie break. Also require C151 and C154",
+    "forbid": "Remote rebind, shim bypass or permanent priority dominance",
+    "profile": "core"
+  },
+  {
+    "id": "C172",
+    "runtime_ticket": "F12",
+    "source": "S14",
+    "given": "Fresh reader and all machine contracts",
+    "when": "Trace registration through claim, reply loss, lease loss, cancellation and effect reconciliation",
+    "expect": "One native path, consistent purposes and history profile, one external write after lookup",
+    "forbid": "Worker HTTP fallback or second transfer",
+    "profile": "core"
+  },
+  {
+    "id": "C173",
+    "runtime_ticket": "F11",
+    "source": "D01",
+    "given": "Renew, advertise and observe with one command and one business receipt",
+    "when": "Advance 25 hours and run cleanup twice",
+    "expect": "Expired pulses gone, both permanent keys remain, second job deletes zero",
+    "forbid": "Deleting an operation identity",
+    "profile": "core"
+  },
+  {
+    "id": "C174",
+    "runtime_ticket": "K03",
+    "source": "D02",
+    "given": "An open attempt at sequence 7",
+    "when": "Replay 7, mutate 7, skip to 9, then replay 6 after purge",
+    "expect": "Original response once, key_reuse for mutation and sequence_conflict for the gap and stale value",
+    "forbid": "Extending a lease on replay",
+    "profile": "core"
+  },
+  {
+    "id": "C175",
+    "runtime_ticket": "X02",
+    "source": "D03",
+    "given": "Three fresh observations at generation 1, replicas three, max five",
+    "when": "Publish replicas five with generation 2 and floor 1, drop hints, then disable at 3",
+    "expect": "Existing replicas claim continuously until disable. Floor becomes 3 and old reports fail",
+    "forbid": "Claim blackout solely from a count change",
+    "profile": "core"
+  },
+  {
+    "id": "C176",
+    "runtime_ticket": "X01",
+    "source": "D04",
+    "given": "Bootstrap-only identity, issuer and two sibling sessions",
+    "when": "Redeem, reconnect, rotate, then fail rotation",
+    "expect": "New session proves sync, sibling access denied, stop pulls before expiry",
+    "forbid": "Wildcard session ACL or broker secrets in receipts",
+    "profile": "core"
+  },
+  {
+    "id": "C177",
+    "runtime_ticket": "X02",
+    "source": "D05",
+    "given": "A fenced session with a pending cancellation",
+    "when": "Wait for grace and durable disposition, restart controller midway",
+    "expect": "Only its durable removed within 300 seconds of eligibility, retry harmless",
+    "forbid": "Deleting a shared work consumer",
+    "profile": "core"
+  },
+  {
+    "id": "C178",
+    "runtime_ticket": "K05",
+    "source": "D06",
+    "given": "Pending external write bound to an enabled resource at revision 3",
+    "when": "Publish disabled 4 before begin, then reverse the winning transaction in another trial",
+    "expect": "First trial yields precondition_failed and zero calls. Second preserves the authorized dispatch for recovery",
+    "forbid": "Silent rebinding or automatic resend",
+    "profile": "core"
+  },
+  {
+    "id": "C179",
+    "runtime_ticket": "K02",
+    "source": "D07",
+    "given": "Two unrelated sessions in the same scope",
+    "when": "Hold a fence on one while renewing the other, then revoke scope",
+    "expect": "Other renewal progresses before revocation. After revocation both denied",
+    "forbid": "Unrelated session stalls on an exclusive namespace lock",
+    "profile": "core"
+  },
+  {
+    "id": "C180",
+    "runtime_ticket": "X01",
+    "source": "D08",
+    "given": "Three active of three and one allowed surge",
+    "when": "Attempt a fourth without rollout, then with an actual predecessor and a fifth",
+    "expect": "First and fifth fail 23514. Surge allowed during replacement. Closing decrements once",
+    "forbid": "Negative or reset counter on generation change",
+    "profile": "core"
+  },
+  {
+    "id": "C181",
+    "runtime_ticket": "F11",
+    "source": "D09",
+    "given": "Expired pulse and redactable command explicitly covered by two namespace holds for heartbeat and command",
+    "when": "Release only one, attempt deletion, release second and repeat",
+    "expect": "First removes zero and redaction fails. Second deletes only eligible detail and preserves tombstone",
+    "forbid": "Cross-scope purge or changing the original cutoff",
+    "profile": "core"
+  },
+  {
+    "id": "C182",
+    "runtime_ticket": "K02",
+    "source": "D10",
+    "given": "Final retryable loss at epoch three",
+    "when": "Replay history-loss-exhausted and remove its loss member in a mutation",
+    "expect": "Original records lease_expired and epoch 3. Mutation fails semantic replay",
+    "forbid": "Synthetic result or ambiguous terminal loss",
+    "profile": "core"
+  },
+  {
+    "id": "C183",
+    "runtime_ticket": "F12",
+    "source": "D11",
+    "given": "Only native Runtime enabled",
+    "when": "Trace register, grant and handler credentials and inspect C163",
+    "expect": "Runtime alone registers, signed RPC grant only, C163 says total cap four",
+    "forbid": "Application process receives broker keys",
+    "profile": "core"
+  },
+  {
+    "id": "C184",
+    "runtime_ticket": "X04",
+    "source": "D12",
+    "given": "1000 running tasks and 50 active sessions for one day",
+    "when": "Count steady periodic writes without retries",
+    "expect": "4320000 renewals and 576000 session pulses. Report indexed size and WAL separately",
+    "forbid": "Treating an illustrative byte rate as a guarantee",
+    "profile": "core"
+  },
+  {
+    "id": "C185",
+    "runtime_ticket": "X04",
+    "source": "D13",
+    "given": "Crash after consumer creation before recording READY",
+    "when": "Reconcile twice and introduce a different filter with the same name",
+    "expect": "Adopt only verified owned state, quarantine mismatched filter and converge once",
+    "forbid": "Granting claims based on broker presence",
+    "profile": "core"
+  },
+  {
+    "id": "C186",
+    "runtime_ticket": "X04",
+    "source": "D14",
+    "given": "Constant load for 48 hours and a separate seven-day simulation",
+    "when": "Rotate keys and partitions, inject outages and holds",
+    "expect": "Show bounded eligible age and zero stale promotion, report percentile and recovery traces",
+    "forbid": "Averages replacing tail latency or silent evidence loss",
+    "profile": "core"
+  },
+  {
+    "id": "C187",
+    "runtime_ticket": "F12",
+    "source": "D15",
+    "given": "Remove applications and planning/history",
+    "when": "Install six core scripts and validate core schemas and APIs",
+    "expect": "No domain type, table, plugin or seed required",
+    "forbid": "Mandatory application imports",
+    "profile": "core"
+  },
+  {
+    "id": "C188",
+    "runtime_ticket": "K05",
+    "source": "D16",
+    "given": "Fake publication adapter commits then loses its reply",
+    "when": "Kill Runtime, restart and query by stable key",
+    "expect": "One provider write, one confirmation, one output, no second send",
+    "forbid": "Treating timeout as failure",
+    "profile": "core"
+  },
+  {
+    "id": "C189",
+    "runtime_ticket": "K05",
+    "source": "D17",
+    "given": "Two independent issuer and effect sessions",
+    "when": "Race a newer enabled publication against an old approved dispatch",
+    "expect": "Exactly one ordering, stale version rejected even when both are enabled",
+    "forbid": "Unconditional write after stale preflight",
+    "profile": "core"
+  },
+  {
+    "id": "C190",
+    "runtime_ticket": "F05",
+    "source": "D18",
+    "given": "A pinned signed package and an active unresolved operation",
+    "when": "Swap resolver digest, revoke signer, request removal",
+    "expect": "Reject altered publication and future starts. Preserve verifier and evidence for recovery",
+    "forbid": "Loading executable code from the workflow",
+    "profile": "core"
+  },
+  {
+    "id": "C191",
+    "runtime_ticket": "F11",
+    "source": "D19",
+    "given": "Clean core and two scoped tenants",
+    "when": "Install optional storage in a separate schema and probe cross-scope writes",
+    "expect": "Core catalog unchanged, scoped denied rows and no new kernel permissions",
+    "forbid": "Extension owns a core migration",
+    "profile": "core"
+  },
+  {
+    "id": "C192",
+    "runtime_ticket": "F12",
+    "source": "D20",
+    "given": "A standalone core bundle and four isolated application packages",
+    "when": "Run core without any application and score each optional gate independently",
+    "expect": "Core report independent, unexecuted profiles remain unverified",
+    "forbid": "Claiming application certification from core evidence",
+    "profile": "core"
+  },
+  {
+    "id": "C193",
+    "source": "D46-01",
+    "runtime_ticket": "K01",
+    "profile": "core",
+    "given": "Applications removed, isolated k05_fixture and pinned evidence",
+    "when": "Compile publish and fork independently",
+    "expect": "Three publication levels and one protected consumer. Reject the fixture-only input grant outside the sandbox",
+    "forbid": "Registry fallback or live grant issuance"
+  },
+  {
+    "id": "C194",
+    "source": "D46-02",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "The publication source, IR, signed extension and selected session",
+    "when": "Verify through publish-begin-rpc and replay success and lost reply independently",
+    "expect": "One send, one confirmation, one exit in each. Lost reply adds one lookup and consecutive imports 1 through 5",
+    "forbid": "Second provider send or missing pin accepted"
+  },
+  {
+    "id": "C195",
+    "source": "D46-03",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "Valid selection, three replicas and current operation",
+    "when": "Compare five corrected files and inject a signed stale offer",
+    "expect": "Reject stale-offer and stale-operation at their specified pointers",
+    "forbid": "Accepting signed but stale data"
+  },
+  {
+    "id": "C196",
+    "source": "D46-04",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "Change the publish schema digest in a disposable copy",
+    "when": "Walk the reverse closure then add a cycle",
+    "expect": "Release, claim, evidence and histories marked dirty. Reject cycle",
+    "forbid": "Signing before dependencies stabilize"
+  },
+  {
+    "id": "C197",
+    "source": "D46-05",
+    "runtime_ticket": "F05",
+    "profile": "core",
+    "given": "Validly signed release with empty policies",
+    "when": "Resolve protected node and validate against extension",
+    "expect": "EXTENSION_PIN at /payload/policies/publish. Pure fork accepts empty map",
+    "forbid": "An unpinned effect"
+  },
+  {
+    "id": "C198",
+    "source": "D46-06",
+    "runtime_ticket": "F11",
+    "profile": "core",
+    "given": "A held prefix and 5001 eligible rows, an unassigned scope and fresh data",
+    "when": "Use only the assigned retention login then disable its directory assignment",
+    "expect": "Batches 5000,1,0. Assignment revocation excludes further rows. Response and direct leaf reads denied",
+    "forbid": "Owner credentials or held prefix starvation"
+  },
+  {
+    "id": "C199",
+    "source": "D46-07",
+    "runtime_ticket": "F11",
+    "profile": "core",
+    "given": "Two runs, shared artifact, two holds on one case without heartbeat",
+    "when": "Clean, explicitly hold run heartbeat, release only one artifact hold",
+    "expect": "Routine pulses removed, targeted renew preserved, unrelated session data expires and shared object survives",
+    "forbid": "Scope-wide implicit freeze"
+  },
+  {
+    "id": "C200",
+    "source": "D46-08",
+    "runtime_ticket": "X01",
+    "profile": "core",
+    "given": "Healthy credential aged 900 seconds and a fresh session",
+    "when": "Block issuer for 600 seconds, keep broker and revocation available",
+    "expect": "Continue timely renewals, no degraded claims, reconnect within spread and resume after sync",
+    "forbid": "Extending expiry or using bootstrap credentials"
+  },
+  {
+    "id": "C201",
+    "source": "D46-09",
+    "runtime_ticket": "X04",
+    "profile": "core",
+    "given": "Many credential ages, one revoked session, one overdue session",
+    "when": "Fail issuance, restore with a bounded queue and jitter",
+    "expect": "Revoke immediately, fence expired credentials, recover healthy sessions under the rate bound",
+    "forbid": "Simultaneous unbounded pulls or duplicate effects"
+  },
+  {
+    "id": "C202",
+    "source": "D46-10",
+    "runtime_ticket": "F11",
+    "profile": "core",
+    "given": "Install at a UTC boundary and repeat planning after 30 days",
+    "when": "Inspect contiguous bounds, intentionally remove a future test leaf",
+    "expect": "94 initial leaves, each forced RLS, alert on gap, idempotent repair to day 90",
+    "forbid": "Default partition or owner granted to Runtime"
+  },
+  {
+    "id": "C203",
+    "source": "D46-11",
+    "runtime_ticket": "X04",
+    "profile": "core",
+    "given": "Critical coverage with outstanding leases and no maintenance connection",
+    "when": "Advance to uncovered day, retry and restore",
+    "expect": "Reject uncovered writes without watermark change, canary before controlled restart",
+    "forbid": "Silent partition bypass or missed alert"
+  },
+  {
+    "id": "C204",
+    "source": "D46-12",
+    "runtime_ticket": "K02",
+    "profile": "core",
+    "given": "All independent traces and frozen clocks",
+    "when": "Replay each and permute an effect version or remove a loss cause",
+    "expect": "Exact final states, sequence, output digest and send counts. Mutations rejected",
+    "forbid": "Joining after branch failure"
+  },
+  {
+    "id": "C205",
+    "source": "D46-13",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "Changed grant schema or signed protocol offer",
+    "when": "Compute impacted paths, ticket gates and regression set",
+    "expect": "Nested RPC grant and all dependent projections reviewed before publication",
+    "forbid": "Reusing a stale signed wrapper"
+  },
+  {
+    "id": "C206",
+    "source": "D46-14",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "A fresh checkout and empty evidence store",
+    "when": "Remove publish-claim then restore it with an invalid digest",
+    "expect": "Both trials block K05. Restore verified chain to allow specification work only",
+    "forbid": "Reporting integration PASS from fixture presence"
+  },
+  {
+    "id": "C207",
+    "source": "D47-01",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "Live session and auto profile",
+    "when": "Lose reply and confirm the original receipt at 4s",
+    "expect": "One atomic claim and resume by system_reconciler, one live result and exit",
+    "forbid": "Human command or second send"
+  },
+  {
+    "id": "C208",
+    "source": "D47-02",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "External token attempting to name the internal actor",
+    "when": "Submit forged-system-actor then try valid adoption without extra authority",
+    "expect": "400 malformed_request then 403 permission_denied for visible incident",
+    "forbid": "Internal privilege from claims"
+  },
+  {
+    "id": "C209",
+    "source": "D47-03",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "Matching confirmation with a suspended run or cancelled run",
+    "when": "Import every version then present a proposal",
+    "expect": "Suspension defers promotion, cancellation fences it permanently",
+    "forbid": "Exit on confirmation alone"
+  },
+  {
+    "id": "C210",
+    "source": "D47-04",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "Delayed trace and independent owner",
+    "when": "At 1200s adopt twice with same key, then alter output under that key",
+    "expect": "One adoption, replayed response, then 409 key_reuse. Fresh altered evidence gives 422 invalid_evidence on a fresh claimed fixture",
+    "forbid": "New epoch, provider send or synthetic worker result"
+  },
+  {
+    "id": "C211",
+    "source": "D47-05",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "Eligible system and human see OPEN v1",
+    "when": "Commit each first in separate trials, lose winner response",
+    "expect": "Human first leaves CLAIMED v2, system first leaves RESOLVED v3 and human gets 409 stale_version",
+    "forbid": "Second decision or orphan automatic claim"
+  },
+  {
+    "id": "C212",
+    "source": "D47-06",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "Unknown at second 2, default budget",
+    "when": "Return inconclusive results immediately, restart after reservation two, try at window equality",
+    "expect": "Start slots at seconds 3,5,9 at most, escalate once on exhaustion. Reject further calls at second 32",
+    "forbid": "Budget reset, negative proof from absence or write retry"
+  },
+  {
+    "id": "C213",
+    "source": "D47-07",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "Commit then kill Runtime at 2001ms",
+    "when": "Let session expire and replay a stale proposal after restart",
+    "expect": "No exit before adoption, exactly one after it. One write, one lookup and zero ResultAccepted",
+    "forbid": "Inherited grant or output from stale proposal"
+  },
+  {
+    "id": "C214",
+    "source": "D47-08",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "All schedules including replacement and partial failure",
+    "when": "Drive without history access then remove one referenced payload",
+    "expect": "Reject broken input as UNRESOLVED_PAYLOAD before execution, verify stale and duplicate probes have zero new events",
+    "forbid": "Driving from expected rows"
+  },
+  {
+    "id": "C215",
+    "source": "D47-09",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "Same millisecond claims and virtual UTC",
+    "when": "Reverse fork claims with the matching schedule then duplicate order 2",
+    "expect": "Both legal schedules match their own digests, repeated order rejected before start",
+    "forbid": "Host clock or implicit tie break"
+  },
+  {
+    "id": "C216",
+    "source": "D47-10",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "Auto trace with one confirmed effect",
+    "when": "Append an extra provider write_received despite identical graph history, then omit provider stream",
+    "expect": "FAIL on excess calls, BLOCKED without evidence",
+    "forbid": "Deriving counts from history"
+  },
+  {
+    "id": "C217",
+    "source": "D47-11",
+    "runtime_ticket": "F11",
+    "profile": "core",
+    "given": "Issuer in a scope with a case, run, task, effect and artifact",
+    "when": "Insert valid targets then unknown, foreign-only ID and missing artifact revision",
+    "expect": "Success for local targets, 23503 for missing references, 23514 for absent anchor. Preserve other rows",
+    "forbid": "An active ghost hold or foreign scope disclosure"
+  },
+  {
+    "id": "C218",
+    "source": "D47-12",
+    "runtime_ticket": "F11",
+    "profile": "core",
+    "given": "Two logins and expired matching data",
+    "when": "Race placement against deletion and redaction in both orders, roll back each first writer separately",
+    "expect": "Hold first protects both. Cleanup first reports prior loss. Rollback grants no protection or deletion. Retry under fresh snapshot",
+    "forbid": "Stale snapshot purge or fabricated restoration"
+  },
+  {
+    "id": "C219",
+    "source": "E47-01",
+    "runtime_ticket": "F11",
+    "profile": "core",
+    "given": "Artifact hold, missing-anchor and ordinary case controls",
+    "when": "Validate each through standalone and embedded components",
+    "expect": "Both return accept, reject, accept in order. Only artifact targets require anchorRevision",
+    "forbid": "Accepting an unknown artifact revision at persistence"
+  },
+  {
+    "id": "C220",
+    "source": "E47-02",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "All 36 component pairs",
+    "when": "Expand local references then compare. Remove RetentionHold anchorRevision in a copy",
+    "expect": "Clean pass, then COMPONENT_DRIFT at /components/schemas/RetentionHold. Missing pair also fails",
+    "forbid": "Ignoring an unreferenced component"
+  },
+  {
+    "id": "C221",
+    "source": "E47-03",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "Three malformed shapes and one broken local reference",
+    "when": "Check forged-system-actor, missing-anchor, zero-budget and missing-payload in order",
+    "expect": "INVALID_SCHEMA at /actor, /target/anchorRevision and /maxLookups. UNRESOLVED_PAYLOAD at /steps/0/payloadRef",
+    "forbid": "Library-specific validation messages as codes"
+  },
+  {
+    "id": "C222",
+    "source": "E47-04",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "Fresh claimed inc1 under manual policy with verified output",
+    "when": "Submit changed-output under an unused key",
+    "expect": "Shape passes. State check fails at /output with 422 invalid_evidence. Incident stays claimed",
+    "forbid": "Decision, token or second send"
+  },
+  {
+    "id": "C223",
+    "source": "E47-05",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "All 24 active negative fixtures",
+    "when": "Delete a registry entry then restore it and change the permitted phase",
+    "expect": "Fail preflight on unknown reason and disallowed phase independently, before running controls",
+    "forbid": "Silently accepting any phase for a known code"
+  },
+  {
+    "id": "C224",
+    "source": "E47-06",
+    "runtime_ticket": "F11",
+    "profile": "core",
+    "given": "Three-call profile and committed slot 1",
+    "when": "Try 5, 3, duplicate 1 then legal 2 and 3 followed by 4 at due times",
+    "expect": "23514, 23514, 23505, success, success, 23514. Exactly three rows",
+    "forbid": "Gaps, spending on rollback or a fourth reservation"
+  },
+  {
+    "id": "C225",
+    "source": "E47-07",
+    "runtime_ticket": "F11",
+    "profile": "core",
+    "given": "Two connections, same scoped effect plus a second run",
+    "when": "Run all lookup probes, race the next ordinal in both commit orders and roll back the first winner",
+    "expect": "At most one committed slot per ordinal. Loser rechecks after lock. Rollback permits one successor. At cutoff reject even after waiting",
+    "forbid": "Duplicate network sends, forged origin or cross-run budget"
+  },
+  {
+    "id": "C226",
+    "source": "E47-08",
+    "runtime_ticket": "K05",
+    "profile": "core",
+    "given": "Automatic settlement committed at 4s",
+    "when": "Kill at 5s, expire at 45s, restart at 46s, replay stale result and adopt inc2 at 62s",
+    "expect": "One write, lookup, automatic resolution, adoption and exit. Two human commands. No ResultAccepted",
+    "forbid": "Reopening inc1, reusing its evidence or dispatching again"
+  },
+  {
+    "id": "C227",
+    "source": "E47-09",
+    "runtime_ticket": "F12",
+    "profile": "core",
+    "given": "Original catalog, schema and 18 history pairs",
+    "when": "Compare base pins, then add an event kind under the old revision in a copy",
+    "expect": "Unchanged frozen bytes pass. Changed kind fails compatibility preflight before replay. Retain prior reader",
+    "forbid": "Using an errata label to change event semantics"
+  }
+]

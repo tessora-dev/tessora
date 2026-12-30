@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "action": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*$"
+    },
+    "authority": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "approvalRole": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "matcher": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "assertion": {
+      "type": "string",
+      "enum": [
+        "invoice.matched"
+      ]
+    },
+    "payloadType": {
+      "type": "string",
+      "enum": [
+        "Match"
+      ]
+    },
+    "evidenceRoles": {
+      "const": [
+        "po",
+        "receipt",
+        "invoice"
+      ]
+    },
+    "independentOf": {
+      "const": [
+        "requester",
+        "buyer",
+        "award_approver"
+      ]
+    },
+    "manualRole": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "manualIndependentOf": {
+      "const": [
+        "requester",
+        "buyer",
+        "award_approver",
+        "finance"
+      ]
+    },
+    "manualTTLSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 900
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "action",
+    "authority",
+    "approvalRole",
+    "matcher",
+    "assertion",
+    "payloadType",
+    "evidenceRoles",
+    "independentOf",
+    "manualRole",
+    "manualIndependentOf",
+    "manualTTLSeconds"
+  ],
+  "additionalProperties": false
+}

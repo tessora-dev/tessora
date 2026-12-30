@@ -1,0 +1,8 @@
+{
+  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+  "stubs": [
+    "sha256:c85066d12bfd0f56e93980463f70ea9a3d9dfad0d734fb9f5ad94994e9fce92d"
+  ],
+  "calls": 0,
+  "billed": 0
+}

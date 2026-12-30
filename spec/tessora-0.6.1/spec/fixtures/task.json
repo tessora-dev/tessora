@@ -1,0 +1,22 @@
+{
+  "id": "gate1",
+  "caseId": "case1",
+  "node": "review",
+  "revision": 1,
+  "generation": 1,
+  "version": 1,
+  "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+  "state": "OPEN",
+  "seats": [
+    {
+      "id": "seat1",
+      "principal": "john",
+      "delegate": null,
+      "until": null,
+      "vote": null
+    }
+  ],
+  "policy": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060",
+  "directoryRevision": 7,
+  "due": "2026-12-19T01:00:00Z"
+}

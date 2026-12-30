@@ -1,0 +1,54 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "author": "alice",
+    "publisher": "pat",
+    "issued": "2026-12-19T00:00:00Z",
+    "roots": [
+      "sha256:cbe28d04807b76c9b0e57372ce253c4b41b200ae762549f201b096089beab73f"
+    ],
+    "entries": [
+      {
+        "kind": "schema",
+        "name": "reports@1.0.0",
+        "body": "sha256:73b27b73a899aba48234aaf383f1c4965d7a30732f1ff4d259fef618d7e2b393",
+        "requires": []
+      },
+      {
+        "kind": "schema",
+        "name": "mail@1.0.0",
+        "body": "sha256:13ba977762d56cdb8f04dd4026f2c7c5d3f3f55e78a6db9b337f5fd6c2cb33a2",
+        "requires": []
+      },
+      {
+        "kind": "capability",
+        "name": "research@1.0.0",
+        "body": "sha256:ee2156830bcea20a6a6528cf54bd236101722499e2e65c36e83ad05e8ee09374",
+        "requires": [
+          "sha256:1f627a5e5401163225fcae50fbc76519dcbd2745c24d142307db9f56d1b074b3",
+          "sha256:5d3381a4886b4c2da3464523b7d2935b2d2eb81522b382b45128a84857b9c784"
+        ]
+      },
+      {
+        "kind": "target",
+        "name": "research@1.0.0",
+        "body": "sha256:ab1a692b605b857aab302a4c992955274f9c7428a778090439493c2dceebe0dd",
+        "requires": [
+          "sha256:1f627a5e5401163225fcae50fbc76519dcbd2745c24d142307db9f56d1b074b3",
+          "sha256:5d3381a4886b4c2da3464523b7d2935b2d2eb81522b382b45128a84857b9c784"
+        ]
+      },
+      {
+        "kind": "binding",
+        "name": "research@1.0.0",
+        "body": "sha256:43c38ad2215f6d78d8ee10497cdd637eb17fb112bba2139653f2ea680c3e38bb",
+        "requires": [
+          "sha256:5f9cb9aee3ab751fde7cc48b87fc6b3067037eb1b212e050bef3d6c1517e401e",
+          "sha256:f607a533147dd56fa409681e985b141fde8881bae5586e3d2ef4f98acb2f8bf5"
+        ]
+      }
+    ]
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImJ1bmRsZTYwIiwidHlwIjoidGVzc29yYS1idW5kbGUtdjEifQ..EZPF13euEBHO89kkSfmhoRB8GGHemQVYIukOqq5JCWokrdg5CO5xHG4k9_ysc9EHU3F2lm0BLlMJW-sLUGKvDw"
+}

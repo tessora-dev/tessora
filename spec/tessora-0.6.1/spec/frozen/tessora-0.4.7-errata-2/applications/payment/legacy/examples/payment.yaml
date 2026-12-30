@@ -1,0 +1,46 @@
+apiVersion: tessora.io/v1alpha3
+name: payment@1.0.0
+inputs:
+  caseid: Token
+outputs:
+  receipt: Token
+nodes:
+- id: entry
+  type: start
+  needs: []
+- id: match
+  type: assertion
+  needs:
+  - entry
+  name: invoice.matched
+  sources:
+  - matcher
+  correlation: inputs.caseid
+  deadlineSeconds: 86400
+  payload: Match
+- id: finance
+  type: human
+  needs:
+  - match
+  role: finance
+  target: steps.match.intent
+  quorum: 1
+  slaSeconds: 86400
+  delegation: false
+  decisions:
+  - approve
+  - reject
+- id: pay
+  type: task
+  needs:
+  - finance
+  uses: pay@1.0.0
+  bind:
+    intent: steps.match.intent
+  grant: steps.finance.grant
+- id: exit
+  type: end
+  needs:
+  - pay
+  bind:
+    receipt: steps.pay.receipt

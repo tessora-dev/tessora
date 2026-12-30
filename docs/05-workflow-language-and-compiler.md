@@ -1,4 +1,7 @@
 # Workflow language and compiler
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** This chapter describes the `wf/v1` graph profile that `main` runs. The target source language is `tessora.io/v1alpha3`. Target design: [authoring](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/authoring.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 The editable format is the v1 structured graph profile in contracts/workflow.schema.json. Parse YAML 1.2 with duplicate keys, custom tags, aliases and implicit non-JSON values disabled. The JSON object is canonical. Every node declares its outgoing edges. End nodes have none. There is no fallthrough.
 
 ## Language rules

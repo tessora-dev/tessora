@@ -1,0 +1,9 @@
+{
+  "match": "sha256:75224048dd91f6f2b012403af8ec3efb503a7e93eaf407f8b5f30a55d5cde48f",
+  "installment": "part1",
+  "amount": 2850000,
+  "unit": "twd",
+  "beneficiary": "a",
+  "accountRevision": 3,
+  "award": "sha256:882ca18d471a4b9e3c15204f3280481c6acb5cb07d4bc4c40aeed83108b2efaa"
+}

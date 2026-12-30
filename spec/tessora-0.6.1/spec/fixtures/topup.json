@@ -1,0 +1,13 @@
+{
+  "action": "topup",
+  "budget": "root",
+  "profile": "sha256:a8eb420106f61160ed9e3de5d322f238d0347ad22b0d528ddfb33052d7823829",
+  "period": "p202612",
+  "ref": "extra",
+  "approval": "sha256:500e0f4f8156c75dc54cad466a710cfdf401e2d2973968653f4b4325b5ca362e",
+  "amount": {
+    "tokens": 1000,
+    "microUSD": 1000,
+    "calls": 10
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "edition": "0.4.7",
+  "status": "FROZEN",
+  "scope": [
+    "M0",
+    "M1"
+  ],
+  "source": "tessora.io/v1alpha3",
+  "interpreter": "0.4.1",
+  "runtime": "1.3",
+  "historyRevision": 3,
+  "eventCatalog": "sha256:95580ef7307aa400a6b57eea8c40823a6d090be4f59b7848c1bf5e341b919f7d",
+  "historySchema": "sha256:8bbd97d9935786692799af144f1fe6223f3ef3501e44dbe6c32d4c6c87dfba3b",
+  "goldenMatrix": "sha256:e963dce59d3f94e247b4a673caf718ce603367377837ac70b9384a0673ae9cb2",
+  "ddl": [
+    "docs/001-reference.sql",
+    "docs/002-runtime.sql",
+    "docs/003-execution.sql",
+    "docs/004-closure.sql",
+    "docs/005-scaling.sql",
+    "docs/006-operations.sql",
+    "docs/007-recovery.sql"
+  ],
+  "exceptions": [
+    "security",
+    "integrity",
+    "implementation_impossible"
+  ],
+  "runtimeEvidence": "NOT_RUN",
+  "authority": "planning/release-047.md"
+}

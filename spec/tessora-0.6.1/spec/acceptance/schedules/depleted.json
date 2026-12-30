@@ -1,0 +1,1673 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "actor": "coordinator",
+    "action": "open_session",
+    "subject": "s1",
+    "args": {
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "budget": "child",
+      "epoch": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 1,
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "epoch": 1,
+      "reservation": "sha256:3f58c66ff1dc98702d841fa8fc3d1214a36f27c34ed99ef845fdbccfd0552b69"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 1,
+      "response": "sha256:02255a1d55bcde2be02463cc307689fa0c02eb03fcd10b5aab097fd14e7133ee",
+      "proposal": "sha256:82e882df6872395e5ade9a1373d596888a0524a1bab95d1f0ff10309a5183952"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 1,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:07230db9c66ef01445e186987c3ec91b6ea25125d5522401a9c9912164cdc49a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 2,
+      "key": "sha256:81ccccf058e8902c7a544ce3247440a47e7659ee4c3e8a80452a2ebde5239d5d",
+      "epoch": 1,
+      "reservation": "sha256:d481c6eb2c5f841941299c14619545d4645d58bf2ed1ad0cb890e3b65b13736b"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 6,
+    "at": "2026-12-19T00:00:06Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 2,
+      "response": "sha256:8ade68db1cf0a48a82aa8ea670b16deaeec6e7c8707f4e273526c93472f997b0",
+      "proposal": "sha256:55b080debde3e76cb37f6ce02dd46cdf202ed8d9f821dac6d2da8b00f9ba2f59"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 7,
+    "at": "2026-12-19T00:00:07Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 2,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:afa8a116b2b123685043aba501565c431ffe38fe98f82fb70fe73db621e50a6d"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 8,
+    "at": "2026-12-19T00:00:09Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 3,
+      "key": "sha256:5effab0bf80b36290a4e3451340739632ef56c8ae17d4499527cd9ce866364b5",
+      "epoch": 1,
+      "reservation": "sha256:0e41aae7c9ab707880433e0710e5ef95e025c974fa08136543747e55a34fb959"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 9,
+    "at": "2026-12-19T00:00:10Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 3,
+      "response": "sha256:53dba5fd17fea5815b9991d0638bec4cffe7df6aca20659b875784aaeb4b7294",
+      "proposal": "sha256:96fb3c0c56ff87fb18de95ec5864ba5bc9d024dc3efa4b3404d87dcef217f688"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 10,
+    "at": "2026-12-19T00:00:11Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 3,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:77c2ba3bd0b19316aff24ac87e0f7fabdaa351920f4afbad61ab9e6bf4e31d04"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 11,
+    "at": "2026-12-19T00:00:13Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 4,
+      "key": "sha256:e913a430ea3980302dd8d444894feb52778311b8b2822e3de2737eb9616f7612",
+      "epoch": 1,
+      "reservation": "sha256:faa532e83403b4ff768039519fe06de4e821f3f2ea92b366146d2e5443377936"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 12,
+    "at": "2026-12-19T00:00:14Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 4,
+      "response": "sha256:6a04b07c1ae0246eb80fba2afc8b852cbf77470f67dd41bc3601539589267b7a",
+      "proposal": "sha256:1079172ff88593627696128b0f78b4bda3c02083ed81454811881d3543efc729"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 13,
+    "at": "2026-12-19T00:00:15Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 4,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:4a933178b47478da9607e9c937c872263ce7da80f4f4a750ccfde4b1cca4458c"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 14,
+    "at": "2026-12-19T00:00:17Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 5,
+      "key": "sha256:62a4ef3f1280d9a79eaf614fdf5a3fb6e704219035154cb92972d6752b76a2a3",
+      "epoch": 1,
+      "reservation": "sha256:7ffb3abf27d2e8861d1887be556c4c4703ce17dc4d5b7df877c07023779eb717"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 15,
+    "at": "2026-12-19T00:00:18Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 5,
+      "response": "sha256:b9c8b0c88887c8b2ee19d91bda4e76b5c2dafb4aa35e5f45a1bff675f5062309",
+      "proposal": "sha256:c8d6d8180148abc2b63666a84f4cc08edd1cddcb9ca8e15492719ed10c4ee059"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 16,
+    "at": "2026-12-19T00:00:19Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 5,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:43afb41997e47f5fda1be62a078b8c248e2b9f154eb880fc6b7c51190707f561"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 17,
+    "at": "2026-12-19T00:00:21Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 6,
+      "key": "sha256:2ab2493925ab9c60b7435eed21ec1a887200042de4cc41749a0830cedb9a5e26",
+      "epoch": 1,
+      "reservation": "sha256:10194f6666bdb009a13e8bdbd05e1bdb1bd5f5b599802826695f5b1661b3b566"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 18,
+    "at": "2026-12-19T00:00:22Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 6,
+      "response": "sha256:5e95f79981db29b1ef75b15a30e632645b8b1c7686793bc64bceaf2e0aa402dd",
+      "proposal": "sha256:3d475ad3c5b1ba9ce0ba1d9c38b51d6fa5ec050512d74883830039564c9ee778"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 19,
+    "at": "2026-12-19T00:00:23Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 6,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:78a8c2fbb84e6b574b9e7e18fdd6c0e957c37ef09e9923f5d4462cf5aa6ad806"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 20,
+    "at": "2026-12-19T00:00:25Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 7,
+      "key": "sha256:c5a41b14dbf27697fd24784097f6e53155f3481c8295d9760f2702f798f69005",
+      "epoch": 1,
+      "reservation": "sha256:373f08691cc5d0e3a2d0b24e817b105ef6b87d61a46e5bd4d20b019ed9209831"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 21,
+    "at": "2026-12-19T00:00:26Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 7,
+      "response": "sha256:b039666fd25e80fabd58d2b306a48d630913a2906bdcba40e7e35063282b0d45",
+      "proposal": "sha256:60e7bea13a3a64d94b5b11cdd429b383c5733982258bf7a63068cdb219c76b0e"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 22,
+    "at": "2026-12-19T00:00:27Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 7,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:19f59e16e0d0704845f2d3f0496b9b7641bb9cf81ba9162e857b97cc33c99bf9"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 23,
+    "at": "2026-12-19T00:00:29Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 8,
+      "key": "sha256:c6ced051fbe72666ddcdd3395e1f4e198f0d7e0697ae7187bfab0b28905cd990",
+      "epoch": 1,
+      "reservation": "sha256:f0de44c3bc0ac2eca8f42b94834f1a4d699969d9999caae94de7642a444e7cad"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 24,
+    "at": "2026-12-19T00:00:30Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 8,
+      "response": "sha256:bc158cf1b92cf8d61d1da2aedf6ce66d9c89f825edc92e45460ea3f3c917d915",
+      "proposal": "sha256:56f8f43aa3e10e3d2a3d0a3c675b6de27c92b7ec6f7bd44ff48290788740b047"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 25,
+    "at": "2026-12-19T00:00:31Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 8,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:506508c787cb101ab8d10d2b18fb0181bb6042679d9b64c767c651be29b7f4bd"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 26,
+    "at": "2026-12-19T00:00:33Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 9,
+      "key": "sha256:16f2189d1f2ea7af2715142238f986a926f619e7f3f492a70eb178ec3fe87517",
+      "epoch": 1,
+      "reservation": "sha256:0e77c882008f1afd525197f413d36b06fc0352a5dca6152fe693f471d34ea873"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 27,
+    "at": "2026-12-19T00:00:34Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 9,
+      "response": "sha256:a05966e60257030f7422af732dc5aff109a3f93e261c35c11d1410db41dc7708",
+      "proposal": "sha256:1bd65c99e66742d1c18ea4ab6f8cc535fb958f520468b5317c68cfaca185e015"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 28,
+    "at": "2026-12-19T00:00:35Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 9,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:2226d41f707b4363fd99ab5b096aa7e153bd396e87ad154a420bc5e0be4d135a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 29,
+    "at": "2026-12-19T00:00:37Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 10,
+      "key": "sha256:10142ce0afd34ec95a198d8755b81df7087746b1861d27edab25294a09bc63af",
+      "epoch": 1,
+      "reservation": "sha256:591ae6a2a5067856a036c8fc5e2a5085ef2fd03603f47bf87fdf0ea1401d5f0f"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 30,
+    "at": "2026-12-19T00:00:38Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 10,
+      "response": "sha256:38c7d9d24cadf361c0109e1386bb800f9f649b44e2bb75b33626093f457e5612",
+      "proposal": "sha256:f380ac841b4c39c398ec8c09fc7e751e32a2dbf1067a2f9aaf9df0cb99982def"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 31,
+    "at": "2026-12-19T00:00:39Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 10,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:eb038cd4f2161be6d897973ba81393d0c4c314c8129c3501c524a89c9ae3199d"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 32,
+    "at": "2026-12-19T00:00:41Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 11,
+      "key": "sha256:203ffa33f6a9c17558397594cac1587bc424400be812161a28c401c6ef641c18",
+      "epoch": 1,
+      "reservation": "sha256:1e59e5855a06022dfe73727665cb9e1f61222001812c146d7a0f48e8d531f40b"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 33,
+    "at": "2026-12-19T00:00:42Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 11,
+      "response": "sha256:ac215eeb75b2135a3b2a4a9d1e1f27b0409eedb514e8ddc97ed49a189dc1c405",
+      "proposal": "sha256:3f38d8a7c8b5a9b84f97c7bf6f116b139bf71e00c29891dc05c089fa16bfb741"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 34,
+    "at": "2026-12-19T00:00:43Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 11,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:d8e64f1b7b771b1741cc869f2b39e53722659b2140a8ec095ebaa8e9a0debfe2"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 35,
+    "at": "2026-12-19T00:00:45Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 12,
+      "key": "sha256:eb8caaa950472a06a6bad7f99e419a5a6f41ebe7ecb998b629bb201d090ca6fc",
+      "epoch": 1,
+      "reservation": "sha256:d63b6f6c4582b004c88c3ebb77bb6c22a804726a2b2a551a2853d86f4f224d0f"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 36,
+    "at": "2026-12-19T00:00:46Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 12,
+      "response": "sha256:a0aaa21c061683f321f82b3050ffd2b43047d1136c65bc23c49359d29b8de6b8",
+      "proposal": "sha256:4e80c214f2fa4b78097eed1fee1d906d3711565fd6b20cd135cd8ea6f2dc659e"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 37,
+    "at": "2026-12-19T00:00:47Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 12,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:171492ef04d5445829ac96c18c0802b8b0911d88342c89c6ba53de23f547a6ba"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 38,
+    "at": "2026-12-19T00:00:49Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 13,
+      "key": "sha256:efa0e6b3efbbb7bad00d17dc078ca4bf42114b2958a6b9edae6d1f172758bda9",
+      "epoch": 1,
+      "reservation": "sha256:b94b97e14e5df147394793651f4cf8d70fd27de8df6bb364019477d7585be892"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 39,
+    "at": "2026-12-19T00:00:50Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 13,
+      "response": "sha256:15f729d6716208e3599e23390773b97222626a00b049da57deae72200df83c7c",
+      "proposal": "sha256:fb3efc2adefcf5150684310835ad3e660fd8e76a3ef44bc619f1e28adc7190bd"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 40,
+    "at": "2026-12-19T00:00:51Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 13,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:2c538583362a8d11f6822492a521a99e098bd7a2ee9c65d77de5391cff79f929"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 41,
+    "at": "2026-12-19T00:00:53Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 14,
+      "key": "sha256:d9550aa2d169d5ff410841f9b536f90e7ea838de5fa3c2e02bace97f484f2a85",
+      "epoch": 1,
+      "reservation": "sha256:499a0dd6c6406f32990c73b5c6d5f772bed5f246c9ca4d171160f55ec15458f9"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 42,
+    "at": "2026-12-19T00:00:54Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 14,
+      "response": "sha256:3881eef7b57f1d6fa158e06e5ae1bcea53463d43c8e8223e04fff370a51ea1cc",
+      "proposal": "sha256:647f82d2aeaa282fd277c74e9a87d14bf11f5dd5105b5c50bf3324c96a932359"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 43,
+    "at": "2026-12-19T00:00:55Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 14,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:76121c6e75105f92123156bbc6912d2f7a8b5421dd48825c2aa1312180944442"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 44,
+    "at": "2026-12-19T00:00:57Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 15,
+      "key": "sha256:f606ba4f2fd2b8ad37bea19ba5b15a8cf3ac5b9565081d2cd72d5b5b9ab8e0b2",
+      "epoch": 1,
+      "reservation": "sha256:cd17ea5e161b6029b21ba7cbbde6aa4199dc6befe7b154d5c5ee2ee3cc444831"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 45,
+    "at": "2026-12-19T00:00:58Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 15,
+      "response": "sha256:dbc373bb271dafefb3d9b1caea166417c22b2bc7425ad16801c40e78f5efb29b",
+      "proposal": "sha256:9a3996b956615d5f950284f4fed74f111b6d8b0a488f6d779a684b3bd1f74f4a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 46,
+    "at": "2026-12-19T00:00:59Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 15,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:56cd20e027c194be00b05f499d03dc3b9d766fcd230566debe73451fa35875a9"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 47,
+    "at": "2026-12-19T00:01:01Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 16,
+      "key": "sha256:ed4d5a239efaf5765cf5848ec4dfc2f50e7750fe4ba077c26983a4d503f18ae6",
+      "epoch": 1,
+      "reservation": "sha256:078f19bdc8ad7070336f23b5fe9113c2b8f163a420011829a16369d47da85b26"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 48,
+    "at": "2026-12-19T00:01:02Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 16,
+      "response": "sha256:0acfaf4758b4eda4d2956088d4103454235885df4534f0ec6fba4bb18f13588d",
+      "proposal": "sha256:705ff20714b8849f1c5219cb437cf0506faf21ff22872ef01b44f4a56f21c2cf"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 49,
+    "at": "2026-12-19T00:01:03Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 16,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:6c2b4c6c7733aab87d3309f5635b603c709b9503efc0197e9d9e6a2f0f477015"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 50,
+    "at": "2026-12-19T00:01:05Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 17,
+      "key": "sha256:5ff47b29383a8ca6aa042ce0ec57db2e6c43e50e9bc1d03355f063c8e55a52bb",
+      "epoch": 1,
+      "reservation": "sha256:c222d6bc672c6c141917a2c2ca96836deef3d4208b18033a4e23858442463427"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 51,
+    "at": "2026-12-19T00:01:06Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 17,
+      "response": "sha256:9c87e9ae230887dda4fa06e8907bc7868544af033b83433c0e1b8f500256abd2",
+      "proposal": "sha256:aaea4871f217aa1326d6a3b169fa05f9ca0d83913aa21f3bb273054d7e57eb81"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 52,
+    "at": "2026-12-19T00:01:07Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 17,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:dc45efcbdae00d1af24c423308b0bb07825972c304684b1c79a26859a3b57a9a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 53,
+    "at": "2026-12-19T00:01:09Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 18,
+      "key": "sha256:c8b276aff4c6e7f49ecfe3dcb2739f035ddb22f45324a52729ae03f40757f624",
+      "epoch": 1,
+      "reservation": "sha256:a58650b7aba3c92e4a9c6caf13b14bd03df060b7648179f1e2bf2f1b958cc5f6"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 54,
+    "at": "2026-12-19T00:01:10Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 18,
+      "response": "sha256:c304ea279404b6bd3113c93c9eaac84c5fe7e0570ef892ad2fd251cade1fcdf1",
+      "proposal": "sha256:32fa72d665d264260a52a8c3f8b8fc755948fc04decb210f658427b6a11bef1e"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 55,
+    "at": "2026-12-19T00:01:11Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 18,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:8b3083cb6182147a039944734c3c270ab0a36f475cd50306ee3dde4c3867d706"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 56,
+    "at": "2026-12-19T00:01:13Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 19,
+      "key": "sha256:bc1e05cda0028277017b26782591ca0b193e7d7f635f0f9cd337d8f6aa9d434a",
+      "epoch": 1,
+      "reservation": "sha256:d078c6e7f09cde38836daec4c0e365bf5a579cd781f40b645ba86a263c90191d"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 57,
+    "at": "2026-12-19T00:01:14Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 19,
+      "response": "sha256:bc5befb8f480857206539a7a1ec417ae6d71ef798126b00994ad6a486c606048",
+      "proposal": "sha256:884a3bef0d492203aa35319aca267dcc25af7a39d09e81bc829e2148b29ef021"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 58,
+    "at": "2026-12-19T00:01:15Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 19,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:0b609431f7e9a221554bfec0da42cd1c005c8488740c5b0da4d1a42cfdabafbf"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 59,
+    "at": "2026-12-19T00:01:17Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 20,
+      "key": "sha256:585b5f5adf7d98f960edbce4e63736e2b7f66d4cbafe843e9c9fbd773288bafc",
+      "epoch": 1,
+      "reservation": "sha256:cca96f15dd154a0e8a77ac419b10a93236f2a801cc41c5df1ca61760feaf6339"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 60,
+    "at": "2026-12-19T00:01:18Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 20,
+      "response": "sha256:2296b412032a84a15c406ab4008f78f284668cd2f67b77a1294bd97157380476",
+      "proposal": "sha256:bc62b8e5c17f5c8728694db6968ccc798e9ff59bd1e7cc9dd4828c434d91d21a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 61,
+    "at": "2026-12-19T00:01:19Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 20,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:822c5f36e796ee0fe3a2bd159c18480c631e99f148c89a560844a1b7d4968491"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 62,
+    "at": "2026-12-19T00:01:21Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 21,
+      "key": "sha256:b433e240c79b5542e52f248cb4c77cc455fdc7fc343ef09fcfb6218b05f797fa",
+      "epoch": 1,
+      "reservation": "sha256:2850f92221f06ada89765cbc5eab481b0ff08b7b7889f73f2073b7565c7a1ff2"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 63,
+    "at": "2026-12-19T00:01:22Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 21,
+      "response": "sha256:1291b80fa98f198895c324028a0f6a2b21d78dc690e8abec793af78f8618c81c",
+      "proposal": "sha256:46d5c392a3294a8aeaac79000ad482467e353a01ed070b33f44fdeb115b50f88"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 64,
+    "at": "2026-12-19T00:01:23Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 21,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:f2352089424581594ff2132c8557622363bc8ebcd93b87f34e1e873e31a7d82d"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 65,
+    "at": "2026-12-19T00:01:25Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 22,
+      "key": "sha256:094c7733e430eaed916be88b6070c672d08c0a61272b86ef63a564730e6b19b5",
+      "epoch": 1,
+      "reservation": "sha256:e647115f8c84fe144d410d5ee72cbbe1156ff10ee59b762d79c9f6d94ec9d54a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 66,
+    "at": "2026-12-19T00:01:26Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 22,
+      "response": "sha256:434218ecb1bb9b8f8be5ff5c9dbe7d6c12b03c17a1cfcc6585f77691568e72f8",
+      "proposal": "sha256:5b0fdf7cbad0670bbbc59c02c5ab8f9fc1482acc91eafcd6f287bee66e56f575"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 67,
+    "at": "2026-12-19T00:01:27Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 22,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:9c0397d2e60394d3c5e88dc36bb189e21b3d2ef502af3a9076a8eaef690d2e4c"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 68,
+    "at": "2026-12-19T00:01:29Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 23,
+      "key": "sha256:f14cd6e1049201e4f5605070d672c1713c1c1b1690d35f82237063adaf4a6da1",
+      "epoch": 1,
+      "reservation": "sha256:efa5cb4940c4bf36a262d4f10f7dcae4ab2ee5b996500beb765245b5718db0c1"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 69,
+    "at": "2026-12-19T00:01:30Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 23,
+      "response": "sha256:04078703a43d4da0ed56ef6e4c0ddea32202bc3f249c72b59a1652343949beb1",
+      "proposal": "sha256:6477086bd9001d86c4b53c5d722ad1cc053822bb5256dd951b258931612991a8"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 70,
+    "at": "2026-12-19T00:01:31Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 23,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:711c3d83bf7f135f5d8331bfcd91fa834c321dcf2713448477c0c2d34d76ec3e"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 71,
+    "at": "2026-12-19T00:01:33Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 24,
+      "key": "sha256:5dba58848790d559cae07f0c2a94b920c589347772ea6abf8a2cd5a64faa434e",
+      "epoch": 1,
+      "reservation": "sha256:ee329b8707826e2bc86d6f6af2bff8eae0129090794058ff3cc4e6b2aec4fb8b"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 72,
+    "at": "2026-12-19T00:01:34Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 24,
+      "response": "sha256:22fa22cc8a093f03d99ab2c076e0085ca02b016f468dd33e39d95dc8ca4f3a1d",
+      "proposal": "sha256:c627fc08463fbf5ff7d7ea6f813a37ee36520b3133d46be9588bb7bf0d19249a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 73,
+    "at": "2026-12-19T00:01:35Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 24,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:18a153ac5b705e196c8e15ca5d717bdb76fc3cff79008763af5fbe8a7a7f5863"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 74,
+    "at": "2026-12-19T00:01:37Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 25,
+      "key": "sha256:2faac18adfbaeae189b0a6ea47c021d4e2bb3bd1ffbc010fbfbfe8371e926d2e",
+      "epoch": 1,
+      "reservation": "sha256:bfdb6b8d090c8bea24a0219b5005fff9a2ab04a1c59e73da53682ae760275815"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 75,
+    "at": "2026-12-19T00:01:38Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 25,
+      "response": "sha256:c60297abe924ca4b137bb16f7c72cfc05369d5c8b79937c8ca67cd1f3e0f19fc",
+      "proposal": "sha256:dddb0945069fc8f4dd40cbc25d2b54c5d7854eaca9362e6eaee3f5f0808f9d0d"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 76,
+    "at": "2026-12-19T00:01:39Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 25,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:9bc244c923fe46660c05884cde79f729d330a41ddababdd7ea3ecc6c3ad49775"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 77,
+    "at": "2026-12-19T00:01:41Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 26,
+      "key": "sha256:3d7f6e6b26e511060ab41416afc7680705bf257b3ba496d33c2408df8f076949",
+      "epoch": 1,
+      "reservation": "sha256:ce876a1a6efa3a20184835c0ceb64856d1d5b19fe7f8935cf50444be7583f267"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 78,
+    "at": "2026-12-19T00:01:42Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 26,
+      "response": "sha256:93ac94790d9aa14d7c97adb31e7672e1ef354e9fe373081ddd2fbd076f7c460e",
+      "proposal": "sha256:7b72978c4787e28b7daeffcd77b31ccf51120b2fd518819392022262fffd2b1b"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 79,
+    "at": "2026-12-19T00:01:43Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 26,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:ee6b66628d994362a251214ea5b6aa39150d3eba462228064d8b8a128bcda5e0"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 80,
+    "at": "2026-12-19T00:01:45Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 27,
+      "key": "sha256:f295276a69c698852161ca9c0f83bf8c8829f57e23a42e9c7807ffe271690b91",
+      "epoch": 1,
+      "reservation": "sha256:678ded2e515047ab4a65758dac51f095f3a76c439df7bf7c1fbf3d05304f6c18"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 81,
+    "at": "2026-12-19T00:01:46Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 27,
+      "response": "sha256:3032a9b4678a5863e6a8c2cae0dd3b5ead01b68387e23e3623cc2905ac20731d",
+      "proposal": "sha256:60521a1da8edfc932c54e2239f3c3fc24baca0c2e7586dd37b2979b13fc4ef0d"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 82,
+    "at": "2026-12-19T00:01:47Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 27,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:1e46f8782eac8294f73984dd4f3e405a2b70c2e1cbf37faefaefe85bab8c78b9"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 83,
+    "at": "2026-12-19T00:01:49Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 28,
+      "key": "sha256:81e9bc1f446d2b97275a55af719deeb27976d12c143f835b744ee2ac7cd4fc57",
+      "epoch": 1,
+      "reservation": "sha256:1c488aab5e1b33f7fc65912073bd8a43e622bd8a0b724406727be3c175bad899"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 84,
+    "at": "2026-12-19T00:01:50Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 28,
+      "response": "sha256:2e55fad07eaf457cf922b7145b39cd0f5cf637b1c3956a3fc323f930657e4022",
+      "proposal": "sha256:b76f3f1f3e1f7219dbfbe8b6fe708b6c081b0bb66a2976739d7f51a7f667cf21"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 85,
+    "at": "2026-12-19T00:01:51Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 28,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:cd4b2810830aa283630cf809377797434c9184aa96b4e4ceb75ccf95a288f913"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 86,
+    "at": "2026-12-19T00:01:53Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 29,
+      "key": "sha256:347d3ccc2ee4d423bb1d47c33e8e8b46a1598ac243493693d96ff54577574f89",
+      "epoch": 1,
+      "reservation": "sha256:86d0698b9f13f5b117c5a352fe0b6a686ae0b6c97a92134d8b3cddc6c5e4a540"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 87,
+    "at": "2026-12-19T00:01:54Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 29,
+      "response": "sha256:c234ec533e0a322b1f0ac6f20696095c6caa2f956d14c67582d5fa5733e0c285",
+      "proposal": "sha256:7fedd648862013a6a56ea638b4a9a9279da3c5d7c6133b951dccf3d2a918aae2"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 88,
+    "at": "2026-12-19T00:01:55Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 29,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:0744570b2e7ddca1ae08f528b8f0dd7f762e21205667275a3b64e22ede9d26b3"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 89,
+    "at": "2026-12-19T00:01:57Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 30,
+      "key": "sha256:9773eafbee9118edf3eedd0265cc556f05129cd71c01b849fec979d303a3e36f",
+      "epoch": 1,
+      "reservation": "sha256:23e7258645e3085e696d7d2ff7abbfda2e96e372e30065a539bd24fb81ad68c5"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 90,
+    "at": "2026-12-19T00:01:58Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 30,
+      "response": "sha256:207242fb2a2f90e28761ea504ec5fd412511b3c0d1e5b2978e74baa65e0dad74",
+      "proposal": "sha256:3fae4e380e26674ae6724ae46bfd8cfe918fd3d51788d3985b87e3f78e960227"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 91,
+    "at": "2026-12-19T00:01:59Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 30,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:ea8cfa92ccac7ebb05bc79a2de0ac5213d2bbf2987be0323e185f5590d6a618b"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 92,
+    "at": "2026-12-19T00:02:01Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 31,
+      "key": "sha256:68d374b2105bb4d80bd68e3676e2ebde214a687229bda358294462eea2452c5c",
+      "epoch": 1,
+      "reservation": "sha256:955628d4a96090c81caecd8c5fbe6cae3c012813cf14aa9b7aec592419a9c337"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 93,
+    "at": "2026-12-19T00:02:02Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 31,
+      "response": "sha256:732d7deea46a93f111aa563c1587edb44f8c267a6db69c4bb9b2755b1b9661b8",
+      "proposal": "sha256:1ea88effda75b83e828de773f25ca583892ae90286d67e824b7034c173d55d5e"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 94,
+    "at": "2026-12-19T00:02:03Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 31,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:03e70766e6f9ada92abaebb9b8bc646c82f39a5f0927feb862a2c6e82b536fbf"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 95,
+    "at": "2026-12-19T00:02:05Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 32,
+      "key": "sha256:fdd939ad79271e2b8f699dc77ccec8e2348bbee0047cebf742f08e1713a14274",
+      "epoch": 1,
+      "reservation": "sha256:94436b719c50b8763b0c32f80f0a7e599283379546d628f82100a4bf383daf32"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 96,
+    "at": "2026-12-19T00:02:06Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 32,
+      "response": "sha256:c8aae07b460b19e2d86096d846571badf9e77709ef27d9de3d10a02a66f0c6eb",
+      "proposal": "sha256:c7b83dd1f43596882f49bb06ebab7c793434b54c60820e84696d59d6118e15c8"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 97,
+    "at": "2026-12-19T00:02:07Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 32,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:8aebe8522f5ca70579ab3e3ffa67a4dce4bd8fd5762188504ae8f2a5146769d6"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 98,
+    "at": "2026-12-19T00:02:09Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 33,
+      "key": "sha256:9f23e95faca68c917d824b93bb9ce958daa33af1ad87dd59c901848a19bdb57d",
+      "epoch": 1,
+      "reservation": "sha256:f21a2c4fd5f4711e942b28c89d19ec10f3517492a68e13de5e64258e65e9d8c5"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 99,
+    "at": "2026-12-19T00:02:10Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 33,
+      "response": "sha256:182299422ba2f7d9e8e20daeabf192c9c9a46cc38ec10cd842b8a403b46e196b",
+      "proposal": "sha256:80171ee133fcfcb48d3e71f698ff64c4cb8cb6bfe0cfcc449433fab04176f81c"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 100,
+    "at": "2026-12-19T00:02:11Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 33,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:f64c8a3928f04bb09822f7fbba58a56d4d582bd65dc3001a3964a679c8348355"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 101,
+    "at": "2026-12-19T00:02:13Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 34,
+      "key": "sha256:f2469fb7036a594eef09b67004d0f314520920a5b852b258f215e76cafee1dbe",
+      "epoch": 1,
+      "reservation": "sha256:16f5891611fa613385893a6aadda13d8a6600caa3081733e3798a4c29ab4f0bb"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 102,
+    "at": "2026-12-19T00:02:14Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 34,
+      "response": "sha256:45ede4c2721274cb2dc6223dcaa2472459808a7a4d4871aa12237a53bf7204c6",
+      "proposal": "sha256:56cdb9b3da3c748388f25388aeaa57cdeb6acfa80192c0c72b434d850d7d937a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 103,
+    "at": "2026-12-19T00:02:15Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 34,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:37c251884e02f774da495c3348f3601d99612fb5b8d7d02a6ed37ab029e4d043"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 104,
+    "at": "2026-12-19T00:02:17Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 35,
+      "key": "sha256:3eeadd660aef2569df1841069e0da5d58af889530711c4359ea9f53504ca0c8d",
+      "epoch": 1,
+      "reservation": "sha256:9aad23d91161710b4b8f0d22bb2fd9b395627c72ba1ea98a0ae9f4fd9fca7054"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 105,
+    "at": "2026-12-19T00:02:18Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 35,
+      "response": "sha256:dfda86e17ecf5d6010f09ab27e2b80ea1e2467e4838149f5b24adeebff1c6a29",
+      "proposal": "sha256:10b0c2075043f1eb8d407dc42c1026b01bbc7ff1f4a9874686fe4232f2a8f83a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 106,
+    "at": "2026-12-19T00:02:19Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 35,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:d64729e4c2ad44524e33ed7576b920032b736958bddf1ef4d4a13f9784588cff"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 107,
+    "at": "2026-12-19T00:02:21Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 36,
+      "key": "sha256:58506553586cc25aa887a238e4bc70b7f6ec6c6f1384e474fcb89b76f16929d9",
+      "epoch": 1,
+      "reservation": "sha256:f914dcf1c66dcce93ff4075ce4728ac2bcb8873616278139d99841717336f110"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 108,
+    "at": "2026-12-19T00:02:22Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 36,
+      "response": "sha256:c08d15ba64a0a4d58a4eb5bdcc759b06dd109fa2cc667d4358c6a5251bf0dc42",
+      "proposal": "sha256:16b217fdff49cfca868220b9f35a31555a96c447ab25608a89d8494abc5e4e8f"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 109,
+    "at": "2026-12-19T00:02:23Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 36,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:b1009c9fb91f1b6576a202d503cafa4db8af522375fe893cb76313d6a1f2a318"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 110,
+    "at": "2026-12-19T00:02:25Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 37,
+      "key": "sha256:88bf45d418da2acef25b73751216e628868ef19e446508ea98a98b045580210f",
+      "epoch": 1,
+      "reservation": "sha256:4074d1ac60b3121f5a19672189bd024918d50dc7dd79add09c7805c4e50c8bbe"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 111,
+    "at": "2026-12-19T00:02:26Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 37,
+      "response": "sha256:2e224f937a4425158ec81fd91184095208433562f561642ec148e0a37c4c40d2",
+      "proposal": "sha256:e6e729b9b03ec4d5fa0e82841c3a57c3d2a05401773b82012c75ab473ae1e81f"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 112,
+    "at": "2026-12-19T00:02:27Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 37,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:d9f3471d96284cd900fb64be88edd6460b2fb2fcb2551c9c57e5d52e620bd8d0"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 113,
+    "at": "2026-12-19T00:02:29Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 38,
+      "key": "sha256:588612c604bca312f810071dcea341de5cecb91fbbff197226e488a04956cf72",
+      "epoch": 1,
+      "reservation": "sha256:82d42160971b9abfc2820b6be17393feaba37a0d23b9581c8fc07d8a3e51cd89"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 114,
+    "at": "2026-12-19T00:02:30Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 38,
+      "response": "sha256:05db7298436832403ab4d6e051af1d5f173ec0f537814f0139bfea5be4d84124",
+      "proposal": "sha256:b8bd6119de863d2fed92eeba80284e5e8016b083ca6b762fa8005f57fac1890a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 115,
+    "at": "2026-12-19T00:02:31Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 38,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:a64c1bfa34dd7d4940f5d4f96b7a94ded3e5a9cee3846cd743d15221e1e4b7f0"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 116,
+    "at": "2026-12-19T00:02:33Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 39,
+      "key": "sha256:a666b9755917aa73be95da01d429b284ae080f6c6ec18a304104a3e519ef461d",
+      "epoch": 1,
+      "reservation": "sha256:9868e89080085098d5f3d2e702ef9e97f37a708184fad802902c5493aa64e5ca"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 117,
+    "at": "2026-12-19T00:02:34Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 39,
+      "response": "sha256:64bb3636961a10c6a4cdfe6b754335f90c4839827245aef45864cd4992fbae4c",
+      "proposal": "sha256:0ec946fd53fb891af66f152f30acf5a5bd59e759830110e4f732b04026db58a2"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 118,
+    "at": "2026-12-19T00:02:35Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 39,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:a189a7e60a8309524297e858761f98e50b2363bf758c8c4cb451db2dc71b6d95"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 119,
+    "at": "2026-12-19T00:02:37Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 40,
+      "key": "sha256:d97f430deae1d9d9c167836877b6c627177ffb5d997b3de0bdce5605cf4a1b2c",
+      "epoch": 1,
+      "reservation": "sha256:1c8aedfca17260289ea90ce519d26d4e07b30fbe5a7caf001a0ed8ec92393b2b"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 120,
+    "at": "2026-12-19T00:02:38Z",
+    "actor": "gateway",
+    "action": "model_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 40,
+      "response": "sha256:5136e6b87292552b0d998c1535c9b1eb4b007057c2e15365dd0ce57a03cef56b",
+      "proposal": "sha256:380451fb81d82fcb950aa8b0c5b829708d47a0d187d9177ca0353d82a730ae7a"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 121,
+    "at": "2026-12-19T00:02:39Z",
+    "actor": "gateway",
+    "action": "tool_reply",
+    "subject": "s1",
+    "args": {
+      "turn": 40,
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "receipt": "sha256:ba62b30885a57238f7cd29b401d5f3be829bd23ae622ac4172106eb612570e96"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 122,
+    "at": "2026-12-19T00:02:40Z",
+    "actor": "harness",
+    "action": "crash",
+    "subject": "s1",
+    "args": {},
+    "expected": "ok"
+  },
+  {
+    "order": 123,
+    "at": "2026-12-19T00:02:40Z",
+    "actor": "coordinator",
+    "action": "replace",
+    "subject": "s1",
+    "args": {
+      "epoch": 2,
+      "through": 40,
+      "checkpoint": "sha256:46360accbb73535b2822ae68e3853b3808d22ee76d4f87dd7d1004fc85ebe244"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 124,
+    "at": "2026-12-19T00:02:40Z",
+    "actor": "gateway",
+    "action": "stale_result",
+    "subject": "s1",
+    "args": {
+      "epoch": 1
+    },
+    "expected": "fenced"
+  },
+  {
+    "order": 125,
+    "at": "2026-12-19T00:02:40Z",
+    "actor": "harness",
+    "action": "other_spend",
+    "subject": "root",
+    "args": {
+      "tokens": 7190,
+      "microUSD": 0,
+      "calls": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 126,
+    "at": "2026-12-19T00:02:41Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 41,
+      "reason": "ancestor_cap"
+    },
+    "expected": "ok"
+  }
+]

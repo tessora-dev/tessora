@@ -1,0 +1,24 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "pat",
+    "action": "revoke",
+    "subject": "fake",
+    "args": {
+      "version": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "worker",
+    "action": "dispatch",
+    "subject": "fake",
+    "args": {
+      "version": 1
+    },
+    "expected": "denied"
+  }
+]

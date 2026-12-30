@@ -38,3 +38,6 @@
 contracts/pack-lifecycle.schema.json text eol=lf
 contracts/workflow-versions.schema.json text eol=lf
 /profiles/*-v3.openapi.json text eol=lf
+
+# The vendored specification is checked byte for byte against its manifests.
+/spec/tessora-0.6.1/** -text

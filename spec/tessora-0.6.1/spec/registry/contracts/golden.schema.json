@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "schedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "discover",
+              "drift",
+              "foreign",
+              "hidden",
+              "ingest",
+              "inspect",
+              "invoke",
+              "lose_access",
+              "project",
+              "publish",
+              "retry",
+              "revoke",
+              "spoof",
+              "validate"
+            ]
+          },
+          "expected": {
+            "type": "string",
+            "enum": [
+              "changed",
+              "denied",
+              "empty",
+              "invisible",
+              "published",
+              "quarantined",
+              "replay",
+              "revoked",
+              "valid",
+              "visible"
+            ]
+          }
+        },
+        "required": [
+          "order",
+          "at",
+          "action",
+          "expected"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "subject": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "denied",
+              "published",
+              "quarantined",
+              "revoked"
+            ]
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "subject",
+          "kind",
+          "previous"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "state": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "externalCalls": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "recordCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "id",
+    "schedule",
+    "history",
+    "state",
+    "externalCalls",
+    "recordCount"
+  ],
+  "additionalProperties": false
+}

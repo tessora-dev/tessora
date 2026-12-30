@@ -1,0 +1,13 @@
+{
+  "id": "case1",
+  "release": "sha256:6daecac14883e406e515215ffd8f40994f0009b22fa80cedc2b3f0f293b89551",
+  "revision": 1,
+  "version": 1,
+  "state": "OPEN",
+  "active": [
+    "inspect"
+  ],
+  "lastSeq": 1,
+  "businessKey": "request1",
+  "appliedSeq": 2
+}

@@ -1,0 +1,102 @@
+{
+  "id": "latequeue",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "open",
+      "expected": "uncommitted"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "high",
+      "expected": "committed"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "ack",
+      "expected": "removed"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "low",
+      "expected": "committed"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "restart",
+      "expected": "pending"
+    },
+    {
+      "order": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "action": "relay",
+      "expected": "delivered"
+    },
+    {
+      "order": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "action": "ack",
+      "expected": "removed"
+    }
+  ],
+  "history": [
+    {
+      "subject": "relay",
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "uncommitted",
+      "previous": null
+    },
+    {
+      "subject": "relay",
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "committed",
+      "previous": "sha256:b7e8bb5575f5a78c05b26922521fa7445fb3b161df8462e53e16a04880720584"
+    },
+    {
+      "subject": "relay",
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "removed",
+      "previous": "sha256:71291164177255a672c994bf9fdb85c0aa7d81d2f2ff934eae8721ebdb707d3d"
+    },
+    {
+      "subject": "relay",
+      "seq": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "kind": "committed",
+      "previous": "sha256:a41efb29ab9abf8f5210a446c9bcee5119f0b463d57433dff30e1b6d878af905"
+    },
+    {
+      "subject": "relay",
+      "seq": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "kind": "pending",
+      "previous": "sha256:29127d4811b4cab989e1cd9c2d8be0b8df3d33515fb7030687ab512d52c3acc6"
+    },
+    {
+      "subject": "relay",
+      "seq": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "kind": "delivered",
+      "previous": "sha256:1059a53c6b8a010de87184896572c5b16396b4b25a814731d3222d2e4186862d"
+    },
+    {
+      "subject": "relay",
+      "seq": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "kind": "removed",
+      "previous": "sha256:c3fece7a14b26ed39add477fad346d366a391a83fc7020de2f670c7b29d0d18b"
+    }
+  ],
+  "state": "DRAINED",
+  "providerCalls": 0,
+  "usedMicroUSD": 0,
+  "heldMicroUSD": 0
+}

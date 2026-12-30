@@ -1,0 +1,18 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "id": "host1",
+  "profile": "dynamic-host-1",
+  "author": "alice",
+  "publisher": "pat",
+  "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+  "allowed": [
+    {
+      "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+      "kind": "external",
+      "target": "sha256:621e36144bfa10bad8e17c8a288aaeea94a4b22f1e0695decf710ea832b75744",
+      "entry": "sha256:7f4b2b251854008d9680dc39884caf966a9b60873dfa1b2e5c45e4af63afc56c"
+    }
+  ],
+  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4"
+}

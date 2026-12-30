@@ -1,4 +1,7 @@
 # Observability and operations
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [operations](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/operations.md), [engineering operations](../spec/tessora-0.6.1/spec/engineering/docs/operations.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 Propagate traceparent and tracestate through HTTP and NATS. Link message processing to producer spans. A join links contributing branches. Resume long waits with a fresh trace linked to prior work. Rebuild the full timeline by execution ID even when traces are sampled.
 
 ## Signals

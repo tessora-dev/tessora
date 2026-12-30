@@ -1,0 +1,21 @@
+{
+  "intent": {
+    "authority": "erp",
+    "subject": "po-2026-001",
+    "action": "payment.execute",
+    "unit": "part-01",
+    "extension": "sha256:59fa0680de3ab40c172983e8864c1b8d8dc47dbf134cc81bef1d629fc0676083",
+    "argumentsDigest": "sha256:c5a942053b7faa44774e4d2a88e10f39701245c8f56942f6a210312b153603d7",
+    "precondition": {
+      "resource": "account",
+      "revision": 3,
+      "binding": "sha256:d40b07d413c380f7bf7dfbed8d88557952672e1da49b6de7e94de8c3d5fac77a",
+      "requiredState": "ENABLED",
+      "validation": "at_execution"
+    }
+  },
+  "operationKey": "sha256:5d62993fb260b7b4a4c6a0e40c8546b318f3e1b5325c0ba3a3ca16aad1312834",
+  "intentDigest": "sha256:8cb414f8e2e407a2543cd5ff58074d85547fc3354132d13a6b2ec897ab2fa046",
+  "adapter": "sha256:58959306bafe9ab8a72ae4dd3d239e5c6e026b5fe0966e70bebe4b96c010c161",
+  "delivery": "keyed_lookup"
+}

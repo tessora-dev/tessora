@@ -1,0 +1,15 @@
+{
+  "id": "research@1.0.0",
+  "description": "Combine three reports and deliver after approval.",
+  "inputSchema": "sha256:73b27b73a899aba48234aaf383f1c4965d7a30732f1ff4d259fef618d7e2b393",
+  "outputSchema": "sha256:13ba977762d56cdb8f04dd4026f2c7c5d3f3f55e78a6db9b337f5fd6c2cb33a2",
+  "permissions": [
+    "mail.send"
+  ],
+  "effect": "protected",
+  "classification": "internal",
+  "timeoutSeconds": 15,
+  "maxCalls": 50,
+  "replay": "keyed",
+  "approval": true
+}

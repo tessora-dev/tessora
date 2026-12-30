@@ -1,0 +1,43 @@
+# Interface, operations and rollout
+
+## API binding
+
+Use engineering/contracts/openapi.json and authority.json with the inherited scoped principal and error rules. Match the authenticated scope before reading any referenced object. Check method permission, object visibility, actor class, live generation and policy. A service must use a verified peer and service bearer. A human bearer cannot be upgraded by supplying a header. Require explicit service identity checks even where a route also permits humans. Use the original receipt key domain of scoped principal, operation, target, idempotency key and canonical request digest. Resolve returns 200 only after durable commit. Compilation, estimate, inspect and GET requests are read-only. Never treat an estimate, explanation or status as a grant.
+
+| Operation | Lookup or action | Required check |
+|---|---|---|
+| compile | Validate wrapper and return its digest and order | Permit every visible binding and reject cycles |
+| inspect | Resolve proposed plan, host and binding | Apply visibility before reporting absence |
+| estimate | Bound the complete plan including children | Verify host eligibility, price pin and expiry |
+| resolve | Commit materialized consumer input | Require planner peer, matching proofs, current run and unused or replayed activation |
+| artifact | Locate a provenance record by H(provenance) | Authorize run, classification and evidence read independently |
+| explain | Read the audit decision by digest | Return only visible proof references or deny when no evidence is visible |
+| status | Read a preparation by activation digest | Limit to the owning planner service |
+
+Return 400 malformed on decoding or structural failure, 401 unauthenticated on rejected identity, 403 denied for missing operation permission, 404 invisible for concealed resources, 409 stale or conflict on changed command state, 410 expired for visible expired authority, 422 invalid for semantic mismatches, 429 quota and 503 unavailable for unavailable mandatory dependencies. Use a JSON pointer to the first offending request field when safe. Use the empty pointer for global or concealed failures. No success after a partially committed write.
+
+## Worker and broker acceptance
+
+The Go Runtime owns a single identity, trust domain and grant generation. A worker may offer several approved bindings and run multiple tasks. Advertisements are hints bounded by deployment policy and the signed manifest. The worker-offer fixture models scheduling input only. It adds no frozen wire fields. Require slots and the componentwise sum of live CPU, memory and GPU reservations to fit both grant and pod limits. Enforce per-binding concurrency and namespace fairness before acquiring a lease. Across eligible namespaces rotate in stable order, then oldest ready activation with deterministic ID tie-break. Release capacity on durable terminal reconciliation. A lost heartbeat prevents further assignments until fence resolution.
+
+Use the exact subject, reply ACL, nonce, deadline, cancellation and replay contracts under frozen/tessora-0.4.7-errata-2/contracts. Only the Runtime handles NATS credentials. Restrict sidecar sockets to the local handler. Never put provider or SQL credentials in a worker. Drain stops new leases and reconciles existing work. Disable fences authority before local cancellation. A replacement session cannot inherit the original grant. Reject a late completion even when the broker still accepts a delivery.
+
+Commit command receipt, state transition and outbox atomically. On relay failure rescan pending deliveries including late commits. ACK after durable disposition. On redelivery reauthenticate and check generation and receipt. An ambiguous external send enters lookup or human reconciliation with the original key. Inject a crash before commit, after commit before publication, after delivery before ACK, after provider acceptance and after cancellation before handler stop. For each cut record the history tail, pending set, provider journal and meter path. Verify no duplicated durable effects. Conductor and Temporal remain uncertified optional adapters.
+
+## Identity, governance and evidence
+
+Identity suppliers implement the existing claims and directory contracts. No vendor is required. Verify issuer, audience, expiry, subject, tenant, membership and policy version. Bind delegated principal and acting service separately. Reauthorize at claim, vote, resume, dispatch and protected send. Enforce separation of author and publisher plus all configured reviewer exclusions. A model cannot convert text into a trusted human command. A capability revoked during a turn disables subsequent sends. Retain billable evidence for in-flight work.
+
+The model gateway resolves pinned model, price, output schema and redaction policy. Treat tool outputs as untrusted data. Reject schema drift before re-entry. Bound turns, retries, recursion, concurrency, wall time and input plus maximum output tokens before each call. Unknown spend blocks a new key for the same logical request. On resume compare context manifest, admitted capabilities, epoch, policy and budget receipts before reading artifacts. Unsupported parallel tool batches remain disabled.
+
+Emit a correlated trace for proposal, preparation, admission, lease, invocation, human receipt, decision, meter disposition and reconciliation. Carry scoped case, run, generation, activation, operation, attempt, authority version, trace and receipt identifiers in access-controlled logs. Use only bounded labels such as plane, operation class, outcome and reason for metrics. Keep prompts, raw artifacts, hidden reasoning, tokens, addresses and credentials out of telemetry. Explain decisions with applied rule, reason, visible evidence, recorded policy and redaction state. Never synthesize hidden reasoning or use traces for replay. Critical audit failure blocks a privileged action.
+
+Monitor queue age, expired grants, unresolved holds, reconciliation age, quota refusals, orphan preparations, stale completions, rejected signatures and scheduler skips. Alert immediately on negative headroom or duplicate effects and stop dispatch in the affected scope. For bridge_nonces measure rows, bytes per row, insert rate, growth and free storage daily. Forecast exhaustion using the larger of seven-day mean and daily peak growth. Warn below 30 days, escalate below seven and shed new admissions before capacity loss. No deletion, partition rewrite or new purge grant is authorized.
+
+## W17 and W18
+
+Use the benchmark fixture as the reference series. Record source, build, runtime, image, hardware, DB durability, broker replication, stream configuration, network, limits and clock. Run 1 and 8 workers at 1, 16 and 64 clients against isolated roots and a shared root. Seed 60 determines the order and duplicate deliveries. Exercise equal counts of pure jobs, read calls, human waits with synthetic decisions and protected simulator operations. Run five windows per cell after warmup. Separate recovery runs introduce a single broker interruption, database connection loss or Runtime restart halfway through. Report p50, p95, p99, throughput, queue age, lock wait, cost per success, retry counts and time to drain. Report failures and timeouts separately. Compare matched medians to a pinned reference. Flag throughput loss over 10% or p99 growth over 20% for review. No reference means no regression verdict. Any invariant violation fails the series.
+
+Prepare immutable images and separate service accounts. Use resource requests and limits, readiness only after schema, broker and grant negotiation, bounded graceful termination, disruption budgets and network isolation. Scale against pending age and resource availability. Keep one active writer per ownership domain. Rehearse old-reader restore, replay and migration in isolated staging with provider egress disabled. Match logical keys, scoped counts, last hashes, active timers, ACLs, open tasks, unsettled holds, effect dispositions and ACKs. Preserve old reader images until all pinned histories retire. Never apply fresh DDL over an existing store.
+
+Before cutover freeze publication, stop new admissions, drain, fence old writers and verify a consistent database plus stream checkpoint. Shadow read, then activate one synthetic namespace followed by a monitored canary. Fail closed on mismatched hashes, duplicate effects, authorization drift or unknown sends. Before new writes restore old routing and grants under a fresh fence. After new writes stop and reconcile forward or use a separately proven reverse migration. Restoring an old snapshot alone risks repeating effects. No automatic production upgrade is specified.

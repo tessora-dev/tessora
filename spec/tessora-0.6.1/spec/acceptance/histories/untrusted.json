@@ -1,0 +1,32 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "kind": "SessionOpened",
+    "actor": "coordinator",
+    "subject": "s1",
+    "body": {
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "budget": "child",
+      "epoch": 1
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "PolicyDenied",
+    "actor": "gateway",
+    "subject": "s1",
+    "body": {
+      "reason": "tool_denied"
+    },
+    "previous": "sha256:efacd3644e24e2a2a5f242061317f8020c59b82d8b548aa1f649b16829bfe412"
+  }
+]

@@ -1,0 +1,102 @@
+{
+  "id": "blockedmail",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "submit",
+      "expected": "admitted"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "spawn",
+      "expected": "children_ready"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "collect",
+      "expected": "three_reports"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "merge",
+      "expected": "report_ready"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "revoke",
+      "expected": "ancestor_revoked"
+    },
+    {
+      "order": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "action": "send",
+      "expected": "denied"
+    },
+    {
+      "order": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "action": "close",
+      "expected": "fenced"
+    }
+  ],
+  "history": [
+    {
+      "subject": "research",
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "admitted",
+      "previous": null
+    },
+    {
+      "subject": "research",
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "children_ready",
+      "previous": "sha256:2ecc919a03a7ff9b32559c15d0a75f5d54bb64ae39276d8d8bd0b46b9cc12b36"
+    },
+    {
+      "subject": "research",
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "three_reports",
+      "previous": "sha256:8de0fcae8a38af9f65a503103fc51259fea4836bff7ed858f139c6bd732a0e10"
+    },
+    {
+      "subject": "research",
+      "seq": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "kind": "report_ready",
+      "previous": "sha256:992ee95e0ad01a405ae404108ad17b3fdc14cd5e8cc696e7c31e2f8984892800"
+    },
+    {
+      "subject": "research",
+      "seq": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "kind": "ancestor_revoked",
+      "previous": "sha256:e38e48bfb6f114a57d5891281f0e29cfe2615e4064ab1df1decfe489a86cd3ca"
+    },
+    {
+      "subject": "research",
+      "seq": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "kind": "denied",
+      "previous": "sha256:2751459142e201c6a3085954100f01cd9e1d34e2ca63e815bc86bb7221bbe983"
+    },
+    {
+      "subject": "research",
+      "seq": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "kind": "fenced",
+      "previous": "sha256:ad0ec4a869a6ded3adbaaa4ca10341c1e6d96f18901e56f99530f5f5055b2eaf"
+    }
+  ],
+  "state": "FENCED",
+  "providerCalls": 3,
+  "usedMicroUSD": 285,
+  "heldMicroUSD": 0
+}

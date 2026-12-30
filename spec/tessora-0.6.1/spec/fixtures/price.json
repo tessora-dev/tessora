@@ -1,0 +1,7 @@
+{
+  "id": "rate@1.0.0",
+  "inputRate": 1,
+  "outputRate": 3,
+  "fixed": 5,
+  "unit": "microUSD_per_token"
+}

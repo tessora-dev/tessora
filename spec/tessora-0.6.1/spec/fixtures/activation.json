@@ -1,0 +1,11 @@
+{
+  "id": "act1",
+  "caseId": "case1",
+  "revision": 1,
+  "node": "inspect",
+  "generation": 1,
+  "item": "single",
+  "input": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+  "state": "READY",
+  "output": null
+}

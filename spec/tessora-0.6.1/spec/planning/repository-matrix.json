@@ -1,0 +1,7852 @@
+{
+  "repository": "https://github.com/tessora-dev/tessora",
+  "commit": null,
+  "status": "BLOCKED_SOURCE",
+  "streams": [
+    {
+      "id": "W01",
+      "baseline": "integrity/acceptance/verifier.md",
+      "delta": "One parent with an implicit three-way spawn could not satisfy unique activation.",
+      "inspection": "Reconstruct five signed admissions and the publication lock from fixture bytes. Bind both schedules to the ordered inputs.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W02",
+      "baseline": "dynamic/contracts/plan.schema.json",
+      "delta": "Fixed inputs and ordering edges cannot transmit fresh results.",
+      "inspection": "Locate parser and dispatcher. Add opt-in typed compilation and content-addressed resolution before the final dispatch fence.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W03",
+      "baseline": "storage/060-engineering.sql",
+      "delta": "Namespace siblings bypassed delegation ceilings.",
+      "inspection": "Trace ledger transaction boundaries. Persist verified caps and serialize full ancestor postings including dispositions.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W04",
+      "baseline": "storage/055-integrity.sql",
+      "delta": "Some lineage and scheduler transitions depended on service code.",
+      "inspection": "Inventory DDL and service roles. Exercise every new FK and deferred trigger as the actual writer.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W05",
+      "baseline": "integrity/contracts/host.schema.json",
+      "delta": "Abandoned preparations had no owner throttle.",
+      "inspection": "Trace host creation and sweeper. Add per-owner serialization, tombstones and authorized diagnostics.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W06",
+      "baseline": "edition.json",
+      "delta": "A historical baseline looked current.",
+      "inspection": "Inventory build inputs. Pin edition, prior archive, independent profile APIs and immutable core before generating clients.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W07",
+      "baseline": "engineering/acceptance/verifier.md",
+      "delta": "No independent executable evidence producer shipped.",
+      "inspection": "Identify CI entry points. Deliver isolated verification commands later with per-suite evidence and fixture mutation tests.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W08",
+      "baseline": "planning/gap-analysis.md",
+      "delta": "The reported early implementation has no verified source snapshot here.",
+      "inspection": "Pin source SHA, inspect routes, call sites, migrations, tests and deployment files. Bind every comparison row to evidence.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W09",
+      "baseline": "frozen/tessora-0.4.7-errata-2/bridge",
+      "delta": "Compatibility with frozen semantics requires executable proof.",
+      "inspection": "Trace command, transaction, history, receipt and outbox through Bridge. Port adapters only after gap classification.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W10",
+      "baseline": "frozen/tessora-0.4.7-errata-2/contracts/local.proto",
+      "delta": "The runtime wire baseline needs SDK and resource tests.",
+      "inspection": "Trace session bootstrap, lease and cancellation. Map HTTP and gRPC local clients to the same scoped NATS session.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W11",
+      "baseline": "frozen/tessora-0.4.7-errata-2/contracts/nats-operations.json",
+      "delta": "Broker delivery alone cannot certify execution.",
+      "inspection": "Inspect broker ACL, outbox relay, ACK and redelivery code. Rebuild pending work from durable receipts.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W12",
+      "baseline": "docs/identity-api.md",
+      "delta": "A provider adapter must preserve effective identity and separation of duties.",
+      "inspection": "Map issuer, directory, policy head and object ACL to each route. Exercise B01 and protected approvals with synthetic identities.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W13",
+      "baseline": "registry/contracts/openapi.json",
+      "delta": "Published membership does not imply Host eligibility.",
+      "inspection": "Trace signature verification and dependency closure. Compare pinned binding to Host entry on each dispatch.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W14",
+      "baseline": "docs/business.md",
+      "delta": "Canvas layout and LLM drafts require a canonical boundary.",
+      "inspection": "Inspect parser, serializer and renderer. Keep layout in a detached document and regenerate graph from authoritative source.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W15",
+      "baseline": "docs/agent.md",
+      "delta": "Model estimates cannot authorize spend or tool use.",
+      "inspection": "Trace model gateway, tool routing, checkpoint and settlement. Enforce maximums at reservation and recheck approval before effects.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W16",
+      "baseline": "docs/privacy.md",
+      "delta": "Cross-plane diagnosis needs authorized evidence links.",
+      "inspection": "Inspect trace boundaries and audit persistence. Link receipts, policy, artifacts and postings under scoped read checks.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W17",
+      "baseline": "engineering/docs/operations.md",
+      "delta": "No runtime capacity measurements exist in the specification.",
+      "inspection": "Identify load drivers and telemetry. Run reproducible cold and hot ancestor matrices with failure injection.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    },
+    {
+      "id": "W18",
+      "baseline": "planning/road-to-0.6.md",
+      "delta": "Empty-store DDL cannot upgrade existing history.",
+      "inspection": "Inventory stored readers, active runs, subjects and deployment manifests. Rehearse isolated restore, shadow replay and rollback.",
+      "status": "UNVERIFIED",
+      "commit": null,
+      "evidence": []
+    }
+  ],
+  "operations": [
+    {
+      "contract": "contracts/authority.json",
+      "operation": "compile",
+      "request": "authoring",
+      "response": "case-ir",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/drafts/compile",
+      "permission": "m2.compile",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "publish",
+      "request": "signed-release",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/releases",
+      "permission": "m2.publish",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "deploy",
+      "request": "deployment",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/deployments",
+      "permission": "m2.deploy",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "start",
+      "request": "case-start",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases",
+      "permission": "m2.start",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "browse",
+      "request": null,
+      "response": "case-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases",
+      "permission": "m2.browse",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "case_get",
+      "request": null,
+      "response": "case-view",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}",
+      "permission": "m2.case_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "case_command",
+      "request": "case-command",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/commands",
+      "permission": "m2.case_command",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "signal",
+      "request": "signal",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/signals",
+      "permission": "m2.signal",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "assert_fact",
+      "request": "signed-assertion",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/assertions",
+      "permission": "m2.assert_fact",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "inbox",
+      "request": null,
+      "response": "task-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/tasks",
+      "permission": "m2.inbox",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "task_get",
+      "request": null,
+      "response": "task",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}",
+      "permission": "m2.task_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "task_command",
+      "request": "task-command",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/commands",
+      "permission": "m2.task_command",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "evaluate",
+      "request": "decision-input",
+      "response": "decision-result",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/decisions/evaluate",
+      "permission": "m2.evaluate",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "session_get",
+      "request": null,
+      "response": "session",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/sessions/{session}",
+      "permission": "m2.session_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "session_command",
+      "request": "session-command",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/sessions/{session}/commands",
+      "permission": "m2.session_command",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "budget_get",
+      "request": null,
+      "response": "budget",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/budgets/{budget}",
+      "permission": "m2.budget_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "fund",
+      "request": "funding",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/budgets",
+      "permission": "m2.fund",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "govern",
+      "request": "policy-command",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/policies/commands",
+      "permission": "m2.govern",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "policy_get",
+      "request": null,
+      "response": "policy-head",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/policies/{policy}",
+      "permission": "m2.policy_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "release_get",
+      "request": null,
+      "response": "release-head",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/releases/{release}",
+      "permission": "m2.release_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "deployment_get",
+      "request": null,
+      "response": "deployment-head",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/deployments/{environment}",
+      "permission": "m2.deployment_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "journal_read",
+      "request": null,
+      "response": "journal-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/journal",
+      "permission": "m2.journal_read",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "timeline_read",
+      "request": null,
+      "response": "timeline-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/timeline",
+      "permission": "m2.timeline_read",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "turns_read",
+      "request": null,
+      "response": "turn-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/sessions/{session}/turns",
+      "permission": "m2.turns_read",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "postings_read",
+      "request": null,
+      "response": "posting-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/budgets/{budget}/postings",
+      "permission": "m2.postings_read",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "audit_read",
+      "request": null,
+      "response": "audit-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/audit",
+      "permission": "m2.audit_read",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "liability_get",
+      "request": null,
+      "response": "liability",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/liabilities/{liability}",
+      "permission": "m2.liability_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "liability_resolve",
+      "request": "liability-resolution",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/liabilities/{liability}/commands",
+      "permission": "m2.liability_resolve",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "scope_get",
+      "request": null,
+      "response": "scope-head",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/scope",
+      "permission": "m2.scope_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authority.json",
+      "operation": "scope_change",
+      "request": "scope-command",
+      "response": "receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/scope/commands",
+      "permission": "m2.scope_change",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/authority.json",
+      "operation": "registry_validate",
+      "request": "bundle",
+      "response": "validation",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/validate",
+      "permission": "registry.validate",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/authority.json",
+      "operation": "registry_publish",
+      "request": "signed-bundle",
+      "response": "head",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/bundles",
+      "permission": "registry.publish",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/authority.json",
+      "operation": "registry_inspect",
+      "request": null,
+      "response": "signed-bundle",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/bundles/{digest}",
+      "permission": "registry.inspect",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/authority.json",
+      "operation": "registry_head",
+      "request": null,
+      "response": "head",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/bundles/{digest}/head",
+      "permission": "registry.head",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/authority.json",
+      "operation": "registry_transition",
+      "request": "transition",
+      "response": "head",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/bundles/{digest}/commands",
+      "permission": "registry.transition",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/authority.json",
+      "operation": "registry_discover",
+      "request": "discovery",
+      "response": "candidates",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/discover",
+      "permission": "registry.discover",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/authority.json",
+      "operation": "registry_project",
+      "request": "projection",
+      "response": "descriptor",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/project",
+      "permission": "registry.project",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/authority.json",
+      "operation": "registry_ingest",
+      "request": "import-candidate",
+      "response": "quarantine",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/registry/imports",
+      "permission": "registry.ingest",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_propose",
+      "request": "plan",
+      "response": "proposal",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans",
+      "permission": "dynamic.propose",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_read",
+      "request": null,
+      "response": "plan",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}",
+      "permission": "dynamic.read",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_validate",
+      "request": "preflight",
+      "response": "assessment",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/validate",
+      "permission": "dynamic.validate",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_simulate",
+      "request": "preflight",
+      "response": "simulation",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/simulate",
+      "permission": "dynamic.simulate",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_revise",
+      "request": "revision",
+      "response": "proposal",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/revisions",
+      "permission": "dynamic.revise",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_admit",
+      "request": "admit",
+      "response": "signed-admission",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/admissions",
+      "permission": "dynamic.admit",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_status",
+      "request": null,
+      "response": "run",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}",
+      "permission": "dynamic.status",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_control",
+      "request": "control",
+      "response": "run",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/commands",
+      "permission": "dynamic.control",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_delegate",
+      "request": "delegation",
+      "response": "allocation",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/delegations",
+      "permission": "dynamic.delegate",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/authority.json",
+      "operation": "dynamic_lineage",
+      "request": null,
+      "response": "lineage",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/lineage",
+      "permission": "dynamic.lineage",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_host",
+      "request": "host-request",
+      "response": "host-receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/hosts",
+      "permission": "integrity.host",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_dispatch",
+      "request": "dispatch",
+      "response": "dispatch-receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/dispatch",
+      "permission": "integrity.dispatch",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_reserve",
+      "request": "reserve",
+      "response": "meter-receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/operations/reserve",
+      "permission": "integrity.reserve",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_settle",
+      "request": "settle",
+      "response": "meter-receipt",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/operations/finish",
+      "permission": "integrity.settle",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_create_schedule",
+      "request": "schedule-create",
+      "response": "schedule",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/schedules",
+      "permission": "integrity.create_schedule",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_change_schedule",
+      "request": "schedule-command",
+      "response": "schedule",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/schedules/{id}/commands",
+      "permission": "integrity.change_schedule",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_triage",
+      "request": "triage",
+      "response": "triage",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/imports/triage",
+      "permission": "integrity.triage",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_audit",
+      "request": "audit-entry",
+      "response": "proof",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/audit",
+      "permission": "integrity.audit",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_list_runs",
+      "request": null,
+      "response": "runs-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/runs",
+      "permission": "integrity.list_runs",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_list_plans",
+      "request": null,
+      "response": "plans-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/plans",
+      "permission": "integrity.list_plans",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_list_allocations",
+      "request": null,
+      "response": "allocations-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/allocations",
+      "permission": "integrity.list_allocations",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_list_imports",
+      "request": null,
+      "response": "imports-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/imports",
+      "permission": "integrity.list_imports",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_list_schedules",
+      "request": null,
+      "response": "schedules-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/schedules",
+      "permission": "integrity.list_schedules",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/authority.json",
+      "operation": "integrity_list_investigation",
+      "request": null,
+      "response": "investigation-page",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/integrity/investigation",
+      "permission": "integrity.list_investigation",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/authority.json",
+      "operation": "engineering_compile",
+      "request": "flow",
+      "response": "compile-result",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/flows/compile",
+      "permission": "engineering.compile",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/authority.json",
+      "operation": "engineering_inspect",
+      "request": "preflight",
+      "response": "diagnostic",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/preflight",
+      "permission": "engineering.inspect",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/authority.json",
+      "operation": "engineering_estimate",
+      "request": "preflight",
+      "response": "estimate",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/estimate",
+      "permission": "engineering.estimate",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/authority.json",
+      "operation": "engineering_resolve",
+      "request": "resolution",
+      "response": "resolution",
+      "verb": "post",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/resolutions",
+      "permission": "engineering.resolve",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/authority.json",
+      "operation": "engineering_artifact",
+      "request": null,
+      "response": "provenance",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/provenance/{digest}",
+      "permission": "engineering.artifact",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/authority.json",
+      "operation": "engineering_explain",
+      "request": null,
+      "response": "explanation",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/explanations/{digest}",
+      "permission": "engineering.explain",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/authority.json",
+      "operation": "engineering_status",
+      "request": null,
+      "response": "preparation",
+      "verb": "get",
+      "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/preparations/{digest}",
+      "permission": "engineering.status",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    }
+  ],
+  "frozenOperations": [
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/openapi.json",
+      "verb": "post",
+      "path": "/accounts/revisions",
+      "operation": "publishAccount",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/procurement/openapi.json",
+      "verb": "post",
+      "path": "/requests",
+      "operation": "submitRequest",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/openapi.json",
+      "verb": "post",
+      "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/cases",
+      "operation": "bridge_create",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/openapi.json",
+      "verb": "post",
+      "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs",
+      "operation": "bridge_start",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/openapi.json",
+      "verb": "post",
+      "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/read",
+      "operation": "bridge_read",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/openapi.json",
+      "verb": "post",
+      "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/suspend",
+      "operation": "bridge_suspend",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/openapi.json",
+      "verb": "post",
+      "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/resume",
+      "operation": "bridge_resume",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/openapi.json",
+      "verb": "post",
+      "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/cancel",
+      "operation": "bridge_cancel",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/conductor.openapi.json",
+      "verb": "get",
+      "path": "/api/tasks/poll/{taskType}",
+      "operation": "poll",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/conductor.openapi.json",
+      "verb": "get",
+      "path": "/api/tasks/poll/batch/{taskType}",
+      "operation": "batchPoll",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/conductor.openapi.json",
+      "verb": "post",
+      "path": "/api/tasks",
+      "operation": "updateTask",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/gateway.openapi.json",
+      "verb": "get",
+      "path": "/v1/artifacts/{ref}/revisions/{revision}",
+      "operation": "read_artifact",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/gateway.openapi.json",
+      "verb": "put",
+      "path": "/v1/uploads/{output}/{revision}/parts/{part}",
+      "operation": "upload_part",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/local.openapi.json",
+      "verb": "get",
+      "path": "/v1/health",
+      "operation": "health",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/local.openapi.json",
+      "verb": "post",
+      "path": "/v1/invocations",
+      "operation": "invoke",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/local.openapi.json",
+      "verb": "get",
+      "path": "/v1/invocations/{invocation}",
+      "operation": "inspect",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/local.openapi.json",
+      "verb": "delete",
+      "path": "/v1/invocations/{invocation}",
+      "operation": "cancel",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/cases",
+      "operation": "create_case",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs",
+      "operation": "start",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "get",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}",
+      "operation": "query",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/commands",
+      "operation": "command",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/signals",
+      "operation": "signal",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/assertions",
+      "operation": "assertion",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/human-tasks/{humanTaskId}/decisions",
+      "operation": "decide",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/claim",
+      "operation": "claim",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/renew",
+      "operation": "renew",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/release",
+      "operation": "release",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/outputs",
+      "operation": "stage",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/outputs/{output}/complete",
+      "operation": "complete",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/begin",
+      "operation": "begin",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}/receipts",
+      "operation": "record",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "get",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}",
+      "operation": "effect_status",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}/reconcile",
+      "operation": "reconcile",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}/retry",
+      "operation": "retry",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/effects/{effect}/resolutions",
+      "operation": "resolution",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/incidents/{incident}/commands",
+      "operation": "incident_command",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/workers/register",
+      "operation": "register",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/workers/advertise",
+      "operation": "advertise",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/workers/drain",
+      "operation": "drain",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "post",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/artifact-access",
+      "operation": "artifact_access",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "get",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/incidents",
+      "operation": "incident_list",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "get",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/incidents/{incident}",
+      "operation": "incident_get",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "get",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runtimes/{worker}",
+      "operation": "runtime_describe",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/openapi.json",
+      "verb": "put",
+      "path": "/v1/tenants/{tenant}/namespaces/{namespace}/runtimes/{worker}",
+      "operation": "runtime_apply",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    }
+  ],
+  "broker": [
+    {
+      "operation": "claim",
+      "contract": {
+        "request": "#/components/schemas/ClaimRequest",
+        "path": [
+          "task"
+        ],
+        "taskGrant": false,
+        "response": "openapi:claim"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "renew",
+      "contract": {
+        "request": "#/components/schemas/RenewRequest",
+        "path": [
+          "task"
+        ],
+        "taskGrant": true,
+        "response": "openapi:renew"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "release",
+      "contract": {
+        "request": "#/components/schemas/ReleaseRequest",
+        "path": [
+          "task"
+        ],
+        "taskGrant": true,
+        "response": "openapi:release"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "stage",
+      "contract": {
+        "request": "#/components/schemas/StageRequest",
+        "path": [
+          "task"
+        ],
+        "taskGrant": true,
+        "response": "openapi:stage"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "complete",
+      "contract": {
+        "request": "#/components/schemas/CompleteRequest",
+        "path": [
+          "task",
+          "output"
+        ],
+        "taskGrant": true,
+        "response": "openapi:complete"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "begin",
+      "contract": {
+        "request": "#/components/schemas/BeginRequest",
+        "path": [],
+        "taskGrant": true,
+        "response": "openapi:begin"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "effect_status",
+      "contract": {
+        "request": "empty",
+        "path": [
+          "effect"
+        ],
+        "taskGrant": true,
+        "response": "openapi:effect_status"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "register",
+      "contract": {
+        "request": "#/components/schemas/worker-register",
+        "path": [],
+        "taskGrant": false,
+        "response": "openapi:register"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "advertise",
+      "contract": {
+        "request": "#/components/schemas/worker-advertise",
+        "path": [],
+        "taskGrant": false,
+        "response": "openapi:advertise"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "drain",
+      "contract": {
+        "request": "#/components/schemas/worker-drain",
+        "path": [],
+        "taskGrant": false,
+        "response": "openapi:drain"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "artifact_access",
+      "contract": {
+        "request": "#/components/schemas/artifact-read",
+        "path": [
+          "task"
+        ],
+        "taskGrant": true,
+        "response": "openapi:artifact_access"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "sync",
+      "contract": {
+        "request": "empty",
+        "path": [],
+        "taskGrant": false,
+        "response": "runtime-desired"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "observe",
+      "contract": {
+        "request": "runtime-observed",
+        "path": [],
+        "taskGrant": false,
+        "response": "runtime-desired"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "cancel_ack",
+      "contract": {
+        "request": "runtime-cancel",
+        "path": [],
+        "taskGrant": false,
+        "response": "empty"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "call_read",
+      "contract": {
+        "request": "empty",
+        "path": [
+          "task"
+        ],
+        "taskGrant": true,
+        "response": "adapter-call"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "operation": "call_update",
+      "contract": {
+        "request": "adapter-call-update",
+        "path": [
+          "task"
+        ],
+        "taskGrant": true,
+        "response": "adapter-call"
+      },
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    }
+  ],
+  "tables": [
+    {
+      "table": "tessora_dynamic.accepted_edges",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "parent",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "activation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "delegation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "source_ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "attestation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "child_plan",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.acks",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.allocations",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "run",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "activation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ordinal",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "parent",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "child",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "receipt",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "delegation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "child_plan",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.history",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "stream",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "seq",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "previous",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "hash",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "at_time",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.operation_links",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "op",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "run",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "leaf",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "node",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "activation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ordinal",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "phase",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "attribution",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.outputs",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "run",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "node",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "artifact",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "shape",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.pending",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "pos",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.plans",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "hash",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "parent",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "author",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "owner_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "prior_version",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.preparations",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "budget",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "owner_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "boundary",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "profile",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "upstream",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "delegation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "tokens",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "cost",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "calls",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "proof",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "created_at",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.queue",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "stream",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "seq",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "topic",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "payload",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.receipts",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "operation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "target",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "key",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "command",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "response",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.records",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "category",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "content",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "created_at",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.revocations",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "admission",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "revoked_at",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.runs",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "stream",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "plan",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "boundary",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "admission",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "activation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "host",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "budget",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "profile",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "parent",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "delegation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "parent_activation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "root_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "root_gen",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "owner_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "mode",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.schedule_events",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.schedules",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "plan",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "owner_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "service",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "mandate",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "period_seconds",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "starts",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ends",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "max_ticks",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_dynamic.ticks",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "due",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "activation",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.audit",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "at_time",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "action",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "target",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "outcome",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.bridges",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "node",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "item",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "command_key",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "core_run",
+          "updateRoles": "{m2_case}"
+        },
+        {
+          "column": "request",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "confirmation",
+          "updateRoles": "{m2_case}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.budget_liabilities",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "budget",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "op",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "phase",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "route",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actual_cost",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actual_tokens",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "held_cost",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "held_tokens",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "reported_by",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.budgets",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "parent",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{m2_metering}"
+        },
+        {
+          "column": "cap_tokens",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "cap_cost",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "cap_calls",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "held_tokens",
+          "updateRoles": "{m2_metering}"
+        },
+        {
+          "column": "held_cost",
+          "updateRoles": "{m2_metering}"
+        },
+        {
+          "column": "held_calls",
+          "updateRoles": "{m2_metering}"
+        },
+        {
+          "column": "used_tokens",
+          "updateRoles": "{m2_metering}"
+        },
+        {
+          "column": "used_cost",
+          "updateRoles": "{m2_metering}"
+        },
+        {
+          "column": "used_calls",
+          "updateRoles": "{m2_metering}"
+        },
+        {
+          "column": "profile",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "parent_profile",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "scope_kind",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "owner_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "period",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "valid_from",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "valid_to",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.case_links",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "service",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "core_case",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "create_key",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "receipt",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.cases",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "business_key",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "external_ref",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "requester",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "release",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "revision",
+          "updateRoles": "{m2_case}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{m2_case}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{m2_case}"
+        },
+        {
+          "column": "last_seq",
+          "updateRoles": "{m2_head}"
+        },
+        {
+          "column": "last_hash",
+          "updateRoles": "{m2_head}"
+        },
+        {
+          "column": "body",
+          "updateRoles": "{m2_case}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.checkpoints",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "session_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ordinal",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "hash",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "body",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.delegations",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "task",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "seat",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "principal",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "delegate",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "valid_from",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "valid_to",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.deployments",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "environment",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "release",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "action",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.evaluations",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "node",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "table_hash",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "input_hash",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "result",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.extension_audit",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "source_role",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "login_role",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "action",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "outcome",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "target",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "recorded_at",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.funding_entries",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "budget",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ref",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "approval",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "tokens",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "cost",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "calls",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.inputs",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "node",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "source",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "nonce",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "kind",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "name",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "correlation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "content",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "expires",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "received",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "consumed",
+          "updateRoles": "{m2_case}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.journal",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "seq",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "kind",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "at_time",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "subject",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "body",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "previous",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "hash",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "writer",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.liability_events",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "at_time",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.outbox",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "seq",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "topic",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "body",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "sent_at",
+          "updateRoles": "{m2_agent,m2_case}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.policy_heads",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "policy",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "enabled",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "reason",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.postings",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "budget",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "op",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "phase",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "tokens",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "cost",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "calls",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.privacy_holds",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "classes",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "placed",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "released",
+          "updateRoles": "{m2_registry}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.receipts",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "operation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "target",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "key",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "command",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "response",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.releases",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "name",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "author",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "publisher",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "signed_lock",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{m2_registry}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.scope_directory",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "shard",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "changed_at",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.sessions",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "node",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "agent",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "budget",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "epoch",
+          "updateRoles": "{m2_agent}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{m2_agent}"
+        },
+        {
+          "column": "next_turn",
+          "updateRoles": "{m2_agent}"
+        },
+        {
+          "column": "checkpoint",
+          "updateRoles": "{m2_agent}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{m2_agent}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.tasks",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "node",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "revision",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "version",
+          "updateRoles": "{m2_case}"
+        },
+        {
+          "column": "target",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "policy",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{m2_case}"
+        },
+        {
+          "column": "seats",
+          "updateRoles": "{m2_case}"
+        },
+        {
+          "column": "due",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.timers",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "node",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "kind",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "due",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "fired",
+          "updateRoles": "{m2_case}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.turns",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "session_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ordinal",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "stable_key",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "epoch",
+          "updateRoles": "{m2_agent}"
+        },
+        {
+          "column": "reservation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{m2_agent}"
+        },
+        {
+          "column": "model_receipt",
+          "updateRoles": "{m2_agent}"
+        },
+        {
+          "column": "tool_receipt",
+          "updateRoles": "{m2_agent}"
+        },
+        {
+          "column": "observation",
+          "updateRoles": "{m2_agent}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.votes",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "task",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "seat",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "principal",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "target",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "receipt",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_m2.watermarks",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "case_id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "applied",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.acks",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.dependencies",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "bundle",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "entry",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "requires",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.history",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "stream",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "seq",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "generation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "state",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "previous",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "hash",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "at_time",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.members",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "bundle",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "entry",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "kind",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "name",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "body",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.pending",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "pos",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.queue",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "stream",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "seq",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "topic",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "payload",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.receipts",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "actor",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "operation",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "target",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "key",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "command",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "response",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.records",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "id",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "category",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "content",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "created_at",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.triage",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "candidate",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "disposition",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "evidence",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "table": "tessora_registry.version_names",
+      "columns": [
+        {
+          "column": "tenant",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "ns",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "kind",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "name",
+          "updateRoles": "{}"
+        },
+        {
+          "column": "body",
+          "updateRoles": "{}"
+        }
+      ],
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    }
+  ],
+  "schemas": [
+    {
+      "contract": "applications/procurement/bids.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/binding.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/comparison.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/delivery.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/history.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/invoice.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/match.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/po.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/request.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/reviews.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "applications/procurement/schedule.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/activation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/agent.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/assertion.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/audit-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/audit-record.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/authoring.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/bridge.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/budget-profile.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/budget.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/case-command.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/case-ir.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/case-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/case-start.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/case-view.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/checkpoint.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/context.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/data-profile.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/decision-input.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/decision-result.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/decision-table.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/delegation-proof.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/deployment-head.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/deployment.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/directory-snapshot.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/form-data.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/form.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/funding.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/gate-evidence.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/governance.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/history.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/hold.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/journal-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/liability-resolution.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/liability.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/memory-index.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/memory-selection.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/model-response.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/observation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/operations-history.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/operations-schedule.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/policy-command.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/policy-evaluation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/policy-head.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/posting-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/postings.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/price.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/problem.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/provider-policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/release-attestation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/release-head.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/release.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/reservation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/schedule.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/scope-command.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/scope-head.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/score.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/seat-policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/session-command.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/session-handoff.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/session.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/signal.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/signed-assertion.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/signed-release.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/signed-vote-receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/sweep-ticket.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/task-command.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/task-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/task.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/timeline-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/timer.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/tool-input.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/tool-output.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/tool-proposal.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/tool.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/turn-chain.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/turn-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/usage-receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/usage-review.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/vote-receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/wait.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/wakeup.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "contracts/workflow.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/admission.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/admit.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/allocation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/approval-target.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/assessment.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/boundary.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/checkpoint.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/control.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/delegation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/golden.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/lineage.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/owner-schedule.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/plan.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/preflight.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/problem.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/profile-proposal.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/proposal.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/revision.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/run.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/scope-acceptance.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/signed-admission.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "dynamic/contracts/simulation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/benchmark.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/binding.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/bundle.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/capability.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/case-ir.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/ceiling.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/compile-result.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/diagnostic.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/estimate.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/explanation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/flow.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/golden.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/host.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/layout.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/mail.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/merge-input.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/preflight.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/preparation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/problem.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/provenance.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/reference.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/release.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/research.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/resolution.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/signed-bundle.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/signed-host.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/signed-release.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/target.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/verification.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/worker-offer.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "engineering/contracts/workflow.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/infrastructure/provision.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/account-record.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/document-preimage.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/account-record.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/approval-vector.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/approval.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/assertion.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/capability.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/catalog.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/document-preimage.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/effect-intent.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/effect-record.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/effect-view.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/fixture-bundle.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/money.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/operation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/payment-intent.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/payment-output.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/run-view.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/runtime-reply.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/runtime-rpc.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/signed-approval.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/signed-assertion.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/signed-fixture.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/signed-release.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/signed-result.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/signed-task-grant.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/work.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/worker-set.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/legacy/contracts/workflow.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/money.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/payment-intent.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/payment/payment-output.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/procurement/award.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/procurement/request.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/applications/publishing/publish.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/Artifact.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/CancelAuthorization.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/CancelReply.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/CreateAuthorization.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/CreateReply.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/Origin.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/ReadAuthorization.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/ReadReply.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/ResumeAuthorization.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/ResumeReply.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/StartAuthorization.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/StartReply.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/SuspendAuthorization.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/SuspendReply.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/bridge/audit.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/adapter-call-event.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/adapter-call-update.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/adapter-call.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/administrative-ceiling.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/adoption-command.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/approval.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/artifact-access.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/artifact-origin.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/artifact-read.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/artifact.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/assertion.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/broker-session.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/capability-defaults.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/capability.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/catalog.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/component-map.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/conductor-sdk-update.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/conductor-task.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/conductor-update.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/confirmation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/credential-policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/decision-receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/decision.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/deployment.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/effect-begin.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/effect-event.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/effect-intent.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/effect-record.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/effect-view.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/enrollment.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/execution-policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/execution-profile.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/extension-manifest.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/feature-profile.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/golden-matrix.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/history-event.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/identifiers.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/identity-binding.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/identity-claims.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/incident-command.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/incident-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/incident.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/intervention-schedule.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/ir.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/layout.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/lease-entry.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/local-error.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/local-invocation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/local-status.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/lookup-probe.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/maintenance-policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/observation-log.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/operation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/page-manifest.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/part-receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/principal.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/protocol-offer.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/protocol-selection.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/pulse-head.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/reconcile-request.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/recovery-evidence.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/recovery-policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/release-lock.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/renew-request.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/resolution-authorization.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/resolution-request.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/resource-class.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/resource-precondition.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/result.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/retention-hold.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/retention-scan.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/retry-request.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/run-view.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/runtime-cancel.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/runtime-desired.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/runtime-manifest.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/runtime-observed.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/runtime-reply.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/runtime-rpc.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/runtime-time-error.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/scope-entry.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/signed-approval.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/signed-assertion.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/signed-extension.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/signed-release.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/signed-result.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/signed-runtime-manifest.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/signed-task-grant.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/signed-worker-set.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/task-grant.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/time-policy.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/trust-bundle.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/type-registry.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/verification-jwk.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/work.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/worker-advertise.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/worker-drain.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/worker-register.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/worker-session.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/worker-set.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "frozen/tessora-0.4.7-errata-2/contracts/workflow.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/allocations-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/attribution.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/audit-entry.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/boundary-1.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/boundary-2.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/bridge-create.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/bridge-start.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/child-admit.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/child-lineage.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/child-plan.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/dispatch-receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/dispatch.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/golden.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/host-receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/host-request.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/host.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/imports-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/investigation-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/lookup-trace.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/meter-receipt.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/personal-boundary.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/personal-plan.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/plans-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/problem.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/proof.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/research.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/reserve.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/runs-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/schedule-command.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/schedule-create.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/schedule.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/schedules-page.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/settle.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/signed-child.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/signed-host.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/tick-1.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/tick-2.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/tick.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/triage.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "integrity/contracts/two-node.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/artifact.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/binding.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/bundle.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/candidates.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/capability.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/compatibility.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/descriptor.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/discovery.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/exposure.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/golden.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/head.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/import-candidate.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/invocation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/problem.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/projection.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/quarantine.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/remote-task.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/sandbox.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/signed-bundle.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/skill.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/target.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/transition.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "contract": "registry/contracts/validation.schema.json",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    }
+  ],
+  "acceptance": [
+    {
+      "profile": "m2",
+      "case": "C228",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C229",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C230",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C231",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C232",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C233",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C234",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C235",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C236",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C237",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C238",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C239",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C240",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C241",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C242",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C243",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C244",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C245",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C246",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C247",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C248",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C249",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C250",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C251",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C252",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C253",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C254",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C255",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C256",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C257",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C258",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C259",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C260",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C261",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C262",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C263",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C264",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C265",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C266",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C267",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C268",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C269",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C270",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C271",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C272",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C273",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C274",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C275",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C276",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C277",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C278",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C279",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C280",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C281",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C282",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C283",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C284",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C285",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C286",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C287",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C288",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C289",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C290",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C291",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C292",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C293",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C294",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C295",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C296",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C297",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C298",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C299",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C300",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C301",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C302",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C303",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C304",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C305",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C306",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C307",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C308",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C309",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C310",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C311",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C312",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C313",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C314",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C315",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C316",
+      "ticket": "B04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C317",
+      "ticket": "B03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C318",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C319",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C320",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C321",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C322",
+      "ticket": "B01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C323",
+      "ticket": "B02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C324",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "m2",
+      "case": "C325",
+      "ticket": "B05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C326",
+      "ticket": "53B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C327",
+      "ticket": "53B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C328",
+      "ticket": "53B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C329",
+      "ticket": "53B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C330",
+      "ticket": "53B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C331",
+      "ticket": "53B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C332",
+      "ticket": "53B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C333",
+      "ticket": "53B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C334",
+      "ticket": "53B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C335",
+      "ticket": "53B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C336",
+      "ticket": "53B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C337",
+      "ticket": "53B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C338",
+      "ticket": "53B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C339",
+      "ticket": "53B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C340",
+      "ticket": "53B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C341",
+      "ticket": "53B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C342",
+      "ticket": "53B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C343",
+      "ticket": "53B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C344",
+      "ticket": "53B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "registry",
+      "case": "C345",
+      "ticket": "53B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C346",
+      "ticket": "54B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C347",
+      "ticket": "54B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C348",
+      "ticket": "54B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C349",
+      "ticket": "54B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C350",
+      "ticket": "54B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C351",
+      "ticket": "54B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C352",
+      "ticket": "54B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C353",
+      "ticket": "54B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C354",
+      "ticket": "54B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C355",
+      "ticket": "54B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C356",
+      "ticket": "54B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C357",
+      "ticket": "54B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C358",
+      "ticket": "54B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C359",
+      "ticket": "54B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C360",
+      "ticket": "54B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C361",
+      "ticket": "54B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C362",
+      "ticket": "54B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C363",
+      "ticket": "54B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C364",
+      "ticket": "54B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C365",
+      "ticket": "54B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C366",
+      "ticket": "54B6",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C367",
+      "ticket": "54B6",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C368",
+      "ticket": "54B6",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "dynamic",
+      "case": "C369",
+      "ticket": "54B6",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C370",
+      "ticket": "55B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C371",
+      "ticket": "55B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C372",
+      "ticket": "55B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C373",
+      "ticket": "55B1",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C374",
+      "ticket": "55B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C375",
+      "ticket": "55B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C376",
+      "ticket": "55B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C377",
+      "ticket": "55B2",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C378",
+      "ticket": "55B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C379",
+      "ticket": "55B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C380",
+      "ticket": "55B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C381",
+      "ticket": "55B3",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C382",
+      "ticket": "55B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C383",
+      "ticket": "55B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C384",
+      "ticket": "55B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C385",
+      "ticket": "55B4",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C386",
+      "ticket": "55B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C387",
+      "ticket": "55B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C388",
+      "ticket": "55B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C389",
+      "ticket": "55B5",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C390",
+      "ticket": "55B6",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C391",
+      "ticket": "55B6",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C392",
+      "ticket": "55B6",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "integrity",
+      "case": "C393",
+      "ticket": "55B6",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C394",
+      "ticket": "W01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C395",
+      "ticket": "W01",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C396",
+      "ticket": "W02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C397",
+      "ticket": "W02",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C398",
+      "ticket": "W03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C399",
+      "ticket": "W03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C400",
+      "ticket": "W03",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C401",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C402",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C403",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C404",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C405",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C406",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C407",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C408",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C409",
+      "ticket": "W04",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C410",
+      "ticket": "W05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C411",
+      "ticket": "W05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C412",
+      "ticket": "W05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C413",
+      "ticket": "W05",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C414",
+      "ticket": "W06",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C415",
+      "ticket": "W06",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C416",
+      "ticket": "W07",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C417",
+      "ticket": "W07",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C418",
+      "ticket": "W08",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C419",
+      "ticket": "W08",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C420",
+      "ticket": "W09",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C421",
+      "ticket": "W09",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C422",
+      "ticket": "W10",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C423",
+      "ticket": "W10",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C424",
+      "ticket": "W11",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C425",
+      "ticket": "W11",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C426",
+      "ticket": "W12",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C427",
+      "ticket": "W12",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C428",
+      "ticket": "W13",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C429",
+      "ticket": "W13",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C430",
+      "ticket": "W14",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C431",
+      "ticket": "W14",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C432",
+      "ticket": "W15",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C433",
+      "ticket": "W15",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C434",
+      "ticket": "W16",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C435",
+      "ticket": "W16",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C436",
+      "ticket": "W17",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C437",
+      "ticket": "W17",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C438",
+      "ticket": "W18",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    },
+    {
+      "profile": "engineering",
+      "case": "C439",
+      "ticket": "W18",
+      "status": "UNVERIFIED",
+      "source": null,
+      "test": null
+    }
+  ]
+}

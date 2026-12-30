@@ -1,0 +1,319 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb1",
+    "seq": 1,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunStarted",
+      "body": {
+        "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+        "input": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb2",
+    "seq": 2,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "count",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb3",
+    "seq": 3,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "echo",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb4",
+    "seq": 4,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "count",
+        "node": "count",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb5",
+    "seq": 5,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "echo",
+        "node": "echo",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb6",
+    "seq": 6,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "count",
+        "dispatch": "dcount",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb7",
+    "seq": 7,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "echo",
+        "dispatch": "decho",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb8",
+    "seq": 8,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "echo",
+        "dispatch": "decho",
+        "epoch": 1,
+        "session": "secho",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb9",
+    "seq": 9,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "count",
+        "dispatch": "dcount",
+        "epoch": 1,
+        "session": "scount",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb10",
+    "seq": 10,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "echo",
+        "epoch": 1,
+        "message": "msgecho",
+        "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb11",
+    "seq": 11,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskSucceeded",
+      "body": {
+        "task": "echo",
+        "epoch": 1,
+        "output": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb12",
+    "seq": 12,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "echo",
+        "target": "join",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb13",
+    "seq": 13,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "count",
+        "epoch": 1,
+        "message": "msgcount",
+        "content": "sha256:d2c803eddc3dfc454a132f0254a85e4540c0817bba3a2c1b1dc98f0be4ee4e8a"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb14",
+    "seq": 14,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskSucceeded",
+      "body": {
+        "task": "count",
+        "epoch": 1,
+        "output": "sha256:b0beaf5a3dbe82ae841ac88bdc3b1174d7e4dec57454b6539e556e58eaadc600"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb15",
+    "seq": 15,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "count",
+        "target": "join",
+        "generation": 1,
+        "content": "sha256:b0beaf5a3dbe82ae841ac88bdc3b1174d7e4dec57454b6539e556e58eaadc600"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb16",
+    "seq": 16,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "JoinFired",
+      "body": {
+        "node": "join",
+        "generation": 1,
+        "output": "sha256:5f069abb714ebf6a2cb2e23bc019cfda77cddd09072dca5985dac516d4fd2873"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb17",
+    "seq": 17,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "join",
+        "target": "exit",
+        "generation": 1,
+        "content": "sha256:5f069abb714ebf6a2cb2e23bc019cfda77cddd09072dca5985dac516d4fd2873"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkreverse",
+    "eventId": "goldb18",
+    "seq": 18,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunCompleted",
+      "body": {
+        "output": "sha256:5f069abb714ebf6a2cb2e23bc019cfda77cddd09072dca5985dac516d4fd2873",
+        "outcome": "SUCCEEDED"
+      }
+    }
+  }
+]

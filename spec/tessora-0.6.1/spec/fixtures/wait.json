@@ -1,0 +1,11 @@
+{
+  "caseId": "case1",
+  "node": "verify",
+  "generation": 1,
+  "kind": "assertion",
+  "name": "verified",
+  "source": "verifier",
+  "correlation": "case1",
+  "payloadSchema": "sha256:fae93a842b6c8ddbcaf38462c747eb156558d7b7d7fb50fd3c8d054484856014",
+  "due": "2026-12-19T00:10:00Z"
+}

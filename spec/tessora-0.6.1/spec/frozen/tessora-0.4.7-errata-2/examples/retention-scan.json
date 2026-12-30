@@ -1,0 +1,8 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "reader": "cleaner",
+  "revision": 1,
+  "scan": "scan1",
+  "limit": 5000
+}

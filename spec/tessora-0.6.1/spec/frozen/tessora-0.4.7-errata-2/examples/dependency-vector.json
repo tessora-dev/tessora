@@ -1,0 +1,17 @@
+{
+  "nodes": {
+    "types": "studio.publish@1.0.0",
+    "current": "studio.publish@2.0.0",
+    "again": "studio.publish@1.0.0"
+  },
+  "dependencies": {
+    "types": "sha256:abcc0cd7d2b1738fbd1d8dc661aa85b3740fca5dafa0f47588a36ce317d4d687",
+    "capabilities": {
+      "types": "sha256:161078e42e8fef3ba4b9c984035baa2e431a50b31a18ac95614cc6820394af13",
+      "current": "sha256:576506f61f53440f1edd95d28631a17e26f50d613eef2943a030220b66c5f5b3",
+      "again": "sha256:161078e42e8fef3ba4b9c984035baa2e431a50b31a18ac95614cc6820394af13"
+    },
+    "children": {}
+  },
+  "scope": "Shape-only, synthetic manifest hashes H(\"v1\") and H(\"v2\")."
+}

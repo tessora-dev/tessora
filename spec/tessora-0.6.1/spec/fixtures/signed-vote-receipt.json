@@ -1,0 +1,16 @@
+{
+  "payload": {
+    "task": "gate1",
+    "seat": "seat1",
+    "principal": "john",
+    "actor": "john",
+    "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+    "revision": 1,
+    "policy": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060",
+    "directoryRevision": 7,
+    "formDigest": "sha256:176a4773b2b1ee9002e87aea92d41588c68ea9fea675c7a92b1325099b5b5acf",
+    "decision": "approve",
+    "at": "2026-12-19T00:00:20Z"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbW8tdm90ZS1yZWNlaXB0IiwidHlwIjoidGVzc29yYS12b3RlLXJlY2VpcHQtdjEifQ..ZtAtGpbz5faRm64QXd6_6EYlbqlTwryocagDTGU9TcggFfpzWVRgFK1caxS6LfBKm5Ou7q_qQXPYbvQQlKpIBQ"
+}

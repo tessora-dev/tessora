@@ -1,0 +1,38 @@
+[
+  {
+    "vendor": "a",
+    "bid": "sha256:8c39fd1098b3d5acd526023f4919b224c8b418ba0fa713ce1bc0c54007a31aa2",
+    "reviewer": "ai",
+    "outcome": "eligible"
+  },
+  {
+    "vendor": "a",
+    "bid": "sha256:8c39fd1098b3d5acd526023f4919b224c8b418ba0fa713ce1bc0c54007a31aa2",
+    "reviewer": "may",
+    "outcome": "eligible"
+  },
+  {
+    "vendor": "b",
+    "bid": "sha256:24a420bb43c46e1ba39f2acb88e60bc3649064fdef7d828fac22a8be6d59fc05",
+    "reviewer": "ai",
+    "outcome": "eligible"
+  },
+  {
+    "vendor": "b",
+    "bid": "sha256:24a420bb43c46e1ba39f2acb88e60bc3649064fdef7d828fac22a8be6d59fc05",
+    "reviewer": "may",
+    "outcome": "eligible"
+  },
+  {
+    "vendor": "c",
+    "bid": "sha256:3b43b117ba396d6ac39a038cab0b7aa9b4c68a9c6679e90d685128e38c6ff827",
+    "reviewer": "ai",
+    "outcome": "eligible"
+  },
+  {
+    "vendor": "c",
+    "bid": "sha256:3b43b117ba396d6ac39a038cab0b7aa9b4c68a9c6679e90d685128e38c6ff827",
+    "reviewer": "may",
+    "outcome": "eligible"
+  }
+]

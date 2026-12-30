@@ -1,4 +1,7 @@
 # Persistence and consistency
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [persistence](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/persistence.md), [storage](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/storage.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 PostgreSQL owns committed work. The first implementation serializes a single execution while allowing independent executions to advance concurrently. The schema in design/kernel.sql defines the minimum M1 constraints. Use composite tenant keys in every join.
 
 ## Transaction recipe

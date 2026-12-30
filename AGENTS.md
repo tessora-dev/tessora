@@ -1,23 +1,53 @@
 # Implementation instructions for coding agents
 
-Build Tessora, a native Go workflow platform, in this repository. The initial tree is a design baseline. Start at the first unverified issue in design/backlog.md. Work in dependency order. If the user requests a bounded slice, honor that scope. Read README.md, the issue, its referenced chapters, contracts and tests before changing code. Do not require a product decision where a baseline default exists.
+Tessora is a native Go workflow platform on PostgreSQL and NATS. Read this file, then
+[the documentation map](docs/README.md) and
+[implementation status](docs/implementation-status.md) before changing code. For Studio
+work also read [internal/AGENTS.md](internal/AGENTS.md).
+
+## Where work comes from
+
+The phase-by-phase assignment in issue #1 and the K01-first ordering in
+`design/backlog.md` are retired by owner decision of 30 December 2026. Do not pick the
+next item from the backlog, the v0.6.1 roadmap or a release record's "next" section.
+Take scope only from the owner's current request, or from `design/worklist.md` once
+the owner has approved one. If the request is a bounded slice, honor that scope.
+`design/backlog.md` remains the evidence log.
 
 ## Order of authority
+
 1. Current explicit owner decisions and the rules protecting tenant boundaries, transaction evidence and payment safety.
-2. The transition and consistency invariants in chapters 7–15. A conflict involving a financial write must fail closed.
-3. Versioned JSON contracts for field names and wire shapes, then examples and tests. M1 graph profile is the starting subset. Chapter 22 describes M1 plus extensions.
-4. A deliberate incompatible change requires a new major profile, a migration path, an ADR and tests for old runs. Do not loosen a test to hide a conflict.
+2. The specification in [`spec/`](spec/README.md). Inside its scope the frozen 0.4.7 Errata 2 core wins. A conflict involving a financial write must fail closed.
+3. Versioned JSON contracts of the running `wf/v1` line in `contracts/` and `profiles/` for the field names and wire shapes that existing clients and stored runs use, then examples and tests.
+4. The 0.1 baseline chapters in `docs/`, `design/protocol.md` and `design/extensions.md`. Each opens with a status line. Where one disagrees with the specification it is out of date.
+5. A deliberate incompatible change requires a new major profile, a migration path, an ADR and tests for old runs. Do not loosen a test to hide a conflict.
 
-## First working session
-Run `python tests/verify.py` from this root using Python 3.11+, PyYAML 6 and jsonschema 4. Start K01. Initialize a Go module using the checkout's existing module path or `example.com/tessora` for an unbound local checkout. Use Go 1.24-compatible source with a maintained toolchain, standard library HTTP, pgx/v5, nats.go JetStream and an offline draft-2020-12 validator. Commit module checksums. Do not import Camunda, Flowable, Temporal or n8n as an execution kernel.
+Release records under `design/` describe what was built. They never change a contract.
 
-Build `cmd/tessora`, `cmd/server`, `cmd/worker`, `internal/{kernel,compiler,store,policy,transport,registry}` and `sdk/go` as the corresponding stories require. Keep one module initially. The first acceptance command is `go run ./cmd/tessora validate examples/fork.yaml`. It must resolve both manifests from examples, return zero, and reject missing branches and unknown ports with source paths. Keep unsupported node kinds explicit. Do not claim procurement support until M2.
+## Before you design anything
+
+- Find the subject in [`spec/`](spec/README.md) first. Quote the document and section you are implementing in the pull request.
+- Check [implementation status](docs/implementation-status.md). `main` runs the `wf/v1` line. The specification line (`internal/shadow`, `internal/native`, `internal/m2`, `internal/dataflow`, `sdk/go/native`) is isolated and no server or worker uses it. State which line your change touches.
+- If the specification and the request disagree, or the specification is silent, stop and report it. Do not fill the gap from a baseline chapter or from existing code.
+- Never edit anything under `spec/tessora-0.6.1/`.
+
+## Worker plane
+
+NATS is mandatory between a worker Runtime and the control plane (frozen ADR 042). HTTP
+and gRPC are for the local handler behind the Runtime, for human and service APIs, and
+for large bytes on the data plane. The HTTP claim, renew and agent routes on `main` are
+a legacy binding. Do not add worker operations to it, and do not describe it as the
+design in new documents.
 
 ## Engineering loop
+
+- Use Go 1.24-compatible source with a maintained toolchain, standard library HTTP, pgx/v5, nats.go JetStream and an offline draft-2020-12 validator. Keep one module. Do not import Camunda, Flowable, Temporal or n8n as an execution kernel.
 - Implement a vertical slice including durable behavior and observable failure. Use an injected clock, generated IDs and repeatable fixtures. Keep outbound network and live credentials disabled in tests.
-- Run `gofmt` on changed Go files, `go vet ./...`, `go test -race ./...` and the offline verifier. From K03 run migrations and integration tests against ephemeral PostgreSQL. From K04 add JetStream and process restarts. Use the fixture ERP only.
+- Run `gofmt` on changed Go files, `go vet ./...`, `go test -race ./...`, `python tests/verify.py` and `python3 tests/check_docs.py`. Run migrations and integration tests against ephemeral PostgreSQL and a real JetStream. Use the fixture ERP only.
 - Do not replace database and broker tests with mocks. A missing dependency means that check is unverified. Report its exact name. Never mark a production release ready based on the bundle verifier.
-- Preserve unrelated edits. Update the backlog evidence record with issue ID, changed interfaces, checks, observed results, gaps and next unblocked issue. Include a runnable reproduction. Keep synthetic evidence separate from measured data.
+- Preserve unrelated edits. Record evidence with issue ID, changed interfaces, checks, observed results, gaps and a runnable reproduction. Keep synthetic evidence separate from measured data.
+- When a change closes or opens a gap against the specification, update [implementation status](docs/implementation-status.md) in the same pull request. A release record must say which specification section it implements, or that it extends the `wf/v1` line only.
 
 ## Non-negotiable behavior
+
 No worker database credentials, dynamic shell evaluation, ambient tenant access, secret payload logging, user-selected actor, unbounded cycle, automatic replay of unknown writes or in-memory authority for a long wait. All mutations use scoped identities. Runtime effects must remain fenced even if an author removes a node. For ambiguous data stop the affected transition and return a typed incident. Human signatures and external receipts cannot be fabricated.

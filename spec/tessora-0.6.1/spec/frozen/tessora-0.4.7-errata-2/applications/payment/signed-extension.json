@@ -1,0 +1,20 @@
+{
+  "payload": {
+    "apiVersion": "extension.tessora.io/v1alpha1",
+    "name": "payment",
+    "revision": 1,
+    "capability": "transfer@1.0.0",
+    "action": "payment.execute",
+    "authority": "erp",
+    "adapter": "sha256:58959306bafe9ab8a72ae4dd3d239e5c6e026b5fe0966e70bebe4b96c010c161",
+    "inputSchema": "sha256:f91979d7f2312dba9a377daadb7feb5d6fc8e353e49fc0c8ab119038be0bb762",
+    "outputSchema": "sha256:252dadc919aa1fbada7f73cdea8f013d7aab8d6dd8d9a0fc0f1cbce77241e04c",
+    "resolver": "sha256:2a4d40e945d8f4f6e077e1ce8981218b064471fd9e66210348298f3af5ea6c3f",
+    "policy": "sha256:d1da27251e03f4e76464f874d56ec1f7f330f37e43bb0fced271424900e8f1b5",
+    "delivery": "keyed_lookup",
+    "permissions": [
+      "payment.execute"
+    ]
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtZXh0ZW5zaW9uIiwidHlwIjoiZXh0ZW5zaW9uIn0..jLKp1pj-TEtuoC_16v07eRdg_HW-I0efnWC9R5BGdNPKfWK-SblwZo9i0EPy5_uI5mqlj0lh2c56GIEkSp0_Ag"
+}

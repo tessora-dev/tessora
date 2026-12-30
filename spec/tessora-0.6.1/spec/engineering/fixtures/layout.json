@@ -1,0 +1,15 @@
+{
+  "plan": "sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42",
+  "positions": [
+    {
+      "node": "first",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "node": "second",
+      "x": 120,
+      "y": 0
+    }
+  ]
+}

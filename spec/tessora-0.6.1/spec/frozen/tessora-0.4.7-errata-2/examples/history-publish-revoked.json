@@ -1,0 +1,143 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishrevoked1",
+    "seq": 1,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunStarted",
+      "body": {
+        "release": "sha256:91dfb2a8dbdd6d253a39c25033525b6594b0d766bbff55456346287670e8098f",
+        "input": "sha256:97ced20a172d40d7e4ee909640806a5ac59d693d0e4a151bd0c4e33e16b5169c"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishrevoked2",
+    "seq": 2,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "publish",
+        "generation": 1,
+        "content": "sha256:97ced20a172d40d7e4ee909640806a5ac59d693d0e4a151bd0c4e33e16b5169c"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishrevoked3",
+    "seq": 3,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "publish",
+        "node": "publish",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishrevoked4",
+    "seq": 4,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "publish",
+        "dispatch": "dp",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishrevoked5",
+    "seq": 5,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "publish",
+        "dispatch": "dp",
+        "epoch": 1,
+        "session": "sp",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishrevoked6",
+    "seq": 6,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "TaskBlocked",
+      "body": {
+        "task": "publish",
+        "reason": "permission_revoked"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishrevoked7",
+    "seq": 7,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "IncidentOpened",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "incident": "inc1",
+        "task": "publish",
+        "version": 1,
+        "state": "OPEN",
+        "reason": "permission_revoked"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishrevoked8",
+    "seq": 8,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "RunWaiting",
+      "body": {
+        "reason": "incident"
+      }
+    }
+  }
+]

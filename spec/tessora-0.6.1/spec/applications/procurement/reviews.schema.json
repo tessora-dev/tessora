@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "vendor": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "bid": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]{64}$"
+      },
+      "reviewer": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "eligible",
+          "excluded"
+        ]
+      }
+    },
+    "required": [
+      "vendor",
+      "bid",
+      "reviewer",
+      "outcome"
+    ],
+    "additionalProperties": false
+  },
+  "minItems": 1,
+  "maxItems": 512,
+  "uniqueItems": true
+}

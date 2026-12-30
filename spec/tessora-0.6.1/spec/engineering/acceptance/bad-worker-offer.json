@@ -1,0 +1,12 @@
+{
+  "worker": "sample",
+  "session": "sessionone",
+  "bindings": [
+    "sha256:43c38ad2215f6d78d8ee10497cdd637eb17fb112bba2139653f2ea680c3e38bb"
+  ],
+  "slots": 0,
+  "cpuMilli": 500,
+  "memoryMiB": 512,
+  "gpu": 0,
+  "generation": 1
+}

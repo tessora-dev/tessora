@@ -1,0 +1,8 @@
+{
+  "action": "payment.execute",
+  "authority": "erp",
+  "document": "po-2026-001",
+  "installment": "part-01",
+  "argumentsDigest": "sha256:2a96496d2b06cc30eaa7b0878bd2910fca10cd27a13705988dd799b2705f330b",
+  "capability": "sha256:480e7b3543f3963ecd1ca38d6b2e184e980c4194a5c966a2c6b63c7fa2049a2b"
+}

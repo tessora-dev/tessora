@@ -1,4 +1,7 @@
 # Domain ownership and identifiers
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [authority](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/authority.md), [identifiers](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/contracts/identifiers.schema.json). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 Use opaque IDs generated on the server. Examples use readable IDs. Resolve every resource under authenticated tenant and namespace. A business key has no security meaning.
 
 |Entity|Identity and invariant|

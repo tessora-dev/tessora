@@ -1,4 +1,7 @@
 # Scheduling and admission control
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [transport, capacity and fairness](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md), [runtime-controls](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-controls.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 The global scheduler picks a compatible pool. Each worker controls local concurrency. An idle replica does not guarantee a usable GPU or an available provider budget.
 
 ## Accounting

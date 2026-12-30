@@ -1,0 +1,8 @@
+{
+  "taskId": "local1",
+  "workflowInstanceId": "remote1",
+  "status": "COMPLETED",
+  "outputData": {
+    "count": 7
+  }
+}

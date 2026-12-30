@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "profile": {
+      "type": "string",
+      "enum": [
+        "payment",
+        "purchase_order",
+        "email"
+      ]
+    },
+    "authority": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "document": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "action": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*$"
+    },
+    "unit": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "operationKey": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "intentDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "adapter": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "delivery": {
+      "type": "string",
+      "enum": [
+        "keyed_lookup",
+        "single_attempt"
+      ]
+    }
+  },
+  "required": [
+    "profile",
+    "authority",
+    "document",
+    "action",
+    "unit",
+    "operationKey",
+    "intentDigest",
+    "adapter",
+    "delivery"
+  ],
+  "additionalProperties": false
+}

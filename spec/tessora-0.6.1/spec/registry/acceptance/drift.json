@@ -1,0 +1,55 @@
+{
+  "id": "drift",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "ingest",
+      "expected": "quarantined"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "retry",
+      "expected": "replay"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "drift",
+      "expected": "quarantined"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "invoke",
+      "expected": "denied"
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "subject": "candidate",
+      "kind": "quarantined",
+      "previous": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-19T00:00:03Z",
+      "subject": "candidate",
+      "kind": "quarantined",
+      "previous": "sha256:386e2e6dc160781908915ebba06d2ea93adad80e1d59ab191ae3352e8e7b1f21"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-19T00:00:04Z",
+      "subject": "candidate",
+      "kind": "denied",
+      "previous": "sha256:6a748fbfcdc066592b5de9bda2ea771c20b227cc82fd1c2659ddeee7b2af1974"
+    }
+  ],
+  "state": "QUARANTINED",
+  "externalCalls": 0,
+  "recordCount": 2
+}

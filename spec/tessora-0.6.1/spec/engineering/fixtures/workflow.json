@@ -1,0 +1,49 @@
+{
+  "apiVersion": "business.tessora.io/v1alpha1",
+  "name": "research@1.0.0",
+  "corrections": 1,
+  "nodes": [
+    {
+      "id": "entry",
+      "kind": "start",
+      "needs": []
+    },
+    {
+      "id": "combine",
+      "kind": "invoke",
+      "binding": "combine",
+      "input": "input",
+      "needs": [
+        "entry"
+      ],
+      "approval": null
+    },
+    {
+      "id": "approve",
+      "kind": "human",
+      "policy": "reviewers",
+      "target": "steps.combine",
+      "returnTo": "entry",
+      "needs": [
+        "combine"
+      ]
+    },
+    {
+      "id": "send",
+      "kind": "invoke",
+      "binding": "deliver",
+      "input": "steps.combine",
+      "approval": "approve",
+      "needs": [
+        "approve"
+      ]
+    },
+    {
+      "id": "end",
+      "kind": "end",
+      "needs": [
+        "send"
+      ]
+    }
+  ]
+}

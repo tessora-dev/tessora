@@ -1,0 +1,7 @@
+{
+  "expectedGeneration": 1,
+  "state": "DRAINING",
+  "shard": 7,
+  "reason": "maintenance",
+  "evidence": "sha256:fe82cb229e29dfc87a309c8d1679ff9f58be239c8e6f3ff52bc431efb3709b6b"
+}

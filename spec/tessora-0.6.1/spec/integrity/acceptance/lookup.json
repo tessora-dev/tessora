@@ -1,0 +1,134 @@
+{
+  "id": "lookup",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "prepare",
+      "expected": "host_ready"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "admit",
+      "expected": "admitted"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "dispatch",
+      "expected": "bridge_bound"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "hold",
+      "expected": "reserved"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "send",
+      "expected": "sent"
+    },
+    {
+      "order": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "action": "lose",
+      "expected": "unknown"
+    },
+    {
+      "order": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "action": "lookup",
+      "expected": "confirmed"
+    },
+    {
+      "order": 8,
+      "at": "2026-12-19T00:00:08Z",
+      "action": "settle",
+      "expected": "settled"
+    },
+    {
+      "order": 9,
+      "at": "2026-12-19T00:00:09Z",
+      "action": "retry",
+      "expected": "replay"
+    },
+    {
+      "order": 10,
+      "at": "2026-12-19T00:00:10Z",
+      "action": "complete",
+      "expected": "completed"
+    }
+  ],
+  "history": [
+    {
+      "subject": "run1",
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "host_ready",
+      "previous": null
+    },
+    {
+      "subject": "run1",
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "admitted",
+      "previous": "sha256:0608acc3f5b98a0e6207eb10d902a3c9caf3cbb21f258ac3d8f2c31a53dae12f"
+    },
+    {
+      "subject": "run1",
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "bridge_bound",
+      "previous": "sha256:f69db6fdb36d415e722e2b8c7509a31ee9793a532d1f9f993dfaadb67104a8f8"
+    },
+    {
+      "subject": "run1",
+      "seq": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "kind": "reserved",
+      "previous": "sha256:cab434b8ca1792165f9644069008755a17e16aeb094b75f0609987499057b821"
+    },
+    {
+      "subject": "run1",
+      "seq": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "kind": "sent",
+      "previous": "sha256:38cd7c30dde5bd9e5c7d601bde270d22d054e3314d3e6a37de8c430f4b1f703e"
+    },
+    {
+      "subject": "run1",
+      "seq": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "kind": "unknown",
+      "previous": "sha256:5561f2cd4d0f94fa256e38801fc1c7063e77c06272ec1583969dc24248cdb0a9"
+    },
+    {
+      "subject": "run1",
+      "seq": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "kind": "confirmed",
+      "previous": "sha256:68059072115e73864627c6a39ab9aadd288ad3cbe8cf5744b47922132315ddcb"
+    },
+    {
+      "subject": "run1",
+      "seq": 8,
+      "at": "2026-12-19T00:00:08Z",
+      "kind": "settled",
+      "previous": "sha256:6eb64af5bebaa8c9be715c26e7c6fa12e6884a21c4560714bbb4d6b8748d22a2"
+    },
+    {
+      "subject": "run1",
+      "seq": 9,
+      "at": "2026-12-19T00:00:10Z",
+      "kind": "completed",
+      "previous": "sha256:3b0a5d9032a9c4805d7adc12cbccddfe2fbbae5c3ce7ead9118f425edd42fb72"
+    }
+  ],
+  "state": "COMPLETED",
+  "providerCalls": 1,
+  "usedMicroUSD": 95,
+  "heldMicroUSD": 0
+}

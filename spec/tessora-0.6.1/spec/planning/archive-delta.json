@@ -1,0 +1,738 @@
+{
+  "fromEdition": "0.5.5",
+  "toEdition": "0.6.0",
+  "excluded": [
+    "SHA256SUMS",
+    "edition.json",
+    "planning/archive-delta.json",
+    "planning/gap-analysis.md"
+  ],
+  "changes": [
+    {
+      "path": "README.md",
+      "previous": "0ede3d0e295982fb521387d21f2a13d5d8db06b3a3f8821e24527fd6ff4cdb7b",
+      "current": "45a0c713fcca07122d7b8774ba2dc401db314002428408e6d47050f3f6fc6381",
+      "change": "modified"
+    },
+    {
+      "path": "acceptance/verifier.md",
+      "previous": "c50ea73fce66b8790a26fd7d768d9894307ab88528c2650f9dfa6ae1dc342f56",
+      "current": "a3de6b5ecc98898d2c668d9ae9a39db28e39054cdccf3f8352da3216dc1bd9ad",
+      "change": "modified"
+    },
+    {
+      "path": "docs/accounting.md",
+      "previous": "9c1a791744361a189175b336223689d316f2b6d99143463901d6d46c74f0af4d",
+      "current": "f4c24c26bdb7d2425d801be5a7e32510068f2b9944164fbfbca00080032de5fc",
+      "change": "modified"
+    },
+    {
+      "path": "docs/architecture.md",
+      "previous": "f4718e7a731e613bfb0e8e73ef2e01c07f7a89decb58f81f6b4dfd935cc7a8c5",
+      "current": "d8d55fb5dca5348851a441fa6d5bac3ad96ef4259624cd3a75932de0ecae28a1",
+      "change": "modified"
+    },
+    {
+      "path": "docs/persistence.md",
+      "previous": "242a851e43f6a80c3ca1388476ec1c50b1e1437755a21bb2598f8a74851ccaf2",
+      "current": "a1dff0dd55660a859debaf4ac21e9980ea005eb1ffb29a44af228130179d5c25",
+      "change": "modified"
+    },
+    {
+      "path": "dynamic/docs/specification.md",
+      "previous": "8178a39bddd6b84fe50dd880b8940f42106fc645ad0b63394149b34356163c11",
+      "current": "44c543cf619279106a2dfad674a3dc7139476f70950e70d60119ee8bf0d89845",
+      "change": "modified"
+    },
+    {
+      "path": "engineering/acceptance/artifact-drift.json",
+      "previous": null,
+      "current": "a9c952e92f46fe3ea7847d24e6e0a3a45016d9fb9bae9dac5daf31446f62e590",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/bad-benchmark.json",
+      "previous": null,
+      "current": "3857f076dd64ad429a103c4e440b386e0a335a48952a3523953aa6dd92d12c45",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/bad-flow.json",
+      "previous": null,
+      "current": "58ebc0058f21b01ea8a06b6e2cdddceca206980bec3d4f6e975f5b60aab1cbc1",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/bad-preparation.json",
+      "previous": null,
+      "current": "9b3b7ecdb515772e6164e59d3900cf589363cb57a23becebaad7ff2a78ddb85f",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/bad-reference.json",
+      "previous": null,
+      "current": "a1b62d7e1afbe3f66b1fc48c25939cf5c68e05dcf44a2d0680fc0c61e5e570fd",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/bad-verification.json",
+      "previous": null,
+      "current": "2bd81fddee36e926af2945dbef6e0f8089865c72b9c962ffb6ae6d7fca277710",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/bad-worker-offer.json",
+      "previous": null,
+      "current": "3f0f948248a48f2d775a97246922d194e66e0ab068d0f3ed6096a07fcf995a30",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/ceiling.json",
+      "previous": null,
+      "current": "9460010023a12790b33b2c8bdc4d15a8add428ba5a4381f8abda503270dfc06a",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/column-authority.json",
+      "previous": null,
+      "current": "ae1c326f1c6b75e86eec1088f29ff8dfade42662b2e81b115dfed5da22c6a866",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/controls.json",
+      "previous": null,
+      "current": "bdd6a9a95ab921b75460dcc04360bcc0bafeb29703f414dbc7c77d06c571ae71",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/database-evidence.json",
+      "previous": null,
+      "current": "4ab0b0cf390394c174f52b18590d7dbe17aab3de52fa5de069edd9fba18db41f",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/expired.json",
+      "previous": null,
+      "current": "fe55d1ef2d9c090337bacabf9b5f2f6eb8214debe7fe8c5a2ca4660610b32677",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/golden-matrix.json",
+      "previous": null,
+      "current": "29347940b62764b9bf5241b350931ef030e21ac823869ae852c37502f815bd93",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/negative.json",
+      "previous": null,
+      "current": "a760f3625bc7bc8f7712e576e35033855a13f8ad24ad4ac9846f522fec35fbfe",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/recovery.json",
+      "previous": null,
+      "current": "f7b9d648cde0a9bbaab0f167dea3bec60982a65c0b5b9614d0041a55cc639162",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/redelivery.json",
+      "previous": null,
+      "current": "31a3a2d32dcede8d0e032562a3bbebd96a9e6364c295ad30578142fb3bab516f",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/revoked.json",
+      "previous": null,
+      "current": "7ae5a5e696c38e2d4bf1eb23e93cb5c71836b408cda112e939dcb5577bfea533",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/scenarios.json",
+      "previous": null,
+      "current": "7649fc7e13b76313eec8a8bd7e3a9e8916a6ca4317fd73ec70a5f3bb193db4d9",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/schedule-gap.json",
+      "previous": null,
+      "current": "671519c192c729488a908ca97e4be7b00b768f6e970b5c48a51d2b78bf774db7",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/typed.json",
+      "previous": null,
+      "current": "d0793ad045b83aaff5aa6a83b878a36f564f7d42e918f33d1bd16a1b44b14934",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/verifier.md",
+      "previous": null,
+      "current": "0ce7d2e17661acd6902cd9e56807bb165e3a9e0a95657583fe542355208f877c",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/wrong-ceiling.json",
+      "previous": null,
+      "current": "9f778440edd9f7978f38a7c7c9cb3ebce8c257c23ad403958987fc7b7877e143",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/wrong-estimate.json",
+      "previous": null,
+      "current": "273dd0f54ba0c254953191ff6f762ead8861d052ef9b70fe3f2ad88cd780e0af",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/wrong-layout.json",
+      "previous": null,
+      "current": "d993c39c353af1bd11e39949973759ddafdae8dcfcff9ed57718f2798d717a41",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/wrong-provenance.json",
+      "previous": null,
+      "current": "0d631682a2f0806be41f0e20cdb830959678d981c98db0a3ad797da3a6e5a0fa",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/wrong-reference.json",
+      "previous": null,
+      "current": "dc46b383e322224c2fb75495cd12f78078c0d75fec432f7cb3b535ca9539648e",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/wrong-research.json",
+      "previous": null,
+      "current": "5192e4ac56de3d49bf2491dad0c4082253506536f6dab45cb9190bf46ace4264",
+      "change": "added"
+    },
+    {
+      "path": "engineering/acceptance/wrong-resolution.json",
+      "previous": null,
+      "current": "8e2a946e7d5b34c57e51a8710393c2915eb5d282f43b9c8959881d8423df0cda",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/authority.json",
+      "previous": null,
+      "current": "12e4e1fae0a55cc3fcde5016c765ab1a4a2cd6d0b0c8d5d2b6800fd8beaa7b6a",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/benchmark.schema.json",
+      "previous": null,
+      "current": "8c0a9a90ac98a6464787519d925213aca0444851977435da54c33b0a83c24d13",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/binding.schema.json",
+      "previous": null,
+      "current": "a387979aa1ab0f3ef7310404f15487800aed1be7aac51b93743dd2d8e983540d",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/bundle.schema.json",
+      "previous": null,
+      "current": "1e271d1d8b81d416bb2ca69e13856016090d7f4780076b92d4846e1de34fcee9",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/capability.schema.json",
+      "previous": null,
+      "current": "d5d9f4a274a71a85eac20632cd95c8c833be77498e74823833016d7743eabe57",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/case-ir.schema.json",
+      "previous": null,
+      "current": "716a468d781fa71979c8298ea15aa0390ef1a01e118f62d4d0d64968bd52983b",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/ceiling.schema.json",
+      "previous": null,
+      "current": "6381cfd420fd7b35f949f729406f2a802c1ae62d6629c48e6d1441b717689492",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/compile-result.schema.json",
+      "previous": null,
+      "current": "87b9329669015c238ce3c2026a5b7fd286a364dd637141d2222342f6bf4d8c1c",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/diagnostic.schema.json",
+      "previous": null,
+      "current": "85743c4cbc9e5ee125eb7e9b422ccf1ea9bbef2f25fab0d7f74e9d2aa55c6158",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/estimate.schema.json",
+      "previous": null,
+      "current": "10f10504dfe5bb2a75c6382ba81f4cd03cbd3bc7b7fdd6413fe901afe6ff9986",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/explanation.schema.json",
+      "previous": null,
+      "current": "cc871ca00382562d6ea826a107ad656f9ade60c04fadf67101ee14dc73242c7f",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/flow.schema.json",
+      "previous": null,
+      "current": "bfbbbdbbf8930dac6d030773d3ac3aa9ed2601db53c4e99275b654046a1ba946",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/golden.schema.json",
+      "previous": null,
+      "current": "942f96f4c9b78bdd4a3bc1b73050822a9a62578ec62a6916fde4472080a1299b",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/host.schema.json",
+      "previous": null,
+      "current": "d689fccdcbcc256ffe27a2a447e9aa8442d86f9d6a8da90916911619e72ca344",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/layout.schema.json",
+      "previous": null,
+      "current": "67742303abe0cb2e0e22f6e01532faa2095ccba25bd459818c9e9c8f1ba21f68",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/mail.schema.json",
+      "previous": null,
+      "current": "60df36d7f289b3b3862ca072063fafee6a0fed1ddade3153c0049c7df7fc20e9",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/merge-input.schema.json",
+      "previous": null,
+      "current": "568e45d60a6fb7a0c3abbb1252b8bbc8b950139351691ac66337a9ddaeac6160",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/openapi.json",
+      "previous": null,
+      "current": "b7a6cd6388ea6c7ce3e74bbdf3f7a333c363ec23d83b82faab7dcd929cb73c15",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/preflight.schema.json",
+      "previous": null,
+      "current": "6708f7c297f8ab86ee3a5844964fdea770ac77376e80e3e4171e310d2500b4d2",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/preparation.schema.json",
+      "previous": null,
+      "current": "16e8be9e683f3b93a104de1a5813c68970158adc5e74ba41b82216c25be6d3cf",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/problem.schema.json",
+      "previous": null,
+      "current": "0a26580bd8dd85c5310f954e15b9592f6c911b09cf844d8f800b3a93ba775ae1",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/provenance.schema.json",
+      "previous": null,
+      "current": "850b9525f7315c428049982ff172a55a58fbe21a46b2791ef73bbc961fc5e3a8",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/reference.schema.json",
+      "previous": null,
+      "current": "3f6fd5baa59d6388191b961f694e62daa168486e4919081429380d45dc45282a",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/release.schema.json",
+      "previous": null,
+      "current": "e35db2480b569a801dfaf0de7bf6af3b93d218f63af6fdf266f03d0f3fc0c5f2",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/research.schema.json",
+      "previous": null,
+      "current": "2a57dad4b812c646e00295143ba42cea38b3c1f35ee80a35af1ca23232bf88f4",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/resolution.schema.json",
+      "previous": null,
+      "current": "fc0a5232ce0933fdb372b31c1be5cef3c865efca5a59b3544f82889e50df6913",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/signed-bundle.schema.json",
+      "previous": null,
+      "current": "fdcbf322649fa518782d6e2e334da0566341192adc76687a98907c586606f9fd",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/signed-host.schema.json",
+      "previous": null,
+      "current": "2218b06a3bf7705158f6b8b4ab1551dbb46756d94f6cacbd9e75cd601530347f",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/signed-release.schema.json",
+      "previous": null,
+      "current": "f92d0a3353b7b08dfb8bda417bafa2bd482459678c14a708cb12bbd3a3202b98",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/target.schema.json",
+      "previous": null,
+      "current": "9057bd30d6134ec0392c0e28905b09ea2091ec5122c34bd53631ad6128710469",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/verification.schema.json",
+      "previous": null,
+      "current": "95f8ffbaa786d2b027fcd01203dfc7347401c26c083c6881a12b81d3a43e7380",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/worker-offer.schema.json",
+      "previous": null,
+      "current": "de1ba351f0e88b7255f2dc1ef4f99348f67da950cc48c7b8db67ba5c1e40a70e",
+      "change": "added"
+    },
+    {
+      "path": "engineering/contracts/workflow.schema.json",
+      "previous": null,
+      "current": "a071ff1638b5378d23727e150963bef04ff205f1b2cddef27d66b4af4c354de2",
+      "change": "added"
+    },
+    {
+      "path": "engineering/docs/architecture.md",
+      "previous": null,
+      "current": "864657baccb7dcd80bda96ae107d27e85c06321aa3de4345ccc5cb210a1b6523",
+      "change": "added"
+    },
+    {
+      "path": "engineering/docs/execution.md",
+      "previous": null,
+      "current": "eed2985cea5075fb4cd34a45c3cdc7c8fb3cc8eed8b92475b0b2a0084242261c",
+      "change": "added"
+    },
+    {
+      "path": "engineering/docs/operations.md",
+      "previous": null,
+      "current": "8c05d8d2d9152664328e5d8c512e522a54f29cac87658a5d9b95e8ea4165320e",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/admissions-key.json",
+      "previous": null,
+      "current": "770260f0a4afbf9e3682cb2fbbf6e1b3472d8ccd2db782499de8e3e575ecf2c9",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/benchmark.json",
+      "previous": null,
+      "current": "570731c3758f7632fb97dcb9bcaab3f3498db3c0393ae088ba1750ee44e785eb",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/binding.json",
+      "previous": null,
+      "current": "4adc17cd43af9f930f0389c64bc9de1b3a4736e80f884ed9f32539915d62857a",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/blockedmail-inputs.json",
+      "previous": null,
+      "current": "3ed7c61af9e2119a9d6a0a5d87f755f26ca4c71f26761f68d01d1c6d3a8c0820",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/bundle-key.json",
+      "previous": null,
+      "current": "132db4c0702aa689a4e544cae7137cdaa2eb0fa639b1ab6cf50d6548e175d4df",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/bundle.json",
+      "previous": null,
+      "current": "5b3815132f2009fa7d8aa77eb4c8c66eced543f940c941306f365979cb1af7af",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/capability.json",
+      "previous": null,
+      "current": "1d95fab4c5a8b0a31cb6f25fa248d48ac43b1ee742968095a346708b3db9ada0",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/case-ir.json",
+      "previous": null,
+      "current": "4911df02d583ed8020ca48d8f5b94e6702e44c3943c1e85072b44f0a8e943636",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/ceiling.json",
+      "previous": null,
+      "current": "5781ba1a91c7f25f91a2a57da02c25ab4961b0648ea0a66b2dedcfc9c438470e",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/compile-result.json",
+      "previous": null,
+      "current": "61b0dc7d9b630464c32d14f75823f1e37cace3eb25566ed486cdd189d6bc8b97",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/diagnostic.json",
+      "previous": null,
+      "current": "f27075d7a960c6251bbb2e1eb67cf63218c96cbd592a4886433fd952eaf61ea2",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/estimate.json",
+      "previous": null,
+      "current": "f13d60bc793290fc5eee7cf4003abd8480eb273c1838e55496c43b622a9aaf51",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/explanation.json",
+      "previous": null,
+      "current": "61a479eeb86b4a10ae3c98de9841872570a45b9693a0b755be006273a8f60584",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/flow.json",
+      "previous": null,
+      "current": "f0322fe63d917e73f32d7c7e5c83edd723b2e346ca56a06b9bc04d9562d7e531",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/golden.json",
+      "previous": null,
+      "current": "d0793ad045b83aaff5aa6a83b878a36f564f7d42e918f33d1bd16a1b44b14934",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/host-key.json",
+      "previous": null,
+      "current": "0c81fdd7b11a5af1d12b00941aae3da2e670256f4415a0b4a243521bbaa6d15c",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/host.json",
+      "previous": null,
+      "current": "f587b0da631ca1d78efb626a3584094891ac43d1078018e7bf78c79ac21124de",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/layout.json",
+      "previous": null,
+      "current": "3f12107e366a07485d141451e597f671e1a9742f62fbb9e7a69a287ef9ddc92c",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/mail.json",
+      "previous": null,
+      "current": "31228dafc4291640b10553d553c50806d9fa58580181d592a23d0edd3fa64466",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/merge-input.json",
+      "previous": null,
+      "current": "b41ebe9baa381c76ec4a22aaf5e5a929e1924de8e15b0335a5f66f5741e08a22",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/preflight.json",
+      "previous": null,
+      "current": "17d4dde77e3d83d706017528caaf6ce126c34d5937759c3d5c559f6712bafc98",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/preparation.json",
+      "previous": null,
+      "current": "472fea7b9ece103fdabcfcd4d6821aa3505cfa9a110ea0b0a29013a3516431b8",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/problem.json",
+      "previous": null,
+      "current": "f0821bf3d3ab40374c6fa3636e1528eb1c76405ed993e2047872ba1ff6ef7940",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/provenance.json",
+      "previous": null,
+      "current": "b4dc9b404c711f971f847f01b1407317e308c71af2d4867e61a953521ca74853",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/reference.json",
+      "previous": null,
+      "current": "36b46a29d88a291ea2f6e70d58110926b2e4b1635d7cd5491bcd2bba4a40366b",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/release-key.json",
+      "previous": null,
+      "current": "6950716ba3309d14055686e28f446aa417cfd8af1ccf5b5addb1f36a5e6f350e",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/release.json",
+      "previous": null,
+      "current": "871f24a2fa36537ba056df18826d8219b8451420af2e553a689d61f73b43a27c",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/research.json",
+      "previous": null,
+      "current": "34eeecf6c8c271ca9d7afd2758e16646ff255cb9a9f0121f32159454eeda2990",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/resolution.json",
+      "previous": null,
+      "current": "7dd6cbed5a09df4fe700fcf1abff5c7ef4d90a5459818a13e5e7eaea1ac7c3d5",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/signed-bundle.json",
+      "previous": null,
+      "current": "ddf20c4d14f9b8d6bb8b75ba0b2520b65ae4e6a11bbab4af45427f75ff0df0a5",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/signed-host.json",
+      "previous": null,
+      "current": "9b1c861b47d5b65ea6ed46ae16b2b2f3fb81a3f6f9282dbb3d01039400ee4a7e",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/signed-release.json",
+      "previous": null,
+      "current": "ac49ca2ecda690a9da872af5a2de3ad5f1cdd1eb6c0e7085d07d5060d0c02aab",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/target.json",
+      "previous": null,
+      "current": "eecb24eb222b5a8a60ab1b59aca1410f36f97cb23a5e49be1471fd91bb2149ce",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/vendors-inputs.json",
+      "previous": null,
+      "current": "e48c030c5af59153cec44f16ae8bbd3459ca07fcdf9edc997635f4c32db0806f",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/verification.json",
+      "previous": null,
+      "current": "71f14083341867f7ba386721f816c0a9248ce2557d52076910eccdb3bd51560e",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/worker-offer.json",
+      "previous": null,
+      "current": "61abf46b9facf685d611bb8e2ab05152a3988273f46ea87e3e2cb8fdfea10e23",
+      "change": "added"
+    },
+    {
+      "path": "engineering/fixtures/workflow.json",
+      "previous": null,
+      "current": "8a167e3f14d1e526c51cb52eb0bddc7146b19fdcd072d49c418fc312a133047f",
+      "change": "added"
+    },
+    {
+      "path": "engineering/tickets.json",
+      "previous": null,
+      "current": "ebe45e3530e0f53f4d9ef390d3ed75fb672a87943fc9beddfb6175f2c8c7a124",
+      "change": "added"
+    },
+    {
+      "path": "integrity/acceptance/verifier.md",
+      "previous": "22c00068d6bec68ded55ef3689044c82b3b2800bdd1121baebc5e6c3d863f4b6",
+      "current": "eed803714b4104ffcbd59cb900c2ac1d041ff2d5a25c1d18dde43d140e5e20f0",
+      "change": "modified"
+    },
+    {
+      "path": "integrity/docs/execution.md",
+      "previous": "854924f8aabfb23563852e05f4bda6bae648b56a37811fecdd5ab0b6ec66ca87",
+      "current": "1e5eef5699020761fe68485cf1d68ad918db9616b33c86e096321ba113e14aff",
+      "change": "modified"
+    },
+    {
+      "path": "integrity/docs/operations.md",
+      "previous": "806df2381ab3c73c2c25d6b2fc9fb20c940b4e07de1dd3824db11bba7a13b45d",
+      "current": "257d09d77cf8325b44384f2c2e153e9f971570b3611cbf82256b9b60c8ef9df8",
+      "change": "modified"
+    },
+    {
+      "path": "planning/ai-development-plan.md",
+      "previous": null,
+      "current": "a70793f7d776eb635ea30e2068c31c858e2c9c91415a766f51fbbe15b6420b54",
+      "change": "added"
+    },
+    {
+      "path": "planning/baseline.json",
+      "previous": "a09e5eb476a1c2ceb496f72b0c35eef4d080f4117ea39195ae1cfaf1059f3a26",
+      "current": null,
+      "change": "removed"
+    },
+    {
+      "path": "planning/checks-0.5.5.md",
+      "previous": null,
+      "current": "cd5bf1958a6ebf262dfad891fcaeab12ca75bef1b21d290842efa53f1e09336d",
+      "change": "added"
+    },
+    {
+      "path": "planning/edition-checks.md",
+      "previous": "cd5bf1958a6ebf262dfad891fcaeab12ca75bef1b21d290842efa53f1e09336d",
+      "current": "cceb1831636e905d13786f95704b872acbbfb2ce3f85ba0c1381c75d9449012e",
+      "change": "modified"
+    },
+    {
+      "path": "planning/handoff-0.5.5.md",
+      "previous": null,
+      "current": "d2fad6ee73ea73f18df4e820b73ba876a84b147810be061b5427cc75f3e47fae",
+      "change": "added"
+    },
+    {
+      "path": "planning/handoff.md",
+      "previous": "d2fad6ee73ea73f18df4e820b73ba876a84b147810be061b5427cc75f3e47fae",
+      "current": null,
+      "change": "removed"
+    },
+    {
+      "path": "planning/inherited-0.5.2.json",
+      "previous": null,
+      "current": "a09e5eb476a1c2ceb496f72b0c35eef4d080f4117ea39195ae1cfaf1059f3a26",
+      "change": "added"
+    },
+    {
+      "path": "planning/repository-matrix.json",
+      "previous": null,
+      "current": "f73f2440b3631996efed6534f5dd2468528455060f21d7579dfe45287f28034f",
+      "change": "added"
+    },
+    {
+      "path": "registry/docs/specification.md",
+      "previous": "9903071ef7bfcccbdee64180926494c39224158a7eecee34f2e52e1329b545b3",
+      "current": "3eb2ad9c2dd1ef3ab807fd73a17d6b192fbc0c7eeca286f8134c35e35d54d551",
+      "change": "modified"
+    },
+    {
+      "path": "storage/060-engineering.sql",
+      "previous": null,
+      "current": "5094a2235cef2edbfa0093137d95543bba4a0fae2e644c4c12b36e3cad7eb5fe",
+      "change": "added"
+    }
+  ]
+}

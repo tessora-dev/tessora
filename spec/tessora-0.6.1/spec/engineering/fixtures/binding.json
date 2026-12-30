@@ -1,0 +1,9 @@
+{
+  "capability": "sha256:ee2156830bcea20a6a6528cf54bd236101722499e2e65c36e83ad05e8ee09374",
+  "kind": "workflow",
+  "target": "sha256:ab1a692b605b857aab302a4c992955274f9c7428a778090439493c2dceebe0dd",
+  "adapter": "sha256:e9a998292b556a26834cd9a0f0258abb36b4045d2a5000a8c290c94d600bf249",
+  "region": "local",
+  "trust": "internal",
+  "timeoutSeconds": 15
+}

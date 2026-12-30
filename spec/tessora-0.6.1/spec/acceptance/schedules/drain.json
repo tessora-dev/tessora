@@ -1,0 +1,60 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "pat",
+    "action": "drain",
+    "subject": "demo",
+    "args": {
+      "expectedGeneration": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "worker",
+    "action": "tick",
+    "subject": "demo",
+    "args": {
+      "generation": 1,
+      "timer": "due1"
+    },
+    "expected": "stale"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "worker",
+    "action": "tick",
+    "subject": "demo",
+    "args": {
+      "generation": 2,
+      "timer": "due1"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "backup",
+    "action": "tick",
+    "subject": "demo",
+    "args": {
+      "generation": 2,
+      "timer": "due1"
+    },
+    "expected": "replay"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "pat",
+    "action": "disable",
+    "subject": "demo",
+    "args": {
+      "expectedGeneration": 2
+    },
+    "expected": "ok"
+  }
+]

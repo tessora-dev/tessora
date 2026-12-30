@@ -1,0 +1,14 @@
+{
+  "expectedVersion": 2,
+  "disposition": "unknown",
+  "providerRef": "req1",
+  "evidenceKind": "inconclusive",
+  "evidence": {
+    "ref": "proof-unknown",
+    "revision": 1,
+    "digest": "sha256:83b60079ab4da1870876354e212d6e103ce8b38da8b4a3e6cf1bfc6833e20233",
+    "size": 57,
+    "mediaType": "application/json",
+    "classification": "restricted"
+  }
+}

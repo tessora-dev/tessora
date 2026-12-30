@@ -1,0 +1,36 @@
+# Integrity acceptance and review instructions
+
+Use the ZIP, never the reading edition alone, for conformance. Unpack without following links. Verify edition.json, SHA256SUMS, the inner kernel manifest and the entire frozen inventory against 0.5.5. No package hash establishes trust on its own. Validate all five OpenAPI documents independently and compare paths, methods, permissions, request and response schemas, example bodies, status reasons and actor classes to their own authority manifests. Resolve profile-relative pointers from the profile directory. Validate all JSON with duplicate-key rejection and Draft 2020-12 format assertions. Separate structural negatives from semantic mutations and isolate one failure per case. Run the foundation, registry and dynamic acceptance suites with the corrected contracts. Treat earlier release evidence as historical.
+
+Verify detached Ed25519 signatures over RFC 8785 payloads, purpose and trusted test kid. Use integrity/fixtures/host-key.json for signed-host and dynamic/fixtures/admission-key.json for both parent and signed-child. Never trust keys discovered from a submitted package in a deployment. Change one field of each signed payload and demand verification failure. Re-sign test mutations under separate negative-test credentials for semantic checks. Join the child plan and allocation commitments, root and child case IDs, delegated activation, budget profile and original leaf. A client naming a budget on admit must fail even when that budget exists. Verify every activation formula independently.
+
+## Golden trials
+
+Each acceptance file in the local golden matrix contains two separate parts. Drive order, at and action plus the two research input maps where applicable. Hide the expected disposition, projected history, state and totals. Start with fresh stores per trial. The projection includes all non-replay dispositions in order. Compute previous as H(full previous record) or null. Compare canonical trial commitment and final row hash to the matrix, then independently derive terminal state, provider call count and leaf-only used and held amounts. Do not count lookup requests, broker delivery, internal transitions or ancestor postings as additional business calls.
+
+| ID | Setup and observable proof |
+|---|---|
+| lookup | Use dynamic plan and admission plus host, attribution, reserve, settle and lookup-trace. Drop provider response after one accepted operation. Lookup confirms original result. Retry uses same identity. Join case, Bridge, provider receipt and two ledger legs to the same run. Require zero holds |
+| child | Authorize the pinned child plan under run1, accept the edge, admit run2, retry with renewed transport token and revoke the parent before dispatch. Require one child and zero new sends |
+| sibling | Two authorized children share a 1000 microUSD root. Attempt two 600 reservations against the same path. One remains held and the second waits. Reverse arrival order and repeat. No admission posting |
+| dependent | Use two-node.json. Fail lookup locally before provider delivery, then try followup. Require no follow-up intent, reservation or provider call |
+| hourly | Use personal-plan, personal-boundary and schedule-create. Start with a fresh signed owner mandate. First run completes at 01:00:30. First admission expires before 02:00. Duplicate the second tick. Revoke owner before 03:00. Expect exactly two runs, separate cases, one suspended schedule. The test uses local stubs and counts no provider I/O |
+| latequeue | Hold the lower identity insert open. Commit and consume the higher identity, commit the lower and restart scanning. Require the lower item still present, then removed only on durable ACK |
+| vendors | Run the research reference below. Drop the mail response after one acceptance. Trusted lookup confirms one send. Verify three independent vendor reads and three 95 microUSD charges |
+| blockedmail | Revoke the parent after the merge, before approval. Attempt mail with stale evidence. Confirm three reads, no email and no outstanding reservations |
+
+## Governed Dynamic Research Agent
+
+Use engineering/docs/execution.md and engineering/fixtures/research.json. The local research.json is an abstract business view. Use the two ordered input maps under engineering/fixtures for vendors and blockedmail. Revoke the revised admission in the second trial.
+
+Additional trials replace one vendor with a restricted record, attempt a child permission increase, exhaust the shared ceiling, lose a worker after a paid response, revoke the capability during merge and replace the recipient after approval. Deny or suspend each affected branch, preserve cost evidence and prohibit mail until all prerequisites are valid. An ambiguous delivery requires lookup or manual review. Do not send to a second recipient to compensate.
+
+## Storage and race replay
+
+Use PostgreSQL 16.15 or rerun with documented version differences. Rebuild the separate M2 store as directed in operations.md. Compare effective UPDATE roles for each physical column against column-authority.json, including inherited grants. Check the 35 original probes by one-based index using the root acceptance/storage-probes.json, each in an isolated savepoint with the exact named group. Compare SQLSTATE and roll back each failure. Independently inspect before and after state. Require ordinary logins without SET LOCAL ROLE to fail. Confirm PUBLIC cannot execute the trigger function and temporary installer membership has been removed.
+
+Reproduce the contested tests with two separate connections. Hold a tick insert open. Insert the same scope, schedule, generation and due time on the other connection. Observe a blocking PID before committing the first, then require 23505. Re-read the winning receipt before deciding whether to return it. For the metering race, use a 10000-token parent and leaf with 70 spent. Reserve 6000 on both rows with a new attributed operation, keep the first transaction open and issue another 6000 request with a different key and next version. Observe blocking, commit the winner, require 23514 and verify 6000 held on each row. Separately hold an exclusive two-int advisory key and try shared acquisition before and after release. This demonstrates database behavior only. Run the real gateway and revocation interleavings as a separate release condition.
+
+Record every runtime case with trace identity, input commitments, version, SQL snapshots, provider counters, clocks and redacted correlated events. Expected outcomes are not measured results. Require explicit failure, blocked or not-run status if any evidence is missing.
+
+For the tick and Bridge controls verify signatures against tick-key.json and bridge-key.json respectively. Recompute each effective boundary digest from boundary-1 and boundary-2. Reject tick reuse after owner revocation. Verify the two Bridge payloads against the unchanged frozen schemas and the host allowlist commitment. Match the create receipt's synthetic kc1 in the controlled test setup to the start request. These are schema and signature vectors. A real kernel release, ticket issuer, authenticated transport and effect adapter must be independently provisioned for runtime acceptance.

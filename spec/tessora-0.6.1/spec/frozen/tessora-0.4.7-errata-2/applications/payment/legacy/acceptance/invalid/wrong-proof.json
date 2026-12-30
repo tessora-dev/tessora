@@ -1,0 +1,15 @@
+{
+  "expectedVersion": 5,
+  "disposition": "proven_absent",
+  "providerRef": "another",
+  "evidenceKind": "certified_absence",
+  "evidence": {
+    "ref": "proof-proven_absent",
+    "revision": 1,
+    "digest": "sha256:6c1da23a1d8f6536c9e355ff946c27fd022463e252d0ce59e616bb6b6196ebf9",
+    "size": 62,
+    "mediaType": "application/json",
+    "classification": "restricted"
+  },
+  "authorizationRef": "ra1"
+}

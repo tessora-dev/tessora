@@ -1,0 +1,105 @@
+{
+  "apiVersion": "business.tessora.io/v1alpha1",
+  "name": "inspection@1.0.1",
+  "corrections": 3,
+  "nodes": [
+    {
+      "id": "entry",
+      "kind": "start",
+      "needs": []
+    },
+    {
+      "id": "inspect",
+      "kind": "agent",
+      "needs": [
+        "entry"
+      ],
+      "agent": "inspector",
+      "budget": "child",
+      "input": "input"
+    },
+    {
+      "id": "review",
+      "kind": "human",
+      "needs": [
+        "inspect"
+      ],
+      "policy": "manager",
+      "target": "input",
+      "returnTo": "route"
+    },
+    {
+      "id": "wait",
+      "kind": "signal",
+      "needs": [
+        "review"
+      ],
+      "name": "ready",
+      "source": "source",
+      "timeout": 600
+    },
+    {
+      "id": "verify",
+      "kind": "assertion",
+      "needs": [
+        "wait"
+      ],
+      "name": "verified",
+      "source": "verifier",
+      "timeout": 600
+    },
+    {
+      "id": "route",
+      "kind": "decision",
+      "needs": [
+        "verify"
+      ],
+      "table": "routing",
+      "input": "steps.verify.score"
+    },
+    {
+      "id": "branch",
+      "kind": "choice",
+      "needs": [
+        "route"
+      ],
+      "decision": "route",
+      "routes": {
+        "standard": "short",
+        "enhanced": "long"
+      }
+    },
+    {
+      "id": "short",
+      "kind": "timer",
+      "needs": [
+        "branch"
+      ],
+      "seconds": 1
+    },
+    {
+      "id": "long",
+      "kind": "timer",
+      "needs": [
+        "branch"
+      ],
+      "seconds": 5
+    },
+    {
+      "id": "merge",
+      "kind": "merge",
+      "needs": [
+        "short",
+        "long"
+      ],
+      "choice": "branch"
+    },
+    {
+      "id": "end",
+      "kind": "end",
+      "needs": [
+        "merge"
+      ]
+    }
+  ]
+}

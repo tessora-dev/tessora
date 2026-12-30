@@ -1,0 +1,26 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "id": "review1",
+  "author": "assistant",
+  "owner": "bob",
+  "mode": "ephemeral",
+  "version": 1,
+  "parent": null,
+  "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+  "source": "skill",
+  "skill": "sha256:d4057563fd551a5f4d5e17f4dbf9191fbff673ba708f0f59e85a1fee8847e7ed",
+  "nodes": [
+    {
+      "id": "lookup",
+      "needs": [],
+      "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+      "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+      "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+      "input": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+      "effect": "pure"
+    }
+  ],
+  "requestedBoundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b"
+}

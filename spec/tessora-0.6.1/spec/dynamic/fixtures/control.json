@@ -1,0 +1,7 @@
+{
+  "expected": 1,
+  "action": "cancel",
+  "reason": "withdraw",
+  "evidence": [],
+  "owner": null
+}

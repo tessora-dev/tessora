@@ -1,4 +1,7 @@
 # Verification and release evidence
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [frozen verifier](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/acceptance/verifier.md), [engineering verifier](../spec/tessora-0.6.1/spec/engineering/acceptance/verifier.md), [release verification](../design/release-gates/Verification.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 The bundled verifier checks the design package offline. Engineering teams must additionally exercise real database, broker, identity, object and provider boundaries before release.
 
 ## Test strategy

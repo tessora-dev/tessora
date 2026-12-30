@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "malformed",
+        "unauthenticated",
+        "denied",
+        "invisible",
+        "stale",
+        "conflict",
+        "expired",
+        "invalid",
+        "quota",
+        "unavailable"
+      ]
+    },
+    "pointer": {
+      "type": "string",
+      "maxLength": 256
+    }
+  },
+  "required": [
+    "reason",
+    "pointer"
+  ],
+  "additionalProperties": false
+}

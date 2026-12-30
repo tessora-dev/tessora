@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "properties": {
+      "tenant": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "namespace": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "caseId": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "seq": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "at": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "Z$"
+      },
+      "actor": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "subject": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "previous": {
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^sha256:[a-f0-9]{64}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "kind": {
+        "enum": [
+          "AdmissionDenied",
+          "AgentResult",
+          "AuthorityDelegated",
+          "LagObserved",
+          "LiabilityAccepted",
+          "LiabilityQuarantined",
+          "LiabilityReview",
+          "LiabilitySettled",
+          "PolicyRevoked",
+          "RecoveryFired",
+          "ScopeDisabled",
+          "ScopeDraining",
+          "SessionCompleted",
+          "SessionRequested"
+        ]
+      },
+      "body": {
+        "type": "object"
+      }
+    },
+    "required": [
+      "tenant",
+      "namespace",
+      "caseId",
+      "seq",
+      "at",
+      "actor",
+      "subject",
+      "previous",
+      "kind",
+      "body"
+    ],
+    "additionalProperties": false,
+    "oneOf": [
+      {
+        "properties": {
+          "kind": {
+            "const": "ScopeDraining"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "generation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "generation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "RecoveryFired"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "timer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "generation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "timer",
+              "generation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "ScopeDisabled"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "generation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "generation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "LiabilityQuarantined"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "held": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "actual": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "excess": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "held",
+              "actual",
+              "excess"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "LiabilityReview"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "LiabilityAccepted"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "LiabilitySettled"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "posted": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "tokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "external": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version",
+              "posted",
+              "tokens",
+              "external"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "SessionRequested"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "generation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "session",
+              "generation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "SessionCompleted"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "session",
+              "epoch"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "LagObserved"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "lastSeq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "appliedSeq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "lastSeq",
+              "appliedSeq"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "AgentResult"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "appliedSeq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "session",
+              "appliedSeq"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "PolicyRevoked"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "AdmissionDenied"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "kind": {
+            "const": "AuthorityDelegated"
+          },
+          "body": {
+            "type": "object",
+            "properties": {
+              "principal": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "delegate": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "principal",
+              "delegate"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    ]
+  }
+}

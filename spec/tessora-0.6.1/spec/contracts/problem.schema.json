@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "reason": {
+      "type": "string",
+      "enum": [
+        "malformed",
+        "unauthenticated",
+        "denied",
+        "stale_mfa",
+        "invisible",
+        "key_reuse",
+        "stale_version",
+        "invalid_transition",
+        "duplicate_vote",
+        "generation_conflict",
+        "expired",
+        "invalid_binding",
+        "invalid_evidence",
+        "invalid_table",
+        "invalid_release",
+        "invalid_form",
+        "quota",
+        "authority_unavailable"
+      ]
+    },
+    "pointer": {
+      "type": "string",
+      "maxLength": 512
+    },
+    "trace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    }
+  },
+  "required": [
+    "reason",
+    "pointer",
+    "trace"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,23 @@
+{
+  "id": "collect@1.0.0",
+  "hit": "COLLECT",
+  "field": "score",
+  "unit": "points",
+  "minimum": 0,
+  "maximum": 100,
+  "total": true,
+  "rules": [
+    {
+      "id": "urgent",
+      "lower": 70,
+      "upper": null,
+      "output": "enhanced"
+    },
+    {
+      "id": "all",
+      "lower": 0,
+      "upper": null,
+      "output": "standard"
+    }
+  ]
+}

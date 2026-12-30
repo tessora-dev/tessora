@@ -1,0 +1,6 @@
+{
+  "request": "pr1",
+  "requester": "bob",
+  "description": "Order 12 monitors",
+  "attachment": "sha256:0318f3dce9ccaeb2fb32cd02ec58de3e835e2f14fd7127dd352f027256b20187"
+}

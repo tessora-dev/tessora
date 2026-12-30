@@ -1,0 +1,1369 @@
+[
+  {
+    "table_name": "audit",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "audit",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "audit",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "audit",
+    "column_name": "at_time",
+    "update_roles": []
+  },
+  {
+    "table_name": "audit",
+    "column_name": "actor",
+    "update_roles": []
+  },
+  {
+    "table_name": "audit",
+    "column_name": "action",
+    "update_roles": []
+  },
+  {
+    "table_name": "audit",
+    "column_name": "target",
+    "update_roles": []
+  },
+  {
+    "table_name": "audit",
+    "column_name": "outcome",
+    "update_roles": []
+  },
+  {
+    "table_name": "audit",
+    "column_name": "evidence",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "node",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "generation",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "item",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "command_key",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "core_run",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "request",
+    "update_roles": []
+  },
+  {
+    "table_name": "bridges",
+    "column_name": "confirmation",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "budget",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "op",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "phase",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "route",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "actual_cost",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "actual_tokens",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "held_cost",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "held_tokens",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "evidence",
+    "update_roles": []
+  },
+  {
+    "table_name": "budget_liabilities",
+    "column_name": "reported_by",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "parent",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "version",
+    "update_roles": [
+      "m2_metering"
+    ]
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "cap_tokens",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "cap_cost",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "cap_calls",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "held_tokens",
+    "update_roles": [
+      "m2_metering"
+    ]
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "held_cost",
+    "update_roles": [
+      "m2_metering"
+    ]
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "held_calls",
+    "update_roles": [
+      "m2_metering"
+    ]
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "used_tokens",
+    "update_roles": [
+      "m2_metering"
+    ]
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "used_cost",
+    "update_roles": [
+      "m2_metering"
+    ]
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "used_calls",
+    "update_roles": [
+      "m2_metering"
+    ]
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "profile",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "parent_profile",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "scope_kind",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "owner_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "period",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "valid_from",
+    "update_roles": []
+  },
+  {
+    "table_name": "budgets",
+    "column_name": "valid_to",
+    "update_roles": []
+  },
+  {
+    "table_name": "case_links",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "case_links",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "case_links",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "case_links",
+    "column_name": "service",
+    "update_roles": []
+  },
+  {
+    "table_name": "case_links",
+    "column_name": "core_case",
+    "update_roles": []
+  },
+  {
+    "table_name": "case_links",
+    "column_name": "create_key",
+    "update_roles": []
+  },
+  {
+    "table_name": "case_links",
+    "column_name": "receipt",
+    "update_roles": []
+  },
+  {
+    "table_name": "cases",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "cases",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "cases",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "cases",
+    "column_name": "business_key",
+    "update_roles": []
+  },
+  {
+    "table_name": "cases",
+    "column_name": "external_ref",
+    "update_roles": []
+  },
+  {
+    "table_name": "cases",
+    "column_name": "requester",
+    "update_roles": []
+  },
+  {
+    "table_name": "cases",
+    "column_name": "release",
+    "update_roles": []
+  },
+  {
+    "table_name": "cases",
+    "column_name": "revision",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "cases",
+    "column_name": "version",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "cases",
+    "column_name": "state",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "cases",
+    "column_name": "last_seq",
+    "update_roles": [
+      "m2_head"
+    ]
+  },
+  {
+    "table_name": "cases",
+    "column_name": "last_hash",
+    "update_roles": [
+      "m2_head"
+    ]
+  },
+  {
+    "table_name": "cases",
+    "column_name": "body",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "checkpoints",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "checkpoints",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "checkpoints",
+    "column_name": "session_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "checkpoints",
+    "column_name": "ordinal",
+    "update_roles": []
+  },
+  {
+    "table_name": "checkpoints",
+    "column_name": "hash",
+    "update_roles": []
+  },
+  {
+    "table_name": "checkpoints",
+    "column_name": "body",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "task",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "seat",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "version",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "principal",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "delegate",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "valid_from",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "valid_to",
+    "update_roles": []
+  },
+  {
+    "table_name": "delegations",
+    "column_name": "evidence",
+    "update_roles": []
+  },
+  {
+    "table_name": "deployments",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "deployments",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "deployments",
+    "column_name": "environment",
+    "update_roles": []
+  },
+  {
+    "table_name": "deployments",
+    "column_name": "generation",
+    "update_roles": []
+  },
+  {
+    "table_name": "deployments",
+    "column_name": "release",
+    "update_roles": []
+  },
+  {
+    "table_name": "deployments",
+    "column_name": "actor",
+    "update_roles": []
+  },
+  {
+    "table_name": "deployments",
+    "column_name": "action",
+    "update_roles": []
+  },
+  {
+    "table_name": "evaluations",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "evaluations",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "evaluations",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "evaluations",
+    "column_name": "node",
+    "update_roles": []
+  },
+  {
+    "table_name": "evaluations",
+    "column_name": "generation",
+    "update_roles": []
+  },
+  {
+    "table_name": "evaluations",
+    "column_name": "table_hash",
+    "update_roles": []
+  },
+  {
+    "table_name": "evaluations",
+    "column_name": "input_hash",
+    "update_roles": []
+  },
+  {
+    "table_name": "evaluations",
+    "column_name": "result",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "budget",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "ref",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "actor",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "approval",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "tokens",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "cost",
+    "update_roles": []
+  },
+  {
+    "table_name": "funding_entries",
+    "column_name": "calls",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "node",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "generation",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "source",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "nonce",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "kind",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "name",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "correlation",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "content",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "expires",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "received",
+    "update_roles": []
+  },
+  {
+    "table_name": "inputs",
+    "column_name": "consumed",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "journal",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "seq",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "kind",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "at_time",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "actor",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "subject",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "body",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "previous",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "hash",
+    "update_roles": []
+  },
+  {
+    "table_name": "journal",
+    "column_name": "writer",
+    "update_roles": []
+  },
+  {
+    "table_name": "liability_events",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "liability_events",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "liability_events",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "liability_events",
+    "column_name": "version",
+    "update_roles": []
+  },
+  {
+    "table_name": "liability_events",
+    "column_name": "state",
+    "update_roles": []
+  },
+  {
+    "table_name": "liability_events",
+    "column_name": "actor",
+    "update_roles": []
+  },
+  {
+    "table_name": "liability_events",
+    "column_name": "evidence",
+    "update_roles": []
+  },
+  {
+    "table_name": "liability_events",
+    "column_name": "at_time",
+    "update_roles": []
+  },
+  {
+    "table_name": "outbox",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "outbox",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "outbox",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "outbox",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "outbox",
+    "column_name": "seq",
+    "update_roles": []
+  },
+  {
+    "table_name": "outbox",
+    "column_name": "topic",
+    "update_roles": []
+  },
+  {
+    "table_name": "outbox",
+    "column_name": "body",
+    "update_roles": []
+  },
+  {
+    "table_name": "outbox",
+    "column_name": "sent_at",
+    "update_roles": [
+      "m2_agent",
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "policy_heads",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "policy_heads",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "policy_heads",
+    "column_name": "policy",
+    "update_roles": []
+  },
+  {
+    "table_name": "policy_heads",
+    "column_name": "version",
+    "update_roles": []
+  },
+  {
+    "table_name": "policy_heads",
+    "column_name": "enabled",
+    "update_roles": []
+  },
+  {
+    "table_name": "policy_heads",
+    "column_name": "actor",
+    "update_roles": []
+  },
+  {
+    "table_name": "policy_heads",
+    "column_name": "reason",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "budget",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "op",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "phase",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "version",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "tokens",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "cost",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "calls",
+    "update_roles": []
+  },
+  {
+    "table_name": "postings",
+    "column_name": "evidence",
+    "update_roles": []
+  },
+  {
+    "table_name": "privacy_holds",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "privacy_holds",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "privacy_holds",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "privacy_holds",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "privacy_holds",
+    "column_name": "classes",
+    "update_roles": []
+  },
+  {
+    "table_name": "privacy_holds",
+    "column_name": "evidence",
+    "update_roles": []
+  },
+  {
+    "table_name": "privacy_holds",
+    "column_name": "placed",
+    "update_roles": []
+  },
+  {
+    "table_name": "privacy_holds",
+    "column_name": "released",
+    "update_roles": [
+      "m2_registry"
+    ]
+  },
+  {
+    "table_name": "receipts",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "receipts",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "receipts",
+    "column_name": "actor",
+    "update_roles": []
+  },
+  {
+    "table_name": "receipts",
+    "column_name": "operation",
+    "update_roles": []
+  },
+  {
+    "table_name": "receipts",
+    "column_name": "target",
+    "update_roles": []
+  },
+  {
+    "table_name": "receipts",
+    "column_name": "key",
+    "update_roles": []
+  },
+  {
+    "table_name": "receipts",
+    "column_name": "command",
+    "update_roles": []
+  },
+  {
+    "table_name": "receipts",
+    "column_name": "response",
+    "update_roles": []
+  },
+  {
+    "table_name": "releases",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "releases",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "releases",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "releases",
+    "column_name": "name",
+    "update_roles": []
+  },
+  {
+    "table_name": "releases",
+    "column_name": "author",
+    "update_roles": []
+  },
+  {
+    "table_name": "releases",
+    "column_name": "publisher",
+    "update_roles": []
+  },
+  {
+    "table_name": "releases",
+    "column_name": "signed_lock",
+    "update_roles": []
+  },
+  {
+    "table_name": "releases",
+    "column_name": "state",
+    "update_roles": [
+      "m2_registry"
+    ]
+  },
+  {
+    "table_name": "scope_directory",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "scope_directory",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "scope_directory",
+    "column_name": "generation",
+    "update_roles": []
+  },
+  {
+    "table_name": "scope_directory",
+    "column_name": "state",
+    "update_roles": []
+  },
+  {
+    "table_name": "scope_directory",
+    "column_name": "shard",
+    "update_roles": []
+  },
+  {
+    "table_name": "scope_directory",
+    "column_name": "changed_at",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "node",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "generation",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "agent",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "budget",
+    "update_roles": []
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "epoch",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "version",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "next_turn",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "checkpoint",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "sessions",
+    "column_name": "state",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "id",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "node",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "revision",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "generation",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "version",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "target",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "policy",
+    "update_roles": []
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "state",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "seats",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "tasks",
+    "column_name": "due",
+    "update_roles": []
+  },
+  {
+    "table_name": "timers",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "timers",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "timers",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "timers",
+    "column_name": "node",
+    "update_roles": []
+  },
+  {
+    "table_name": "timers",
+    "column_name": "generation",
+    "update_roles": []
+  },
+  {
+    "table_name": "timers",
+    "column_name": "kind",
+    "update_roles": []
+  },
+  {
+    "table_name": "timers",
+    "column_name": "due",
+    "update_roles": []
+  },
+  {
+    "table_name": "timers",
+    "column_name": "fired",
+    "update_roles": [
+      "m2_case"
+    ]
+  },
+  {
+    "table_name": "turns",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "turns",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "turns",
+    "column_name": "session_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "turns",
+    "column_name": "ordinal",
+    "update_roles": []
+  },
+  {
+    "table_name": "turns",
+    "column_name": "stable_key",
+    "update_roles": []
+  },
+  {
+    "table_name": "turns",
+    "column_name": "epoch",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "turns",
+    "column_name": "reservation",
+    "update_roles": []
+  },
+  {
+    "table_name": "turns",
+    "column_name": "state",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "turns",
+    "column_name": "model_receipt",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "turns",
+    "column_name": "tool_receipt",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "turns",
+    "column_name": "observation",
+    "update_roles": [
+      "m2_agent"
+    ]
+  },
+  {
+    "table_name": "votes",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "votes",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "votes",
+    "column_name": "task",
+    "update_roles": []
+  },
+  {
+    "table_name": "votes",
+    "column_name": "seat",
+    "update_roles": []
+  },
+  {
+    "table_name": "votes",
+    "column_name": "actor",
+    "update_roles": []
+  },
+  {
+    "table_name": "votes",
+    "column_name": "principal",
+    "update_roles": []
+  },
+  {
+    "table_name": "votes",
+    "column_name": "target",
+    "update_roles": []
+  },
+  {
+    "table_name": "votes",
+    "column_name": "receipt",
+    "update_roles": []
+  },
+  {
+    "table_name": "watermarks",
+    "column_name": "tenant",
+    "update_roles": []
+  },
+  {
+    "table_name": "watermarks",
+    "column_name": "ns",
+    "update_roles": []
+  },
+  {
+    "table_name": "watermarks",
+    "column_name": "case_id",
+    "update_roles": []
+  },
+  {
+    "table_name": "watermarks",
+    "column_name": "applied",
+    "update_roles": []
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "rpcLifetime": 15,
+  "futureSkew": 2,
+  "replyTimeout": 2,
+  "lease": 60,
+  "renew": 20,
+  "advertise": 15,
+  "session": 45,
+  "cancelGrace": 60
+}

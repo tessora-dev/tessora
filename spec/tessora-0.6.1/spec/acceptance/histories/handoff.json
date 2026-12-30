@@ -1,0 +1,62 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "SessionRequested",
+    "actor": "coordinator",
+    "subject": "case1",
+    "body": {
+      "session": "s1",
+      "generation": 1
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "SessionCompleted",
+    "actor": "worker",
+    "subject": "case1",
+    "body": {
+      "session": "s1",
+      "epoch": 1
+    },
+    "previous": "sha256:dd89dd36a27c123289ddedf636e125bcb7d0be33160c0dead85a399a314a381e"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "kind": "LagObserved",
+    "actor": "bob",
+    "subject": "case1",
+    "body": {
+      "lastSeq": 2,
+      "appliedSeq": 1
+    },
+    "previous": "sha256:c26e278fdf760ab0e785ef1c741fac799e7a07b4cc930590fc02014e52da5d97"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "kind": "AgentResult",
+    "actor": "coordinator",
+    "subject": "case1",
+    "body": {
+      "session": "s1",
+      "appliedSeq": 3
+    },
+    "previous": "sha256:b585293fa31f33484c42a270c3737b7b010de8f771386dc582c4c69d6120c68d"
+  }
+]

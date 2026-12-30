@@ -1,0 +1,85 @@
+{
+  "id": "redelivery",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "send",
+      "expected": "sent",
+      "input": {
+        "admission": "sha256:2f8fac4568e27cc0b50654f6733411a5637d98002d004aac3068f2762ba664f6",
+        "approval": "sha256:dee7ed4e04cae025aa06bcb92ee68b7ebc4acc435ba5e534f22bd22b0668e0da",
+        "op": "sha256:4845c37847d981e7e5c1a45cc94f7c51770f6b9d7fbb4efd58d1d701424a93dd",
+        "request": {
+          "report": "sha256:6cd1f228a304495de81213cb8009db60fdd16a5f42836e44bba082dd9a39d919",
+          "recipients": [
+            "bob"
+          ],
+          "revision": 2
+        }
+      }
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "reply",
+      "expected": "lost",
+      "input": {
+        "admission": "sha256:2f8fac4568e27cc0b50654f6733411a5637d98002d004aac3068f2762ba664f6",
+        "approval": "sha256:dee7ed4e04cae025aa06bcb92ee68b7ebc4acc435ba5e534f22bd22b0668e0da",
+        "op": "sha256:4845c37847d981e7e5c1a45cc94f7c51770f6b9d7fbb4efd58d1d701424a93dd",
+        "request": {
+          "report": "sha256:6cd1f228a304495de81213cb8009db60fdd16a5f42836e44bba082dd9a39d919",
+          "recipients": [
+            "bob"
+          ],
+          "revision": 2
+        }
+      }
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "retry",
+      "expected": "replay",
+      "input": {
+        "admission": "sha256:2f8fac4568e27cc0b50654f6733411a5637d98002d004aac3068f2762ba664f6",
+        "approval": "sha256:dee7ed4e04cae025aa06bcb92ee68b7ebc4acc435ba5e534f22bd22b0668e0da",
+        "op": "sha256:4845c37847d981e7e5c1a45cc94f7c51770f6b9d7fbb4efd58d1d701424a93dd",
+        "request": {
+          "report": "sha256:6cd1f228a304495de81213cb8009db60fdd16a5f42836e44bba082dd9a39d919",
+          "recipients": [
+            "bob"
+          ],
+          "revision": 2
+        }
+      }
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "lookup",
+      "expected": "settled",
+      "input": {
+        "op": "sha256:4845c37847d981e7e5c1a45cc94f7c51770f6b9d7fbb4efd58d1d701424a93dd",
+        "provider": "confirmed"
+      }
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "previous": null,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "sent",
+      "input": "sha256:339e404059b47a1b69122532b6acfc2e58fe4809102d9e5e52bbc750e21b4dd9"
+    },
+    {
+      "seq": 2,
+      "previous": "sha256:cedf4610d8c1ea6cf281530b18cab765a29882e2b42071c57d47f91f1cd4b022",
+      "at": "2026-12-19T00:00:04Z",
+      "kind": "settled",
+      "input": "sha256:95ff9097e3b4588311309cb196ab66a64afa6deff48fbffafea541ea4aaaaf51"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p3",
+      "order": 3
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p4",
+      "order": 4
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p5",
+      "order": 5
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "forkreverse",
+      "release": "examples/fork-release.json",
+      "input": "examples/inputs.json#/fork",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "echo",
+      "dispatch": "decho",
+      "session": "secho",
+      "epoch": 1
+    },
+    "p3": {
+      "task": "count",
+      "dispatch": "dcount",
+      "session": "scount",
+      "epoch": 1
+    },
+    "p4": {
+      "task": "echo",
+      "epoch": 1,
+      "message": "msgecho",
+      "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778",
+      "outcome": "success"
+    },
+    "p5": {
+      "task": "count",
+      "epoch": 1,
+      "message": "msgcount",
+      "content": "sha256:d2c803eddc3dfc454a132f0254a85e4540c0817bba3a2c1b1dc98f0be4ee4e8a",
+      "outcome": "success"
+    }
+  },
+  "eventIds": [
+    "goldb1",
+    "goldb2",
+    "goldb3",
+    "goldb4",
+    "goldb5",
+    "goldb6",
+    "goldb7",
+    "goldb8",
+    "goldb9",
+    "goldb10",
+    "goldb11",
+    "goldb12",
+    "goldb13",
+    "goldb14",
+    "goldb15",
+    "goldb16",
+    "goldb17",
+    "goldb18"
+  ]
+}

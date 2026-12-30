@@ -1,0 +1,83 @@
+[
+  {
+    "id": "short",
+    "schema": "schedule-create",
+    "control": "fixtures/schedule-create.json",
+    "input": "acceptance/short.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/periodSeconds"
+  },
+  {
+    "id": "long",
+    "schema": "schedule-create",
+    "control": "fixtures/schedule-create.json",
+    "input": "acceptance/long.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/periodSeconds"
+  },
+  {
+    "id": "envelope",
+    "schema": "reserve",
+    "control": "fixtures/reserve.json",
+    "input": "acceptance/envelope.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/calls"
+  },
+  {
+    "id": "partial-edge",
+    "schema": "child-admit",
+    "control": "fixtures/child-admit.json",
+    "input": "acceptance/partial-edge.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/delegated"
+  },
+  {
+    "id": "invalid-end",
+    "schema": "schedule-command",
+    "control": "fixtures/schedule-command.json",
+    "input": "acceptance/invalid-end.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/action"
+  },
+  {
+    "id": "wrong-host",
+    "schema": "dispatch",
+    "control": "fixtures/dispatch.json",
+    "input": "acceptance/wrong-host.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/caseId"
+  },
+  {
+    "id": "wrong-parent",
+    "schema": "child-admit",
+    "control": "fixtures/child-admit.json",
+    "input": "acceptance/wrong-parent.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/delegated"
+  },
+  {
+    "id": "wrong-leaf",
+    "schema": "reserve",
+    "control": "fixtures/reserve.json",
+    "input": "acceptance/wrong-leaf.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/attribution"
+  },
+  {
+    "id": "reverse",
+    "schema": "schedule-create",
+    "control": "fixtures/schedule-create.json",
+    "input": "acceptance/reverse.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/ends"
+  }
+]

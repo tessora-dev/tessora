@@ -1,0 +1,248 @@
+[
+  {
+    "id": "operationKey",
+    "operation": "equal",
+    "source": "operation#/operationKey",
+    "targets": [
+      "confirmation#/operationKey",
+      "effect-event#/operationKey",
+      "publish-recovered-confirmation#/operationKey"
+    ]
+  },
+  {
+    "id": "intentDigest",
+    "operation": "equal",
+    "source": "operation#/intentDigest",
+    "targets": [
+      "confirmation#/intentDigest",
+      "effect-event#/intentDigest",
+      "publish-recovered-confirmation#/intentDigest"
+    ]
+  },
+  {
+    "id": "offer",
+    "operation": "hash",
+    "source": "protocol-offer",
+    "targets": [
+      "protocol-selection#/offerDigest",
+      "worker-session#/protocol/offerDigest",
+      "runtime-reply#/payload/body/protocol/offerDigest",
+      "replica-bindings#/0/session/protocol/offerDigest",
+      "replica-bindings#/1/session/protocol/offerDigest",
+      "replica-bindings#/2/session/protocol/offerDigest"
+    ]
+  },
+  {
+    "id": "publishOffer",
+    "operation": "hash",
+    "source": "publish-register#/protocol",
+    "targets": [
+      "publish-session#/protocol/offerDigest"
+    ]
+  },
+  {
+    "id": "reply",
+    "operation": "hash",
+    "source": "runtime-rpc#/payload",
+    "targets": [
+      "runtime-reply#/payload/requestDigest",
+      "expired-reply#/payload/requestDigest"
+    ]
+  },
+  {
+    "id": "manifest",
+    "operation": "hash",
+    "source": "extension-manifest",
+    "targets": [
+      "publish-release#/payload/policies/publish",
+      "effect-intent#/extension"
+    ]
+  },
+  {
+    "id": "release",
+    "operation": "hash",
+    "source": "publish-release#/payload",
+    "targets": [
+      "publish-work#/release",
+      "publish-grant#/payload/release"
+    ]
+  },
+  {
+    "id": "intent",
+    "operation": "hash",
+    "source": "effect-intent",
+    "targets": [
+      "operation#/intentDigest",
+      "assertion#/payload/intentDigest"
+    ]
+  },
+  {
+    "id": "input",
+    "operation": "hash",
+    "source": "publish-inputs#/payload",
+    "targets": [
+      "effect-intent#/argumentsDigest",
+      "assertion#/payload/payloadDigest"
+    ]
+  },
+  {
+    "id": "grant",
+    "operation": "equal",
+    "source": "publish-grant",
+    "targets": [
+      "publish-claim#/grant",
+      "publish-begin-rpc#/payload/grant"
+    ]
+  },
+  {
+    "id": "begin",
+    "operation": "equal",
+    "source": "effect-begin",
+    "targets": [
+      "publish-begin-rpc#/payload/body"
+    ]
+  },
+  {
+    "id": "out",
+    "operation": "hash",
+    "source": "publish-output",
+    "targets": [
+      "publish-result#/payload/outputDigest"
+    ]
+  },
+  {
+    "id": "assertion",
+    "operation": "hash",
+    "source": "assertion",
+    "targets": [
+      "signed-approval#/payload/assertionDigest"
+    ]
+  },
+  {
+    "id": "cap",
+    "operation": "hash",
+    "source": "publish-capability",
+    "targets": [
+      "publish-ir#/dependencies/capabilities/publish",
+      "publish-release#/payload/execution/publish/implementation",
+      "publish-work#/capability",
+      "publish-grant#/payload/capability",
+      "publish-result#/payload/capability"
+    ]
+  },
+  {
+    "id": "operation",
+    "operation": "equal",
+    "source": "operation#/operationKey",
+    "targets": [
+      "publish-claim#/operation"
+    ]
+  },
+  {
+    "id": "session",
+    "operation": "equal",
+    "source": "publish-session#/session",
+    "targets": [
+      "publish-grant#/payload/session",
+      "publish-result#/payload/session",
+      "publish-begin-rpc#/payload/session"
+    ]
+  },
+  {
+    "id": "settlement1",
+    "operation": "hash",
+    "source": "publish-output",
+    "targets": [
+      "recovery-evidence#/output",
+      "adoption-evidence#/output",
+      "adoption-command#/output"
+    ]
+  },
+  {
+    "id": "settlement2",
+    "operation": "hash",
+    "source": "publish-recovered-confirmation",
+    "targets": [
+      "adoption-evidence#/confirmation",
+      "recovery-evidence#/confirmation"
+    ]
+  },
+  {
+    "id": "settlement3",
+    "operation": "hash",
+    "source": "manual-policy",
+    "targets": [
+      "adoption-evidence#/policy"
+    ]
+  },
+  {
+    "id": "settlement4",
+    "operation": "hash",
+    "source": "recovery-policy",
+    "targets": [
+      "recovery-evidence#/policy"
+    ]
+  },
+  {
+    "id": "settlement5",
+    "operation": "hash",
+    "source": "adoption-evidence",
+    "targets": [
+      "adoption-command#/evidence",
+      "history-publish-crash#/16/event/body/evidence",
+      "history-publish-delayed#/16/event/body/evidence"
+    ]
+  },
+  {
+    "id": "settlement6",
+    "operation": "hash",
+    "source": "recovery-evidence",
+    "targets": [
+      "history-publish-auto#/12/event/body/evidence"
+    ]
+  },
+  {
+    "id": "errata1",
+    "operation": "hash",
+    "source": "post-auto-evidence",
+    "targets": [
+      "post-auto-command#/evidence",
+      "history-publish-post-auto-loss#/17/event/body/evidence",
+      "history-publish-post-auto-loss#/19/event/body/evidence"
+    ]
+  },
+  {
+    "id": "errata2",
+    "operation": "hash",
+    "source": "recovery-policy",
+    "targets": [
+      "post-auto-evidence#/policy"
+    ]
+  },
+  {
+    "id": "errata3",
+    "operation": "hash",
+    "source": "publish-recovered-confirmation",
+    "targets": [
+      "post-auto-evidence#/confirmation"
+    ]
+  },
+  {
+    "id": "errata4",
+    "operation": "hash",
+    "source": "publish-output",
+    "targets": [
+      "post-auto-evidence#/output",
+      "post-auto-command#/output",
+      "history-publish-post-auto-loss#/19/event/body/output"
+    ]
+  },
+  {
+    "id": "errata5",
+    "operation": "hash",
+    "source": "recovery-evidence",
+    "targets": [
+      "history-publish-post-auto-loss#/12/event/body/evidence"
+    ]
+  }
+]

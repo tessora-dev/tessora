@@ -1,0 +1,2819 @@
+{
+  "repository": "https://github.com/tessora-dev/tessora",
+  "branch": "main",
+  "commit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6",
+  "downloadSha256": "a8315bba45b353d167c8247edcd7470d26a169f91cbcdf419c0a3a7655083c06",
+  "sourceFiles": 242,
+  "goFiles": 98,
+  "goTests": 29,
+  "goProduction": 64,
+  "goTestFunctions": 83,
+  "legacyChecksums": 54,
+  "legacyMismatches": [
+    "contracts/openapi.json",
+    "design/backlog.md",
+    "tests/verify.py"
+  ],
+  "files": [
+    {
+      "path": ".dockerignore",
+      "sha256": "6b87985c6ca78f518da8e0e1a62be97a064e452da8e3ff148aeffd2627a81f30",
+      "bytes": 23
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "071787df9fb34b20783a56af8f6a788a7c7f2dc7a1987e13543683aa46fb969b",
+      "bytes": 3419
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "4be2c6a5fadc4d6ad52ca46be34217480865f655dfda90494c635906e9077611",
+      "bytes": 948
+    },
+    {
+      "path": "README.md",
+      "sha256": "74047aceb717af87d7949ce7619657cc1db408508200501be3be93d71685ce9f",
+      "bytes": 3738
+    },
+    {
+      "path": "SHA256SUMS",
+      "sha256": "cc16b384783b35185ed810dedc24bd6cf942d5837da211df2704abab2f01107a",
+      "bytes": 5247
+    },
+    {
+      "path": "cmd/control/main.go",
+      "sha256": "795dc857d166a1c554d94834bfb32b07fcce2054bae5b86694e88ea34f71b6e4",
+      "bytes": 7342
+    },
+    {
+      "path": "cmd/control/main_test.go",
+      "sha256": "cfa4b742549d3e009a398cb5dd4f2dfc6eb6bcf7044a02df6ee57550d08348b2",
+      "bytes": 1944
+    },
+    {
+      "path": "cmd/demo/main.go",
+      "sha256": "7f382acbab589ec6434db522806bdae5d1d9451ffd61529306c5b760807595e2",
+      "bytes": 4864
+    },
+    {
+      "path": "cmd/demo/main_test.go",
+      "sha256": "92c166f7091283a32f3dcb41fda9be5faa8761d724416e433be4cbf1b2bd559d",
+      "bytes": 1383
+    },
+    {
+      "path": "cmd/server/main.go",
+      "sha256": "9eca620509f72257dcda09ba2a8b13456208ededbf57ba1e249afc3e2130f1d2",
+      "bytes": 7712
+    },
+    {
+      "path": "cmd/server/provision.go",
+      "sha256": "6f5a524e92a4d7fb23e85b6fd605f85f9caaf4528ed1a40b9b17b007bf259c77",
+      "bytes": 1514
+    },
+    {
+      "path": "cmd/tessora/main.go",
+      "sha256": "8ef87c25284743fc0df379b3d854a3d936a3cd675606a3d9bae41abea9fae731",
+      "bytes": 2186
+    },
+    {
+      "path": "cmd/tessora/main_test.go",
+      "sha256": "95446013ccc99490fa2498c8477c25f0bc4798eb20bcc2b0a20fc8c5b1651a9b",
+      "bytes": 996
+    },
+    {
+      "path": "cmd/worker/main.go",
+      "sha256": "05546a2e3733351df8448f262bca238d6ac1e86b21712ce8b3cccc72eb05f9d8",
+      "bytes": 1645
+    },
+    {
+      "path": "cmd/worker/staging.go",
+      "sha256": "447b68455385b45e1e3b9363ef1b32f6766d2927d6eceb624ba4f390784035b1",
+      "bytes": 2404
+    },
+    {
+      "path": "compose.yaml",
+      "sha256": "4f1625261eca7ce7032347cd573a13a17d9e1606b045cf423ace09d540b8f8e3",
+      "bytes": 3685
+    },
+    {
+      "path": "contracts/capability.schema.json",
+      "sha256": "ceaf1e0f0a43a98bb95737255e8b1bc25ff9c7e1c94e028f7a746676f16d7c67",
+      "bytes": 1540
+    },
+    {
+      "path": "contracts/embed.go",
+      "sha256": "b72d4c3198ac480fa30233b390919d3c6701a7ba061df746caef2fc442382dc5",
+      "bytes": 160
+    },
+    {
+      "path": "contracts/message.schema.json",
+      "sha256": "62dac0c90103a1d8094753bb654cb63a97ae8f5c64d6fba0ff06c2e6632d8deb",
+      "bytes": 2780
+    },
+    {
+      "path": "contracts/openapi.json",
+      "sha256": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",
+      "bytes": 130693
+    },
+    {
+      "path": "contracts/workflow.schema.json",
+      "sha256": "cac5170406d88540bb52fd228758f1d32dcbf5c98e51b1d6a0dbf87f3b0decef",
+      "bytes": 4384
+    },
+    {
+      "path": "deploy/kubernetes/common.yaml",
+      "sha256": "19b43439f7a67d3a0f68050e9c59e20d11fa052025fe63754a58f2e6c3a89ea7",
+      "bytes": 1121
+    },
+    {
+      "path": "deploy/kubernetes/kustomization.yaml",
+      "sha256": "871eb7ac0ee77008fd8c44efb47ecf284c10bd49c8cf0ec0050357e3a728d6c1",
+      "bytes": 207
+    },
+    {
+      "path": "deploy/kubernetes/network.yaml",
+      "sha256": "07e990e58fd2a3f1228f93b79d08fe34f7ef3f731e8f865f105540f86829b510",
+      "bytes": 2233
+    },
+    {
+      "path": "deploy/kubernetes/scale.yaml",
+      "sha256": "7d035278727b1f78aec9009fd4208202076865d4c444937156cbb94b30234fa8",
+      "bytes": 1335
+    },
+    {
+      "path": "deploy/kubernetes/workloads.yaml",
+      "sha256": "88ff06839fc52491aaa78854860f9b113b9d04ffcfe5bcd63f51cb543a14c9bd",
+      "bytes": 8803
+    },
+    {
+      "path": "deploy/local/collector.yaml",
+      "sha256": "e11358246d5fb1687c8f621643a61473a50c836cab8148a2eec852b5377f4a4c",
+      "bytes": 393
+    },
+    {
+      "path": "deploy/local/role.sh",
+      "sha256": "b2b2e24394f34806af24c9c99b2289712eabc1da2d835ccc22178de2fa949ef8",
+      "bytes": 210
+    },
+    {
+      "path": "deploy/observability/alerts.yaml",
+      "sha256": "13efeb37889cc9f4fd651b0d966b19091a529f1cdee0ded3f56d0e54e2fffbbe",
+      "bytes": 1083
+    },
+    {
+      "path": "deploy/observability/collector.yaml",
+      "sha256": "7c041f5a9978e4f02023178daf723866403fcdb01b848f2e02985bf4d66d1ca2",
+      "bytes": 1219
+    },
+    {
+      "path": "design/b01-access.md",
+      "sha256": "1a5b24d04b0beb7fb6faaf35f86ee3342665465a919f47177eee21ee4a66f916",
+      "bytes": 4869
+    },
+    {
+      "path": "design/b02-evidence.md",
+      "sha256": "ee923ec9369e7f6a0c2135f88a2d6659dd1d67e3e59419e9fbdcedd9705de4e7",
+      "bytes": 4051
+    },
+    {
+      "path": "design/b03-workflow.md",
+      "sha256": "ef6bfec0a4b52e7b4bf29603046dcf44f57fbf4b43a124cb5eb5e88ae9893ad6",
+      "bytes": 3724
+    },
+    {
+      "path": "design/b04-effects.md",
+      "sha256": "26c286666aa888a494a236766e502b828c6b828d43bec7277827efa017f64bc4",
+      "bytes": 4710
+    },
+    {
+      "path": "design/b05-agents.md",
+      "sha256": "f101c51ce61e327ef3b2f681aad1af443072a8e831c1d6d157bcffd1575c3a88",
+      "bytes": 2720
+    },
+    {
+      "path": "design/backlog.md",
+      "sha256": "206860a20e48fd9999c1c17770a64c2cb944b99594008ce7ad4330093123dd72",
+      "bytes": 80644
+    },
+    {
+      "path": "design/case.svg",
+      "sha256": "cfb65d0dee168fb1229bd6482756e5520d7fef9e990426377a237fbf0157b370",
+      "bytes": 11015
+    },
+    {
+      "path": "design/effect.svg",
+      "sha256": "4b05e0e4edebc09228d3c24a88f340d02d2953d5807b84d59d63c0c9d4130bec",
+      "bytes": 4166
+    },
+    {
+      "path": "design/extensions.md",
+      "sha256": "fb3026af71da5f69ae11edce137433d377a4de5ec71db3b6e045e6a9d630a423",
+      "bytes": 6912
+    },
+    {
+      "path": "design/fork.svg",
+      "sha256": "6ac3c47769032918344685bd042c6c81fbe75c8141305f1ab965d281509a2f50",
+      "bytes": 4005
+    },
+    {
+      "path": "design/kernel.sql",
+      "sha256": "d59b1662ea02b3425082c10650af5b81af13dc25847f87befb52de520345d833",
+      "bytes": 4545
+    },
+    {
+      "path": "design/protocol.md",
+      "sha256": "558604403743cdb3aa2f0128b23ff7c3df1c9d5276bccbc883e5ac2ca7c8fcec",
+      "bytes": 7557
+    },
+    {
+      "path": "design/r01-studio.md",
+      "sha256": "2a7155f93917cdffccc0735847883cec87e150a2577a0dda52b8f4e552fce037",
+      "bytes": 4527
+    },
+    {
+      "path": "design/r02-assistant.md",
+      "sha256": "f4cc3f100da18fc541d65da3afdd412a22a0955b5d25643c6bcbbea104621945",
+      "bytes": 3613
+    },
+    {
+      "path": "design/r03-evidence.json",
+      "sha256": "f83a7b662396e30f31e91acd21ae6d84c31d70b31d31b75ebed1e1f2f949aabc",
+      "bytes": 10865
+    },
+    {
+      "path": "design/r03-operations.md",
+      "sha256": "e6c0c98d02967043567efb5f8a91a532f44c300c176c6141e2efd21b025b45d0",
+      "bytes": 63444
+    },
+    {
+      "path": "design/system.svg",
+      "sha256": "9fc6df1fa46c98dc60554c5c2ec5af20275c652b70038632770be91244e5bd99",
+      "bytes": 6566
+    },
+    {
+      "path": "docs/01-product-scope-and-release-gates.md",
+      "sha256": "64f4e85dbfcc999ab72e98a35b9644df4a2a37708fe739b7bdd99818547ec6eb",
+      "bytes": 1810
+    },
+    {
+      "path": "docs/02-architecture-decisions.md",
+      "sha256": "528132aee889eaa13286f4f5b7f0a1928850477efa46510fa8017786be1ca445",
+      "bytes": 1916
+    },
+    {
+      "path": "docs/03-system-boundaries-and-data-paths.md",
+      "sha256": "de17ca5904e19099f3d28b62c891591de72ca1adba6a4e70ff96ae78aa1dc6b7",
+      "bytes": 1201
+    },
+    {
+      "path": "docs/04-domain-ownership-and-identifiers.md",
+      "sha256": "d48afc987f5709f708c990abf8677e8be85548926c65fc89f3a440d0440e6683",
+      "bytes": 1881
+    },
+    {
+      "path": "docs/05-workflow-language-and-compiler.md",
+      "sha256": "b51ed9a616c32abb0199cdff5258f0ca0e17481d81941f64922c200748b6635e",
+      "bytes": 1858
+    },
+    {
+      "path": "docs/06-data-contracts-and-expressions.md",
+      "sha256": "1e9d9f2069fce474eae70d076f2177de18c3a2f6476ced1119ed23b2992d08e7",
+      "bytes": 1979
+    },
+    {
+      "path": "docs/07-token-execution-and-joins.md",
+      "sha256": "ed32d03576f57e7716a6bbc5b37cefe6cb798ee1087154748af8692dafe780cd",
+      "bytes": 1472
+    },
+    {
+      "path": "docs/08-state-machines-and-ownership.md",
+      "sha256": "165a6e343c4ed9282a992268ba5eed420e92e8a80a04b4dc3fe42eee44abc2a6",
+      "bytes": 1825
+    },
+    {
+      "path": "docs/09-persistence-and-consistency.md",
+      "sha256": "5f3258b027ed7e390611c42734d91fa6ae013ba0f7e0a6edcc332ac3411fdf15",
+      "bytes": 1936
+    },
+    {
+      "path": "docs/10-nats-and-worker-protocol.md",
+      "sha256": "163c113ee5b9db93d8bf37a5f72cd3d4765597dadf1efb4edd2fd9fab391b25f",
+      "bytes": 1988
+    },
+    {
+      "path": "docs/11-external-effects-and-recovery.md",
+      "sha256": "d062683efcc2239db32d2238a524016c5ed741bd460df62c0a71627fccfcbf61",
+      "bytes": 1636
+    },
+    {
+      "path": "docs/12-context-artifacts-and-lineage.md",
+      "sha256": "728f26d34f2873678591e91e375874f94906ebb9b3872a952b3410671d383d92",
+      "bytes": 1864
+    },
+    {
+      "path": "docs/13-identity-and-policy-enforcement.md",
+      "sha256": "6aba7fb08e6c0ea2b4f7cc3becde1e022d4eebe2bb9f523e462a34988dafbddd",
+      "bytes": 2055
+    },
+    {
+      "path": "docs/14-human-work-and-approvals.md",
+      "sha256": "ff8bdefd05afdadfe219de690b9293a74ae4609b3708a21785779bff7605e565",
+      "bytes": 1797
+    },
+    {
+      "path": "docs/15-decisions-and-transaction-evidence.md",
+      "sha256": "05c9238a782325d8c477925cb6f8a22be1e20e2c2928db7def542c0a1c19d1b5",
+      "bytes": 1905
+    },
+    {
+      "path": "docs/16-capability-development-and-distribution.md",
+      "sha256": "6de9de1e7c5e47567091366683f2b8805e13ed6669f399d5e1e740ba9b0adc1e",
+      "bytes": 1978
+    },
+    {
+      "path": "docs/17-scheduling-and-admission-control.md",
+      "sha256": "d64fb252ab402bf678316d5fe40ba3ce967c0a9129e4ad4cc5832bad12c8b74f",
+      "bytes": 1814
+    },
+    {
+      "path": "docs/18-agent-runtime-and-cost-controls.md",
+      "sha256": "8cd34e49d8fefef1f3217d29310d79de86435bafdbfaa89b003b713a4d1a478c",
+      "bytes": 1847
+    },
+    {
+      "path": "docs/19-authoring-editor-and-import.md",
+      "sha256": "5d9a73ff46cebc68ef379b639632d30ca864d6c22ebff96c2706446da0552e47",
+      "bytes": 1929
+    },
+    {
+      "path": "docs/20-procurement-reference-scenario.md",
+      "sha256": "f57b7439dd6577f3b3f1c9559e7407aeea1f28093e3d63d021c2fd36622ceed6",
+      "bytes": 1397
+    },
+    {
+      "path": "docs/21-procurement-service-boundaries.md",
+      "sha256": "a9ac3e3bdc6196c737418d67096f5b4eee4ab7d5a225cb3299266234aca0dc17",
+      "bytes": 1914
+    },
+    {
+      "path": "docs/22-apis-and-integration-boundaries.md",
+      "sha256": "d1a288213a1472d33603ece76535a22102a90e38d3e7622a1de9f10f1f0be809",
+      "bytes": 1721
+    },
+    {
+      "path": "docs/23-observability-and-operations.md",
+      "sha256": "98866d6ce25bd7ba6c31c965435fb6631ebf38082abd083967b9b614320874bc",
+      "bytes": 1918
+    },
+    {
+      "path": "docs/24-deployment-and-upgrades.md",
+      "sha256": "b026bb7f445097d5ca16cb9c9daedce0f876330c14118efdcac8a859a18e176d",
+      "bytes": 1855
+    },
+    {
+      "path": "docs/25-incident-and-disaster-recovery-runbook.md",
+      "sha256": "c813fe3f6c4555d30a8a5993d453dcdde7a9cb6bb4520f1666001631d89b0a4e",
+      "bytes": 1956
+    },
+    {
+      "path": "docs/26-verification-and-release-evidence.md",
+      "sha256": "95c6e59c93979117628c62d2c91dac771d40ed5a4769e4cd582ebb8305be7bc3",
+      "bytes": 1874
+    },
+    {
+      "path": "docs/27-implementation-handoff.md",
+      "sha256": "dacede46c98556b1f003358425a4fe1509a17dfbc9800a819e23d4d9b2588182",
+      "bytes": 1807
+    },
+    {
+      "path": "docs/28-references-and-interpretation.md",
+      "sha256": "de0cc117da609377461071467d0b17bfc65e1cb879085de814dc5ae053ba2f3f",
+      "bytes": 2477
+    },
+    {
+      "path": "docs/Tessora-Handbook.pdf",
+      "sha256": "0b7bd9d84ec5ddcc8182fa5a8bdceaacd02ed087349deb7e03598847187c1b30",
+      "bytes": 351964
+    },
+    {
+      "path": "examples/agents.json",
+      "sha256": "8c2d4d8f436c50ddeec111011eb98278bba8ff915ad5eec59381451e5eadac71",
+      "bytes": 3150
+    },
+    {
+      "path": "examples/award.json",
+      "sha256": "5b94231c166a0d81f45d81eef57aec0fe9f2c3c8db4cdaf185fcf5265c9c0021",
+      "bytes": 381
+    },
+    {
+      "path": "examples/case.json",
+      "sha256": "a19cb275c25c46786fecc09510b3cb2028023b800073dda0d883ff9000e4c99c",
+      "bytes": 526
+    },
+    {
+      "path": "examples/dispatch.json",
+      "sha256": "2701f1be259f768cb34cf9f35a5baf22977fc8e74e4a84121467a071c9da9d4e",
+      "bytes": 265
+    },
+    {
+      "path": "examples/echo.json",
+      "sha256": "bd2572cdcb405727b04e8b11813eea946c93381cfb02fd1225518fd89f08432e",
+      "bytes": 658
+    },
+    {
+      "path": "examples/embed.go",
+      "sha256": "1d29a4c72e740acdceee2160d093143f117e989f8e07986f2883441205896cbc",
+      "bytes": 188
+    },
+    {
+      "path": "examples/fork.yaml",
+      "sha256": "3d40cea0aea2ba5f315f7eb1637256f2dbbbc4fa129446f4ea8040152ec24ce9",
+      "bytes": 573
+    },
+    {
+      "path": "examples/length.json",
+      "sha256": "4dae8ec783bdc02c8fb02367dcce634ea272d12db87d295e8f421d06fd6c9c10",
+      "bytes": 663
+    },
+    {
+      "path": "examples/procurement.yaml",
+      "sha256": "8df47a422ace4cabaea8162e6e62c13fa4e7e00aa5826e6495af64f678662094",
+      "bytes": 3833
+    },
+    {
+      "path": "examples/result.json",
+      "sha256": "3afcf5e3d3426f1378ccdacded40c56c4d59c794c528b86b448c1ed919af26f1",
+      "bytes": 282
+    },
+    {
+      "path": "examples/shipment.yaml",
+      "sha256": "0e5a4d9b08dc996e031c49dd24c4129bb82bb38a7e790a73f778c67b16d97c6e",
+      "bytes": 622
+    },
+    {
+      "path": "go.mod",
+      "sha256": "3ba318ec95995a5967d83a8c75897182abe19de2b45739f7ab5b573f6d5b351b",
+      "bytes": 2421
+    },
+    {
+      "path": "go.sum",
+      "sha256": "02a0d09a914d93d691e2dcb1df1c18df35db8e52af4f3b6420111f0d022af07b",
+      "bytes": 12644
+    },
+    {
+      "path": "internal/blob/s3.go",
+      "sha256": "be39d61187e1f9b4c1677b4f77d9e22d80b9586eedd50b41be3b92442752fe4e",
+      "bytes": 2310
+    },
+    {
+      "path": "internal/compiler/compiler.go",
+      "sha256": "26815a48810b13809c9476fa9534f59eaf07e690d301cc486cdcec7a1b259c96",
+      "bytes": 10047
+    },
+    {
+      "path": "internal/compiler/compiler_test.go",
+      "sha256": "1e853fb8e4c09ae56c353d3a56abd3f42ec6b230c19fd2d75a164f9fe925cae1",
+      "bytes": 4601
+    },
+    {
+      "path": "internal/compiler/extended.go",
+      "sha256": "6c03aa22f998c0003bac41d2c5fdd776e417177600c7624eeeb7b95bc1b62a1f",
+      "bytes": 7396
+    },
+    {
+      "path": "internal/compiler/source.go",
+      "sha256": "d1a270915cfb26c283feb5d1d2b48fd3e26f96d51d4c6363b185b09dfb5bde25",
+      "bytes": 4275
+    },
+    {
+      "path": "internal/decision/table.go",
+      "sha256": "91860042430d880b4303b31dc82a21e0b456fe7d65325f49a0decef145ce864c",
+      "bytes": 2490
+    },
+    {
+      "path": "internal/decision/table_test.go",
+      "sha256": "1fbfb82d8366067197bd4fc712b1ad4bbd67f2e78067c728311e949fc9547880",
+      "bytes": 1153
+    },
+    {
+      "path": "internal/erp/fixture.go",
+      "sha256": "2941619cea148858e295fe1b2161a5b963e90f74933c31ec0a3d0dbfeb90bcd9",
+      "bytes": 4375
+    },
+    {
+      "path": "internal/erp/fixture_test.go",
+      "sha256": "66694616f9e1270c7308124001409663bee47c81280b87326b97242b3d2e69d4",
+      "bytes": 784
+    },
+    {
+      "path": "internal/kernel/reducer.go",
+      "sha256": "f8e783f083c6a4a279c2c265da3d81709436067396eb985e7768d82ed51e507e",
+      "bytes": 8859
+    },
+    {
+      "path": "internal/kernel/reducer_test.go",
+      "sha256": "c577a8356c448a96ea9be311436c73240149836656971bc01ddb84189370ec59",
+      "bytes": 2154
+    },
+    {
+      "path": "internal/policy/access.go",
+      "sha256": "f7fa1f5008bea3f3c1593b3d248a9e0d72cddd4bb6fb76ac6dcf95409aad1244",
+      "bytes": 1816
+    },
+    {
+      "path": "internal/policy/principal.go",
+      "sha256": "0b548c1a227c4ad76ce3fb11840d5d244e5018caa313f7fb9c579cc75eba1e29",
+      "bytes": 486
+    },
+    {
+      "path": "internal/registry/agents.go",
+      "sha256": "5702618a9c5b982e52ff6030a14f3121928f1c998fec39920654e943ff230202",
+      "bytes": 1477
+    },
+    {
+      "path": "internal/registry/agents_test.go",
+      "sha256": "53fa4860e68ddb59c3a07efcb60a9040e9a807749c618a58a5c18ed5e110da5f",
+      "bytes": 668
+    },
+    {
+      "path": "internal/registry/catalog.go",
+      "sha256": "122e1042f961accc53fba3641647e9e083e8ad83a31bca39cc764013a2c421c9",
+      "bytes": 2640
+    },
+    {
+      "path": "internal/registry/packages.go",
+      "sha256": "540555114c0882f39a120d4aa2d210c5a2e7d0b5b298a3baf1718991eca6501c",
+      "bytes": 2227
+    },
+    {
+      "path": "internal/registry/signature.go",
+      "sha256": "e77bdc3cae1cdd850d4266f9e191ae4701811a8063ac023fd6bf1c432cde571f",
+      "bytes": 685
+    },
+    {
+      "path": "internal/registry/wire.go",
+      "sha256": "205b998fc3ed91a6942f52e094916cd724a8b5effadf372175ef1b67abb18222",
+      "bytes": 1402
+    },
+    {
+      "path": "internal/store/actions.go",
+      "sha256": "ae146c6789d2d2d09c19b8c2aa8172810d3aa2b9ede282022bb0feaf3c75cfc7",
+      "bytes": 5517
+    },
+    {
+      "path": "internal/store/agent_case.go",
+      "sha256": "f997093a5cdf4b7dd79c7eedc2edeaf8137ec832fc2a43a27649aeb098fd4066",
+      "bytes": 5009
+    },
+    {
+      "path": "internal/store/agents.go",
+      "sha256": "fc1460c85bba138c28c1e91589920ee021dd0ef4e137de5c3eb6a2ed0b28cd9c",
+      "bytes": 10639
+    },
+    {
+      "path": "internal/store/artifacts.go",
+      "sha256": "ba76acea672d099dc3b30456e734520e035254fed59acafbb40588355f3a5c92",
+      "bytes": 8578
+    },
+    {
+      "path": "internal/store/budget.go",
+      "sha256": "3498e5c0c685fdaf041e5abe11a6e4824074fa5ef03d714bfdc21bb63f0bce06",
+      "bytes": 3890
+    },
+    {
+      "path": "internal/store/budget_test.go",
+      "sha256": "4b77d0f2d1aee205d6e6b5a95994879b3b6ac7811dce0efd5856377dcfec61c4",
+      "bytes": 2594
+    },
+    {
+      "path": "internal/store/cases.go",
+      "sha256": "69a13a519b9ff35368d944a6f54859f7a511901c7f654d4a67d551c663dcbb4b",
+      "bytes": 7444
+    },
+    {
+      "path": "internal/store/children.go",
+      "sha256": "2320e18882ab8a45ad91acaefaac7432dbf30b3732d388acfc17da3683940e9f",
+      "bytes": 5769
+    },
+    {
+      "path": "internal/store/effect_task.go",
+      "sha256": "1732385209b0d479bfd7d00fba05c2fde61419dd3ba1347ed3d0f21b07e9488c",
+      "bytes": 3216
+    },
+    {
+      "path": "internal/store/effects.go",
+      "sha256": "3cf04a2b803d3a2254e7b416898961871cb0b9d404baf9bfc6e8d80dd2a4d0bb",
+      "bytes": 13057
+    },
+    {
+      "path": "internal/store/grants.go",
+      "sha256": "697b02073b897a8873100e64651fc5fb9ae151763a121d755aa416bed53b73dd",
+      "bytes": 3455
+    },
+    {
+      "path": "internal/store/human.go",
+      "sha256": "6d690287fbc820e95f40a3325c021d7ecf0b7fa037d4e1b61c456fdeded86747",
+      "bytes": 14856
+    },
+    {
+      "path": "internal/store/identity.go",
+      "sha256": "71d539d9887a81f3b1f9c8956768e1ed81b6470facbcbf339a1b2c875c459044",
+      "bytes": 6062
+    },
+    {
+      "path": "internal/store/leases.go",
+      "sha256": "39a68614bf3ab9819fc9c5a091271a74b649d55b6a2eac3d440d146290158e4a",
+      "bytes": 4902
+    },
+    {
+      "path": "internal/store/operations.go",
+      "sha256": "23c69cd3865574be2fc38710d7fcaff7926804a2ec3ac0098bae4cac1a465ce1",
+      "bytes": 8845
+    },
+    {
+      "path": "internal/store/packages.go",
+      "sha256": "d24ecf241a75bf2f02788a421d20a829e78becb4cc0a8107e9ede5cf20adf905",
+      "bytes": 7704
+    },
+    {
+      "path": "internal/store/persist.go",
+      "sha256": "6de67f366ddfaaff64131f6b8ad1b6839ad482dbd6ffb39df607a45d82f1a77f",
+      "bytes": 5678
+    },
+    {
+      "path": "internal/store/purchase.go",
+      "sha256": "f63ce320c3ffe723ebcf49f855c82a85c96c4f8be390ac11ca17e2593e094542",
+      "bytes": 14964
+    },
+    {
+      "path": "internal/store/recovery.go",
+      "sha256": "1ec28df32191d227702988d2672b95f28f796f9d237f3e7c945bf941c043d120",
+      "bytes": 7575
+    },
+    {
+      "path": "internal/store/retention.go",
+      "sha256": "9f6bb122ad89523b23721c648ff6bbbeb8478dccac9599e2fc18ddf2eb630564",
+      "bytes": 3064
+    },
+    {
+      "path": "internal/store/signals.go",
+      "sha256": "13a819a0e82bf25276d79840ed72b801e2e2500a289d617b51a3f85cc324012d",
+      "bytes": 4230
+    },
+    {
+      "path": "internal/store/store.go",
+      "sha256": "7509d94987331b49904980dbf3805e079dbae0abf543e8487fdb7000f3ef843a",
+      "bytes": 9038
+    },
+    {
+      "path": "internal/store/store_test.go",
+      "sha256": "cc67fd8443c03adf7ba6e9482355edf385da8a95694355cbb07667163808138f",
+      "bytes": 5468
+    },
+    {
+      "path": "internal/store/studio.go",
+      "sha256": "3f55d36ad68569290923a072a26d2b36cbaa08c132f9ac77a7f4b5d95f5846ee",
+      "bytes": 10331
+    },
+    {
+      "path": "internal/store/timers.go",
+      "sha256": "e8f75cdabf0bbcbb3cacae8ab3523e010a87c1fd5221787c8e4d9b1077371e54",
+      "bytes": 5117
+    },
+    {
+      "path": "internal/store/workflow.go",
+      "sha256": "3fc1590056c3fe7207c4371d751b946e4c0004d8d1d7b3de37fe2eab99e0bfe1",
+      "bytes": 4287
+    },
+    {
+      "path": "internal/studio/design.go",
+      "sha256": "acec2a0c258079a27e2c83dcd9103f8e774e775049e6d3013ccf3333e3063f4d",
+      "bytes": 3397
+    },
+    {
+      "path": "internal/studio/import.go",
+      "sha256": "61d13cb5eb8121ba983bed6542903112c9810ea976a09f268fbe69ffb82ef8e2",
+      "bytes": 5715
+    },
+    {
+      "path": "internal/studio/patch.go",
+      "sha256": "f3e1f100ba555387c65d81c525113f1a91352c751774a2a13edcee2f395e989c",
+      "bytes": 3739
+    },
+    {
+      "path": "internal/studio/patch_test.go",
+      "sha256": "3f293ae8a838435ed5a6521195d68f1c75b98ef9dbcfb8942b75cd16ad8a0ddb",
+      "bytes": 2033
+    },
+    {
+      "path": "internal/studio/simulate.go",
+      "sha256": "747cf5a4c004d1c9d42f5d14f715999b8d310aa8f9bda393ae75b6e6761a41de",
+      "bytes": 2238
+    },
+    {
+      "path": "internal/telemetry/queue.go",
+      "sha256": "c0d28b4364a289b5588c8057a99b5ecd301b374217ad3e24cf883cc0677800ed",
+      "bytes": 3095
+    },
+    {
+      "path": "internal/telemetry/queue_test.go",
+      "sha256": "04eb248df9bc3a947f1103ba153094f8a48ebcf92d09dfa5c0bb5744f702c48b",
+      "bytes": 2867
+    },
+    {
+      "path": "internal/telemetry/telemetry.go",
+      "sha256": "b441dc79188c2aa3ab2314e2143bea9433783661f52d0d1270b9a0a78c384ebc",
+      "bytes": 1785
+    },
+    {
+      "path": "internal/transport/access.go",
+      "sha256": "e2bc504039ed43b2952a91e620fce022f91635d22fab343c9c12c3afc0db8c8e",
+      "bytes": 6483
+    },
+    {
+      "path": "internal/transport/access_test.go",
+      "sha256": "0cff9cd1c3db698e98ed7193d431ba6a1dcdcb7cf129e0dbbd571d97ff48a2ba",
+      "bytes": 11197
+    },
+    {
+      "path": "internal/transport/agents.go",
+      "sha256": "04c01c8ba288771d1c8b8d5d48b803cd229af1700e6eb73db15fabd8b5bff156",
+      "bytes": 3270
+    },
+    {
+      "path": "internal/transport/agents_test.go",
+      "sha256": "e4ce519755b491faa34f388e8c81c67adf948b95076ccb5e131f9085221f2ca8",
+      "bytes": 7314
+    },
+    {
+      "path": "internal/transport/broker.go",
+      "sha256": "7c63fe4054a51189c18576ecad6bfe319efaabb30af5a49692f7e099b289631f",
+      "bytes": 5749
+    },
+    {
+      "path": "internal/transport/broker_test.go",
+      "sha256": "ee8d3d0d82d648b8369c3f4afc546e11375f23a5050dfc4ef19a4551b767e686",
+      "bytes": 12161
+    },
+    {
+      "path": "internal/transport/design_test.go",
+      "sha256": "6cba8269a0fe353429ddc8b08e7e88610c1a2ba0599cfc1cca5611519069890c",
+      "bytes": 7737
+    },
+    {
+      "path": "internal/transport/effects_test.go",
+      "sha256": "3df9dcbfa3ba59f5f13d4a30e8b760b1f3d23e690efff1558f87e2d6b7d4b3f2",
+      "bytes": 7923
+    },
+    {
+      "path": "internal/transport/evidence_test.go",
+      "sha256": "f456cc1382b3f42812daa774683d744232cee34dbd26cc6aa83780fbd18c5341",
+      "bytes": 9371
+    },
+    {
+      "path": "internal/transport/fair.go",
+      "sha256": "49a1a687eecb94d6d17d12721c88155aa14debb739308d5a3cea4c4a49444d8b",
+      "bytes": 3033
+    },
+    {
+      "path": "internal/transport/fair_test.go",
+      "sha256": "8a10de36d99e22957014719f75a2b50021efd5c15c08012540bf7d4eb0ce75ab",
+      "bytes": 3359
+    },
+    {
+      "path": "internal/transport/http.go",
+      "sha256": "162a931faf688c91021d93c8b99bc8d5bf7c15c67e423189e869179b43b78222",
+      "bytes": 4632
+    },
+    {
+      "path": "internal/transport/http_test.go",
+      "sha256": "058f2af311151682b1d3d2f88fb62e1bc7d1163fc5193c1abf597af4b6b007ea",
+      "bytes": 2035
+    },
+    {
+      "path": "internal/transport/load_test.go",
+      "sha256": "3b6358eb8b4b23d3ee4dd5d2ca0e907d55ed0ee9979413c1ec4e70e76d437667",
+      "bytes": 7548
+    },
+    {
+      "path": "internal/transport/newchat.go",
+      "sha256": "ea23edbb025d9a1a56ed5f77fd74e7929656f59b412bf730293e62165c1280d9",
+      "bytes": 1304
+    },
+    {
+      "path": "internal/transport/oidc.go",
+      "sha256": "a8ae39bc8b2609be078a21c14cba3a1d9aed1e0cff8c4661e2de70740c0c370a",
+      "bytes": 4060
+    },
+    {
+      "path": "internal/transport/oidc_test.go",
+      "sha256": "09fd8518e6d327ed0c857588ec7416f6bd3a6bb0f23bf415449e74506a4478a7",
+      "bytes": 4410
+    },
+    {
+      "path": "internal/transport/operations_test.go",
+      "sha256": "f2fea723df9415dc0822e29c80f4b5c54e190475643a19cc581e415fa92b093c",
+      "bytes": 8086
+    },
+    {
+      "path": "internal/transport/signals.go",
+      "sha256": "8f6b03a6aa4731bdd5f73af46fc1e2eb889b6f85f13d85fdfa7192d10633e555",
+      "bytes": 1736
+    },
+    {
+      "path": "internal/transport/staging_test.go",
+      "sha256": "4908f9c608df78d921da81dea89dec9517c34068250ec88db2a8081654a0e88c",
+      "bytes": 2425
+    },
+    {
+      "path": "internal/transport/studio/index.html",
+      "sha256": "26978ea3e4d1b24cf09e25e5c28210d3bdf7d29c6d08732733d1300bb30a24bd",
+      "bytes": 2468
+    },
+    {
+      "path": "internal/transport/studio/studio.css",
+      "sha256": "9b7e95ab57b418e304e4a55ad7f0f19e3761ce1404b319d43e3ab0f1da15d621",
+      "bytes": 2274
+    },
+    {
+      "path": "internal/transport/studio/studio.js",
+      "sha256": "da03d91bdba0b7469c219092c7987d3d9ab471bc99f308790b067db82930ae69",
+      "bytes": 10955
+    },
+    {
+      "path": "internal/transport/studio.go",
+      "sha256": "a8170c23760b28ccf6163d427cf440e1f0fb961808edc45d35730f7db906f3cd",
+      "bytes": 1138
+    },
+    {
+      "path": "internal/transport/studio_browser_test.go",
+      "sha256": "2c0eb0833012c4a53eed319216a3746ce642c539f4317c5800d016305f1c31ec",
+      "bytes": 2656
+    },
+    {
+      "path": "internal/transport/studio_test.go",
+      "sha256": "f3f2d9c125e284ded3acde75f46d3b9776af7323af62b2f15f5630f379ea05b3",
+      "bytes": 8927
+    },
+    {
+      "path": "internal/transport/workflow_test.go",
+      "sha256": "f3fbd9de80ebaa7050bb8c0f660ae493331660367bcc88e45cfc19162c144955",
+      "bytes": 11433
+    },
+    {
+      "path": "internal/workload/workload.go",
+      "sha256": "6f5cb6b8868062be0bb23075d969013a7e6f4d45529aac748b70e320ae5a74e8",
+      "bytes": 4021
+    },
+    {
+      "path": "migrations/002_runtime.sql",
+      "sha256": "4a4048452768eeae698c151fb4ba6904023b56ed4d91f057528d38a8272fe3da",
+      "bytes": 889
+    },
+    {
+      "path": "migrations/003_identity.sql",
+      "sha256": "d88d16bc71a3b3bd49039ada601f5e65478a66694702ace613ec8f8f672852e4",
+      "bytes": 3467
+    },
+    {
+      "path": "migrations/004_access.sql",
+      "sha256": "86409f2bcf6bf662cb8a61eaf006451935b2f49d277b7ca171d2a3a7451b5c07",
+      "bytes": 5308
+    },
+    {
+      "path": "migrations/005_evidence.sql",
+      "sha256": "4de25540068278cbd961c0caf7a1f15153b4d16d4e5587dc7dc6502ea3146fe6",
+      "bytes": 5060
+    },
+    {
+      "path": "migrations/006_workflow.sql",
+      "sha256": "a9ec811a92ce011a391bc506f256001ea275725863ed9a334a274b72f9357415",
+      "bytes": 2928
+    },
+    {
+      "path": "migrations/007_effects.sql",
+      "sha256": "1af3ee28b1e85e78b53171b18262df2cfdeae8b2040ffdeb873c673fe0b6604f",
+      "bytes": 2472
+    },
+    {
+      "path": "migrations/008_agents.sql",
+      "sha256": "fe47ef9a3fb1c9277048b9ab32bc404d7b75f3dbbe6f15f06cd62ce33c561d89",
+      "bytes": 3200
+    },
+    {
+      "path": "migrations/009_studio.sql",
+      "sha256": "6407e8cc3a2abd2e701201ac3fafbe254be4738a372ca2e999a31b105a61abc0",
+      "bytes": 1896
+    },
+    {
+      "path": "migrations/010_operations.sql",
+      "sha256": "7bee0ab1a4fe2de22fbbdd072010b70a09e4717b2bca603e327b76d456a6fd5f",
+      "bytes": 1004
+    },
+    {
+      "path": "migrations/011_links.sql",
+      "sha256": "36f4d83e16567134e97bf59dde7e25b2b54737799c2af246d077607edd805b0d",
+      "bytes": 87
+    },
+    {
+      "path": "sdk/go/worker.go",
+      "sha256": "8c359d90a70e28b6cb640365a2c998b5be57ab9c1b98860a29be181016a3841e",
+      "bytes": 6106
+    },
+    {
+      "path": "sdk/go/worker_test.go",
+      "sha256": "7b73fc3bb4f728b9d656592b63c5b0f3f713d04d8e8e98bcf244d74dd0ec27f0",
+      "bytes": 749
+    },
+    {
+      "path": "sdk/python/tessora.py",
+      "sha256": "14d34c398cbdeb24ab77e9ba88af351bfc1631d8f088142f0c7812c438c71a01",
+      "bytes": 4785
+    },
+    {
+      "path": "sdk/python/test_tessora.py",
+      "sha256": "2dd19e5156d74107bd0f297bd56b34f91c51b4ea589fe66c62155ac8ea692e57",
+      "bytes": 1271
+    },
+    {
+      "path": "tests/acceptance.tsv",
+      "sha256": "ffad3128c4b279d9d0de53ffa81d420922eb5088c6ea39aa7aa772b2b637cf14",
+      "bytes": 4774
+    },
+    {
+      "path": "tests/integration.sh",
+      "sha256": "bd34a2f64e3bed0889da6363d424f52a613f4c49a62f022c1962b913aa4d285a",
+      "bytes": 2030
+    },
+    {
+      "path": "tests/kubernetes.py",
+      "sha256": "73e20c6800fd33716bb357aebb06d0fe98d660294fe595589072f9f38c81c100",
+      "bytes": 3215
+    },
+    {
+      "path": "tests/load.sh",
+      "sha256": "562cad2922abf7f60332e210be6567994e4677eb677c09b4f14d77fb2b2c6dfa",
+      "bytes": 270
+    },
+    {
+      "path": "tests/m1.sh",
+      "sha256": "e13e03fb7dd2d042a9401307134dbf4357faa7a61169188af96840879d6d40f4",
+      "bytes": 2197
+    },
+    {
+      "path": "tests/paths.json",
+      "sha256": "187d85920b51209be2922e56e8f5570532b85959ebe5a20ed2e444f75102037e",
+      "bytes": 3012
+    },
+    {
+      "path": "tests/requirements.txt",
+      "sha256": "6b62f86aa0962a8348de461dc37a5d3bbe02ec46abde1539b531ff5482e605e5",
+      "bytes": 33
+    },
+    {
+      "path": "tests/staging/autofence/Containerfile",
+      "sha256": "4f98cd00e118099c466a81fc962f44f9231e5084579b4765dfb35cd2e3bd7951",
+      "bytes": 348
+    },
+    {
+      "path": "tests/staging/autofence/inject",
+      "sha256": "c779c89f559d7f9b6aaf8ca1eadaec00c12755051ee1f00366b3ae95bb9df244",
+      "bytes": 788
+    },
+    {
+      "path": "tests/staging/autofence/watchdog",
+      "sha256": "d984099caa6e3810da986708a37d592d8d992735a5f04b462755697c4f36c169",
+      "bytes": 1362
+    },
+    {
+      "path": "tests/staging/automatic.py",
+      "sha256": "4e71f73a19976f02cec0be9491072ff55a0561c23b7f5ecd6d40dd8bd1d86612",
+      "bytes": 3022
+    },
+    {
+      "path": "tests/staging/blackout.py",
+      "sha256": "d05084c74b536791ec3c9a7c7d3db6d603a9358744065fcb843ce5ab3ddaf24d",
+      "bytes": 5507
+    },
+    {
+      "path": "tests/staging/disk.py",
+      "sha256": "ac2214342169aa976e77e435d364bdd0b7fa3c79340e8ca17a364d4fb70671bc",
+      "bytes": 8360
+    },
+    {
+      "path": "tests/staging/domains/Containerfile",
+      "sha256": "0abfff993d1263b14f8eb679767e4b4d310b4c1ed4e24cb928f0efaa015efceb",
+      "bytes": 703
+    },
+    {
+      "path": "tests/staging/domains/boot",
+      "sha256": "f21f6e25f9075bfadaafa043fff371c107e889a1ada1055ac28f4d9b70f290cf",
+      "bytes": 1916
+    },
+    {
+      "path": "tests/staging/domains/init",
+      "sha256": "760c56a097519f3c6308e9af77bce6b101e9db86c117f74a4e28dcbd9a78d3c9",
+      "bytes": 1301
+    },
+    {
+      "path": "tests/staging/domains.py",
+      "sha256": "22a7d4f9f37d7c0041ae61817119bf45146bfb9ea536cd62f763ae599d64f2e7",
+      "bytes": 10143
+    },
+    {
+      "path": "tests/staging/drill.py",
+      "sha256": "7937bedbc031b683125c13dc5366319ef57c5c8e5912f4d76ba4cc0e6fa0f05e",
+      "bytes": 23310
+    },
+    {
+      "path": "tests/staging/election.py",
+      "sha256": "762854bac9bbcaba5d6deffccbec13cfecf3eeec1bf36a6c971be5a4d5eb2439",
+      "bytes": 8049
+    },
+    {
+      "path": "tests/staging/frozen.py",
+      "sha256": "7854268a3fd8c7e136a7a8c42bf5588431937170fc3ca76f83b36041072c05f9",
+      "bytes": 3256
+    },
+    {
+      "path": "tests/staging/guest/Containerfile",
+      "sha256": "0478dd2d6a286024aa780076f8bc5338fe5191fab804ae0fc45ce3d691fdd198",
+      "bytes": 706
+    },
+    {
+      "path": "tests/staging/guest/boot",
+      "sha256": "3172ecbe2473e289437ed04898b78314c3d2a87184467ed07f889f0ea961b773",
+      "bytes": 654
+    },
+    {
+      "path": "tests/staging/guest/init",
+      "sha256": "1d178062c2043a9389b86003275858dea9c42036a9d505543ea776f3f3282bfd",
+      "bytes": 1242
+    },
+    {
+      "path": "tests/staging/host_fence.py",
+      "sha256": "8a9b80ba43b9338001f4e8e67b4978d07412b00a6c84e800c2ba0a683579489d",
+      "bytes": 3826
+    },
+    {
+      "path": "tests/staging/hosts.py",
+      "sha256": "08b66635b238c2f197e8b0381f3089c8376f2354ee35a00aeb59951fa4cb8f85",
+      "bytes": 11033
+    },
+    {
+      "path": "tests/staging/lag.py",
+      "sha256": "eca9a155af0d8ff662572562afc6e85944103c896e61fe414c3c0dce1e8f5e87",
+      "bytes": 7480
+    },
+    {
+      "path": "tests/staging/late_results.py",
+      "sha256": "98b1fc004782d90fddfa04672bfd0daeab64f1a70c7bab7f53111db7a170ffa2",
+      "bytes": 7549
+    },
+    {
+      "path": "tests/staging/load/main.go",
+      "sha256": "dd6f44227dbf89039117d394111437d53b6479ca5795ad63221e209c38993060",
+      "bytes": 1847
+    },
+    {
+      "path": "tests/staging/local_election.py",
+      "sha256": "b05b6b11200ba066f6f79cc3728dc5d8bd49178569c02a60f913c13b3b80d5a0",
+      "bytes": 3367
+    },
+    {
+      "path": "tests/staging/majority/Containerfile",
+      "sha256": "f53da869eae8b482fc67cd9bb921a8804bb24fcbca8e6bf9ec0b18ef6918d003",
+      "bytes": 542
+    },
+    {
+      "path": "tests/staging/majority/boot",
+      "sha256": "1834758edb12faa4ae11f9dde1d76af7736102a7c60c76511a2a6c8e9cf2658d",
+      "bytes": 1105
+    },
+    {
+      "path": "tests/staging/majority/init",
+      "sha256": "fb39f635d6e6a9ab0f55fe2ca6e1469257228d2f684d2fecd6c3f882bf7cd3c2",
+      "bytes": 586
+    },
+    {
+      "path": "tests/staging/majority/remote.Containerfile",
+      "sha256": "238928306a88e1baf26c569f284f7d532db59415f38380a537912e1487308ec4",
+      "bytes": 156
+    },
+    {
+      "path": "tests/staging/nats.conf",
+      "sha256": "bc0672c1a65896d5edba865eb2b894c356cbcaadefb86271e469403777a5ad7f",
+      "bytes": 1822
+    },
+    {
+      "path": "tests/staging/no_candidate.py",
+      "sha256": "7ca6c204648aab60075af9e3ef8309458ff238c51a742e883913920ff1e27fd2",
+      "bytes": 7308
+    },
+    {
+      "path": "tests/staging/partition.py",
+      "sha256": "7f5b20cbecd3022e9fea91ee84a8e4e3103d0d031d15a8296b8e84e7858115d2",
+      "bytes": 9106
+    },
+    {
+      "path": "tests/staging/power.py",
+      "sha256": "ea3ae172ea69b1b18b7a378a06bdc484ac1d865e82debaef175ab1df11e86920",
+      "bytes": 10179
+    },
+    {
+      "path": "tests/staging/probe/election.go",
+      "sha256": "f09def492156490feb14ae187b31bab166c7e73db943922e0269d563d790eb53",
+      "bytes": 6769
+    },
+    {
+      "path": "tests/staging/probe/election_test.go",
+      "sha256": "12753b4c0ed5559c2c3badf8614d51de9e6d3279c440f83cd96c74f945816f44",
+      "bytes": 2060
+    },
+    {
+      "path": "tests/staging/probe/main.go",
+      "sha256": "5913076cd771852c70022675da75781219dc0681d12d6c74b01dbd3d2917bdb2",
+      "bytes": 2266
+    },
+    {
+      "path": "tests/staging/probe/results.go",
+      "sha256": "4595ce369b2ebb4b38db5b63a9060abeaef92aef83612c08e31d99819553d0da",
+      "bytes": 1526
+    },
+    {
+      "path": "tests/staging/receipt.py",
+      "sha256": "41ae5f3f80ba47e0296130a8c79e648c65dad15dc78e73e8032c1680524218bb",
+      "bytes": 7226
+    },
+    {
+      "path": "tests/staging/replicas.py",
+      "sha256": "8e510bdcbf939bc5fe62703369a11603aa18b81fbf592f4154135f04eb3f0707",
+      "bytes": 7318
+    },
+    {
+      "path": "tests/staging/resultworker/main.go",
+      "sha256": "64ad4d8c446db5c80c034ad1124c08d4d79fcc84e3eca96574359a183bb1bf3a",
+      "bytes": 3488
+    },
+    {
+      "path": "tests/staging/storage/Containerfile",
+      "sha256": "e880520f7c57a4e1071e920b6877cf9a7a91d8dd95d6ae72632c1806778933ca",
+      "bytes": 172
+    },
+    {
+      "path": "tests/staging/storage/boot",
+      "sha256": "435a7255d0f1d611a05955c85931a43e8d0b017bee951a2fd3131004bcebe5da",
+      "bytes": 603
+    },
+    {
+      "path": "tests/staging/storage/probe",
+      "sha256": "67c88e1e5bd3219da398c14822814546d01f5ab054f5941b99a51d66a544fb8b",
+      "bytes": 646
+    },
+    {
+      "path": "tests/staging/storage/remote.Containerfile",
+      "sha256": "2a694c24ceddd93efc14cf28e5ee92c2cf2f113436a85ab20223f07fa574bd97",
+      "bytes": 331
+    },
+    {
+      "path": "tests/staging/storage/serve",
+      "sha256": "6f66423bdada0559034e669c14855df09615fc66ea5fbd01d185ad21cb873e20",
+      "bytes": 166
+    },
+    {
+      "path": "tests/staging/supervisor.py",
+      "sha256": "56e0bd3fb8d98eeb2ce13d2d7faf2f87a402540e28f47addbcd46cf7bc4cecb5",
+      "bytes": 8945
+    },
+    {
+      "path": "tests/staging/test_blackout.py",
+      "sha256": "ca8856f7a59a90681e64a344b1fe4d74817ce965dd9549a9d63d46ec56cfcfb1",
+      "bytes": 1100
+    },
+    {
+      "path": "tests/staging/test_election.py",
+      "sha256": "d0a86f29324ee378bfed19be88178ac72ec6e52f66da15259a4a9e59053f41af",
+      "bytes": 745
+    },
+    {
+      "path": "tests/staging/test_lag.py",
+      "sha256": "8aa9028cc93b250576dc1d327690519c687860a82c6532ce05c1d02c426ecfc5",
+      "bytes": 1301
+    },
+    {
+      "path": "tests/staging/test_no_candidate.py",
+      "sha256": "85677cf724527feefcb23775c280054bb75a69382c3e7df68c1ee4f4558e7202",
+      "bytes": 1095
+    },
+    {
+      "path": "tests/staging/test_receipt.py",
+      "sha256": "de467cba3a2afb758cf4c15b0e2d1cb4b8ca6f593b8e53766c7da36ab22b6f06",
+      "bytes": 1723
+    },
+    {
+      "path": "tests/staging/test_supervisor.py",
+      "sha256": "e55f397b23645b12b7779e76368ddfb7b02ef8b92f5d2de17bc1bb0e075da3b0",
+      "bytes": 2004
+    },
+    {
+      "path": "tests/staging/zones.py",
+      "sha256": "ed8ef61dc543ae3c4c06c5676ad602475b1657795b58d34faf99582d511b34d4",
+      "bytes": 9889
+    },
+    {
+      "path": "tests/verify.py",
+      "sha256": "0dd0bad4a77f077e13e36d3ef295c6c209fc2b274ef341594957c6435b16b182",
+      "bytes": 5255
+    }
+  ],
+  "symbols": [
+    {
+      "at": "cmd/control/main.go#L27",
+      "name": "main"
+    },
+    {
+      "at": "cmd/control/main.go#L56",
+      "name": "run"
+    },
+    {
+      "at": "cmd/control/main.go#L208",
+      "name": "metrics"
+    },
+    {
+      "at": "cmd/control/main.go#L226",
+      "name": "migrate"
+    },
+    {
+      "at": "cmd/control/main_test.go#L16",
+      "name": "TestUpgrade"
+    },
+    {
+      "at": "cmd/demo/main.go#L28",
+      "name": "do"
+    },
+    {
+      "at": "cmd/demo/main.go#L52",
+      "name": "api"
+    },
+    {
+      "at": "cmd/demo/main.go#L87",
+      "name": "main"
+    },
+    {
+      "at": "cmd/demo/main_test.go#L9",
+      "name": "TestCanaryRecovery"
+    },
+    {
+      "at": "cmd/demo/main_test.go#L40",
+      "name": "TestHistoryReadAfterFailover"
+    },
+    {
+      "at": "cmd/server/main.go#L28",
+      "name": "secret"
+    },
+    {
+      "at": "cmd/server/main.go#L36",
+      "name": "main"
+    },
+    {
+      "at": "cmd/server/provision.go#L12",
+      "name": "provision"
+    },
+    {
+      "at": "cmd/tessora/main.go#L15",
+      "name": "main"
+    },
+    {
+      "at": "cmd/tessora/main.go#L26",
+      "name": "run"
+    },
+    {
+      "at": "cmd/tessora/main_test.go#L9",
+      "name": "TestValidate"
+    },
+    {
+      "at": "cmd/tessora/main_test.go#L29",
+      "name": "TestShipmentProfile"
+    },
+    {
+      "at": "cmd/worker/main.go#L18",
+      "name": "main"
+    },
+    {
+      "at": "cmd/worker/staging.go#L18",
+      "name": "staging"
+    },
+    {
+      "at": "internal/blob/s3.go#L20",
+      "name": "Open"
+    },
+    {
+      "at": "internal/blob/s3.go#L47",
+      "name": "Put"
+    },
+    {
+      "at": "internal/blob/s3.go#L53",
+      "name": "Read"
+    },
+    {
+      "at": "internal/blob/s3.go#L63",
+      "name": "Exists"
+    },
+    {
+      "at": "internal/blob/s3.go#L72",
+      "name": "Delete"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L26",
+      "name": "EdgeID"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L36",
+      "name": "Extended"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L37",
+      "name": "Len"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L38",
+      "name": "Digest"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L39",
+      "name": "LockDigest"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L40",
+      "name": "Lock"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L41",
+      "name": "Start"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L42",
+      "name": "Namespace"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L43",
+      "name": "Graph"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L44",
+      "name": "Node"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L61",
+      "name": "Compile"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L157",
+      "name": "invalid"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L161",
+      "name": "check"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L208",
+      "name": "walk"
+    },
+    {
+      "at": "internal/compiler/compiler.go#L248",
+      "name": "bind"
+    },
+    {
+      "at": "internal/compiler/compiler_test.go#L11",
+      "name": "fixture"
+    },
+    {
+      "at": "internal/compiler/compiler_test.go#L20",
+      "name": "TestT01"
+    },
+    {
+      "at": "internal/compiler/compiler_test.go#L45",
+      "name": "TestT02"
+    },
+    {
+      "at": "internal/compiler/compiler_test.go#L73",
+      "name": "TestRejectUnsafeSources"
+    },
+    {
+      "at": "internal/compiler/compiler_test.go#L81",
+      "name": "TestLimits"
+    },
+    {
+      "at": "internal/compiler/compiler_test.go#L99",
+      "name": "TestSerialBindingsAndImmutablePlan"
+    },
+    {
+      "at": "internal/compiler/extended.go#L16",
+      "name": "Child"
+    },
+    {
+      "at": "internal/compiler/extended.go#L31",
+      "name": "Timeout"
+    },
+    {
+      "at": "internal/compiler/extended.go#L52",
+      "name": "extension"
+    },
+    {
+      "at": "internal/compiler/extended.go#L125",
+      "name": "port"
+    },
+    {
+      "at": "internal/compiler/extended.go#L148",
+      "name": "checkExtended"
+    },
+    {
+      "at": "internal/compiler/source.go#L28",
+      "name": "Error"
+    },
+    {
+      "at": "internal/compiler/source.go#L35",
+      "name": "issue"
+    },
+    {
+      "at": "internal/compiler/source.go#L38",
+      "name": "child"
+    },
+    {
+      "at": "internal/compiler/source.go#L42",
+      "name": "parse"
+    },
+    {
+      "at": "internal/compiler/source.go#L64",
+      "name": "value"
+    },
+    {
+      "at": "internal/compiler/source.go#L125",
+      "name": "structural"
+    },
+    {
+      "at": "internal/decision/table.go#L30",
+      "name": "award"
+    },
+    {
+      "at": "internal/decision/table.go#L42",
+      "name": "Lock"
+    },
+    {
+      "at": "internal/decision/table.go#L54",
+      "name": "Unique"
+    },
+    {
+      "at": "internal/decision/table.go#L74",
+      "name": "Evaluate"
+    },
+    {
+      "at": "internal/decision/table_test.go#L8",
+      "name": "TestT19"
+    },
+    {
+      "at": "internal/erp/fixture.go#L38",
+      "name": "Prepare"
+    },
+    {
+      "at": "internal/erp/fixture.go#L58",
+      "name": "path"
+    },
+    {
+      "at": "internal/erp/fixture.go#L62",
+      "name": "Submit"
+    },
+    {
+      "at": "internal/erp/fixture.go#L100",
+      "name": "Lookup"
+    },
+    {
+      "at": "internal/erp/fixture.go#L116",
+      "name": "Count"
+    },
+    {
+      "at": "internal/erp/fixture.go#L132",
+      "name": "Invoice"
+    },
+    {
+      "at": "internal/erp/fixture.go#L147",
+      "name": "CheckInventory"
+    },
+    {
+      "at": "internal/erp/fixture_test.go#L8",
+      "name": "TestImmutableProviderKey"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L60",
+      "name": "clone"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L70",
+      "name": "emit"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L74",
+      "name": "Start"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L90",
+      "name": "Success"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L125",
+      "name": "Fail"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L134",
+      "name": "incident"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L160",
+      "name": "advance"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L250",
+      "name": "project"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L275",
+      "name": "Cancel"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L295",
+      "name": "Resume"
+    },
+    {
+      "at": "internal/kernel/reducer.go#L311",
+      "name": "Block"
+    },
+    {
+      "at": "internal/kernel/reducer_test.go#L13",
+      "name": "fixture"
+    },
+    {
+      "at": "internal/kernel/reducer_test.go#L31",
+      "name": "TestT03T04"
+    },
+    {
+      "at": "internal/kernel/reducer_test.go#L71",
+      "name": "TestInvalidOutputFencesSiblings"
+    },
+    {
+      "at": "internal/policy/access.go#L45",
+      "name": "Allows"
+    },
+    {
+      "at": "internal/policy/principal.go#L14",
+      "name": "Valid"
+    },
+    {
+      "at": "internal/registry/agents.go#L25",
+      "name": "verifyAgents"
+    },
+    {
+      "at": "internal/registry/agents_test.go#L9",
+      "name": "TestAgentTrust"
+    },
+    {
+      "at": "internal/registry/catalog.go#L18",
+      "name": "Digest"
+    },
+    {
+      "at": "internal/registry/catalog.go#L32",
+      "name": "Load"
+    },
+    {
+      "at": "internal/registry/catalog.go#L34",
+      "name": "compile"
+    },
+    {
+      "at": "internal/registry/catalog.go#L45",
+      "name": "contract"
+    },
+    {
+      "at": "internal/registry/packages.go#L68",
+      "name": "Compare"
+    },
+    {
+      "at": "internal/registry/signature.go#L10",
+      "name": "signed"
+    },
+    {
+      "at": "internal/registry/wire.go#L50",
+      "name": "Decode"
+    },
+    {
+      "at": "internal/store/actions.go#L13",
+      "name": "Renew"
+    },
+    {
+      "at": "internal/store/actions.go#L56",
+      "name": "Action"
+    },
+    {
+      "at": "internal/store/actions.go#L137",
+      "name": "settle"
+    },
+    {
+      "at": "internal/store/agent_case.go#L16",
+      "name": "reviewFlow"
+    },
+    {
+      "at": "internal/store/agent_case.go#L64",
+      "name": "inspect"
+    },
+    {
+      "at": "internal/store/agent_case.go#L82",
+      "name": "agentProof"
+    },
+    {
+      "at": "internal/store/agents.go#L25",
+      "name": "reportKey"
+    },
+    {
+      "at": "internal/store/agents.go#L29",
+      "name": "AgentSubject"
+    },
+    {
+      "at": "internal/store/agents.go#L31",
+      "name": "enqueueAgent"
+    },
+    {
+      "at": "internal/store/agents.go#L39",
+      "name": "beginAgent"
+    },
+    {
+      "at": "internal/store/agents.go#L125",
+      "name": "agentAlert"
+    },
+    {
+      "at": "internal/store/agents.go#L131",
+      "name": "ClaimAgent"
+    },
+    {
+      "at": "internal/store/agents.go#L160",
+      "name": "CompleteAgent"
+    },
+    {
+      "at": "internal/store/agents.go#L255",
+      "name": "RecoverAgent"
+    },
+    {
+      "at": "internal/store/agents.go#L285",
+      "name": "validResult"
+    },
+    {
+      "at": "internal/store/artifacts.go#L30",
+      "name": "valid"
+    },
+    {
+      "at": "internal/store/artifacts.go#L41",
+      "name": "read"
+    },
+    {
+      "at": "internal/store/artifacts.go#L54",
+      "name": "Evidence"
+    },
+    {
+      "at": "internal/store/artifacts.go#L127",
+      "name": "stage"
+    },
+    {
+      "at": "internal/store/artifacts.go#L149",
+      "name": "staged"
+    },
+    {
+      "at": "internal/store/artifacts.go#L165",
+      "name": "Upload"
+    },
+    {
+      "at": "internal/store/artifacts.go#L195",
+      "name": "verify"
+    },
+    {
+      "at": "internal/store/artifacts.go#L210",
+      "name": "download"
+    },
+    {
+      "at": "internal/store/budget.go#L16",
+      "name": "reserveUsage"
+    },
+    {
+      "at": "internal/store/budget.go#L66",
+      "name": "settleUsage"
+    },
+    {
+      "at": "internal/store/budget_test.go#L12",
+      "name": "TestT26"
+    },
+    {
+      "at": "internal/store/budget_test.go#L60",
+      "name": "TestBudgetRace"
+    },
+    {
+      "at": "internal/store/cases.go#L20",
+      "name": "document"
+    },
+    {
+      "at": "internal/store/cases.go#L34",
+      "name": "caseView"
+    },
+    {
+      "at": "internal/store/cases.go#L71",
+      "name": "attach"
+    },
+    {
+      "at": "internal/store/cases.go#L161",
+      "name": "bindCase"
+    },
+    {
+      "at": "internal/store/cases.go#L178",
+      "name": "canReview"
+    },
+    {
+      "at": "internal/store/children.go#L15",
+      "name": "spawn"
+    },
+    {
+      "at": "internal/store/children.go#L80",
+      "name": "children"
+    },
+    {
+      "at": "internal/store/children.go#L134",
+      "name": "cancelChildren"
+    },
+    {
+      "at": "internal/store/children.go#L167",
+      "name": "checkWindow"
+    },
+    {
+      "at": "internal/store/effect_task.go#L11",
+      "name": "newEffectTask"
+    },
+    {
+      "at": "internal/store/effect_task.go#L38",
+      "name": "track"
+    },
+    {
+      "at": "internal/store/effects.go#L16",
+      "name": "receive"
+    },
+    {
+      "at": "internal/store/effects.go#L40",
+      "name": "intent"
+    },
+    {
+      "at": "internal/store/effects.go#L52",
+      "name": "match"
+    },
+    {
+      "at": "internal/store/effects.go#L72",
+      "name": "verify"
+    },
+    {
+      "at": "internal/store/effects.go#L120",
+      "name": "prepare"
+    },
+    {
+      "at": "internal/store/effects.go#L152",
+      "name": "effect"
+    },
+    {
+      "at": "internal/store/effects.go#L161",
+      "name": "mark"
+    },
+    {
+      "at": "internal/store/effects.go#L168",
+      "name": "openIncident"
+    },
+    {
+      "at": "internal/store/effects.go#L185",
+      "name": "ProcessEffect"
+    },
+    {
+      "at": "internal/store/effects.go#L281",
+      "name": "confirm"
+    },
+    {
+      "at": "internal/store/effects.go#L331",
+      "name": "resolve"
+    },
+    {
+      "at": "internal/store/effects.go#L392",
+      "name": "alertAbandoned"
+    },
+    {
+      "at": "internal/store/grants.go#L12",
+      "name": "Resource"
+    },
+    {
+      "at": "internal/store/grants.go#L77",
+      "name": "workerGrant"
+    },
+    {
+      "at": "internal/store/human.go#L29",
+      "name": "OpenHuman"
+    },
+    {
+      "at": "internal/store/human.go#L54",
+      "name": "openHuman"
+    },
+    {
+      "at": "internal/store/human.go#L113",
+      "name": "loadHuman"
+    },
+    {
+      "at": "internal/store/human.go#L156",
+      "name": "qualify"
+    },
+    {
+      "at": "internal/store/human.go#L221",
+      "name": "oneAuthority"
+    },
+    {
+      "at": "internal/store/human.go#L243",
+      "name": "Human"
+    },
+    {
+      "at": "internal/store/identity.go#L16",
+      "name": "now"
+    },
+    {
+      "at": "internal/store/identity.go#L22",
+      "name": "hash"
+    },
+    {
+      "at": "internal/store/identity.go#L26",
+      "name": "BeginLogin"
+    },
+    {
+      "at": "internal/store/identity.go#L35",
+      "name": "ConsumeLogin"
+    },
+    {
+      "at": "internal/store/identity.go#L53",
+      "name": "NewSession"
+    },
+    {
+      "at": "internal/store/identity.go#L91",
+      "name": "allows"
+    },
+    {
+      "at": "internal/store/identity.go#L95",
+      "name": "authenticate"
+    },
+    {
+      "at": "internal/store/identity.go#L121",
+      "name": "access"
+    },
+    {
+      "at": "internal/store/leases.go#L21",
+      "name": "Claim"
+    },
+    {
+      "at": "internal/store/leases.go#L74",
+      "name": "Apply"
+    },
+    {
+      "at": "internal/store/operations.go#L12",
+      "name": "lockOps"
+    },
+    {
+      "at": "internal/store/operations.go#L20",
+      "name": "admit"
+    },
+    {
+      "at": "internal/store/operations.go#L33",
+      "name": "activeRelease"
+    },
+    {
+      "at": "internal/store/operations.go#L49",
+      "name": "Retire"
+    },
+    {
+      "at": "internal/store/operations.go#L69",
+      "name": "Fence"
+    },
+    {
+      "at": "internal/store/operations.go#L98",
+      "name": "verifyFence"
+    },
+    {
+      "at": "internal/store/operations.go#L111",
+      "name": "Quarantine"
+    },
+    {
+      "at": "internal/store/operations.go#L163",
+      "name": "VerifyLedger"
+    },
+    {
+      "at": "internal/store/operations.go#L209",
+      "name": "Backlog"
+    },
+    {
+      "at": "internal/store/operations.go#L230",
+      "name": "VerifyArtifacts"
+    },
+    {
+      "at": "internal/store/packages.go#L14",
+      "name": "packageLock"
+    },
+    {
+      "at": "internal/store/packages.go#L23",
+      "name": "exportStatus"
+    },
+    {
+      "at": "internal/store/packages.go#L32",
+      "name": "binding"
+    },
+    {
+      "at": "internal/store/packages.go#L56",
+      "name": "requirePackage"
+    },
+    {
+      "at": "internal/store/packages.go#L69",
+      "name": "requireText"
+    },
+    {
+      "at": "internal/store/packages.go#L77",
+      "name": "changePackage"
+    },
+    {
+      "at": "internal/store/packages.go#L165",
+      "name": "catalog"
+    },
+    {
+      "at": "internal/store/packages.go#L219",
+      "name": "usesText"
+    },
+    {
+      "at": "internal/store/packages.go#L228",
+      "name": "comparePackage"
+    },
+    {
+      "at": "internal/store/persist.go#L16",
+      "name": "persist"
+    },
+    {
+      "at": "internal/store/persist.go#L94",
+      "name": "queue"
+    },
+    {
+      "at": "internal/store/persist.go#L112",
+      "name": "lockRun"
+    },
+    {
+      "at": "internal/store/persist.go#L120",
+      "name": "event"
+    },
+    {
+      "at": "internal/store/persist.go#L126",
+      "name": "branchEvents"
+    },
+    {
+      "at": "internal/store/purchase.go#L57",
+      "name": "lockPurchase"
+    },
+    {
+      "at": "internal/store/purchase.go#L75",
+      "name": "digest"
+    },
+    {
+      "at": "internal/store/purchase.go#L79",
+      "name": "view"
+    },
+    {
+      "at": "internal/store/purchase.go#L110",
+      "name": "save"
+    },
+    {
+      "at": "internal/store/purchase.go#L122",
+      "name": "visible"
+    },
+    {
+      "at": "internal/store/purchase.go#L136",
+      "name": "Purchase"
+    },
+    {
+      "at": "internal/store/purchase.go#L194",
+      "name": "change"
+    },
+    {
+      "at": "internal/store/purchase.go#L312",
+      "name": "recommend"
+    },
+    {
+      "at": "internal/store/purchase.go#L371",
+      "name": "baseline"
+    },
+    {
+      "at": "internal/store/purchase.go#L433",
+      "name": "authority"
+    },
+    {
+      "at": "internal/store/recovery.go#L24",
+      "name": "Take"
+    },
+    {
+      "at": "internal/store/recovery.go#L49",
+      "name": "Published"
+    },
+    {
+      "at": "internal/store/recovery.go#L62",
+      "name": "Rebuild"
+    },
+    {
+      "at": "internal/store/recovery.go#L81",
+      "name": "Expire"
+    },
+    {
+      "at": "internal/store/recovery.go#L138",
+      "name": "DeferDelivery"
+    },
+    {
+      "at": "internal/store/recovery.go#L148",
+      "name": "ReconcileDispatch"
+    },
+    {
+      "at": "internal/store/retention.go#L29",
+      "name": "Sweep"
+    },
+    {
+      "at": "internal/store/retention.go#L56",
+      "name": "collect"
+    },
+    {
+      "at": "internal/store/signals.go#L20",
+      "name": "correlate"
+    },
+    {
+      "at": "internal/store/signals.go#L31",
+      "name": "Signal"
+    },
+    {
+      "at": "internal/store/signals.go#L81",
+      "name": "subscribe"
+    },
+    {
+      "at": "internal/store/signals.go#L104",
+      "name": "consume"
+    },
+    {
+      "at": "internal/store/store.go#L51",
+      "name": "scoped"
+    },
+    {
+      "at": "internal/store/store.go#L62",
+      "name": "transaction"
+    },
+    {
+      "at": "internal/store/store.go#L87",
+      "name": "command"
+    },
+    {
+      "at": "internal/store/store.go#L145",
+      "name": "Publish"
+    },
+    {
+      "at": "internal/store/store.go#L174",
+      "name": "loadPlan"
+    },
+    {
+      "at": "internal/store/store.go#L191",
+      "name": "Start"
+    },
+    {
+      "at": "internal/store/store.go#L264",
+      "name": "Get"
+    },
+    {
+      "at": "internal/store/store.go#L275",
+      "name": "History"
+    },
+    {
+      "at": "internal/store/store_test.go#L19",
+      "name": "TestT05T06"
+    },
+    {
+      "at": "internal/store/store_test.go#L161",
+      "name": "TestPauseResumeAndCancel"
+    },
+    {
+      "at": "internal/store/studio.go#L28",
+      "name": "Studio"
+    },
+    {
+      "at": "internal/store/studio.go#L93",
+      "name": "readDraft"
+    },
+    {
+      "at": "internal/store/studio.go#L104",
+      "name": "writeDraft"
+    },
+    {
+      "at": "internal/store/studio.go#L185",
+      "name": "inspectRun"
+    },
+    {
+      "at": "internal/store/studio.go#L211",
+      "name": "design"
+    },
+    {
+      "at": "internal/store/timers.go#L14",
+      "name": "Tick"
+    },
+    {
+      "at": "internal/store/timers.go#L82",
+      "name": "notify"
+    },
+    {
+      "at": "internal/store/workflow.go#L26",
+      "name": "transition"
+    },
+    {
+      "at": "internal/store/workflow.go#L30",
+      "name": "timer"
+    },
+    {
+      "at": "internal/store/workflow.go#L36",
+      "name": "resume"
+    },
+    {
+      "at": "internal/store/workflow.go#L50",
+      "name": "enter"
+    },
+    {
+      "at": "internal/store/workflow.go#L114",
+      "name": "finishHuman"
+    },
+    {
+      "at": "internal/studio/design.go#L22",
+      "name": "Project"
+    },
+    {
+      "at": "internal/studio/design.go#L35",
+      "name": "Proposal"
+    },
+    {
+      "at": "internal/studio/design.go#L86",
+      "name": "PreservesControls"
+    },
+    {
+      "at": "internal/studio/import.go#L28",
+      "name": "block"
+    },
+    {
+      "at": "internal/studio/import.go#L35",
+      "name": "add"
+    },
+    {
+      "at": "internal/studio/import.go#L47",
+      "name": "Import"
+    },
+    {
+      "at": "internal/studio/import.go#L60",
+      "name": "n8n"
+    },
+    {
+      "at": "internal/studio/import.go#L164",
+      "name": "bpmn"
+    },
+    {
+      "at": "internal/studio/patch.go#L23",
+      "name": "index"
+    },
+    {
+      "at": "internal/studio/patch.go#L35",
+      "name": "Patch"
+    },
+    {
+      "at": "internal/studio/patch.go#L99",
+      "name": "snapshot"
+    },
+    {
+      "at": "internal/studio/patch.go#L108",
+      "name": "Candidate"
+    },
+    {
+      "at": "internal/studio/patch_test.go#L12",
+      "name": "TestOrderedOperations"
+    },
+    {
+      "at": "internal/studio/patch_test.go#L41",
+      "name": "TestImportBlocking"
+    },
+    {
+      "at": "internal/studio/simulate.go#L21",
+      "name": "Simulate"
+    },
+    {
+      "at": "internal/telemetry/queue.go#L31",
+      "name": "Install"
+    },
+    {
+      "at": "internal/telemetry/queue.go#L45",
+      "name": "OnStart"
+    },
+    {
+      "at": "internal/telemetry/queue.go#L46",
+      "name": "OnEnd"
+    },
+    {
+      "at": "internal/telemetry/queue.go#L58",
+      "name": "run"
+    },
+    {
+      "at": "internal/telemetry/queue.go#L88",
+      "name": "ForceFlush"
+    },
+    {
+      "at": "internal/telemetry/queue.go#L109",
+      "name": "Shutdown"
+    },
+    {
+      "at": "internal/telemetry/queue.go#L123",
+      "name": "ServeHTTP"
+    },
+    {
+      "at": "internal/telemetry/queue_test.go#L20",
+      "name": "ExportSpans"
+    },
+    {
+      "at": "internal/telemetry/queue_test.go#L32",
+      "name": "Shutdown"
+    },
+    {
+      "at": "internal/telemetry/queue_test.go#L34",
+      "name": "TestBoundedLoss"
+    },
+    {
+      "at": "internal/telemetry/queue_test.go#L68",
+      "name": "TestCarrierAndWait"
+    },
+    {
+      "at": "internal/telemetry/telemetry.go#L15",
+      "name": "Headers"
+    },
+    {
+      "at": "internal/telemetry/telemetry.go#L20",
+      "name": "Receive"
+    },
+    {
+      "at": "internal/telemetry/telemetry.go#L24",
+      "name": "Start"
+    },
+    {
+      "at": "internal/telemetry/telemetry.go#L33",
+      "name": "HTTP"
+    },
+    {
+      "at": "internal/telemetry/telemetry.go#L41",
+      "name": "Linked"
+    },
+    {
+      "at": "internal/transport/access.go#L18",
+      "name": "AccessHandler"
+    },
+    {
+      "at": "internal/transport/access_test.go#L29",
+      "name": "accessLab"
+    },
+    {
+      "at": "internal/transport/access_test.go#L54",
+      "name": "exec"
+    },
+    {
+      "at": "internal/transport/access_test.go#L59",
+      "name": "count"
+    },
+    {
+      "at": "internal/transport/access_test.go#L67",
+      "name": "task"
+    },
+    {
+      "at": "internal/transport/access_test.go#L76",
+      "name": "call"
+    },
+    {
+      "at": "internal/transport/access_test.go#L107",
+      "name": "decision"
+    },
+    {
+      "at": "internal/transport/access_test.go#L111",
+      "name": "TestT13"
+    },
+    {
+      "at": "internal/transport/access_test.go#L123",
+      "name": "TestT14"
+    },
+    {
+      "at": "internal/transport/access_test.go#L146",
+      "name": "TestT15"
+    },
+    {
+      "at": "internal/transport/access_test.go#L156",
+      "name": "TestT16"
+    },
+    {
+      "at": "internal/transport/access_test.go#L173",
+      "name": "TestLivePolicyAndCards"
+    },
+    {
+      "at": "internal/transport/access_test.go#L191",
+      "name": "TestClaimRace"
+    },
+    {
+      "at": "internal/transport/access_test.go#L215",
+      "name": "TestDirectoryChange"
+    },
+    {
+      "at": "internal/transport/access_test.go#L228",
+      "name": "TestWorkerGrantRevocation"
+    },
+    {
+      "at": "internal/transport/access_test.go#L257",
+      "name": "TestCardPolicyRevisionAndReplay"
+    },
+    {
+      "at": "internal/transport/agents.go#L21",
+      "name": "AgentHandler"
+    },
+    {
+      "at": "internal/transport/agents_test.go#L22",
+      "name": "agents"
+    },
+    {
+      "at": "internal/transport/agents_test.go#L39",
+      "name": "worker"
+    },
+    {
+      "at": "internal/transport/agents_test.go#L52",
+      "name": "run"
+    },
+    {
+      "at": "internal/transport/agents_test.go#L60",
+      "name": "create"
+    },
+    {
+      "at": "internal/transport/agents_test.go#L64",
+      "name": "TestT27"
+    },
+    {
+      "at": "internal/transport/agents_test.go#L91",
+      "name": "TestT28"
+    },
+    {
+      "at": "internal/transport/agents_test.go#L103",
+      "name": "TestT29"
+    },
+    {
+      "at": "internal/transport/agents_test.go#L179",
+      "name": "TestExpiredModelRetainsHold"
+    },
+    {
+      "at": "internal/transport/broker.go#L25",
+      "name": "Setup"
+    },
+    {
+      "at": "internal/transport/broker.go#L49",
+      "name": "Relay"
+    },
+    {
+      "at": "internal/transport/broker.go#L56",
+      "name": "publish"
+    },
+    {
+      "at": "internal/transport/broker.go#L92",
+      "name": "Receive"
+    },
+    {
+      "at": "internal/transport/broker.go#L122",
+      "name": "ReconcileDispatch"
+    },
+    {
+      "at": "internal/transport/broker_test.go#L25",
+      "name": "check"
+    },
+    {
+      "at": "internal/transport/broker_test.go#L32",
+      "name": "testBroker"
+    },
+    {
+      "at": "internal/transport/broker_test.go#L55",
+      "name": "TestRelayProcess"
+    },
+    {
+      "at": "internal/transport/broker_test.go#L63",
+      "name": "testSQL"
+    },
+    {
+      "at": "internal/transport/broker_test.go#L76",
+      "name": "localNATS"
+    },
+    {
+      "at": "internal/transport/broker_test.go#L87",
+      "name": "TestT07ThroughT10"
+    },
+    {
+      "at": "internal/transport/broker_test.go#L199",
+      "name": "TestClaimDuringPubAckMarkOutage"
+    },
+    {
+      "at": "internal/transport/broker_test.go#L261",
+      "name": "TestLateDispatchAfterRecoveryFence"
+    },
+    {
+      "at": "internal/transport/design_test.go#L17",
+      "name": "TestT32"
+    },
+    {
+      "at": "internal/transport/design_test.go#L73",
+      "name": "TestDesignPreview"
+    },
+    {
+      "at": "internal/transport/design_test.go#L112",
+      "name": "TestT33"
+    },
+    {
+      "at": "internal/transport/design_test.go#L157",
+      "name": "TestNewChatClaimAndRecheck"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L23",
+      "name": "newPurchase"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L52",
+      "name": "act"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L66",
+      "name": "refresh"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L73",
+      "name": "step"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L78",
+      "name": "order"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L83",
+      "name": "TestT24"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L98",
+      "name": "TestT25"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L118",
+      "name": "TestEffectProcess"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L133",
+      "name": "TestT23"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L179",
+      "name": "TestRevokeBeforeSubmit"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L189",
+      "name": "TestWithdrawalBeforeSubmit"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L199",
+      "name": "TestConcurrentAdapters"
+    },
+    {
+      "at": "internal/transport/effects_test.go#L218",
+      "name": "TestProviderCommitCrash"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L22",
+      "name": "evidenceLab"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L30",
+      "name": "stage"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L34",
+      "name": "raw"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L46",
+      "name": "verified"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L57",
+      "name": "review"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L62",
+      "name": "TestT17"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L100",
+      "name": "TestUploadChild"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L115",
+      "name": "TestT18"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L161",
+      "name": "TestEvidenceIntegrity"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L186",
+      "name": "TestEvidenceRetentionRoots"
+    },
+    {
+      "at": "internal/transport/evidence_test.go#L203",
+      "name": "TestConcurrentCorrections"
+    },
+    {
+      "at": "internal/transport/fair.go#L28",
+      "name": "NewDispatcher"
+    },
+    {
+      "at": "internal/transport/fair.go#L46",
+      "name": "Dispatch"
+    },
+    {
+      "at": "internal/transport/fair.go#L100",
+      "name": "Run"
+    },
+    {
+      "at": "internal/transport/fair_test.go#L17",
+      "name": "TestT38"
+    },
+    {
+      "at": "internal/transport/http.go#L26",
+      "name": "Handler"
+    },
+    {
+      "at": "internal/transport/http.go#L36",
+      "name": "StagingHandler"
+    },
+    {
+      "at": "internal/transport/http.go#L51",
+      "name": "executionHandler"
+    },
+    {
+      "at": "internal/transport/http.go#L129",
+      "name": "reject"
+    },
+    {
+      "at": "internal/transport/http_test.go#L17",
+      "name": "TestT06"
+    },
+    {
+      "at": "internal/transport/load_test.go#L26",
+      "name": "buildDigest"
+    },
+    {
+      "at": "internal/transport/load_test.go#L40",
+      "name": "TestT35"
+    },
+    {
+      "at": "internal/transport/newchat.go#L11",
+      "name": "newChat"
+    },
+    {
+      "at": "internal/transport/oidc.go#L23",
+      "name": "secureURL"
+    },
+    {
+      "at": "internal/transport/oidc.go#L30",
+      "name": "Login"
+    },
+    {
+      "at": "internal/transport/oidc_test.go#L19",
+      "name": "TestOIDC"
+    },
+    {
+      "at": "internal/transport/operations_test.go#L21",
+      "name": "TestT36"
+    },
+    {
+      "at": "internal/transport/operations_test.go#L154",
+      "name": "TestT37"
+    },
+    {
+      "at": "internal/transport/operations_test.go#L197",
+      "name": "TestRollChild"
+    },
+    {
+      "at": "internal/transport/signals.go#L17",
+      "name": "ShipmentHandler"
+    },
+    {
+      "at": "internal/transport/staging_test.go#L20",
+      "name": "TestStagingIdentity"
+    },
+    {
+      "at": "internal/transport/studio.go#L12",
+      "name": "studioAssets"
+    },
+    {
+      "at": "internal/transport/studio_browser_test.go#L17",
+      "name": "TestStudioBrowser"
+    },
+    {
+      "at": "internal/transport/studio_test.go#L16",
+      "name": "studioLab"
+    },
+    {
+      "at": "internal/transport/studio_test.go#L26",
+      "name": "TestT30"
+    },
+    {
+      "at": "internal/transport/studio_test.go#L53",
+      "name": "forkGraph"
+    },
+    {
+      "at": "internal/transport/studio_test.go#L62",
+      "name": "TestT31"
+    },
+    {
+      "at": "internal/transport/studio_test.go#L124",
+      "name": "TestStudioExports"
+    },
+    {
+      "at": "internal/transport/studio_test.go#L161",
+      "name": "TestStudioCompatibility"
+    },
+    {
+      "at": "internal/transport/studio_test.go#L183",
+      "name": "TestStudioAgentRevocation"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L19",
+      "name": "startFlow"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L33",
+      "name": "caseInput"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L45",
+      "name": "TestT20"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L94",
+      "name": "path"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L100",
+      "name": "fresh"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L106",
+      "name": "TestT21"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L163",
+      "name": "TestT22"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L196",
+      "name": "TestBoundedReturn"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L214",
+      "name": "TestDeadlines"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L243",
+      "name": "TestDecisionAndCall"
+    },
+    {
+      "at": "internal/transport/workflow_test.go#L274",
+      "name": "TestCancelWait"
+    },
+    {
+      "at": "internal/workload/workload.go#L28",
+      "name": "Trusted"
+    },
+    {
+      "at": "internal/workload/workload.go#L33",
+      "name": "Identity"
+    },
+    {
+      "at": "internal/workload/workload.go#L51",
+      "name": "Connect"
+    },
+    {
+      "at": "internal/workload/workload.go#L58",
+      "name": "Probes"
+    },
+    {
+      "at": "internal/workload/workload.go#L71",
+      "name": "Probe"
+    },
+    {
+      "at": "internal/workload/workload.go#L85",
+      "name": "Serve"
+    },
+    {
+      "at": "internal/workload/workload.go#L103",
+      "name": "Authorize"
+    },
+    {
+      "at": "internal/workload/workload.go#L107",
+      "name": "Metrics"
+    },
+    {
+      "at": "sdk/go/worker.go#L28",
+      "name": "Reserve"
+    },
+    {
+      "at": "sdk/go/worker.go#L48",
+      "name": "Echo"
+    },
+    {
+      "at": "sdk/go/worker.go#L49",
+      "name": "Length"
+    },
+    {
+      "at": "sdk/go/worker.go#L69",
+      "name": "call"
+    },
+    {
+      "at": "sdk/go/worker.go#L101",
+      "name": "Run"
+    },
+    {
+      "at": "sdk/go/worker.go#L140",
+      "name": "handle"
+    },
+    {
+      "at": "sdk/go/worker_test.go#L8",
+      "name": "TestT11"
+    },
+    {
+      "at": "sdk/go/worker_test.go#L31",
+      "name": "TestText"
+    },
+    {
+      "at": "tests/staging/load/main.go#L17",
+      "name": "start"
+    },
+    {
+      "at": "tests/staging/load/main.go#L44",
+      "name": "main"
+    },
+    {
+      "at": "tests/staging/probe/election.go#L23",
+      "name": "marker"
+    },
+    {
+      "at": "tests/staging/probe/election.go#L34",
+      "name": "reconcile"
+    },
+    {
+      "at": "tests/staging/probe/election.go#L73",
+      "name": "inventory"
+    },
+    {
+      "at": "tests/staging/probe/election.go#L99",
+      "name": "matches"
+    },
+    {
+      "at": "tests/staging/probe/election.go#L104",
+      "name": "election"
+    },
+    {
+      "at": "tests/staging/probe/election_test.go#L10",
+      "name": "records"
+    },
+    {
+      "at": "tests/staging/probe/election_test.go#L19",
+      "name": "TestReconcile"
+    },
+    {
+      "at": "tests/staging/probe/election_test.go#L49",
+      "name": "TestCutReceipt"
+    },
+    {
+      "at": "tests/staging/probe/main.go#L17",
+      "name": "main"
+    },
+    {
+      "at": "tests/staging/probe/results.go#L17",
+      "name": "results"
+    },
+    {
+      "at": "tests/staging/resultworker/main.go#L32",
+      "name": "PublishMsg"
+    },
+    {
+      "at": "tests/staging/resultworker/main.go#L61",
+      "name": "main"
+    }
+  ]
+}

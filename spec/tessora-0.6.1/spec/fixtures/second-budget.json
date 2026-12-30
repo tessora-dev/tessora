@@ -1,0 +1,28 @@
+{
+  "id": "child2",
+  "parent": "root",
+  "version": 1,
+  "limits": {
+    "tokens": 5000,
+    "microUSD": 12000,
+    "calls": 50
+  },
+  "reserved": {
+    "tokens": 0,
+    "microUSD": 0,
+    "calls": 0
+  },
+  "spent": {
+    "tokens": 0,
+    "microUSD": 0,
+    "calls": 0
+  },
+  "profile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+  "parentProfile": "sha256:a8eb420106f61160ed9e3de5d322f238d0347ad22b0d528ddfb33052d7823829",
+  "scope": "case",
+  "owner": "case2",
+  "caseId": "case2",
+  "period": "p202612",
+  "validFrom": "2026-12-01T00:00:00Z",
+  "validTo": "2027-01-01T00:00:00Z"
+}

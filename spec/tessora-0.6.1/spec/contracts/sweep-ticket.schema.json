@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tenant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "generation": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "shard": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "queue": {
+      "type": "string",
+      "enum": [
+        "outbox",
+        "timer",
+        "signal",
+        "agent",
+        "bridge",
+        "review",
+        "registry",
+        "dynamic",
+        "schedule"
+      ]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "until": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "required": [
+    "tenant",
+    "namespace",
+    "generation",
+    "shard",
+    "queue",
+    "limit",
+    "until"
+  ],
+  "additionalProperties": false
+}

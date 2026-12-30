@@ -1,0 +1,758 @@
+{
+  "compile": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "422": [
+      "invalid_table",
+      "invalid_release"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "publish": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse"
+    ],
+    "422": [
+      "invalid_evidence",
+      "invalid_release"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "deploy": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "stale_version",
+      "invalid_transition"
+    ],
+    "422": [
+      "invalid_release"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "start": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "generation_conflict"
+    ],
+    "422": [
+      "invalid_binding",
+      "invalid_release"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "browse": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "case_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "case_command": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "stale_version",
+      "invalid_transition"
+    ],
+    "422": [
+      "invalid_binding"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "signal": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "generation_conflict"
+    ],
+    "410": [
+      "expired"
+    ],
+    "422": [
+      "invalid_binding"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "assert_fact": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "generation_conflict"
+    ],
+    "410": [
+      "expired"
+    ],
+    "422": [
+      "invalid_binding",
+      "invalid_evidence"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "inbox": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "task_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "task_command": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied",
+      "stale_mfa"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "stale_version",
+      "invalid_transition",
+      "duplicate_vote"
+    ],
+    "410": [
+      "expired"
+    ],
+    "422": [
+      "invalid_binding",
+      "invalid_evidence",
+      "invalid_form"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "evaluate": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "422": [
+      "invalid_binding",
+      "invalid_table"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "session_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "session_command": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied",
+      "stale_mfa"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "stale_version",
+      "invalid_transition"
+    ],
+    "422": [
+      "invalid_evidence"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "budget_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "fund": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied",
+      "stale_mfa"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "invalid_transition"
+    ],
+    "422": [
+      "invalid_binding",
+      "invalid_evidence"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "govern": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied",
+      "stale_mfa"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "stale_version",
+      "invalid_transition"
+    ],
+    "422": [
+      "invalid_evidence"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "policy_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "release_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "deployment_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "journal_read": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "timeline_read": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "turns_read": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "postings_read": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "audit_read": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "liability_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "liability_resolve": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied",
+      "stale_mfa"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "stale_version",
+      "invalid_transition"
+    ],
+    "422": [
+      "invalid_evidence"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "scope_get": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "410": [
+      "expired"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  },
+  "scope_change": {
+    "400": [
+      "malformed"
+    ],
+    "401": [
+      "unauthenticated"
+    ],
+    "403": [
+      "denied",
+      "stale_mfa"
+    ],
+    "404": [
+      "invisible"
+    ],
+    "409": [
+      "key_reuse",
+      "stale_version",
+      "invalid_transition"
+    ],
+    "422": [
+      "invalid_evidence"
+    ],
+    "429": [
+      "quota"
+    ],
+    "503": [
+      "authority_unavailable"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "action": "reassign",
+  "expectedVersion": 2,
+  "seat": "seat1",
+  "to": "jane",
+  "directoryRevision": 8
+}

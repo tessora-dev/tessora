@@ -1,0 +1,22 @@
+{
+  "id": "policy@1.0.0",
+  "allowedModels": [
+    "model@1.0.0"
+  ],
+  "allowedTools": [
+    "inspect@1.0.0"
+  ],
+  "regions": [
+    "local"
+  ],
+  "classification": "internal",
+  "allowTraining": false,
+  "maxContext": 1024,
+  "retainDays": 30,
+  "reviewOn": [
+    "sensitive",
+    "injection",
+    "uncertain"
+  ],
+  "killSwitch": false
+}

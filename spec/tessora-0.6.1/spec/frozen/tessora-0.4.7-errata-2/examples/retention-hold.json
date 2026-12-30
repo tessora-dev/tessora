@@ -1,0 +1,17 @@
+{
+  "id": "h1",
+  "kind": "LEGAL",
+  "evidence": "sha256:78000f9390ebddc1e3b0f86185c1d8cd13af4d44854b6927f8f360492cfd4607",
+  "placed": "2026-12-19T00:00:00Z",
+  "released": null,
+  "target": {
+    "type": "case",
+    "id": "c"
+  },
+  "classes": [
+    "business",
+    "execution",
+    "command",
+    "artifact"
+  ]
+}

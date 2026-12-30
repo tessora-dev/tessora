@@ -1,0 +1,119 @@
+[
+  {
+    "id": "escalate-permissions",
+    "schema": "delegation",
+    "control": "fixtures/delegation.json",
+    "input": "acceptance/escalate-permissions.json",
+    "phase": "semantic",
+    "reason": "denied",
+    "pointer": "/child"
+  },
+  {
+    "id": "escalate-principal",
+    "schema": "delegation",
+    "control": "fixtures/delegation.json",
+    "input": "acceptance/escalate-principal.json",
+    "phase": "semantic",
+    "reason": "denied",
+    "pointer": "/child"
+  },
+  {
+    "id": "escalate-classification",
+    "schema": "delegation",
+    "control": "fixtures/delegation.json",
+    "input": "acceptance/escalate-classification.json",
+    "phase": "semantic",
+    "reason": "denied",
+    "pointer": "/child"
+  },
+  {
+    "id": "escalate-destinations",
+    "schema": "delegation",
+    "control": "fixtures/delegation.json",
+    "input": "acceptance/escalate-destinations.json",
+    "phase": "semantic",
+    "reason": "denied",
+    "pointer": "/child"
+  },
+  {
+    "id": "escalate-canSchedule",
+    "schema": "delegation",
+    "control": "fixtures/delegation.json",
+    "input": "acceptance/escalate-canSchedule.json",
+    "phase": "semantic",
+    "reason": "denied",
+    "pointer": "/child"
+  },
+  {
+    "id": "escalate-limits",
+    "schema": "delegation",
+    "control": "fixtures/delegation.json",
+    "input": "acceptance/escalate-limits.json",
+    "phase": "semantic",
+    "reason": "denied",
+    "pointer": "/child"
+  },
+  {
+    "id": "cycle",
+    "schema": "plan",
+    "control": "fixtures/plan.json",
+    "input": "acceptance/cycle.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/nodes"
+  },
+  {
+    "id": "lie-effect",
+    "schema": "plan",
+    "control": "fixtures/plan.json",
+    "input": "acceptance/lie-effect.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/nodes"
+  },
+  {
+    "id": "fork",
+    "schema": "revision",
+    "control": "fixtures/revision.json",
+    "input": "acceptance/fork.json",
+    "phase": "semantic",
+    "reason": "stale",
+    "pointer": "/plan"
+  },
+  {
+    "id": "missing-owner",
+    "schema": "control",
+    "control": "fixtures/control.json",
+    "input": "acceptance/missing-owner.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/owner"
+  },
+  {
+    "id": "profile-proposal-shape",
+    "schema": "profile-proposal",
+    "control": "fixtures/profile-proposal.json",
+    "input": "acceptance/profile-proposal-shape.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/authority"
+  },
+  {
+    "id": "plan-shape",
+    "schema": "plan",
+    "control": "fixtures/plan.json",
+    "input": "acceptance/plan-shape.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/mode"
+  },
+  {
+    "id": "admit-shape",
+    "schema": "admit",
+    "control": "fixtures/admit.json",
+    "input": "acceptance/admit-shape.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/principal"
+  }
+]

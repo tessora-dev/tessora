@@ -1,0 +1,14 @@
+{
+  "run": "run1",
+  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+  "actor": "assistant",
+  "principal": "bob",
+  "boundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b",
+  "admission": "sha256:8dce3cf046545b25bce8f800609dca5df9c20a4db5feb9e60bb3c89ec43628cf",
+  "parent": null,
+  "truncated": false,
+  "caseId": "host1case",
+  "rootRun": "run1",
+  "delegation": null,
+  "activation": "sha256:8002fd9f7101b48c00575c0d10c96f1585e96fdbc9493ce568139bb94ea46b64"
+}

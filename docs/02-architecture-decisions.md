@@ -1,4 +1,7 @@
 # Architecture decisions
+
+> **Status · Partly superseded · 0.1 baseline for `wf/v1`.** ADR-09 allowed worker calls over HTTP. Frozen ADR 042 makes NATS mandatory between a worker Runtime and the control plane. ADR 045 and ADR 047 are also newer than this register. Target design: [execution plane, ADR 042](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution-plane.md), [contract authority, ADR 045](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/authority.md), [decision register](../spec/tessora-0.6.1/DECISIONS.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 These decisions bind implementation of the v1 profile. The label 0.1 refers to this documentation edition. Use the same contracts for local and clustered deployments.
 
 ## Decision record

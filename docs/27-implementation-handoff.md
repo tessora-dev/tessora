@@ -1,4 +1,7 @@
 # Implementation handoff
+
+> **Status · Superseded · 0.1 baseline for `wf/v1`.** The repository is far past K01. Start from [AGENTS.md](../AGENTS.md) and the [documentation map](README.md). Target design: [v0.6.1 development plan](../spec/tessora-0.6.1/AI-Development-Plan.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 ## Start here
 Read AGENTS.md, then design/backlog.md. Begin with K01 and the five-node fork. The first objective is a deterministic compiler with useful failures. Use two independent worker IDs for the first distributed demonstration. Keep application fixtures under examples/.
 

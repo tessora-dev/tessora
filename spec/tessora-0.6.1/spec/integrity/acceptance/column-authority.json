@@ -1,0 +1,2744 @@
+[
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "accepted_edges",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "accepted_edges",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "accepted_edges",
+    "column_name": "parent",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "accepted_edges",
+    "column_name": "activation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "accepted_edges",
+    "column_name": "delegation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "accepted_edges",
+    "column_name": "source_ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "accepted_edges",
+    "column_name": "attestation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "accepted_edges",
+    "column_name": "child_plan",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "acks",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "acks",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "acks",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "acks",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "run",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "activation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "ordinal",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "parent",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "child",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "receipt",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "delegation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "allocations",
+    "column_name": "child_plan",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "stream",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "seq",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "state",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "previous",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "hash",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "history",
+    "column_name": "at_time",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "op",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "run",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "leaf",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "node",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "activation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "ordinal",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "phase",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "operation_links",
+    "column_name": "attribution",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "pending",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "pending",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "pending",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "pending",
+    "column_name": "pos",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "version",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "hash",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "parent",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "author",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "owner_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "plans",
+    "column_name": "prior_version",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "queue",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "queue",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "queue",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "queue",
+    "column_name": "stream",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "queue",
+    "column_name": "seq",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "queue",
+    "column_name": "topic",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "queue",
+    "column_name": "payload",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "receipts",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "receipts",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "receipts",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "receipts",
+    "column_name": "operation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "receipts",
+    "column_name": "target",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "receipts",
+    "column_name": "key",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "receipts",
+    "column_name": "command",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "receipts",
+    "column_name": "response",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "records",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "records",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "records",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "records",
+    "column_name": "category",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "records",
+    "column_name": "content",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "records",
+    "column_name": "created_at",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "revocations",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "revocations",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "revocations",
+    "column_name": "admission",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "revocations",
+    "column_name": "revoked_at",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "revocations",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "stream",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "plan",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "boundary",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "admission",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "activation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "host",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "budget",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "profile",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "parent",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "delegation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "parent_activation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "root_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "root_gen",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "owner_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "runs",
+    "column_name": "mode",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedule_events",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedule_events",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedule_events",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedule_events",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedule_events",
+    "column_name": "state",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedule_events",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "plan",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "owner_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "service",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "mandate",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "period_seconds",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "starts",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "ends",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "schedules",
+    "column_name": "max_ticks",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "ticks",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "ticks",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "ticks",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "ticks",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "ticks",
+    "column_name": "due",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_dynamic",
+    "table_name": "ticks",
+    "column_name": "activation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "at_time",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "action",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "target",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "outcome",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "audit",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "node",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "item",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "command_key",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "core_run",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "request",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "bridges",
+    "column_name": "confirmation",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "budget",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "op",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "phase",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "route",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "actual_cost",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "actual_tokens",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "held_cost",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "held_tokens",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budget_liabilities",
+    "column_name": "reported_by",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "parent",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "version",
+    "update_roles": "{m2_metering}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "cap_tokens",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "cap_cost",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "cap_calls",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "held_tokens",
+    "update_roles": "{m2_metering}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "held_cost",
+    "update_roles": "{m2_metering}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "held_calls",
+    "update_roles": "{m2_metering}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "used_tokens",
+    "update_roles": "{m2_metering}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "used_cost",
+    "update_roles": "{m2_metering}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "used_calls",
+    "update_roles": "{m2_metering}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "profile",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "parent_profile",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "scope_kind",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "owner_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "period",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "valid_from",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "budgets",
+    "column_name": "valid_to",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "case_links",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "case_links",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "case_links",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "case_links",
+    "column_name": "service",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "case_links",
+    "column_name": "core_case",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "case_links",
+    "column_name": "create_key",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "case_links",
+    "column_name": "receipt",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "business_key",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "external_ref",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "requester",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "release",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "revision",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "version",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "state",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "last_seq",
+    "update_roles": "{m2_head}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "last_hash",
+    "update_roles": "{m2_head}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "cases",
+    "column_name": "body",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "checkpoints",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "checkpoints",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "checkpoints",
+    "column_name": "session_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "checkpoints",
+    "column_name": "ordinal",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "checkpoints",
+    "column_name": "hash",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "checkpoints",
+    "column_name": "body",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "task",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "seat",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "version",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "principal",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "delegate",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "valid_from",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "valid_to",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "delegations",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "deployments",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "deployments",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "deployments",
+    "column_name": "environment",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "deployments",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "deployments",
+    "column_name": "release",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "deployments",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "deployments",
+    "column_name": "action",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "evaluations",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "evaluations",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "evaluations",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "evaluations",
+    "column_name": "node",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "evaluations",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "evaluations",
+    "column_name": "table_hash",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "evaluations",
+    "column_name": "input_hash",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "evaluations",
+    "column_name": "result",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "source_role",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "login_role",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "action",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "outcome",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "target",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "extension_audit",
+    "column_name": "recorded_at",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "budget",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "ref",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "approval",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "tokens",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "cost",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "funding_entries",
+    "column_name": "calls",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "node",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "source",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "nonce",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "kind",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "name",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "correlation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "content",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "expires",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "received",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "inputs",
+    "column_name": "consumed",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "seq",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "kind",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "at_time",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "subject",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "body",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "previous",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "hash",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "journal",
+    "column_name": "writer",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "liability_events",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "liability_events",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "liability_events",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "liability_events",
+    "column_name": "version",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "liability_events",
+    "column_name": "state",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "liability_events",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "liability_events",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "liability_events",
+    "column_name": "at_time",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "outbox",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "outbox",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "outbox",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "outbox",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "outbox",
+    "column_name": "seq",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "outbox",
+    "column_name": "topic",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "outbox",
+    "column_name": "body",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "outbox",
+    "column_name": "sent_at",
+    "update_roles": "{m2_agent,m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "policy_heads",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "policy_heads",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "policy_heads",
+    "column_name": "policy",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "policy_heads",
+    "column_name": "version",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "policy_heads",
+    "column_name": "enabled",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "policy_heads",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "policy_heads",
+    "column_name": "reason",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "budget",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "op",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "phase",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "version",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "tokens",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "cost",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "calls",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "postings",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "privacy_holds",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "privacy_holds",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "privacy_holds",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "privacy_holds",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "privacy_holds",
+    "column_name": "classes",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "privacy_holds",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "privacy_holds",
+    "column_name": "placed",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "privacy_holds",
+    "column_name": "released",
+    "update_roles": "{m2_registry}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "receipts",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "receipts",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "receipts",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "receipts",
+    "column_name": "operation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "receipts",
+    "column_name": "target",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "receipts",
+    "column_name": "key",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "receipts",
+    "column_name": "command",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "receipts",
+    "column_name": "response",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "releases",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "releases",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "releases",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "releases",
+    "column_name": "name",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "releases",
+    "column_name": "author",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "releases",
+    "column_name": "publisher",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "releases",
+    "column_name": "signed_lock",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "releases",
+    "column_name": "state",
+    "update_roles": "{m2_registry}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "scope_directory",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "scope_directory",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "scope_directory",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "scope_directory",
+    "column_name": "state",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "scope_directory",
+    "column_name": "shard",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "scope_directory",
+    "column_name": "changed_at",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "node",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "agent",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "budget",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "epoch",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "version",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "next_turn",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "checkpoint",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "sessions",
+    "column_name": "state",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "node",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "revision",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "version",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "target",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "policy",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "state",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "seats",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "tasks",
+    "column_name": "due",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "timers",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "timers",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "timers",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "timers",
+    "column_name": "node",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "timers",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "timers",
+    "column_name": "kind",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "timers",
+    "column_name": "due",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "timers",
+    "column_name": "fired",
+    "update_roles": "{m2_case}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "session_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "ordinal",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "stable_key",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "epoch",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "reservation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "state",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "model_receipt",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "tool_receipt",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "turns",
+    "column_name": "observation",
+    "update_roles": "{m2_agent}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "votes",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "votes",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "votes",
+    "column_name": "task",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "votes",
+    "column_name": "seat",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "votes",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "votes",
+    "column_name": "principal",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "votes",
+    "column_name": "target",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "votes",
+    "column_name": "receipt",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "watermarks",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "watermarks",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "watermarks",
+    "column_name": "case_id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_m2",
+    "table_name": "watermarks",
+    "column_name": "applied",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "acks",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "acks",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "acks",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "acks",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "dependencies",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "dependencies",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "dependencies",
+    "column_name": "bundle",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "dependencies",
+    "column_name": "entry",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "dependencies",
+    "column_name": "requires",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "stream",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "seq",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "generation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "state",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "previous",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "hash",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "history",
+    "column_name": "at_time",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "members",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "members",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "members",
+    "column_name": "bundle",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "members",
+    "column_name": "entry",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "members",
+    "column_name": "kind",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "members",
+    "column_name": "name",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "members",
+    "column_name": "body",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "pending",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "pending",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "pending",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "pending",
+    "column_name": "pos",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "queue",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "queue",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "queue",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "queue",
+    "column_name": "stream",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "queue",
+    "column_name": "seq",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "queue",
+    "column_name": "topic",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "queue",
+    "column_name": "payload",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "receipts",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "receipts",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "receipts",
+    "column_name": "actor",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "receipts",
+    "column_name": "operation",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "receipts",
+    "column_name": "target",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "receipts",
+    "column_name": "key",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "receipts",
+    "column_name": "command",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "receipts",
+    "column_name": "response",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "records",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "records",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "records",
+    "column_name": "id",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "records",
+    "column_name": "category",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "records",
+    "column_name": "content",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "records",
+    "column_name": "created_at",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "triage",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "triage",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "triage",
+    "column_name": "candidate",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "triage",
+    "column_name": "disposition",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "triage",
+    "column_name": "evidence",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "version_names",
+    "column_name": "tenant",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "version_names",
+    "column_name": "ns",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "version_names",
+    "column_name": "kind",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "version_names",
+    "column_name": "name",
+    "update_roles": "{}"
+  },
+  {
+    "schema_name": "tessora_registry",
+    "table_name": "version_names",
+    "column_name": "body",
+    "update_roles": "{}"
+  }
+]

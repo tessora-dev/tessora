@@ -1,0 +1,72 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "author": "alice",
+    "publisher": "pat",
+    "issued": "2026-12-19T00:00:00Z",
+    "roots": [
+      "sha256:1ebc077f73116dabdb09c9a1ccdae91f837e2f0f1bf724c042b8e342a0453ade",
+      "sha256:bd9d608d68cc30af90ebbce54690959696e30ca75dc91c9ae05b1607e99deea9"
+    ],
+    "entries": [
+      {
+        "kind": "schema",
+        "name": "input@1.0.0",
+        "body": "sha256:012267fb1537260617059ea86590efb0217c26d509858024dce0667697337510",
+        "requires": []
+      },
+      {
+        "kind": "schema",
+        "name": "output@1.0.0",
+        "body": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+        "requires": []
+      },
+      {
+        "kind": "capability",
+        "name": "inspect@1.0.0",
+        "body": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+        "requires": [
+          "sha256:09af9d9932918e42c0c49b85da576f62379ea08c52f501a4ec9e97694759e781",
+          "sha256:597d88bf9d830a068c1127030a980de795897846bf0fae91e22ff89b374dd3ae"
+        ]
+      },
+      {
+        "kind": "target",
+        "name": "records@1.0.0",
+        "body": "sha256:621e36144bfa10bad8e17c8a288aaeea94a4b22f1e0695decf710ea832b75744",
+        "requires": [
+          "sha256:09af9d9932918e42c0c49b85da576f62379ea08c52f501a4ec9e97694759e781",
+          "sha256:597d88bf9d830a068c1127030a980de795897846bf0fae91e22ff89b374dd3ae"
+        ]
+      },
+      {
+        "kind": "binding",
+        "name": "adapter@1.0.0",
+        "body": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+        "requires": [
+          "sha256:b44f26ee4bc9865e442a6984756fc6a6a4568956586b3a4268fa975fb0319819",
+          "sha256:eed7133aa534722871f87b4661b73fd5bc9487efd4dcda418ce10b4060b53dae"
+        ]
+      },
+      {
+        "kind": "exposure",
+        "name": "inspect@1.0.0",
+        "body": "sha256:375fc103ecf5d17db557415ef3ae1b09ea781c0cb46865baa299a7933d63e3d1",
+        "requires": [
+          "sha256:a6a8a7f4ac79d532aedb9ae6e0f8aefe8ae6bd837d5ca9fa3ca23f96bcbc4e3d",
+          "sha256:eed7133aa534722871f87b4661b73fd5bc9487efd4dcda418ce10b4060b53dae"
+        ]
+      },
+      {
+        "kind": "skill",
+        "name": "record-review@1.0.0",
+        "body": "sha256:d4057563fd551a5f4d5e17f4dbf9191fbff673ba708f0f59e85a1fee8847e7ed",
+        "requires": [
+          "sha256:eed7133aa534722871f87b4661b73fd5bc9487efd4dcda418ce10b4060b53dae"
+        ]
+      }
+    ]
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InJlZ2lzdHJ5LXRlc3QiLCJ0eXAiOiJ0ZXNzb3JhLWJ1bmRsZS12MSJ9..QpgvWaOK4gKDRaHdcyF8HCiAMZ9yAxLQI1oKZqTncljZRo-OJaFt1NvyaGM4-tCj86kKZ_j_K0euBwCQ9wFtDA"
+}

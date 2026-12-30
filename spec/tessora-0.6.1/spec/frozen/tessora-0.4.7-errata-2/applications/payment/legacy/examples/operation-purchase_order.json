@@ -1,0 +1,11 @@
+{
+  "profile": "purchase_order",
+  "authority": "erp",
+  "document": "po-2026-001",
+  "action": "purchase_order.create",
+  "unit": "award1",
+  "delivery": "keyed_lookup",
+  "adapter": "sha256:45829496580ea3b56eba38c045c844d51d90b2ef7d3a6363483c26fe5b65105b",
+  "intentDigest": "sha256:e99abb7369f5d0adce6e4ac56b007458b4e50a071459b8d53eaa65f663bd54e3",
+  "operationKey": "sha256:ca8e50d2da84bebb831b80ebda9ad7e862c9b75307697c92d6f0e975426c8fb8"
+}

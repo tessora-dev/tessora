@@ -1,0 +1,50 @@
+[
+  {
+    "id": "E48-01",
+    "gate": "BR01",
+    "title": "Service admission",
+    "action": "Send valid service token with no certificate, then a mismatched workload and a human",
+    "expect": "403 peer_required, 403 denied, 403 denied. No mutation",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "E48-02",
+    "gate": "BR02",
+    "title": "Case binding",
+    "action": "Create twice, lose first response and reuse source case from a different scope",
+    "expect": "One scoped case and original receipt. Foreign case invisible",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "E48-03",
+    "gate": "BR03",
+    "title": "Run start",
+    "action": "Start fork and drop reply, retry after expiry with fresh proof, then change inputs under same key",
+    "expect": "One run, replay then 409 key_reuse. Missing origin gives 400",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "E48-04",
+    "gate": "BR04",
+    "title": "Lifecycle",
+    "action": "Suspend, finish drain, resume, cancel. Repeat under stale version, foreign run and migrate action",
+    "expect": "Only owned commands commit. 409 stale_version, 404 invisible, unsupported operation absent",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "E48-05",
+    "gate": "BR05",
+    "title": "Origin evidence",
+    "action": "Try forged origin, substituted audience and protected start without approval",
+    "expect": "No dispatch. Reject invalid signature or audience with 401 and missing protected evidence with 422",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "E48-06",
+    "gate": "BR06",
+    "title": "Revocation and recovery",
+    "action": "Revoke before a matching retry, clear reply cache and race two fresh proofs for one activation",
+    "expect": "403 before replay. Durable mapping survives cache loss. At most one run and one committed command",
+    "status": "NOT_RUN"
+  }
+]

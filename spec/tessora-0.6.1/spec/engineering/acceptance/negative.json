@@ -1,0 +1,119 @@
+[
+  {
+    "id": "bad-flow",
+    "schema": "flow",
+    "control": "fixtures/flow.json",
+    "input": "acceptance/bad-flow.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/language"
+  },
+  {
+    "id": "bad-worker-offer",
+    "schema": "worker-offer",
+    "control": "fixtures/worker-offer.json",
+    "input": "acceptance/bad-worker-offer.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/slots"
+  },
+  {
+    "id": "bad-reference",
+    "schema": "reference",
+    "control": "fixtures/reference.json",
+    "input": "acceptance/bad-reference.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/producer"
+  },
+  {
+    "id": "bad-preparation",
+    "schema": "preparation",
+    "control": "fixtures/preparation.json",
+    "input": "acceptance/bad-preparation.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/state"
+  },
+  {
+    "id": "bad-verification",
+    "schema": "verification",
+    "control": "fixtures/verification.json",
+    "input": "acceptance/bad-verification.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/exit"
+  },
+  {
+    "id": "bad-benchmark",
+    "schema": "benchmark",
+    "control": "fixtures/benchmark.json",
+    "input": "acceptance/bad-benchmark.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/clients"
+  },
+  {
+    "id": "wrong-resolution",
+    "schema": "resolution",
+    "control": "fixtures/resolution.json",
+    "input": "acceptance/wrong-resolution.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/proofs"
+  },
+  {
+    "id": "wrong-provenance",
+    "schema": "provenance",
+    "control": "fixtures/provenance.json",
+    "input": "acceptance/wrong-provenance.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/generation"
+  },
+  {
+    "id": "wrong-estimate",
+    "schema": "estimate",
+    "control": "fixtures/estimate.json",
+    "input": "acceptance/wrong-estimate.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/maximum"
+  },
+  {
+    "id": "wrong-ceiling",
+    "schema": "ceiling",
+    "control": "fixtures/ceiling.json",
+    "input": "acceptance/wrong-ceiling.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/effective"
+  },
+  {
+    "id": "wrong-layout",
+    "schema": "layout",
+    "control": "fixtures/layout.json",
+    "input": "acceptance/wrong-layout.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/plan"
+  },
+  {
+    "id": "wrong-reference",
+    "schema": "reference",
+    "control": "fixtures/reference.json",
+    "input": "acceptance/wrong-reference.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/pointer"
+  },
+  {
+    "id": "wrong-research",
+    "schema": "research",
+    "control": "fixtures/research.json",
+    "input": "acceptance/wrong-research.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/workflowRelease"
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "generation": 1,
+  "shard": 7,
+  "queue": "timer",
+  "limit": 100,
+  "until": "2026-12-19T00:00:05Z"
+}

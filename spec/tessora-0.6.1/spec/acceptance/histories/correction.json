@@ -1,0 +1,119 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "RequestSubmitted",
+    "actor": "bob",
+    "subject": "pr1",
+    "body": {
+      "input": "sha256:bcd6cea07044fe5b4071431d2e8bc92b8c7b022b8a5f433de62fde84de3db345",
+      "revision": 1
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "RevisionReturned",
+    "actor": "john",
+    "subject": "manager",
+    "body": {
+      "revision": 1
+    },
+    "previous": "sha256:b6c91fd870197ede43c17bf82c9af32ec7cf15b8816de67ff25380f28eeddb5d"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "kind": "RevisionOpened",
+    "actor": "bob",
+    "subject": "pr1",
+    "body": {
+      "revision": 2,
+      "input": "sha256:32fab989a068e2cd77d37fba56072f306bc6c6f60f2907c62785839cb5cb5e9e"
+    },
+    "previous": "sha256:1d65b6de88158e5ed36833d2e572289da279707d04f00de871c13c6dfaa44f69"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "kind": "RevisionReturned",
+    "actor": "john",
+    "subject": "manager",
+    "body": {
+      "revision": 2
+    },
+    "previous": "sha256:411bc540256dc370fec581c6ea62488a44f79713478001259a627faa39667a64"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "kind": "RevisionOpened",
+    "actor": "bob",
+    "subject": "pr1",
+    "body": {
+      "revision": 3,
+      "input": "sha256:e793bde8117ef673847dc6b5e4bd64c397ebad28c46c2b7cdc2fe51b735c9b63"
+    },
+    "previous": "sha256:603713ddb923ee1d914ffe614732118a79ec37353fa8ae83cff5ab901fc48962"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 6,
+    "at": "2026-12-19T00:00:06Z",
+    "kind": "RevisionReturned",
+    "actor": "john",
+    "subject": "manager",
+    "body": {
+      "revision": 3
+    },
+    "previous": "sha256:7508416bfdb934575da3f0e4b97f1e220ec656c453a4ba7700077e50b84358b6"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 7,
+    "at": "2026-12-19T00:00:07Z",
+    "kind": "RevisionOpened",
+    "actor": "bob",
+    "subject": "pr1",
+    "body": {
+      "revision": 4,
+      "input": "sha256:89f6e7887d23c70d3ca3d7df5531bcc941491d30cde199b0570a7bdb65f824a1"
+    },
+    "previous": "sha256:834f15d6bf94e685d4d57914c74a2f2459038974c7cd6ef0951d4f1c039d39ca"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "seq": 8,
+    "at": "2026-12-19T00:00:08Z",
+    "kind": "CaseBlocked",
+    "actor": "john",
+    "subject": "manager",
+    "body": {
+      "revision": 4,
+      "reason": "correction_limit"
+    },
+    "previous": "sha256:9608f2d8ffc89e8ca4429e2b72133dc34a8e3f99402c599125b09379bcb5fce5"
+  }
+]

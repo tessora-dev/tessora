@@ -1,0 +1,199 @@
+{
+  "apiVersion": "business.tessora.io/v1alpha1",
+  "name": "purchase@1.0.1",
+  "corrections": 3,
+  "nodes": [
+    {
+      "id": "entry",
+      "kind": "start",
+      "needs": []
+    },
+    {
+      "id": "check",
+      "kind": "agent",
+      "needs": [
+        "entry"
+      ],
+      "agent": "inspector",
+      "budget": "child",
+      "input": "input"
+    },
+    {
+      "id": "manager",
+      "kind": "human",
+      "needs": [
+        "check"
+      ],
+      "policy": "manager",
+      "target": "input",
+      "returnTo": "entry"
+    },
+    {
+      "id": "source",
+      "kind": "human",
+      "needs": [
+        "manager"
+      ],
+      "policy": "buyer",
+      "target": "input",
+      "returnTo": "entry"
+    },
+    {
+      "id": "rfq",
+      "kind": "invoke",
+      "needs": [
+        "source"
+      ],
+      "binding": "rfq",
+      "input": "input",
+      "approval": "source"
+    },
+    {
+      "id": "freeze",
+      "kind": "assertion",
+      "needs": [
+        "rfq"
+      ],
+      "name": "rfq_closed",
+      "source": "sourcing",
+      "timeout": 604800
+    },
+    {
+      "id": "reviews",
+      "kind": "map",
+      "needs": [
+        "freeze"
+      ],
+      "items": "steps.freeze.bids",
+      "child": "bidreview",
+      "parallel": 3
+    },
+    {
+      "id": "compare",
+      "kind": "invoke",
+      "needs": [
+        "reviews"
+      ],
+      "binding": "compare",
+      "input": "steps.reviews",
+      "approval": null
+    },
+    {
+      "id": "recommend",
+      "kind": "human",
+      "needs": [
+        "compare"
+      ],
+      "policy": "buyer",
+      "target": "steps.compare",
+      "returnTo": null
+    },
+    {
+      "id": "tier",
+      "kind": "decision",
+      "needs": [
+        "recommend"
+      ],
+      "table": "award",
+      "input": "steps.compare.amount"
+    },
+    {
+      "id": "route",
+      "kind": "choice",
+      "needs": [
+        "tier"
+      ],
+      "decision": "tier",
+      "routes": {
+        "executive": "executive",
+        "supervisor": "supervisor"
+      }
+    },
+    {
+      "id": "executive",
+      "kind": "human",
+      "needs": [
+        "route"
+      ],
+      "policy": "executive",
+      "target": "steps.compare",
+      "returnTo": null
+    },
+    {
+      "id": "supervisor",
+      "kind": "human",
+      "needs": [
+        "route"
+      ],
+      "policy": "supervisor",
+      "target": "steps.compare",
+      "returnTo": null
+    },
+    {
+      "id": "approved",
+      "kind": "merge",
+      "needs": [
+        "executive",
+        "supervisor"
+      ],
+      "choice": "route"
+    },
+    {
+      "id": "order",
+      "kind": "invoke",
+      "needs": [
+        "approved"
+      ],
+      "binding": "order",
+      "input": "steps.compare",
+      "approval": "source"
+    },
+    {
+      "id": "delivery",
+      "kind": "assertion",
+      "needs": [
+        "order"
+      ],
+      "name": "received",
+      "source": "receiver",
+      "timeout": 604800
+    },
+    {
+      "id": "match",
+      "kind": "assertion",
+      "needs": [
+        "delivery"
+      ],
+      "name": "invoice_matched",
+      "source": "matcher",
+      "timeout": 604800
+    },
+    {
+      "id": "finance",
+      "kind": "human",
+      "needs": [
+        "match"
+      ],
+      "policy": "finance",
+      "target": "steps.match",
+      "returnTo": null
+    },
+    {
+      "id": "pay",
+      "kind": "invoke",
+      "needs": [
+        "finance"
+      ],
+      "binding": "settle",
+      "input": "steps.match",
+      "approval": "finance"
+    },
+    {
+      "id": "end",
+      "kind": "end",
+      "needs": [
+        "pay"
+      ]
+    }
+  ]
+}

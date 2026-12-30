@@ -1,0 +1,156 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "actor": "bob",
+    "action": "start",
+    "subject": "case1",
+    "args": {
+      "id": "case1",
+      "release": "sha256:6daecac14883e406e515215ffd8f40994f0009b22fa80cedc2b3f0f293b89551",
+      "input": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+      "businessKey": "request1"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "source",
+    "action": "notify",
+    "subject": "wait",
+    "args": {
+      "id": "notice1",
+      "node": "wait",
+      "generation": 1,
+      "name": "ready",
+      "correlation": "case1",
+      "payload": "sha256:40ec7f71ea684c8b976e79e8e425f87779e6de57f4821dcfc8066dbcad2defe0",
+      "expires": "2026-12-19T00:10:00Z"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "coordinator",
+    "action": "run_agent",
+    "subject": "inspect",
+    "args": {
+      "session": "s1",
+      "turn": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "coordinator",
+    "action": "assign",
+    "subject": "gate1",
+    "args": {
+      "policy": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "john",
+    "action": "claim",
+    "subject": "gate1",
+    "args": {
+      "expectedVersion": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 6,
+    "at": "2026-12-19T00:00:20Z",
+    "actor": "john",
+    "action": "vote",
+    "subject": "gate1",
+    "args": {
+      "action": "vote",
+      "expectedVersion": 2,
+      "seat": "seat1",
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+      "revision": 1,
+      "decision": "approve",
+      "form": {
+        "reason": "verified",
+        "document": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+      }
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 7,
+    "at": "2026-12-19T00:00:20Z",
+    "actor": "coordinator",
+    "action": "activate",
+    "subject": "wait",
+    "args": {
+      "generation": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 8,
+    "at": "2026-12-19T00:00:21Z",
+    "actor": "verifier",
+    "action": "attest",
+    "subject": "verify",
+    "args": {
+      "envelope": "sha256:66ea8cca53f89e082de2aab3b2dfb067bdea49798976dfd37ccfd45ac6e0f628"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 9,
+    "at": "2026-12-19T00:00:21Z",
+    "actor": "coordinator",
+    "action": "evaluate",
+    "subject": "route",
+    "args": {
+      "table": "sha256:d2fae9e285b1c91a8a4a7a0a3f408112ffcaa24aec96ed5ea2ae56a6b8f920cc",
+      "field": "score",
+      "value": 70,
+      "unit": "points"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 10,
+    "at": "2026-12-19T00:00:21Z",
+    "actor": "coordinator",
+    "action": "choose",
+    "subject": "branch",
+    "args": {
+      "target": "long"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 11,
+    "at": "2026-12-19T00:00:26Z",
+    "actor": "clock",
+    "action": "fire",
+    "subject": "long",
+    "args": {
+      "seconds": 5
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 12,
+    "at": "2026-12-19T00:00:26Z",
+    "actor": "coordinator",
+    "action": "merge",
+    "subject": "merge",
+    "args": {
+      "selected": "long"
+    },
+    "expected": "ok"
+  }
+]

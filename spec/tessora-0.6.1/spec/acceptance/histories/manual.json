@@ -1,0 +1,88 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "kind": "ManualReserved",
+    "actor": "gateway",
+    "subject": "s1",
+    "body": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "quote": 145
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "ManualUnknown",
+    "actor": "gateway",
+    "subject": "s1",
+    "body": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32"
+    },
+    "previous": "sha256:b057a51dd7a7f7dc4fda299a2d9ec2b733cd3cf2291b0e2d7acac5e18c9ddfcf"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "UsageReviewOpened",
+    "actor": "dana",
+    "subject": "s1",
+    "body": {
+      "held": 145
+    },
+    "previous": "sha256:67ba9a24a3306adf7c416c3e495d021ca600478a723d52e085e11a90f822870d"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 4,
+    "at": "2026-12-19T00:01:30Z",
+    "kind": "UsageReviewApproved",
+    "actor": "carol",
+    "subject": "s1",
+    "body": {
+      "evidence": "sha256:a6c615af49297bd0da255064acb942aa86f8ba12dbdd371368919ed8f58c4935"
+    },
+    "previous": "sha256:cb96bc9eadf33bbef86560199f019d071b631c1149c136119534d87080106d55"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 5,
+    "at": "2026-12-19T00:01:31Z",
+    "kind": "ManualSettled",
+    "actor": "meter",
+    "subject": "s1",
+    "body": {
+      "tokens": 70,
+      "microUSD": 95
+    },
+    "previous": "sha256:746f30c5c46910ed15b118fa0eb4b29f9330b73cc1a5f59d92a69f3c9b7017af"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 6,
+    "at": "2026-12-19T00:01:32Z",
+    "kind": "ReviewClosed",
+    "actor": "dana",
+    "subject": "s1",
+    "body": {
+      "next": 2
+    },
+    "previous": "sha256:c37c7dd342bbfee627d31b954e44befa42bb2d52023fed820c0cca5742d9d951"
+  }
+]

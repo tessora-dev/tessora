@@ -1,0 +1,263 @@
+[
+  {
+    "operation": "create",
+    "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/cases",
+    "method": "post",
+    "request": "CreateAuthorization",
+    "response": "CreateReply",
+    "errors": {
+      "400": [
+        "malformed"
+      ],
+      "401": [
+        "invalid_identity",
+        "expired"
+      ],
+      "403": [
+        "peer_required",
+        "denied",
+        "revoked"
+      ],
+      "404": [
+        "invisible"
+      ],
+      "409": [
+        "key_reuse",
+        "nonce_reuse",
+        "binding_conflict"
+      ],
+      "422": [
+        "origin_mismatch"
+      ],
+      "503": [
+        "authority_unavailable"
+      ]
+    },
+    "x-principal": [
+      "service"
+    ],
+    "x-permission": "tessora.bridge.case.create",
+    "x-require-mtls-for": [
+      "service"
+    ]
+  },
+  {
+    "operation": "start",
+    "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs",
+    "method": "post",
+    "request": "StartAuthorization",
+    "response": "StartReply",
+    "errors": {
+      "400": [
+        "malformed"
+      ],
+      "401": [
+        "invalid_identity",
+        "expired"
+      ],
+      "403": [
+        "peer_required",
+        "denied",
+        "revoked"
+      ],
+      "404": [
+        "invisible"
+      ],
+      "409": [
+        "key_reuse",
+        "nonce_reuse",
+        "binding_conflict"
+      ],
+      "422": [
+        "origin_mismatch",
+        "invalid_release",
+        "invalid_approval"
+      ],
+      "503": [
+        "authority_unavailable"
+      ]
+    },
+    "x-principal": [
+      "service"
+    ],
+    "x-permission": "tessora.bridge.run.start",
+    "x-require-mtls-for": [
+      "service"
+    ]
+  },
+  {
+    "operation": "read",
+    "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/read",
+    "method": "post",
+    "request": "ReadAuthorization",
+    "response": "ReadReply",
+    "errors": {
+      "400": [
+        "malformed"
+      ],
+      "401": [
+        "invalid_identity",
+        "expired"
+      ],
+      "403": [
+        "peer_required",
+        "denied",
+        "revoked"
+      ],
+      "404": [
+        "invisible"
+      ],
+      "409": [
+        "nonce_reuse"
+      ],
+      "422": [
+        "origin_mismatch"
+      ],
+      "503": [
+        "authority_unavailable"
+      ]
+    },
+    "x-principal": [
+      "service"
+    ],
+    "x-permission": "tessora.bridge.run.read",
+    "x-require-mtls-for": [
+      "service"
+    ]
+  },
+  {
+    "operation": "suspend",
+    "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/suspend",
+    "method": "post",
+    "request": "SuspendAuthorization",
+    "response": "SuspendReply",
+    "errors": {
+      "400": [
+        "malformed"
+      ],
+      "401": [
+        "invalid_identity",
+        "expired"
+      ],
+      "403": [
+        "peer_required",
+        "denied",
+        "revoked"
+      ],
+      "404": [
+        "invisible"
+      ],
+      "409": [
+        "key_reuse",
+        "nonce_reuse",
+        "binding_conflict",
+        "stale_version",
+        "invalid_transition"
+      ],
+      "422": [
+        "origin_mismatch",
+        "invalid_approval"
+      ],
+      "503": [
+        "authority_unavailable"
+      ]
+    },
+    "x-principal": [
+      "service"
+    ],
+    "x-permission": "tessora.bridge.run.suspend",
+    "x-require-mtls-for": [
+      "service"
+    ]
+  },
+  {
+    "operation": "resume",
+    "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/resume",
+    "method": "post",
+    "request": "ResumeAuthorization",
+    "response": "ResumeReply",
+    "errors": {
+      "400": [
+        "malformed"
+      ],
+      "401": [
+        "invalid_identity",
+        "expired"
+      ],
+      "403": [
+        "peer_required",
+        "denied",
+        "revoked"
+      ],
+      "404": [
+        "invisible"
+      ],
+      "409": [
+        "key_reuse",
+        "nonce_reuse",
+        "binding_conflict",
+        "stale_version",
+        "invalid_transition"
+      ],
+      "422": [
+        "origin_mismatch",
+        "invalid_approval"
+      ],
+      "503": [
+        "authority_unavailable"
+      ]
+    },
+    "x-principal": [
+      "service"
+    ],
+    "x-permission": "tessora.bridge.run.resume",
+    "x-require-mtls-for": [
+      "service"
+    ]
+  },
+  {
+    "operation": "cancel",
+    "path": "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/cancel",
+    "method": "post",
+    "request": "CancelAuthorization",
+    "response": "CancelReply",
+    "errors": {
+      "400": [
+        "malformed"
+      ],
+      "401": [
+        "invalid_identity",
+        "expired"
+      ],
+      "403": [
+        "peer_required",
+        "denied",
+        "revoked"
+      ],
+      "404": [
+        "invisible"
+      ],
+      "409": [
+        "key_reuse",
+        "nonce_reuse",
+        "binding_conflict",
+        "stale_version",
+        "invalid_transition"
+      ],
+      "422": [
+        "origin_mismatch",
+        "invalid_approval"
+      ],
+      "503": [
+        "authority_unavailable"
+      ]
+    },
+    "x-principal": [
+      "service"
+    ],
+    "x-permission": "tessora.bridge.run.cancel",
+    "x-require-mtls-for": [
+      "service"
+    ]
+  }
+]

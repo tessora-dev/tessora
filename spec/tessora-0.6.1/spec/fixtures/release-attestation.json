@@ -1,0 +1,9 @@
+{
+  "release": "sha256:6daecac14883e406e515215ffd8f40994f0009b22fa80cedc2b3f0f293b89551",
+  "reviewer": "pat",
+  "source": "sha256:2c62fcac00b2f37cbb70f41452f86411d362cdb6d6fc1cdc0ae52f18fbf07b3e",
+  "ir": "sha256:6b083435d6b2371636e94db4deb03d5384fbb3c1d3a0048fa201ca7858a8ef5a",
+  "coreCatalog": "sha256:95580ef7307aa400a6b57eea8c40823a6d090be4f59b7848c1bf5e341b919f7d",
+  "environment": "pilot",
+  "review": "sha256:88970d39625e7dbf3d8c53037e71049d41a348d3060bc9b7180c1f103d51279c"
+}

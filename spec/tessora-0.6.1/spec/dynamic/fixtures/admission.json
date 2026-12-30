@@ -1,0 +1,27 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+  "run": "run1",
+  "generation": 1,
+  "principal": "bob",
+  "actor": "assistant",
+  "boundary": "sha256:b1971f2765c5d0de02247bb46e31a2710b6b6c70c9791086873b4d02d5fff21b",
+  "budget": "host1budget",
+  "bundles": [
+    "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63"
+  ],
+  "issued": "2026-12-19T00:00:00Z",
+  "expires": "2026-12-19T00:05:00Z",
+  "evidence": [],
+  "caseId": "host1case",
+  "host": "sha256:a918daa88700201ff8232cb7e8cb13072fbeb301a2c0384825c189eab5bdb530",
+  "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+  "rootRun": "run1",
+  "rootGeneration": 1,
+  "activation": "sha256:8002fd9f7101b48c00575c0d10c96f1585e96fdbc9493ce568139bb94ea46b64",
+  "delegated": null,
+  "tick": null,
+  "owner": "bob",
+  "mode": "ephemeral"
+}

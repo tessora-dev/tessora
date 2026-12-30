@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "tenant",
+        "namespace",
+        "case",
+        "session"
+      ]
+    },
+    "parentProfile": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "microUSD": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "tokens",
+        "microUSD",
+        "calls"
+      ],
+      "additionalProperties": false
+    },
+    "period": {
+      "type": "string",
+      "enum": [
+        "utc_month"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "revision",
+    "scope",
+    "parentProfile",
+    "limits",
+    "period"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,58 @@
+{
+  "id": "schedule-gap",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "start",
+      "expected": "active",
+      "input": {
+        "starts": "2026-12-19T00:00:00Z",
+        "period": 60
+      }
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "wake",
+      "expected": "skipped",
+      "input": {
+        "elapsed": 130,
+        "slot": 1
+      }
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "tick",
+      "expected": "admitted",
+      "input": {
+        "elapsed": 130,
+        "slot": 2
+      }
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "previous": null,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "active",
+      "input": "sha256:646a23be7dd90c517dfb887d3c456a39c901e80db21f9a99123aa068488019f0"
+    },
+    {
+      "seq": 2,
+      "previous": "sha256:681fbab744c05604c1261105294ece0254f941d9b9da6a9370d2a748f65fb107",
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "skipped",
+      "input": "sha256:373425f93098cdb91721fac362c953cdb98406312b802d824a558da5a68f5b0a"
+    },
+    {
+      "seq": 3,
+      "previous": "sha256:6ed9c63e5211be8d6cab4bfc87d049e7e8e3b4550bcc8b5416d2ce6634116094",
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "admitted",
+      "input": "sha256:76375213757b222c20f9885bcd319f971c7c30f7b6ba4c2fca8fb086c8e7a114"
+    }
+  ]
+}

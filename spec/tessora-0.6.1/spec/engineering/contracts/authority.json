@@ -1,0 +1,143 @@
+[
+  {
+    "operation": "engineering_compile",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/flows/compile",
+    "request": "flow",
+    "response": "compile-result",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "engineering.compile",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "engineering_inspect",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/preflight",
+    "request": "preflight",
+    "response": "diagnostic",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "engineering.inspect",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "engineering_estimate",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/estimate",
+    "request": "preflight",
+    "response": "estimate",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "engineering.estimate",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "engineering_resolve",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/resolutions",
+    "request": "resolution",
+    "response": "resolution",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "service",
+    "x-permission": "engineering.resolve",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "engineering_artifact",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/provenance/{digest}",
+    "request": null,
+    "response": "provenance",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "engineering.artifact",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "engineering_explain",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/explanations/{digest}",
+    "request": null,
+    "response": "explanation",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "engineering.explain",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "engineering_status",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/engineering/preparations/{digest}",
+    "request": null,
+    "response": "preparation",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "service",
+    "x-permission": "engineering.status",
+    "x-idempotency": "none"
+  }
+]

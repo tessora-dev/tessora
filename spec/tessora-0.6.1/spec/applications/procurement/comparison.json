@@ -1,0 +1,9 @@
+{
+  "bids": "sha256:83c47303c07a2b37e0dfacb02b820365aabb1b391d819cc0653693e871cb432f",
+  "reviews": "sha256:9e55fce52fccd276045337bb53cb1d7f11ebef3bc68fe9a8f104f7d1eb80f360",
+  "amount": 2850000,
+  "unit": "twd",
+  "vendor": "a",
+  "terms": "sha256:1fb72af06d642881d24cdac6f6d9030392cac4e648a464eeee9112643376f764",
+  "revision": 1
+}

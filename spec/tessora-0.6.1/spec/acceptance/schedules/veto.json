@@ -1,0 +1,58 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "coordinator",
+    "action": "assign",
+    "subject": "gate2",
+    "args": {
+      "seats": [
+        "john",
+        "jane",
+        "alex"
+      ],
+      "quorum": 2,
+      "veto": [
+        "alex"
+      ]
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "john",
+    "action": "vote",
+    "subject": "gate2",
+    "args": {
+      "version": 2,
+      "decision": "approve",
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "jane",
+    "action": "vote",
+    "subject": "gate2",
+    "args": {
+      "expectedVersion": 1
+    },
+    "expected": "stale_version"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "alex",
+    "action": "vote",
+    "subject": "gate2",
+    "args": {
+      "version": 3,
+      "decision": "reject",
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+    },
+    "expected": "ok"
+  }
+]

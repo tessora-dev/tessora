@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "tenant": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "worker": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "apiVersion": {
+          "const": "runtime.tessora.io/v1alpha2"
+        },
+        "kind": {
+          "const": "WorkerSet"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "manifest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "minInstances": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "maxInstances": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "slotsPerInstance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "maxTotalConcurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10240000
+        },
+        "maxSurge": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "maxUnavailable": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "tenant",
+        "namespace",
+        "worker",
+        "apiVersion",
+        "kind",
+        "revision",
+        "manifest",
+        "minInstances",
+        "maxInstances",
+        "slotsPerInstance",
+        "maxTotalConcurrency",
+        "maxSurge",
+        "maxUnavailable"
+      ],
+      "additionalProperties": false,
+      "not": {
+        "properties": {
+          "maxSurge": {
+            "const": 0
+          },
+          "maxUnavailable": {
+            "const": 0
+          }
+        }
+      }
+    },
+    "jws": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+[.][.][A-Za-z0-9_-]{86}$"
+    }
+  },
+  "required": [
+    "payload",
+    "jws"
+  ],
+  "additionalProperties": false
+}

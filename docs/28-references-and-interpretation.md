@@ -1,4 +1,7 @@
 # References and interpretation
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [compatibility](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/compatibility.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 These sources explain design influences. Their behavior stays version-specific. The v1 contracts and acceptance examples define the native platform.
 
 ## Process and decisions

@@ -1,0 +1,24 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "procurement",
+    "dispatch": "d",
+    "task": "pay",
+    "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+    "messageId": "result",
+    "worker": "worker",
+    "epoch": 2,
+    "expires": "2026-12-19T00:10:00Z",
+    "usage": {
+      "tokens": 0,
+      "microUSD": 0
+    },
+    "outcome": "SUCCEEDED",
+    "outputRef": "out",
+    "outputDigest": "sha256:21fa0343a665141231e9450d76f53c338bc6c52f3dac970597eeed7b2d2309a1",
+    "capability": "sha256:d78ed9efa6ae77434392252f5e55039c106c229f28150fb5fbffbedbc40e15df",
+    "instance": "paypod",
+    "session": "paysession"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtcmVzdWx0IiwidHlwIjoicmVzdWx0In0..g5mokgUVmQnZWGtV3qeVAc4rNOSBhGjubujtVg1noY6uv-htUZTJGDDYK8Rp0Ovy7Qi1YUp_eXZvvcUTZ4oODQ"
+}

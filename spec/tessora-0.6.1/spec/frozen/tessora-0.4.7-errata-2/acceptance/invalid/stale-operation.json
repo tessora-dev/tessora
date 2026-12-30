@@ -1,0 +1,13 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "run": "r",
+  "effect": "eff1",
+  "version": 3,
+  "task": "publish",
+  "epoch": 1,
+  "operationKey": "sha256:d448c0e0f65da7948e3edb7805b5272b54f75f427c33333157324b626f5ca51f",
+  "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+  "state": "CONFIRMED",
+  "receipt": "receipt-001"
+}

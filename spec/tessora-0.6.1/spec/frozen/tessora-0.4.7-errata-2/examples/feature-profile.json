@@ -1,0 +1,17 @@
+{
+  "id": "distributed",
+  "revision": 1,
+  "nodes": [
+    "start",
+    "end",
+    "join",
+    "task",
+    "map"
+  ],
+  "adapters": [
+    "http_v1",
+    "grpc_v1"
+  ],
+  "maxQuorum": 0,
+  "delegation": false
+}

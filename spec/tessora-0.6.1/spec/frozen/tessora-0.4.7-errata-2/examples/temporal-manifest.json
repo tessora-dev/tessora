@@ -1,0 +1,27 @@
+{
+  "apiVersion": "runtime.tessora.io/v1alpha1",
+  "tenant": "company",
+  "namespace": "demo",
+  "worker": "worker",
+  "runtimeImage": "sha256:2d52cd9073053426a522ce4fb85745902ca2f9482e61774b7c1fa6c44a68931d",
+  "workerImage": "sha256:cc3ec73cd71163b2b0ee5faeb2a908226ac15c35c7207d9a626e63ccc47f0ffa",
+  "mode": "standalone",
+  "handlers": [
+    {
+      "implementation": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+      "handler": "count",
+      "concurrency": 2,
+      "adapter": {
+        "profile": "temporal_workflow_v1",
+        "connection": "sandbox",
+        "remoteNamespace": "lab",
+        "taskQueue": "text",
+        "activityType": "Count",
+        "codecDigest": "sha256:4e23b392048439acfc9c40dd5d4e908f779147cd3b302b13acce4a083fd3c13d",
+        "clientDigest": "sha256:0426edc5034cbd6b79a3b07041e44160331130720dbfc4d88e988862405cc3d7",
+        "workerBuild": "sha256:1636f9ecc7b580a7651279d7807d92dda808ba58d51abae7d1332ebe1d623ce7"
+      }
+    }
+  ],
+  "secretRefs": []
+}

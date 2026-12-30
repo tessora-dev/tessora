@@ -1,0 +1,75 @@
+{
+  "id": "revocation",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "admit",
+      "expected": "admitted"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "revoke",
+      "expected": "revoked"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "start",
+      "expected": "denied"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "fence",
+      "expected": "fenced"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "close",
+      "expected": "cancelled"
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "subject": "run",
+      "kind": "admitted",
+      "previous": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "subject": "run",
+      "kind": "revoked",
+      "previous": "sha256:7d4a9334cba306a7836a1a4721f285846a6a35d5088aa501b3d37a6b79a6c3a9"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "subject": "run",
+      "kind": "denied",
+      "previous": "sha256:9fc5b14effe4b066196b24ddea8f242c5ea340b6ea4e54976f2efb4c837fdf69"
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "subject": "run",
+      "kind": "fenced",
+      "previous": "sha256:b395c2025ae6c214ad69d5e1a8cd2a44ad18c5a7aedaa01e3d77e7f9a9c70421"
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "subject": "run",
+      "kind": "cancelled",
+      "previous": "sha256:8bb2dfebef3eb289ffabc7aed928fe3972dd788b0c05455b425827f3bb0a0836"
+    }
+  ],
+  "state": "CANCELLED",
+  "externalCalls": 0,
+  "recordCount": 1
+}

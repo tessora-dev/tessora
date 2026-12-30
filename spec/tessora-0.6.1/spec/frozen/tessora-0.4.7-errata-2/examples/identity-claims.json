@@ -1,0 +1,13 @@
+{
+  "iss": "fixture",
+  "sub": "external1",
+  "aud": "kernel",
+  "iat": 1797638340,
+  "exp": 1797639000,
+  "auth_time": 1797638340,
+  "acr": "mfa",
+  "jti": "token1",
+  "permissions": [
+    "tessora.decide"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "payload": {
+    "requestId": "req1",
+    "requestDigest": "sha256:8adfe7c432c0aae1e439a621facbd4d32fa5d8dfbaf6a653019ba677fbbabc24",
+    "status": 200,
+    "body": {
+      "worker": "worker",
+      "session": "s1",
+      "sequence": 0,
+      "state": "ACTIVE",
+      "expires": "2026-12-19T00:00:45Z",
+      "bindings": [
+        {
+          "implementation": "sha256:72332f49c2e51a0182c2ad7deca27425eda53c2d046577047252fb6373e57d59",
+          "deploymentRevision": 1,
+          "pool": "count",
+          "executionClass": "cpu",
+          "stream": "w6ivbtj746rixlpljy3ycnctt7e",
+          "consumer": "ckfmteaqtixlfp7yzux6i47wc2e",
+          "filter": "ts.v1.company.procurement.work.count.cpu",
+          "resultSubject": "ts.v1.company.procurement.result.worker.pod1.s1"
+        }
+      ],
+      "protocol": {
+        "major": 1,
+        "minor": 2,
+        "enabled": [
+          "signed_rpc",
+          "call_cas",
+          "upload_parts",
+          "worker_sets"
+        ],
+        "offerDigest": "sha256:67e6da89b20df5a44b824b36e7264702a8d87c91e0836accdd00f3d9deaf872e"
+      },
+      "setDigest": "sha256:29f328342648a1f0c9468cda9a4151e742655c9913ea2b282e275fbcd6feb862",
+      "instance": "pod1",
+      "admittedGeneration": 1
+    },
+    "serverTime": "2026-12-19T00:00:00Z"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtcnVudGltZS1ycGMiLCJ0eXAiOiJydW50aW1lLXJlcGx5In0..Vb6D-zCmIfrwVBiTtAD1m8knumr-qtogncwHtAW6LYz_5SlunmVivbEfYgrSlXsvl5MOlkLWREJFdt7RO7TvCQ"
+}

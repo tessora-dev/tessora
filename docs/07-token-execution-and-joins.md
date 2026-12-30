@@ -1,4 +1,7 @@
 # Token execution and joins
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [runtime](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime.md), [transitions](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transitions.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 ## One transition
 Lock the execution row, verify expected revision and terminal state, then consume the triggering token once. Allocate a visit ID, resolve inputs, validate them and write the next state. Create ready tasks, timers or user work with deterministic uniqueness keys. Increment the revision and append events and outbox rows before commit. Workers run outside this transaction.
 

@@ -1,0 +1,81 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "gateway",
+    "action": "report",
+    "subject": "child",
+    "args": {
+      "tokens": 70,
+      "cost": 175
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "gateway",
+    "action": "report",
+    "subject": "child",
+    "args": {
+      "tokens": 70,
+      "cost": 175
+    },
+    "expected": "replay"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "dana",
+    "action": "review",
+    "subject": "child",
+    "args": {
+      "version": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "gateway",
+    "action": "accept",
+    "subject": "child",
+    "args": {
+      "version": 2
+    },
+    "expected": "denied"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "carol",
+    "action": "accept",
+    "subject": "child",
+    "args": {
+      "version": 2
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 6,
+    "at": "2026-12-19T00:00:06Z",
+    "actor": "dana",
+    "action": "close",
+    "subject": "child",
+    "args": {
+      "version": 3
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 7,
+    "at": "2026-12-19T00:00:07Z",
+    "actor": "dana",
+    "action": "close",
+    "subject": "child",
+    "args": {
+      "version": 3
+    },
+    "expected": "replay"
+  }
+]

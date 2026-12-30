@@ -1,0 +1,9 @@
+{
+  "task": "count",
+  "epoch": 1,
+  "invocation": "inv1",
+  "expectedVersion": 1,
+  "phase": "ACTIVE",
+  "remoteRef": null,
+  "remoteRun": null
+}

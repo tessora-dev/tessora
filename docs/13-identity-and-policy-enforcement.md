@@ -1,4 +1,7 @@
 # Identity and policy enforcement
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [identity-contract](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/identity-contract.md), [authorization](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/authorization.md), [security](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/security.md), [identity API](../spec/tessora-0.6.1/spec/docs/identity-api.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 Authenticate people by OIDC authorization code with PKCE. Verify issuer, audience, signature, expiry, state and nonce. Map issuer plus subject to an internal principal. Bind a secure HTTP-only session with CSRF protection. Never accept a caller-supplied actor, role or tenant as proof. Use an invitation bound to the intended external principal, resource and expiry for guest onboarding.
 
 ## Enforcement points

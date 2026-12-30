@@ -1,0 +1,95 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "bob",
+    "action": "submit",
+    "subject": "pr1",
+    "args": {
+      "input": "sha256:bcd6cea07044fe5b4071431d2e8bc92b8c7b022b8a5f433de62fde84de3db345",
+      "revision": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "john",
+    "action": "return",
+    "subject": "manager",
+    "args": {
+      "revision": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "bob",
+    "action": "correct",
+    "subject": "pr1",
+    "args": {
+      "revision": 2,
+      "input": "sha256:32fab989a068e2cd77d37fba56072f306bc6c6f60f2907c62785839cb5cb5e9e"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "john",
+    "action": "return",
+    "subject": "manager",
+    "args": {
+      "revision": 2
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "bob",
+    "action": "correct",
+    "subject": "pr1",
+    "args": {
+      "revision": 3,
+      "input": "sha256:e793bde8117ef673847dc6b5e4bd64c397ebad28c46c2b7cdc2fe51b735c9b63"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 6,
+    "at": "2026-12-19T00:00:06Z",
+    "actor": "john",
+    "action": "return",
+    "subject": "manager",
+    "args": {
+      "revision": 3
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 7,
+    "at": "2026-12-19T00:00:07Z",
+    "actor": "bob",
+    "action": "correct",
+    "subject": "pr1",
+    "args": {
+      "revision": 4,
+      "input": "sha256:89f6e7887d23c70d3ca3d7df5531bcc941491d30cde199b0570a7bdb65f824a1"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 8,
+    "at": "2026-12-19T00:00:08Z",
+    "actor": "john",
+    "action": "return",
+    "subject": "manager",
+    "args": {
+      "revision": 4,
+      "reason": "correction_limit"
+    },
+    "expected": "ok"
+  }
+]

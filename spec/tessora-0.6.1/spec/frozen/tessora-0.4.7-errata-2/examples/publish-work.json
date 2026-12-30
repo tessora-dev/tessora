@@ -1,0 +1,15 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "dispatch": "dp",
+  "task": "publish",
+  "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+  "messageId": "wp",
+  "run": "r",
+  "pool": "publish",
+  "capability": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+  "release": "sha256:91dfb2a8dbdd6d253a39c25033525b6594b0d766bbff55456346287670e8098f",
+  "deadline": "2026-12-19T00:05:00Z",
+  "executionClass": "cpu",
+  "deploymentRevision": 1
+}

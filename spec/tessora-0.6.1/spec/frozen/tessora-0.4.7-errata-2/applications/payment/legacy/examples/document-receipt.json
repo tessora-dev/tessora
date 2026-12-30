@@ -1,0 +1,15 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "kind": "receipt",
+  "document": "po-2026-001",
+  "revision": 1,
+  "installment": "part-01",
+  "beneficiary": "vendor-a",
+  "money": {
+    "amount": "2850000",
+    "currency": "TWD",
+    "scale": 0
+  },
+  "sourceDigest": "sha256:e08ea766d3f98deebe47d0faef1d2a614f3af8f4ab14ea438b8b0db4d1cd3584"
+}

@@ -1,0 +1,73 @@
+{
+  "semantics": "0.4.1",
+  "definition": {
+    "apiVersion": "tessora.io/v1alpha3",
+    "name": "publication@1.0.0",
+    "inputs": {
+      "payload": "PublishInput",
+      "grant": "Token"
+    },
+    "outputs": {
+      "publication": "Token"
+    },
+    "nodes": [
+      {
+        "id": "entry",
+        "type": "start",
+        "needs": []
+      },
+      {
+        "id": "publish",
+        "type": "task",
+        "needs": [
+          "entry"
+        ],
+        "uses": "publish@1.0.0",
+        "bind": {
+          "payload": "inputs.payload"
+        },
+        "grant": "inputs.grant"
+      },
+      {
+        "id": "exit",
+        "type": "end",
+        "needs": [
+          "publish"
+        ],
+        "bind": {
+          "publication": "steps.publish.publication"
+        }
+      }
+    ]
+  },
+  "levels": [
+    [
+      "entry"
+    ],
+    [
+      "publish"
+    ],
+    [
+      "exit"
+    ]
+  ],
+  "outputTypes": {
+    "entry": {
+      "payload": "PublishInput",
+      "grant": "Token"
+    },
+    "publish": {
+      "publication": "Token"
+    },
+    "exit": {
+      "publication": "Token"
+    }
+  },
+  "dependencies": {
+    "types": "sha256:c2c95dc430d67dd66e542517b67d9c7e43290343b118bf31e08b7ee78993ded5",
+    "capabilities": {
+      "publish": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914"
+    },
+    "children": {}
+  }
+}

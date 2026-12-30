@@ -1,0 +1,15 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "dispatch": "d",
+  "task": "pay",
+  "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+  "messageId": "w",
+  "run": "r",
+  "pool": "pay",
+  "capability": "sha256:6344b87f59eee93b3303c8a9073ee97fb31ede848764f8fd9cbf984387b84a94",
+  "release": "sha256:7106ae590663f12e4a81e69001c98fa3263ac3b79125c5dbe08614363a9f12cc",
+  "deadline": "2026-02-29T00:00:00Z",
+  "executionClass": "cpu",
+  "deploymentRevision": 1
+}

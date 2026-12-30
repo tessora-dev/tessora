@@ -1,0 +1,1368 @@
+{
+  "task": {
+    "provider_busy": "transient",
+    "bad_input": "invalid_input",
+    "revoked": "permission",
+    "rejected": "business",
+    "unexpected": "internal"
+  },
+  "action": {
+    "transient": "bounded_retry",
+    "invalid_input": "incident",
+    "permission": "incident",
+    "business": "business_edge_or_incident",
+    "internal": "incident"
+  },
+  "httpReasons": {
+    "400": [
+      "malformed_request"
+    ],
+    "401": [
+      "missing_identity",
+      "invalid_identity",
+      "expired_identity"
+    ],
+    "403": [
+      "permission_denied",
+      "identity_mismatch"
+    ],
+    "404": [
+      "resource_invisible"
+    ],
+    "409": [
+      "stale_version",
+      "stale_effect_version",
+      "key_reuse",
+      "lease_expired",
+      "epoch_fenced",
+      "target_changed",
+      "grant_consumed",
+      "invalid_transition",
+      "session_active",
+      "session_expired",
+      "sequence_conflict",
+      "session_draining",
+      "deployment_changed",
+      "ticket_expired",
+      "part_conflict"
+    ],
+    "422": [
+      "unsupported_profile",
+      "invalid_binding",
+      "invalid_evidence",
+      "invalid_time",
+      "invalid_payload",
+      "unsupported_assertion",
+      "digest_mismatch"
+    ],
+    "429": [
+      "quota_exceeded",
+      "capacity_exhausted"
+    ],
+    "503": [
+      "dependency_unavailable"
+    ]
+  },
+  "routeReasons": {
+    "create_case": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "start": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse"
+      ],
+      "422": [
+        "invalid_binding",
+        "invalid_payload",
+        "unsupported_profile"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "query": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "command": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse",
+        "stale_version"
+      ],
+      "422": [
+        "invalid_binding",
+        "invalid_payload",
+        "unsupported_profile"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "signal": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse"
+      ],
+      "422": [
+        "invalid_payload",
+        "unsupported_assertion"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "assertion": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse",
+        "target_changed"
+      ],
+      "422": [
+        "invalid_evidence",
+        "invalid_payload",
+        "invalid_time",
+        "unsupported_assertion"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "decide": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse",
+        "stale_version",
+        "target_changed"
+      ],
+      "422": [
+        "invalid_payload",
+        "unsupported_profile"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "claim": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "invalid_transition",
+        "key_reuse",
+        "lease_expired",
+        "session_expired",
+        "session_draining",
+        "deployment_changed"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "renew": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "key_reuse",
+        "lease_expired",
+        "sequence_conflict"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "release": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "key_reuse",
+        "lease_expired"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "stage": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "key_reuse",
+        "lease_expired"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "complete": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "key_reuse",
+        "lease_expired"
+      ],
+      "422": [
+        "invalid_evidence",
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "begin": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "grant_consumed",
+        "invalid_transition",
+        "key_reuse",
+        "lease_expired",
+        "target_changed",
+        "precondition_failed"
+      ],
+      "422": [
+        "invalid_binding",
+        "invalid_evidence",
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "record": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse",
+        "stale_effect_version"
+      ],
+      "422": [
+        "invalid_evidence",
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "effect_status": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "lease_expired"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "reconcile": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse",
+        "stale_effect_version"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "retry": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "grant_consumed",
+        "invalid_transition",
+        "key_reuse",
+        "lease_expired",
+        "stale_effect_version",
+        "target_changed"
+      ],
+      "422": [
+        "invalid_binding",
+        "invalid_evidence",
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "resolution": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse",
+        "stale_effect_version",
+        "target_changed"
+      ],
+      "422": [
+        "invalid_evidence",
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "incident_command": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "invalid_transition",
+        "key_reuse",
+        "stale_version"
+      ],
+      "422": [
+        "invalid_evidence",
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "register": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "key_reuse",
+        "invalid_transition",
+        "session_active"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "advertise": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "key_reuse",
+        "invalid_transition",
+        "session_expired",
+        "sequence_conflict",
+        "session_draining"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "drain": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "key_reuse",
+        "invalid_transition",
+        "session_expired"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "artifact_access": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "epoch_fenced",
+        "key_reuse",
+        "lease_expired"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "incident_list": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "incident_get": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "read_artifact": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "lease_expired",
+        "epoch_fenced",
+        "ticket_expired"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "runtime_describe": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ]
+    },
+    "runtime_apply": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ],
+      "409": [
+        "stale_version",
+        "key_reuse",
+        "invalid_transition"
+      ],
+      "422": [
+        "invalid_payload"
+      ]
+    },
+    "sync": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ],
+      "409": [
+        "session_expired",
+        "key_reuse",
+        "invalid_transition"
+      ]
+    },
+    "observe": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ],
+      "409": [
+        "session_expired",
+        "key_reuse",
+        "invalid_transition",
+        "sequence_conflict"
+      ]
+    },
+    "cancel_ack": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ],
+      "409": [
+        "session_expired",
+        "key_reuse",
+        "invalid_transition"
+      ]
+    },
+    "call_read": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ],
+      "409": [
+        "session_expired",
+        "key_reuse",
+        "invalid_transition",
+        "stale_version",
+        "epoch_fenced"
+      ]
+    },
+    "call_update": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "422": [
+        "invalid_payload"
+      ],
+      "429": [
+        "quota_exceeded",
+        "capacity_exhausted"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ],
+      "409": [
+        "session_expired",
+        "key_reuse",
+        "invalid_transition",
+        "stale_version",
+        "epoch_fenced"
+      ]
+    },
+    "upload_part": {
+      "400": [
+        "malformed_request"
+      ],
+      "401": [
+        "missing_identity",
+        "invalid_identity",
+        "expired_identity"
+      ],
+      "403": [
+        "permission_denied",
+        "identity_mismatch"
+      ],
+      "404": [
+        "resource_invisible"
+      ],
+      "409": [
+        "lease_expired",
+        "epoch_fenced",
+        "ticket_expired",
+        "part_conflict"
+      ],
+      "503": [
+        "dependency_unavailable"
+      ],
+      "422": [
+        "invalid_payload",
+        "digest_mismatch"
+      ],
+      "429": [
+        "quota_exceeded"
+      ]
+    }
+  },
+  "validationDiagnostics": {
+    "GRANT_MULTIPLE_CONSUMERS": {
+      "phases": [
+        "compiler"
+      ],
+      "responseReason": null
+    },
+    "GRANT_MISSING": {
+      "phases": [
+        "compiler"
+      ],
+      "responseReason": null
+    },
+    "APPROVER": {
+      "phases": [
+        "policy"
+      ],
+      "responseReason": null
+    },
+    "ISSUER": {
+      "phases": [
+        "policy"
+      ],
+      "responseReason": null
+    },
+    "invalid_evidence": {
+      "phases": [
+        "ledger",
+        "state",
+        "structure"
+      ],
+      "responseReason": "invalid_evidence"
+    },
+    "invalid_payload": {
+      "phases": [
+        "structure"
+      ],
+      "responseReason": "invalid_payload"
+    },
+    "invalid_time": {
+      "phases": [
+        "calendar",
+        "structure"
+      ],
+      "responseReason": "invalid_time"
+    },
+    "SIGNATURE": {
+      "phases": [
+        "signature"
+      ],
+      "responseReason": "invalid_identity"
+    },
+    "unsupported_assertion": {
+      "phases": [
+        "profile",
+        "structure"
+      ],
+      "responseReason": "unsupported_assertion"
+    },
+    "TARGET_CHANGED": {
+      "phases": [
+        "approval"
+      ],
+      "responseReason": "target_changed"
+    },
+    "EXPIRED": {
+      "phases": [
+        "binding"
+      ],
+      "responseReason": "expired_identity"
+    },
+    "HOLDER": {
+      "phases": [
+        "binding"
+      ],
+      "responseReason": "identity_mismatch"
+    },
+    "EPOCH_FENCED": {
+      "phases": [
+        "binding"
+      ],
+      "responseReason": "epoch_fenced"
+    },
+    "CAPABILITY_MISMATCH": {
+      "phases": [
+        "binding"
+      ],
+      "responseReason": null
+    },
+    "permission_denied": {
+      "phases": [
+        "state"
+      ],
+      "responseReason": "permission_denied"
+    },
+    "ASSERTION_EXPIRED": {
+      "phases": [
+        "assertion"
+      ],
+      "responseReason": "invalid_time"
+    },
+    "ASSERTION_REPLAY": {
+      "phases": [
+        "assertion"
+      ],
+      "responseReason": "target_changed"
+    },
+    "ASSERTION_BINDING": {
+      "phases": [
+        "assertion"
+      ],
+      "responseReason": "invalid_evidence"
+    },
+    "ASSERTION_GENERATION": {
+      "phases": [
+        "assertion"
+      ],
+      "responseReason": "invalid_evidence"
+    },
+    "KEY_PURPOSE": {
+      "phases": [
+        "trust"
+      ],
+      "responseReason": null
+    },
+    "INVALID_SCHEMA": {
+      "phases": [
+        "schema"
+      ],
+      "responseReason": null
+    },
+    "CAPACITY_LIMIT": {
+      "phases": [
+        "admission"
+      ],
+      "responseReason": null
+    },
+    "EXTENSION_PIN": {
+      "phases": [
+        "semantic"
+      ],
+      "responseReason": null
+    },
+    "OPERATION_BINDING": {
+      "phases": [
+        "semantic"
+      ],
+      "responseReason": null
+    },
+    "OFFER_BINDING": {
+      "phases": [
+        "semantic"
+      ],
+      "responseReason": null
+    },
+    "UNRESOLVED_PAYLOAD": {
+      "phases": [
+        "semantic"
+      ],
+      "responseReason": null
+    }
+  },
+  "incidentByClass": {
+    "invalid_input": "invalid_input",
+    "internal": "internal_failure",
+    "business": "business_unhandled",
+    "permission": "permission_revoked",
+    "transient": "retry_exhausted"
+  },
+  "eventReasons": {
+    "AttemptLost": [
+      "lease_expired",
+      "session_expired",
+      "progress_timeout",
+      "relinquished",
+      "attempt_timeout"
+    ],
+    "RetryScheduled": [
+      "transient"
+    ],
+    "TaskBlocked": [
+      "retry_exhausted",
+      "ambiguous_effect",
+      "projection_lag",
+      "invalid_evidence",
+      "policy_denied",
+      "invalid_input",
+      "permission_revoked",
+      "internal_failure",
+      "business_unhandled",
+      "deadline_exceeded",
+      "execution_lost"
+    ],
+    "RunWaiting": [
+      "timer",
+      "child",
+      "incident",
+      "external"
+    ],
+    "RunAwakened": [
+      "timer",
+      "child",
+      "incident",
+      "external"
+    ],
+    "RunFailed": [
+      "invalid_graph",
+      "child_failed",
+      "deadline_exceeded",
+      "internal_failure"
+    ]
+  },
+  "nativeRpcReasons": {
+    "408": [
+      "request_expired",
+      "request_not_yet_valid"
+    ]
+  }
+}

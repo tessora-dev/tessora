@@ -1,0 +1,23 @@
+{
+  "id": "award@1.0.0",
+  "hit": "UNIQUE",
+  "field": "amount",
+  "unit": "twd",
+  "minimum": 1,
+  "maximum": 999999999,
+  "total": true,
+  "rules": [
+    {
+      "id": "small",
+      "lower": 1,
+      "upper": 1000000,
+      "output": "supervisor"
+    },
+    {
+      "id": "large",
+      "lower": 1000000,
+      "upper": null,
+      "output": "executive"
+    }
+  ]
+}

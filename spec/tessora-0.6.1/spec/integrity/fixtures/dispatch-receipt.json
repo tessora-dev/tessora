@@ -1,0 +1,6 @@
+{
+  "caseId": "host1case",
+  "activation": "sha256:ef8e28b423898f8758e892c7560dc60a48fb1448a15a289325379db35d27231e",
+  "kind": "bridge",
+  "reference": "bridge1"
+}

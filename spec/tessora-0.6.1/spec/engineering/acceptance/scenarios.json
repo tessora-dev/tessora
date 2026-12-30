@@ -1,0 +1,462 @@
+[
+  {
+    "id": "C394",
+    "ticket": "W01",
+    "schema": "contracts/research.schema.json",
+    "given": "fixtures/research.json under an authorized synthetic scope",
+    "when": "Drop the accepted mail reply",
+    "expect": "3 child keys, 210 tokens, 285 microUSD, 4 provider operations",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C395",
+    "ticket": "W01",
+    "schema": "contracts/research.schema.json",
+    "given": "fixtures/research.json under an authorized synthetic scope",
+    "when": "Revoke revision before approval",
+    "expect": "3 reads and zero sends",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C396",
+    "ticket": "W02",
+    "schema": "contracts/flow.schema.json",
+    "given": "fixtures/flow.json under an authorized synthetic scope",
+    "when": "Resolve /status into record",
+    "expect": "The second input hashes the projected record",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C397",
+    "ticket": "W02",
+    "schema": "contracts/flow.schema.json",
+    "given": "fixtures/flow.json under an authorized synthetic scope",
+    "when": "Substitute producer generation",
+    "expect": "Reject before delivery",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C398",
+    "ticket": "W03",
+    "schema": "contracts/ceiling.schema.json",
+    "given": "fixtures/ceiling.json under an authorized synthetic scope",
+    "when": "Reserve four lots of 100 against 300",
+    "expect": "Only three commits, no partial fourth leg",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C399",
+    "ticket": "W03",
+    "schema": "contracts/ceiling.schema.json",
+    "given": "fixtures/ceiling.json under an authorized synthetic scope",
+    "when": "Race sibling holds at 200 used or held",
+    "expect": "One remaining 100 succeeds",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C400",
+    "ticket": "W03",
+    "schema": "contracts/ceiling.schema.json",
+    "given": "fixtures/ceiling.json under an authorized synthetic scope",
+    "when": "Settle a child below its reservation then replay",
+    "expect": "Each ancestor reflects actuals once",
+    "forbid": "Counting path copies as independent spend",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C401",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Insert a matching allocation and run",
+    "expect": "Exactly one accepted child",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C402",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Change root generation to seven",
+    "expect": "SQLSTATE 23514 and no run",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C403",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Insert an edge for a missing allocation",
+    "expect": "23503",
+    "forbid": "Any partial commit by the rejected transaction",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C404",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Insert an older overdue tick",
+    "expect": "23514",
+    "forbid": "Any partial commit by the rejected transaction",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C405",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Move SUSPENDED to PAUSED",
+    "expect": "23514",
+    "forbid": "Any partial commit by the rejected transaction",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C406",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Insert another owner’s schedule",
+    "expect": "23503",
+    "forbid": "Any partial commit by the rejected transaction",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C407",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Triage a bundle",
+    "expect": "23514",
+    "forbid": "Any partial commit by the rejected transaction",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C408",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Commit a dynamic posting without its operation link",
+    "expect": "23514",
+    "forbid": "Any partial commit by the rejected transaction",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C409",
+    "ticket": "W04",
+    "schema": "contracts/provenance.schema.json",
+    "given": "fixtures/provenance.json under an authorized synthetic scope",
+    "when": "Reuse the current tick concurrently",
+    "expect": "One insert and one 23505",
+    "forbid": "Any partial commit by the rejected transaction",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C410",
+    "ticket": "W05",
+    "schema": "contracts/preparation.schema.json",
+    "given": "fixtures/preparation.json under an authorized synthetic scope",
+    "when": "Retry the same preparation after timeout",
+    "expect": "One case and one envelope",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C411",
+    "ticket": "W05",
+    "schema": "contracts/preparation.schema.json",
+    "given": "fixtures/preparation.json under an authorized synthetic scope",
+    "when": "Admit past expiry",
+    "expect": "Reject with no dispatch",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C412",
+    "ticket": "W05",
+    "schema": "contracts/preparation.schema.json",
+    "given": "fixtures/preparation.json under an authorized synthetic scope",
+    "when": "Prepare five distinct simultaneous activations as one owner",
+    "expect": "Four active preparations and one 429",
+    "forbid": "Creating a fifth case",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C413",
+    "ticket": "W05",
+    "schema": "contracts/preparation.schema.json",
+    "given": "fixtures/preparation.json under an authorized synthetic scope",
+    "when": "Inspect a genuinely absent binding with registry visibility",
+    "expect": "registry_missing",
+    "forbid": "Creating any durable resource",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C414",
+    "ticket": "W06",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Recompute inventory from ZIP",
+    "expect": "One current edition and 571 frozen members",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C415",
+    "ticket": "W06",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Alter one frozen byte and refresh outer sums",
+    "expect": "Reject against independent baseline",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C416",
+    "ticket": "W07",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Validate a signed control then mutate its payload",
+    "expect": "Control passes and altered payload fails",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C417",
+    "ticket": "W07",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Omit required database",
+    "expect": "Exit 2 with a blocked reason",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C418",
+    "ticket": "W08",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Supply a complete pinned tree and test log",
+    "expect": "Every disposition cites paths and evidence",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C419",
+    "ticket": "W08",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Supply only a README or inaccessible remote",
+    "expect": "UNVERIFIED with no inferred absence",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C420",
+    "ticket": "W09",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Lose the Bridge start reply",
+    "expect": "Recover one durable run under the original key",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C421",
+    "ticket": "W09",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Reuse key with changed input",
+    "expect": "Conflict without a second effect",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C422",
+    "ticket": "W10",
+    "schema": "contracts/worker-offer.schema.json",
+    "given": "fixtures/worker-offer.json under an authorized synthetic scope",
+    "when": "Run two tasks within a two-slot envelope",
+    "expect": "Both leases tracked independently",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C423",
+    "ticket": "W10",
+    "schema": "contracts/worker-offer.schema.json",
+    "given": "fixtures/worker-offer.json under an authorized synthetic scope",
+    "when": "Replace session then submit old completion",
+    "expect": "Fence result and deny new work on old grant",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C424",
+    "ticket": "W11",
+    "schema": "contracts/golden.schema.json",
+    "given": "fixtures/golden.json under an authorized synthetic scope",
+    "when": "Crash between commit and ACK",
+    "expect": "One result after redelivery",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C425",
+    "ticket": "W11",
+    "schema": "contracts/golden.schema.json",
+    "given": "fixtures/golden.json under an authorized synthetic scope",
+    "when": "Publish on a foreign subject",
+    "expect": "No authorized consumption or mutation",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C426",
+    "ticket": "W12",
+    "schema": "contracts/explanation.schema.json",
+    "given": "fixtures/explanation.json under an authorized synthetic scope",
+    "when": "Rotate authority after task claim",
+    "expect": "Reauthorize at decision and effect",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C427",
+    "ticket": "W12",
+    "schema": "contracts/explanation.schema.json",
+    "given": "fixtures/explanation.json under an authorized synthetic scope",
+    "when": "Let a worker impersonate Bob",
+    "expect": "Deny without revealing the task",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C428",
+    "ticket": "W13",
+    "schema": "contracts/diagnostic.schema.json",
+    "given": "fixtures/diagnostic.json under an authorized synthetic scope",
+    "when": "Inspect a visible binding omitted by Host",
+    "expect": "host_not_allowed with no preparation",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C429",
+    "ticket": "W13",
+    "schema": "contracts/diagnostic.schema.json",
+    "given": "fixtures/diagnostic.json under an authorized synthetic scope",
+    "when": "Inspect a hidden binding",
+    "expect": "404 invisible without existence disclosure",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C430",
+    "ticket": "W14",
+    "schema": "contracts/layout.schema.json",
+    "given": "fixtures/layout.json under an authorized synthetic scope",
+    "when": "Move a node and export twice",
+    "expect": "Canonical source and digest stay identical",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C431",
+    "ticket": "W14",
+    "schema": "contracts/layout.schema.json",
+    "given": "fixtures/layout.json under an authorized synthetic scope",
+    "when": "Open an unknown language",
+    "expect": "Read-only diagnostic without lossy save",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C432",
+    "ticket": "W15",
+    "schema": "contracts/estimate.schema.json",
+    "given": "fixtures/estimate.json under an authorized synthetic scope",
+    "when": "Resume after an unknown model response",
+    "expect": "Outstanding hold and original op retained",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C433",
+    "ticket": "W15",
+    "schema": "contracts/estimate.schema.json",
+    "given": "fixtures/estimate.json under an authorized synthetic scope",
+    "when": "Let a model grant itself mail permission",
+    "expect": "No new capability or provider call",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C434",
+    "ticket": "W16",
+    "schema": "contracts/explanation.schema.json",
+    "given": "fixtures/explanation.json under an authorized synthetic scope",
+    "when": "Explain a fenced delivery",
+    "expect": "Reason, authority version and permitted evidence",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C435",
+    "ticket": "W16",
+    "schema": "contracts/explanation.schema.json",
+    "given": "fixtures/explanation.json under an authorized synthetic scope",
+    "when": "Read a foreign ancestor",
+    "expect": "Truncated response without hidden identifiers",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C436",
+    "ticket": "W17",
+    "schema": "contracts/benchmark.schema.json",
+    "given": "fixtures/benchmark.json under an authorized synthetic scope",
+    "when": "Compare 1 and 8 workers at fixed demand",
+    "expect": "Five raw windows each and invariant checks",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C437",
+    "ticket": "W17",
+    "schema": "contracts/benchmark.schema.json",
+    "given": "fixtures/benchmark.json under an authorized synthetic scope",
+    "when": "Observe a duplicate effect",
+    "expect": "Fail regardless of throughput",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C438",
+    "ticket": "W18",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Restore snapshot into isolated staging",
+    "expect": "Counts and tails match with egress disabled",
+    "forbid": "Treating an unverified outcome as success",
+    "status": "NOT_RUN"
+  },
+  {
+    "id": "C439",
+    "ticket": "W18",
+    "schema": "contracts/verification.schema.json",
+    "given": "fixtures/verification.json under an authorized synthetic scope",
+    "when": "Find unresolved sends at cutover",
+    "expect": "Freeze writes and reconcile before routing",
+    "forbid": "Persisting unauthorized changes or claiming a pass without evidence",
+    "status": "NOT_RUN"
+  }
+]

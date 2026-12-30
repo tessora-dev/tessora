@@ -1,0 +1,12 @@
+{
+  "id": "portfolio",
+  "revision": 1,
+  "scope": "namespace",
+  "parentProfile": null,
+  "limits": {
+    "tokens": 10000,
+    "microUSD": 24000,
+    "calls": 100
+  },
+  "period": "utc_month"
+}

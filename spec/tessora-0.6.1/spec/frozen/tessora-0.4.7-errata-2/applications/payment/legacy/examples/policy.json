@@ -1,0 +1,28 @@
+{
+  "id": "procurement",
+  "version": 1,
+  "action": "payment.execute",
+  "authority": "erp",
+  "approvalRole": "finance",
+  "matcher": "matcher",
+  "assertion": "invoice.matched",
+  "payloadType": "Match",
+  "evidenceRoles": [
+    "po",
+    "receipt",
+    "invoice"
+  ],
+  "independentOf": [
+    "requester",
+    "buyer",
+    "award_approver"
+  ],
+  "manualRole": "resolution_officer",
+  "manualIndependentOf": [
+    "requester",
+    "buyer",
+    "award_approver",
+    "finance"
+  ],
+  "manualTTLSeconds": 900
+}

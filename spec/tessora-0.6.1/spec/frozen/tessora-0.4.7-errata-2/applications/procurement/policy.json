@@ -1,0 +1,11 @@
+{
+  "id": "award",
+  "version": 1,
+  "action": "procurement.award",
+  "authority": "sourcing",
+  "approvalRole": "executive",
+  "independentOf": [
+    "requester"
+  ],
+  "maxAgeSeconds": 300
+}

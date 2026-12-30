@@ -1,0 +1,18 @@
+{
+  "environment": "test",
+  "revision": 1,
+  "issuer": "fixture",
+  "audience": "kernel",
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "kid": "fixture",
+      "alg": "EdDSA",
+      "use": "sig",
+      "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+    }
+  ],
+  "revoked": [],
+  "validUntil": "2027-01-01T00:00:00Z"
+}

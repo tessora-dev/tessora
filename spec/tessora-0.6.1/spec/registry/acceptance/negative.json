@@ -1,0 +1,92 @@
+[
+  {
+    "id": "same-author",
+    "schema": "bundle",
+    "control": "fixtures/bundle.json",
+    "input": "acceptance/same-author.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/publisher"
+  },
+  {
+    "id": "missing-root",
+    "schema": "bundle",
+    "control": "fixtures/bundle.json",
+    "input": "acceptance/missing-root.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/roots"
+  },
+  {
+    "id": "long-timeout",
+    "schema": "binding",
+    "control": "fixtures/binding.json",
+    "input": "acceptance/long-timeout.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/timeoutSeconds"
+  },
+  {
+    "id": "lossy",
+    "schema": "exposure",
+    "control": "fixtures/exposure.json",
+    "input": "acceptance/lossy.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/loss"
+  },
+  {
+    "id": "hidden-view",
+    "schema": "projection",
+    "control": "fixtures/projection.json",
+    "input": "acceptance/hidden-view.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/view"
+  },
+  {
+    "id": "unsafe-replay",
+    "schema": "capability",
+    "control": "fixtures/capability.json",
+    "input": "acceptance/unsafe-replay.json",
+    "phase": "semantic",
+    "reason": "invalid",
+    "pointer": "/effect"
+  },
+  {
+    "id": "skill-shape",
+    "schema": "skill",
+    "control": "fixtures/skill.json",
+    "input": "acceptance/skill-shape.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/permissions"
+  },
+  {
+    "id": "discovery-shape",
+    "schema": "discovery",
+    "control": "fixtures/discovery.json",
+    "input": "acceptance/discovery-shape.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/limit"
+  },
+  {
+    "id": "sandbox-shape",
+    "schema": "sandbox",
+    "control": "fixtures/sandbox.json",
+    "input": "acceptance/sandbox-shape.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/network"
+  },
+  {
+    "id": "import-candidate-shape",
+    "schema": "import-candidate",
+    "control": "fixtures/import-candidate.json",
+    "input": "acceptance/import-candidate-shape.json",
+    "phase": "schema",
+    "reason": "malformed",
+    "pointer": "/trust"
+  }
+]

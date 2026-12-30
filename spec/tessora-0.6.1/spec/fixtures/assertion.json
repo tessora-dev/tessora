@@ -1,0 +1,16 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "caseId": "case1",
+  "node": "verify",
+  "generation": 1,
+  "revision": 1,
+  "issuer": "verifier",
+  "audience": "tessora",
+  "name": "verified",
+  "correlation": "case1",
+  "nonce": "n1",
+  "fact": "sha256:9d0c188b91206a06b41a6a65f9209f2e5206c6850b0659e1b34c594b005ee408",
+  "issued": "2026-12-19T00:00:20Z",
+  "expires": "2026-12-19T00:05:00Z"
+}

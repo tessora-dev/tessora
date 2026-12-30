@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "seq": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "at": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "Z$"
+      },
+      "operation": {
+        "type": "string",
+        "enum": [
+          "create",
+          "start",
+          "read",
+          "suspend",
+          "resume",
+          "cancel"
+        ]
+      },
+      "key": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "outcome": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "previous": {
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "seq",
+      "at",
+      "operation",
+      "key",
+      "outcome",
+      "previous"
+    ],
+    "additionalProperties": false
+  },
+  "minItems": 1
+}

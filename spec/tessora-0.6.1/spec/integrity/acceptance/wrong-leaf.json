@@ -1,0 +1,17 @@
+{
+  "attribution": {
+    "run": "run1",
+    "caseId": "host1case",
+    "leaf": "foreign",
+    "admission": "sha256:8dce3cf046545b25bce8f800609dca5df9c20a4db5feb9e60bb3c89ec43628cf",
+    "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+    "activation": "sha256:ef8e28b423898f8758e892c7560dc60a48fb1448a15a289325379db35d27231e",
+    "node": "lookup",
+    "op": "sha256:5fafe8af28cd3f1adb33d0a3d9f8fd9e015d9027a6b3f73ac787b0b502cf7376",
+    "ordinal": 1,
+    "delegation": null
+  },
+  "tokens": 100,
+  "microUSD": 145,
+  "calls": 1
+}

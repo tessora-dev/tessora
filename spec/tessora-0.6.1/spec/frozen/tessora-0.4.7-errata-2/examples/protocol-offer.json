@@ -1,0 +1,19 @@
+{
+  "major": 1,
+  "minor": 3,
+  "minimumMinor": 3,
+  "required": [
+    "signed_rpc",
+    "call_cas",
+    "worker_sets",
+    "pulse_sequence"
+  ],
+  "supported": [
+    "signed_rpc",
+    "call_cas",
+    "upload_parts",
+    "worker_sets",
+    "pulse_sequence"
+  ],
+  "manifest": "sha256:750fe4dd1e2adf02b298800dda16c71b7e6ab86933d9e1553d26e58e7f884281"
+}

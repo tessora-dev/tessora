@@ -1,0 +1,103 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p3",
+      "order": 3
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p4",
+      "order": 4
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p5",
+      "order": 5
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "duplicate",
+      "payloadRef": "#/payloads/p6",
+      "order": 6
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "runpermanent",
+      "release": "examples/fork-release.json",
+      "input": "examples/inputs.json#/fork",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "count",
+      "dispatch": "dcount",
+      "session": "scount",
+      "epoch": 1
+    },
+    "p3": {
+      "task": "echo",
+      "dispatch": "decho",
+      "session": "secho",
+      "epoch": 1
+    },
+    "p4": {
+      "task": "echo",
+      "epoch": 1,
+      "message": "msgecho",
+      "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778",
+      "outcome": "success"
+    },
+    "p5": {
+      "task": "count",
+      "epoch": 1,
+      "message": "reply1",
+      "content": "sha256:afbde327f1aae86e56d4a44273fb9e613edcd3d5835062e6c9579d4487b077f8",
+      "outcome": "invalid_input"
+    },
+    "p6": {
+      "message": "msgecho"
+    }
+  },
+  "eventIds": [
+    "partialfailure1",
+    "partialfailure2",
+    "partialfailure3",
+    "partialfailure4",
+    "partialfailure5",
+    "partialfailure6",
+    "partialfailure7",
+    "partialfailure8",
+    "partialfailure9",
+    "partialfailure10",
+    "partialfailure11",
+    "partialfailure12",
+    "partialfailure13",
+    "partialfailure14",
+    "partialfailure15",
+    "partialfailure16"
+  ]
+}

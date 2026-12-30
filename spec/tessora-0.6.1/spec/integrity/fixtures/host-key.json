@@ -1,0 +1,8 @@
+{
+  "kid": "host-test",
+  "typ": "tessora-host-v1",
+  "alg": "EdDSA",
+  "kty": "OKP",
+  "crv": "Ed25519",
+  "x": "qVRWmePY_KQJB8s1oGc5XLOKAHVbHQ8bz6yx8UH3jp4"
+}

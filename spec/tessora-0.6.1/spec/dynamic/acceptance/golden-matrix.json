@@ -1,0 +1,42 @@
+[
+  {
+    "id": "recover",
+    "path": "acceptance/recover.json",
+    "digest": "sha256:a4da71555bd974558ac893cdb0d3ef98ad5655bc79dd68cdf1f39ef8c8c65b11",
+    "tail": "sha256:89db3b48afe8014ee3501d1c114eee1974c780aacd98173c93726f18b9de75cd",
+    "rows": 5,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "delegate",
+    "path": "acceptance/delegate.json",
+    "digest": "sha256:4e675033ee229b4abfb7c1574c53ad7166c97a2ffdefa57832174c8ebe8ff24c",
+    "tail": "sha256:93174a25b6ec0b79859c87e162a234c5d939fed290a7d751de0e922128799c59",
+    "rows": 5,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "replan",
+    "path": "acceptance/replan.json",
+    "digest": "sha256:d51d9d1e7a07f99742f5cc5b8fff9cad25fa5129236ef03cc2c76f8865421c80",
+    "tail": "sha256:7834eb15cd5650ecb4ebb02a2850b840a3c97edcca60aae6cbf43479740462ad",
+    "rows": 7,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "approval",
+    "path": "acceptance/approval.json",
+    "digest": "sha256:519f800e2798a8b3d78778999977363919a1f3f025868c73090c5f7b16752c3d",
+    "tail": "sha256:179d7c66407935e4694538d19cb764bbc97c096fc133658ccfcb85e1e8720e3d",
+    "rows": 7,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "revocation",
+    "path": "acceptance/revocation.json",
+    "digest": "sha256:40c574b662c26c0d3960077ffdb6f83dac9b0828a9fc0ef0bf17c9b1ec6c72fd",
+    "tail": "sha256:31c45e072b6f3c9f4232ec043ef6c396694583f0d19879b017a19509cd072ddb",
+    "rows": 5,
+    "evidence": "NOT_RUN"
+  }
+]

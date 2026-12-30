@@ -1,4 +1,7 @@
 # Human work and approvals
+
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [trust](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/trust.md), [human task protocol](../spec/tessora-0.6.1/spec/docs/human.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+
 ## Qualification is checked twice
 Resolve the assignment policy at creation and record its source revision. At decision time revalidate active membership, delegation dates, action, applicable policy limits, separation of duties and signed evidence. If authority changes, revoke the old assignment and resolve again. An unresolved required assignment opens an incident. The procurement policy additionally checks authority limits, amount, currency and manager relationships. A timer never grants approval.
 

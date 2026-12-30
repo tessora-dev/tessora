@@ -1,0 +1,8 @@
+{
+  "plan": "sha256:627f63ea318c50156d069e336f66e5399bc95edd66f9e24187c3d5ae5f0eb1af",
+  "run": "run1",
+  "activation": "sha256:8002fd9f7101b48c00575c0d10c96f1585e96fdbc9493ce568139bb94ea46b64",
+  "host": "sha256:a918daa88700201ff8232cb7e8cb13072fbeb301a2c0384825c189eab5bdb530",
+  "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+  "mandate": "sha256:cfddadc440c47fffb4cf8f0717229015ce3d49e18a73c82ad7a7555ecb7557b2"
+}

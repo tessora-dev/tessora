@@ -1,0 +1,12 @@
+{
+  "action": "vote",
+  "expectedVersion": 2,
+  "seat": "seat1",
+  "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+  "revision": 1,
+  "decision": "approve",
+  "form": {
+    "reason": "verified",
+    "document": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+  }
+}

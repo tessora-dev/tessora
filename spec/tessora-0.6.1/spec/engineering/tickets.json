@@ -1,0 +1,346 @@
+[
+  {
+    "id": "W01",
+    "title": "v0.5.5 Review Resolution",
+    "depends": [
+      "W06"
+    ],
+    "inputs": [
+      "integrity/acceptance/verifier.md",
+      "engineering/contracts/research.schema.json"
+    ],
+    "task": "Reconstruct five signed admissions and the publication lock from fixture bytes. Bind both schedules to the ordered inputs.",
+    "gates": [
+      "C394",
+      "C395"
+    ],
+    "deliverable": "Evidence bundle for W01",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W02",
+    "title": "Typed Dataflow & Artifact References",
+    "depends": [
+      "W09",
+      "W13"
+    ],
+    "inputs": [
+      "dynamic/contracts/plan.schema.json",
+      "engineering/contracts/flow.schema.json"
+    ],
+    "task": "Locate parser and dispatcher. Add opt-in typed compilation and content-addressed resolution before the final dispatch fence.",
+    "gates": [
+      "C396",
+      "C397"
+    ],
+    "deliverable": "Evidence bundle for W02",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W03",
+    "title": "Hierarchical Budget Enforcement",
+    "depends": [
+      "W04"
+    ],
+    "inputs": [
+      "storage/060-engineering.sql",
+      "engineering/contracts/ceiling.schema.json"
+    ],
+    "task": "Trace ledger transaction boundaries. Persist verified caps and serialize full ancestor postings including dispositions.",
+    "gates": [
+      "C398",
+      "C399",
+      "C400"
+    ],
+    "deliverable": "Evidence bundle for W03",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W04",
+    "title": "Database Integrity Hardening",
+    "depends": [
+      "W09"
+    ],
+    "inputs": [
+      "storage/055-integrity.sql",
+      "engineering/contracts/provenance.schema.json"
+    ],
+    "task": "Inventory DDL and service roles. Exercise every new FK and deferred trigger as the actual writer.",
+    "gates": [
+      "C401",
+      "C402",
+      "C403",
+      "C404",
+      "C405",
+      "C406",
+      "C407",
+      "C408",
+      "C409"
+    ],
+    "deliverable": "Evidence bundle for W04",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W05",
+    "title": "Host Preparation & Lifecycle",
+    "depends": [
+      "W03",
+      "W12",
+      "W13"
+    ],
+    "inputs": [
+      "integrity/contracts/host.schema.json",
+      "engineering/contracts/preparation.schema.json"
+    ],
+    "task": "Trace host creation and sweeper. Add per-owner serialization, tombstones and authorized diagnostics.",
+    "gates": [
+      "C410",
+      "C411",
+      "C412",
+      "C413"
+    ],
+    "deliverable": "Evidence bundle for W05",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W06",
+    "title": "Release Manifest Consolidation",
+    "depends": [],
+    "inputs": [
+      "edition.json",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Inventory build inputs. Pin edition, prior archive, independent profile APIs and immutable core before generating clients.",
+    "gates": [
+      "C414",
+      "C415"
+    ],
+    "deliverable": "Evidence bundle for W06",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W07",
+    "title": "Executable Contract Verifier",
+    "depends": [
+      "W06",
+      "W01"
+    ],
+    "inputs": [
+      "engineering/acceptance/verifier.md",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Identify CI entry points. Deliver isolated verification commands later with per-suite evidence and fixture mutation tests.",
+    "gates": [
+      "C416",
+      "C417"
+    ],
+    "deliverable": "Evidence bundle for W07",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W08",
+    "title": "Existing GitHub Implementation Gap Analysis",
+    "depends": [
+      "W06"
+    ],
+    "inputs": [
+      "planning/gap-analysis.md",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Pin source SHA, inspect routes, call sites, migrations, tests and deployment files. Bind every comparison row to evidence.",
+    "gates": [
+      "C418",
+      "C419"
+    ],
+    "deliverable": "Evidence bundle for W08",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W09",
+    "title": "Kernel Implementation Reconciliation",
+    "depends": [
+      "W07",
+      "W08"
+    ],
+    "inputs": [
+      "frozen/tessora-0.4.7-errata-2/bridge",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Trace command, transaction, history, receipt and outbox through Bridge. Port adapters only after gap classification.",
+    "gates": [
+      "C420",
+      "C421"
+    ],
+    "deliverable": "Evidence bundle for W09",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W10",
+    "title": "Worker SDK & Runtime",
+    "depends": [
+      "W09",
+      "W11",
+      "W12"
+    ],
+    "inputs": [
+      "frozen/tessora-0.4.7-errata-2/contracts/local.proto",
+      "engineering/contracts/worker-offer.schema.json"
+    ],
+    "task": "Trace session bootstrap, lease and cancellation. Map HTTP and gRPC local clients to the same scoped NATS session.",
+    "gates": [
+      "C422",
+      "C423"
+    ],
+    "deliverable": "Evidence bundle for W10",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W11",
+    "title": "NATS Integration & Recovery",
+    "depends": [
+      "W09"
+    ],
+    "inputs": [
+      "frozen/tessora-0.4.7-errata-2/contracts/nats-operations.json",
+      "engineering/contracts/golden.schema.json"
+    ],
+    "task": "Inspect broker ACL, outbox relay, ACK and redelivery code. Rebuild pending work from durable receipts.",
+    "gates": [
+      "C424",
+      "C425"
+    ],
+    "deliverable": "Evidence bundle for W11",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W12",
+    "title": "Identity & Authorization Integration",
+    "depends": [
+      "W09"
+    ],
+    "inputs": [
+      "docs/identity-api.md",
+      "engineering/contracts/explanation.schema.json"
+    ],
+    "task": "Map issuer, directory, policy head and object ACL to each route. Exercise B01 and protected approvals with synthetic identities.",
+    "gates": [
+      "C426",
+      "C427"
+    ],
+    "deliverable": "Evidence bundle for W12",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W13",
+    "title": "Capability Registry",
+    "depends": [
+      "W12"
+    ],
+    "inputs": [
+      "registry/contracts/openapi.json",
+      "engineering/contracts/diagnostic.schema.json"
+    ],
+    "task": "Trace signature verification and dependency closure. Compare pinned binding to Host entry on each dispatch.",
+    "gates": [
+      "C428",
+      "C429"
+    ],
+    "deliverable": "Evidence bundle for W13",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W14",
+    "title": "Visual Workflow Editor & DSL Round-trip",
+    "depends": [
+      "W02"
+    ],
+    "inputs": [
+      "docs/business.md",
+      "engineering/contracts/layout.schema.json"
+    ],
+    "task": "Inspect parser, serializer and renderer. Keep layout in a detached document and regenerate graph from authoritative source.",
+    "gates": [
+      "C430",
+      "C431"
+    ],
+    "deliverable": "Evidence bundle for W14",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W15",
+    "title": "AI Agent Runtime & Governance",
+    "depends": [
+      "W05",
+      "W10",
+      "W02"
+    ],
+    "inputs": [
+      "docs/agent.md",
+      "engineering/contracts/estimate.schema.json"
+    ],
+    "task": "Trace model gateway, tool routing, checkpoint and settlement. Enforce maximums at reservation and recheck approval before effects.",
+    "gates": [
+      "C432",
+      "C433"
+    ],
+    "deliverable": "Evidence bundle for W15",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W16",
+    "title": "Observability & Explainability",
+    "depends": [
+      "W12",
+      "W11"
+    ],
+    "inputs": [
+      "docs/privacy.md",
+      "engineering/contracts/explanation.schema.json"
+    ],
+    "task": "Inspect trace boundaries and audit persistence. Link receipts, policy, artifacts and postings under scoped read checks.",
+    "gates": [
+      "C434",
+      "C435"
+    ],
+    "deliverable": "Evidence bundle for W16",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W17",
+    "title": "Performance & Concurrency Benchmark",
+    "depends": [
+      "W15",
+      "W16"
+    ],
+    "inputs": [
+      "engineering/docs/operations.md",
+      "engineering/contracts/benchmark.schema.json"
+    ],
+    "task": "Identify load drivers and telemetry. Run reproducible cold and hot ancestor matrices with failure injection.",
+    "gates": [
+      "C436",
+      "C437"
+    ],
+    "deliverable": "Evidence bundle for W17",
+    "status": "PLANNED"
+  },
+  {
+    "id": "W18",
+    "title": "Migration & Deployment Strategy",
+    "depends": [
+      "W14",
+      "W17"
+    ],
+    "inputs": [
+      "planning/road-to-0.6.md",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Inventory stored readers, active runs, subjects and deployment manifests. Rehearse isolated restore, shadow replay and rollback.",
+    "gates": [
+      "C438",
+      "C439"
+    ],
+    "deliverable": "Evidence bundle for W18",
+    "status": "PLANNED"
+  }
+]

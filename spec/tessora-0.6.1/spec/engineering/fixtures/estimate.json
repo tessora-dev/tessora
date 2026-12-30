@@ -1,0 +1,15 @@
+{
+  "plan": "sha256:12801b1e28eab6bbdfc90daa17b8a21b6abfd8a5947f9e7bd8cae288c6985014",
+  "estimated": {
+    "tokens": 210,
+    "microUSD": 285,
+    "calls": 3
+  },
+  "maximum": {
+    "tokens": 600,
+    "microUSD": 600,
+    "calls": 3
+  },
+  "price": "sha256:521060e06b4dba4a0ae2b221250b6254e6e1c76f87bd8662f6b7d6eb82912f17",
+  "expires": "2026-12-19T00:05:00Z"
+}

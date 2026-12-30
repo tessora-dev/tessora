@@ -1,0 +1,6 @@
+{
+  "capability": "settle@1.0.0",
+  "effect": "protected",
+  "adapter": "sha256:e01d29c775ceb4299293cd2ef827ac38294aabeac0e66bc57084fd341460b8c6",
+  "profile": "test"
+}

@@ -1,0 +1,219 @@
+{
+  "date": "2026-12-20",
+  "server": "16.15",
+  "ddl": {
+    "storage/050-profile.sql": "ab14815e854affb0291baa106afe9670bcbd5207af61f16dee4b8336015211fc",
+    "registry/storage/053-registry.sql": "0b148cd83b2ddcf056fb211c1f71a3d10e7c85f46d31f19375cfe2bf4667db93",
+    "dynamic/storage/054-dynamic.sql": "52688a48892fdae6e817c3cf200aa72bcf4d890849bf6ac311f388d9d38ea5bf",
+    "storage/055-integrity.sql": "f10b522e157e6ed697d437eb1033357076968eb805fdba8ad5df5e7e236220d7",
+    "storage/060-engineering.sql": "5094a2235cef2edbfa0093137d95543bba4a0fae2e644c4c12b36e3cad7eb5fe"
+  },
+  "serviceLogins": [
+    "svc_agent",
+    "svc_audit",
+    "svc_case",
+    "svc_catalog",
+    "svc_directory",
+    "svc_funding",
+    "svc_metering",
+    "svc_planner",
+    "svc_registry",
+    "svc_scheduler"
+  ],
+  "columns": 479,
+  "forcedRlsTables": 55,
+  "denials": 53,
+  "probes": [
+    {
+      "index": 1,
+      "role": "m2_registry",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 2,
+      "role": "m2_registry",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 3,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 4,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 5,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 6,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 7,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 8,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 9,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 10,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 11,
+      "role": "m2_agent",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 12,
+      "role": "m2_agent",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 13,
+      "role": "m2_agent",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 14,
+      "role": "m2_agent",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 15,
+      "role": "m2_agent",
+      "observedSqlstate": "42501"
+    },
+    {
+      "index": 16,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 17,
+      "role": "m2_agent",
+      "observedSqlstate": "42501"
+    },
+    {
+      "index": 18,
+      "role": "m2_funding",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 19,
+      "role": "m2_metering",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 20,
+      "role": "m2_agent",
+      "observedSqlstate": "42501"
+    },
+    {
+      "index": 21,
+      "role": "m2_funding",
+      "observedSqlstate": "42501"
+    },
+    {
+      "index": 22,
+      "role": "m2_registry",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 23,
+      "role": "m2_registry",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 24,
+      "role": "m2_registry",
+      "observedSqlstate": "42501"
+    },
+    {
+      "index": 25,
+      "role": "m2_directory",
+      "observedSqlstate": "42501"
+    },
+    {
+      "index": 26,
+      "role": "m2_directory",
+      "observedSqlstate": "42501"
+    },
+    {
+      "index": 27,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 28,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 29,
+      "role": "m2_case",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 30,
+      "role": "m2_agent",
+      "observedSqlstate": "42501"
+    },
+    {
+      "index": 31,
+      "role": "m2_metering",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 32,
+      "role": "m2_metering",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 33,
+      "role": "m2_metering",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 34,
+      "role": "m2_metering",
+      "observedSqlstate": "23514"
+    },
+    {
+      "index": 35,
+      "role": "m2_metering",
+      "observedSqlstate": "23514"
+    }
+  ],
+  "additional": [
+    "bundle triage 23514",
+    "stale tick 23514",
+    "duplicate tick waited then 23505",
+    "barrier excluded then released",
+    "suspended to paused 23514",
+    "wrong owner 23503",
+    "orphan posting 23514",
+    "fourth 100 reserve 23514",
+    "missing allocation 23503",
+    "incorrect root generation 23514",
+    "rollback unblocked contender and immediate constraints passed",
+    "sibling overspend waited then 23514"
+  ],
+  "runtime": "NOT_RUN",
+  "independent": false
+}

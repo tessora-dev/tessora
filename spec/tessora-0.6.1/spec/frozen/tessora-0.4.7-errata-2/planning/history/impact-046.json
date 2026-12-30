@@ -1,0 +1,194 @@
+[
+  {
+    "id": "D46-01",
+    "change": "Protected write workflow",
+    "root": "examples/publish.yaml",
+    "review": "C45-01",
+    "affectedTickets": [
+      "K01",
+      "F12"
+    ],
+    "regenerate": "reverse dependency closure plus embedded copies",
+    "compatibility": "New isolated fixture only",
+    "gate": "C193",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-02",
+    "change": "Signed fixture chain",
+    "root": "examples/publish-release.json",
+    "review": "C45-01",
+    "affectedTickets": [
+      "K05",
+      "F12"
+    ],
+    "regenerate": "reverse dependency closure plus embedded copies",
+    "compatibility": "New isolated fixture only",
+    "gate": "C194",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-03",
+    "change": "Digest consistency",
+    "root": "contracts/cross-contract-invariants.json",
+    "review": "C45-02",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "reverse dependency closure plus embedded copies",
+    "compatibility": "Reissue affected fixtures and signatures",
+    "gate": "C195",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-04",
+    "change": "Dependency graph",
+    "root": "contracts/fixture-dependencies.json",
+    "review": "C45-02",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "reverse dependency closure plus embedded copies",
+    "compatibility": "Reissue affected fixtures and signatures",
+    "gate": "C196",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-05",
+    "change": "Semantic invariants",
+    "root": "acceptance/negative.json",
+    "review": "C45-02",
+    "affectedTickets": [
+      "F05",
+      "F12"
+    ],
+    "regenerate": "reverse dependency closure plus embedded copies",
+    "compatibility": "Reissue affected fixtures and signatures",
+    "gate": "C197",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-06",
+    "change": "Retention permissions",
+    "root": "acceptance/retention-batch.sql",
+    "review": "C45-03",
+    "affectedTickets": [
+      "F11",
+      "F12"
+    ],
+    "regenerate": "operator schemas, SQL probes and acceptance evidence",
+    "compatibility": "Fresh least-privilege grant set",
+    "gate": "C198",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-07",
+    "change": "Targeted holds",
+    "root": "contracts/retention-hold.schema.json",
+    "review": "C45-04",
+    "affectedTickets": [
+      "F11",
+      "F12"
+    ],
+    "regenerate": "operator schemas, SQL probes and acceptance evidence",
+    "compatibility": "Breaking hold input and storage. Explicit classification required",
+    "gate": "C199",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-08",
+    "change": "Credential availability",
+    "root": "examples/credential-policy.json",
+    "review": "C45-05",
+    "affectedTickets": [
+      "X01",
+      "F12"
+    ],
+    "regenerate": "operator schemas, SQL probes and acceptance evidence",
+    "compatibility": "Operator profile change, protocol unchanged",
+    "gate": "C200",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-09",
+    "change": "Issuer outage recovery",
+    "root": "docs/maintenance.md",
+    "review": "C45-05",
+    "affectedTickets": [
+      "X04",
+      "F12"
+    ],
+    "regenerate": "operator schemas, SQL probes and acceptance evidence",
+    "compatibility": "Operator profile change, protocol unchanged",
+    "gate": "C201",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-10",
+    "change": "Partition lifecycle",
+    "root": "docs/006-operations.sql",
+    "review": "C45-06",
+    "affectedTickets": [
+      "F11",
+      "F12"
+    ],
+    "regenerate": "operator schemas, SQL probes and acceptance evidence",
+    "compatibility": "Installation and maintenance plan change",
+    "gate": "C202",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-11",
+    "change": "Maintenance responsibilities",
+    "root": "examples/maintenance-policy.json",
+    "review": "C45-06",
+    "affectedTickets": [
+      "X04",
+      "F12"
+    ],
+    "regenerate": "operator schemas, SQL probes and acceptance evidence",
+    "compatibility": "Installation and maintenance plan change",
+    "gate": "C203",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-12",
+    "change": "Golden history coverage",
+    "root": "acceptance/golden-matrix.json",
+    "review": "C45-01",
+    "affectedTickets": [
+      "K02",
+      "F12"
+    ],
+    "regenerate": "reverse dependency closure plus embedded copies",
+    "compatibility": "New isolated fixture only",
+    "gate": "C204",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-13",
+    "change": "Change impact analysis",
+    "root": "planning/change-impact.json",
+    "review": "C45-02",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "reverse dependency closure plus embedded copies",
+    "compatibility": "Reissue affected fixtures and signatures",
+    "gate": "C205",
+    "evidence": "OPEN"
+  },
+  {
+    "id": "D46-14",
+    "change": "AI readiness gate",
+    "root": "planning/readiness.json",
+    "review": "C45-01",
+    "affectedTickets": [
+      "F12"
+    ],
+    "regenerate": "reverse dependency closure plus embedded copies",
+    "compatibility": "New isolated fixture only",
+    "gate": "C206",
+    "evidence": "OPEN"
+  }
+]

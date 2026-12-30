@@ -1,0 +1,655 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "enum": [
+        "tessora.io/v1alpha3"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+    },
+    "inputs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Za-z0-9]{0,63}$"
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Za-z0-9]{0,63}$"
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "start"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 0,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "end"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "bind": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^(?:inputs|steps[.][a-z][a-z0-9_-]{0,62})(?:[.][a-z][a-z0-9_-]{0,62})+$"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs",
+              "bind"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "join"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "task"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "uses": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+              },
+              "bind": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(?:inputs|steps[.][a-z][a-z0-9_-]{0,62})(?:[.][a-z][a-z0-9_-]{0,62})+$"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "literal": {}
+                      },
+                      "required": [
+                        "literal"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "grant": {
+                "type": "string",
+                "pattern": "^(?:inputs|steps[.][a-z][a-z0-9_-]{0,62})(?:[.][a-z][a-z0-9_-]{0,62})+$"
+              },
+              "limits": {
+                "type": "object",
+                "properties": {
+                  "overallSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "queueSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "attemptSeconds": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 86400
+                  },
+                  "maxAttempts": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  "maxParallel": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1024
+                  },
+                  "maxTokens": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "maxMicroUSD": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "recoveryAllowance": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  }
+                },
+                "required": [],
+                "additionalProperties": false,
+                "minProperties": 1
+              },
+              "priority": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs",
+              "uses",
+              "bind"
+            ],
+            "additionalProperties": false,
+            "description": "After manifest resolution the compiler enforces a single distinct grant consumer for each protected approval.",
+            "$comment": "Resolve the pinned manifest before checking required grant and consumer cardinality."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "human"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "role": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^(?:inputs|steps[.][a-z][a-z0-9_-]{0,62})(?:[.][a-z][a-z0-9_-]{0,62})+$"
+              },
+              "quorum": {
+                "const": 1
+              },
+              "slaSeconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 2592000
+              },
+              "delegation": {
+                "const": false
+              },
+              "decisions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "approve",
+                    "reject"
+                  ]
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs",
+              "role",
+              "target",
+              "quorum",
+              "slaSeconds",
+              "delegation",
+              "decisions"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "signal"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*$"
+              },
+              "correlation": {
+                "type": "string",
+                "pattern": "^(?:inputs|steps[.][a-z][a-z0-9_-]{0,62})(?:[.][a-z][a-z0-9_-]{0,62})+$"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 10000,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "deadlineSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "payload": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Za-z0-9]{0,63}$"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs",
+              "name",
+              "correlation",
+              "sources",
+              "deadlineSeconds",
+              "payload"
+            ],
+            "additionalProperties": false,
+            "$comment": "The active profile restricts names and payloads during semantic validation."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "assertion"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*$"
+              },
+              "correlation": {
+                "type": "string",
+                "pattern": "^(?:inputs|steps[.][a-z][a-z0-9_-]{0,62})(?:[.][a-z][a-z0-9_-]{0,62})+$"
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 10000,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "deadlineSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "payload": {
+                "type": "string",
+                "pattern": "^[A-Z][A-Za-z0-9]{0,63}$"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs",
+              "name",
+              "correlation",
+              "sources",
+              "deadlineSeconds",
+              "payload"
+            ],
+            "additionalProperties": false,
+            "$comment": "The active profile restricts names and payloads during semantic validation."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "map"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "items": {
+                "type": "string",
+                "pattern": "^(?:inputs|steps[.][a-z][a-z0-9_-]{0,62})(?:[.][a-z][a-z0-9_-]{0,62})+$"
+              },
+              "itemKey": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "child": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+              },
+              "maxConcurrency": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              "project": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "minProperties": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs",
+              "items",
+              "itemKey",
+              "child",
+              "maxConcurrency"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "timer"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs",
+              "seconds"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "agent"
+                ]
+              },
+              "needs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "maxItems": 256,
+                "uniqueItems": true,
+                "minItems": 1
+              },
+              "uses": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+              },
+              "bind": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "pattern": "^(?:inputs|steps[.][a-z][a-z0-9_-]{0,62})(?:[.][a-z][a-z0-9_-]{0,62})+$"
+                }
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*@(?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)[.](?:0|[1-9][0-9]*)$"
+                },
+                "maxItems": 10000,
+                "uniqueItems": true
+              },
+              "turns": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "tokens": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "microUSD": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "needs",
+              "uses",
+              "bind",
+              "tools",
+              "turns",
+              "tokens",
+              "microUSD"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "maxItems": 256,
+      "uniqueItems": true,
+      "minItems": 2
+    }
+  },
+  "required": [
+    "apiVersion",
+    "name",
+    "inputs",
+    "outputs",
+    "nodes"
+  ],
+  "additionalProperties": false
+}

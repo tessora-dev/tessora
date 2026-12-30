@@ -1,0 +1,14 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "run": "r",
+  "effect": "eff1",
+  "version": 3,
+  "task": "pay",
+  "epoch": 2,
+  "operationKey": "sha256:5d62993fb260b7b4a4c6a0e40c8546b318f3e1b5325c0ba3a3ca16aad1312834",
+  "intentDigest": "sha256:c5a942053b7faa44774e4d2a88e10f39701245c8f56942f6a210312b153603d7",
+  "state": "CONFIRMED",
+  "receipt": "receipt-001",
+  "recordedAt": "2026-12-19T00:01:01Z"
+}

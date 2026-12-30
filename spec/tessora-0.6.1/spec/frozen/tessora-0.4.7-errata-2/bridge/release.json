@@ -1,0 +1,11 @@
+{
+  "edition": "0.4.7",
+  "errata": 2,
+  "profile": "bridge-v1",
+  "baseZipSha256": "26b9896a37fcc7ee2668d263e584cbce83650cf9c2a64dbe26cadbf753f58550",
+  "inheritedFreeze": "sha256:1aae0ac419530ff716e700be54626a19565445a8c24b83aabd86be781ed5095d",
+  "contract": "sha256:16c086b18bb6551519558bed8b6085de7ecf101224002814b2977413d4d8b022",
+  "authority": "sha256:5c4c1f46811ab69fd473c276d785b1a39c0adabf14fab7f866b9f2e5c3a72552",
+  "ddl": "a83a991da25b6d1492bcde29cdc0a5f4fe6633bd0ad82a7ddc19fd0be635ba4f",
+  "runtimeEvidence": "NOT_RUN"
+}

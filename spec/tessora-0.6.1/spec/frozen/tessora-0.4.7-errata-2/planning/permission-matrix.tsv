@@ -1,0 +1,8 @@
+role	allowed_probe	forbidden_probe	expected_denial
+tessora_kernel	Lock scope and generation, insert binding and pulse and head. Insert scoped profile and recovery decision	Update namespace or desired generation payload. Update recovery_decisions	42501
+tessora_controller	Lock scopes and provision approved manifest, worker_sets and broker_names	Change live task state or reserved capacity usage	42501
+tessora_directory	Select assigned directory rows and append matching audit	Select another reader's assignment	zero rows
+tessora_effect	Read scoped binding columns, lock live task and run, append owner effect history. Insert scoped lookup slot	Insert kernel history or write task epoch. Insert recovery_decisions	42501
+tessora_reconcile	Read audited grant history in owner scope	Update effects or insert confirmations	42501
+tessora_issuer	Publish resource head and place hold. Insert scoped anchored hold	Delete an issued resource or consume an approval. Change anchor_revision	42501
+tessora_retention	Discover own latest assignment, append scan audit and batch 5000 eligible parent keys	Read pulse response, delete receipts or access a leaf directly	42501

@@ -1,0 +1,116 @@
+[
+  {
+    "id": "54B1",
+    "requires": [
+      "53B5"
+    ],
+    "deliverables": [
+      "Human and agent authors",
+      "Dynamic generation",
+      "Ephemeral execution",
+      "Mode isolation"
+    ],
+    "gates": [
+      "C346",
+      "C347",
+      "C348",
+      "C349"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "54B2",
+    "requires": [
+      "54B1"
+    ],
+    "deliverables": [
+      "Boundary contract",
+      "Non-amplification",
+      "Delegation provenance",
+      "Recursion"
+    ],
+    "gates": [
+      "C350",
+      "C351",
+      "C352",
+      "C353"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "54B3",
+    "requires": [
+      "54B2"
+    ],
+    "deliverables": [
+      "Resource accounting",
+      "Agent creation",
+      "Ownership",
+      "Discovery reuse"
+    ],
+    "gates": [
+      "C354",
+      "C355",
+      "C356",
+      "C357"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "54B4",
+    "requires": [
+      "54B3"
+    ],
+    "deliverables": [
+      "Admission",
+      "Immutable replanning",
+      "Classification",
+      "Network isolation"
+    ],
+    "gates": [
+      "C358",
+      "C359",
+      "C360",
+      "C361"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "54B5",
+    "requires": [
+      "54B4"
+    ],
+    "deliverables": [
+      "Approval escalation",
+      "Cross-namespace execution",
+      "External A2A handoff",
+      "MCP boundary"
+    ],
+    "gates": [
+      "C362",
+      "C363",
+      "C364",
+      "C365"
+    ],
+    "status": "DESIGN_ONLY"
+  },
+  {
+    "id": "54B6",
+    "requires": [
+      "54B5"
+    ],
+    "deliverables": [
+      "Execution lineage",
+      "Adversarial suite",
+      "Lifecycle fencing",
+      "Recovery gate"
+    ],
+    "gates": [
+      "C366",
+      "C367",
+      "C368",
+      "C369"
+    ],
+    "status": "DESIGN_ONLY"
+  }
+]
