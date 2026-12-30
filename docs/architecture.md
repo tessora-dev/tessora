@@ -152,8 +152,8 @@ to be retired. No server or worker links them.
 | Package | What it is | Decision |
 |---|---|---|
 | `internal/shadow` | A simulation of the specification's kernel, with the case-to-run Bridge | Retired. Removed on 30 December 2026 |
-| `internal/dataflow` | Parser, compiler and editor for the `dataflow-1` source format. It admits and runs nothing. The running line has had its own typed dataflow since 0.24.0 | Retire |
-| `internal/m2` | Case, human, budget, agent and audit services on their own database | Retire the package. Keep its capabilities, split as below |
+| `internal/dataflow` | Parser, compiler and editor for the `dataflow-1` source format. It admits and runs nothing. The running line has had its own typed dataflow since 0.24.0 | Retire with `internal/floweditor`, decided after phase 4 |
+| `internal/m2` | Case, human, budget, agent and audit services on their own database | Retired. The package is removed and its capabilities are kept as work items, split as below. Its last source is at commit `9bfd197` |
 
 **Capabilities of `internal/m2`.** All of them are wanted. They are not all plugins.
 

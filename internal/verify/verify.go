@@ -1,4 +1,4 @@
-// Package verify checks edition inputs offline unless an isolated local driver is explicitly selected.
+// Package verify checks edition inputs offline.
 package verify
 
 import (
@@ -150,10 +150,10 @@ func execute(s string, o options, ev object) (r result) {
 			if o.driver == "" {
 				blocked("replay_unavailable")
 			}
-			liveSuite(s, o, f, ev)
+			liveSuite(s, o, f)
 		})
 	case "database", "authority", "integration":
-		liveSuite(s, o, f, ev)
+		liveSuite(s, o, f)
 	}
 	return result{0, "verified"}
 }
@@ -362,12 +362,12 @@ func Run(args []string, out, stderr io.Writer, apps ...driver.Profile) int {
 		flags.StringVar(&o.attestation, "attestation", "", "candidate attestation (hex)")
 		flags.StringVar(&o.pin, "trust-sha256", "", "trusted document digest")
 	case "database", "authority":
-		flags.StringVar(&o.driver, "database", "", "docker-local runs the trusted checkout on a fresh database")
+		flags.StringVar(&o.driver, "database", "", "docker-local, whose driver is retired")
 	case "histories", "integration":
 		if s == "histories" {
 			flags.StringVar(&o.correction, "schedule-correction", "", "explicitly apply "+correctionID+" after strict replay")
 		}
-		flags.StringVar(&o.driver, "sandbox", "", "docker-local runs the trusted checkout in isolation")
+		flags.StringVar(&o.driver, "sandbox", "", "docker-local, whose driver is retired")
 	}
 	var dest *reportTarget
 	if flags.Parse(args[1:]) == nil && flags.NArg() == 0 && (o.correction == "" || o.correction == correctionID) {

@@ -33,10 +33,10 @@ On `main`, dispatch and results use JetStream, and claim, renewal and agent work
 | Missing | Not found on either line |
 | Not compared | Not examined in this review |
 
-**Decided 30 December 2026.** The running line is the base. `internal/shadow` was
-removed that day. `internal/dataflow` and `internal/m2` are to be retired and are still in
-the tree, so an "Isolated only" verdict that rests on one of them does not mean the
-isolated code is the way forward. See
+**Decided 30 December 2026.** The running line is the base. `internal/shadow` and
+`internal/m2` are removed. `internal/dataflow` is to be retired and is still in the tree,
+so an "Isolated only" verdict that rests on it does not mean the isolated code is the way
+forward. See
 [scope decisions](architecture.md#scope-decisions-of-30-december-2026).
 
 ## What each binary links
@@ -49,7 +49,6 @@ From `go list -deps ./cmd/<name>`.
 | `cmd/control` (Kubernetes) | `internal/kernel`, `internal/store`, `internal/transport` | none |
 | `cmd/worker`, `cmd/pack-worker` | `sdk/go` | none |
 | `cmd/tessora` | compiler and validation | `internal/verify`, `internal/native`, used by `verify` and `check-history-profile` |
-| `cmd/m2-migrate` | none | `internal/m2`, `internal/dataflow`, `internal/native` |
 
 ## Worker and control-plane transport
 
@@ -123,12 +122,12 @@ from. Moving `main` to NATS means building the server side against the live stor
 
 | Subject | `main` | Verdict |
 |---|---|---|
-| M2 case, human and decision services | The server runs its own `wf/v1` human tasks and cases. The specification version lives in `internal/m2` and its own database | Isolated only |
-| Hierarchical budgets | Two fixed levels, namespace and case ([`budget.go`](../internal/store/budget.go)) | Diverges. Isolated only in `internal/m2` |
-| Host preparation and lifecycle | Not in the server | Isolated only |
+| M2 case, human and decision services | The server runs its own `wf/v1` human tasks and cases. The isolated specification version (`internal/m2`) was removed. Its capabilities are work items | Diverges |
+| Hierarchical budgets | Two fixed levels, namespace and case ([`budget.go`](../internal/store/budget.go)) | Diverges |
+| Host preparation and lifecycle | Not in the server | Missing |
 | Typed dataflow, `dataflow-1` | The server has a separate dataflow from 0.24.0. `internal/dataflow` is not linked into it | Diverges. Isolated only |
-| Registry, dynamic and integrity profiles | Not in the server | Isolated only. Coverage of each profile's scenarios not compared |
-| Release verifier | `tessora verify`, seven suites | Partial. The offline checks work. `integration` and the live part of `histories` report `driver_retired`, because they ran `internal/shadow`. `database` and `authority` run `internal/m2` and end with it |
+| Registry, dynamic and integrity profiles | Not in the server | Missing. `internal/verify` still checks their fixtures offline |
+| Release verifier | `tessora verify`, seven suites | Partial. The offline checks work. `database`, `authority`, `integration` and the live part of `histories` report `driver_retired`, because they ran `internal/m2` and `internal/shadow` |
 
 ## Deployment
 
@@ -164,6 +163,6 @@ records claims promotion into the server.
 |---|---|
 | W10 Worker SDK and Runtime, W11 NATS integration | Worker half isolated only, in `sdk/go/native`. Controller half missing. See the transport table |
 | W09 Kernel reconciliation and Bridge | Missing. The isolated version was removed |
-| W02, W03, W04, W05, W13, W15 | Isolated only in `internal/m2`, `internal/dataflow`, `internal/floweditor` |
+| W02, W03, W04, W05, W13, W15 | Authoring isolated only in `internal/dataflow` and `internal/floweditor`. The rest was in `internal/m2` and is removed |
 | W06, W07, W08 | Delivered as tooling: `tessora verify`, `tests/parity.py` |
 | W12, W14, W16, W17, W18 | Not compared. See [Phase 3](../design/phase3/Execution.md), [Phase 5](../design/phase5/Authoring.md), [Phase 6](../design/phase6/Operations.md) |

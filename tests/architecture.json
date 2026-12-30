@@ -1,10 +1,7 @@
 {
-  "fixture_binaries": {
-    "cmd/m2-migrate": "Installs internal/m2 in a disposable database. Leaves with internal/m2."
-  },
+  "fixture_binaries": {},
   "unlinked": {
-    "internal/dataflow": "Retired. Removed with internal/m2 once every row of the M2 capability list has a work item.",
-    "internal/m2": "Retired. Removed once every row of the M2 capability list has a work item.",
+    "internal/dataflow": "Retired. internal/floweditor and examples/research use it, so it leaves with them after phase 4.",
     "internal/floweditor": "Used by examples/research only. The owner decides after phase 4.",
     "internal/rollout": "Restore rehearsal exercised by tests/restore.sh. No binary performs it yet."
   },

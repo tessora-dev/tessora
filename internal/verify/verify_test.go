@@ -106,6 +106,8 @@ func TestEdition(t *testing.T) {
 	runSuite(t, "database", root, 2, "isolated_driver_required", "--database", "unsafe")
 	runSuite(t, "integration", root, 2, "isolated_driver_required", "--sandbox", "unsafe")
 	runSuite(t, "integration", root, 2, "driver_retired", "--sandbox", "docker-local")
+	runSuite(t, "database", root, 2, "driver_retired", "--database", "docker-local")
+	runSuite(t, "authority", root, 2, "driver_retired", "--database", "docker-local")
 	runSuite(t, "authority", root, 2, "authority_driver_unavailable")
 	runSuite(t, "integration", root, 2, "sandbox_driver_unavailable")
 	// Use a separate physical copy. Even refreshing both manifests cannot
@@ -196,21 +198,6 @@ func TestSemanticControls(t *testing.T) {
 	if count != 73 {
 		t.Fatalf("coverage %d", count)
 	}
-}
-
-func TestLiveObservationSources(t *testing.T) {
-	key := "sha256:" + strings.Repeat("a", 64)
-	projection := "scripted reference history " + key + "\n"
-	if oneObservation(reference, projection) != key {
-		t.Fatal("wrong evidence")
-	}
-	fails(t, "duplicate_observation", func() { oneObservation(reference, projection+projection) })
-	defer func() {
-		if p := recover(); p != (result{2, "missing_observation"}) {
-			t.Fatal("missing observation", p)
-		}
-	}()
-	oneObservation(reference, "scripted reference history\n")
 }
 
 func TestReportResolvesBeforeValidation(t *testing.T) {

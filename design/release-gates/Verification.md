@@ -1,5 +1,10 @@
 # Phase 6 release gates · Issue 1 follow-up
 
+> Since 30 December 2026 the `database`, `authority` and `integration` suites and the live
+> part of `histories` report `driver_retired` (exit 2). They ran `internal/m2` and
+> `internal/shadow`, which are removed. To repeat the live procedure below, check out
+> commit `9bfd197`.
+
 Base commit `34ea6e5cf5342f8f80665bfbd6526c29466b3099` preserves [the original decision](../phase6/Operations.md). **Keep deployment closed.** This follow-up changes the local verifier and its test harness. The core, migrations, runtime, routes, application code and external specification are unchanged.
 
 ## 0.6.3 internal candidate
