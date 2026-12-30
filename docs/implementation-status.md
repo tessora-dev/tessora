@@ -54,17 +54,19 @@ Target: [execution plane](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata
 Runtime wire states that in native mode the worker operations are not sent over HTTP and
 that there is no automatic HTTP fallback.
 
-**Owner's intended shape (diagram, 30 December 2026).** A worker pod holds the worker
-process with the embedded SDK and a Runtime sidecar. The SDK talks REST to the sidecar
-inside the pod. Only the sidecar connects to NATS, and NATS is the only path to the
-control plane. So HTTP from the SDK is intended, provided it stops at the sidecar. What
-`main` gets wrong is the other end of that call and the missing sidecar: the SDK calls
-the control plane directly over HTTP and holds its own JetStream connection. In the rows
-below, "NATS" in the specification column means the sidecar's connection, not the SDK's.
+**Owner's intended shape (diagram, corrected by the owner, 30 December 2026).** A worker
+pod holds the worker process with the embedded SDK and a Runtime sidecar. The SDK has
+two paths, and both end at NATS: REST to the sidecar inside the pod, which connects to
+NATS, and a direct NATS connection of its own. NATS is the only path to the Controller.
+Nothing in the pod calls the Controller over HTTP.
 
-Open decision: the diagram shows the SDK calling the sidecar, while the specification
-describes the Runtime calling a local handler. The architecture review decides which
-side initiates.
+Measured against that, `main` has two faults. There is no sidecar. And the SDK calls the
+control plane directly over HTTP to claim and renew. The SDK's own JetStream connection
+is not a fault in itself.
+
+Open decisions: which operations go through the sidecar and which go from the SDK
+straight to NATS, and whether the SDK calls the sidecar, as drawn, or the Runtime calls a
+local handler, as the specification describes. The architecture review decides both.
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
@@ -123,7 +125,7 @@ the server side against the live store, not enabling existing code.
 | Subject | `main` | Verdict |
 |---|---|---|
 | Kubernetes composition | `cmd/control` mounts execution, claim and renew only ([`http.go`](../internal/transport/http.go)). Studio, OIDC, webhooks, object storage and multi-tenant dispatch exist only in the lab server `cmd/server` | Partial |
-| Runtime sidecar and standalone modes | No Runtime process exists. The SDK does the sidecar's job itself, with HTTP to the control plane and its own JetStream connection | Missing |
+| Runtime sidecar and standalone modes | No Runtime process exists. The SDK calls the control plane over HTTP where a sidecar or NATS should be | Missing |
 | Production deployment | No record claims one | Missing |
 
 ## Why the drift happened

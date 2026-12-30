@@ -7,7 +7,7 @@ Tessora is a native distributed workflow platform built on Go, PostgreSQL and NA
 ## Where the project stands
 
 - The **target design** is the [v0.6.1 specification](spec/README.md), vendored read-only under `spec/`.
-- **`main` is at release 0.48.0** of the `wf/v1` line. It is a working lab system that grew from the 0.1 baseline. It does not yet implement the specification's kernel or Bridge, and it has no Runtime sidecar. In the intended design the worker SDK talks REST to a sidecar in its own pod and only the sidecar connects to NATS. Today the SDK calls the control plane directly over HTTP to claim and renew.
+- **`main` is at release 0.48.0** of the `wf/v1` line. It is a working lab system that grew from the 0.1 baseline. It does not yet implement the specification's kernel or Bridge, and it has no Runtime sidecar. In the intended design the worker SDK reaches NATS directly or through REST to a sidecar in its own pod, and nothing in the pod calls the Controller over HTTP. Today the SDK calls the control plane directly over HTTP to claim and renew.
 - [Implementation status](docs/implementation-status.md) lists every known difference.
 
 No production deployment or public release is claimed.
