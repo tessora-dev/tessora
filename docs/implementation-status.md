@@ -33,11 +33,11 @@ On `main`, dispatch and results use JetStream, and claim, renewal and agent work
 | Missing | Not found on either line |
 | Not compared | Not examined in this review |
 
-**Decided 30 December 2026.** The running line is the base. `internal/shadow`,
-`internal/dataflow` and `internal/m2` are to be retired, so an "Isolated only" verdict
-that rests on one of them no longer means the isolated code is the way forward. See
-[scope decisions](architecture.md#scope-decisions-of-30-december-2026). The packages are
-still in the tree at the time of writing.
+**Decided 30 December 2026.** The running line is the base. `internal/shadow` was
+removed that day. `internal/dataflow` and `internal/m2` are to be retired and are still in
+the tree, so an "Isolated only" verdict that rests on one of them does not mean the
+isolated code is the way forward. See
+[scope decisions](architecture.md#scope-decisions-of-30-december-2026).
 
 ## What each binary links
 
@@ -48,7 +48,7 @@ From `go list -deps ./cmd/<name>`.
 | `cmd/server` (lab) | `internal/kernel`, `internal/store`, `internal/transport`, `examples/procurement` | none |
 | `cmd/control` (Kubernetes) | `internal/kernel`, `internal/store`, `internal/transport` | none |
 | `cmd/worker`, `cmd/pack-worker` | `sdk/go` | none |
-| `cmd/tessora` | compiler and validation | `internal/shadow`, `internal/native`, used by `validate --profile` and `verify` |
+| `cmd/tessora` | compiler and validation | `internal/verify`, `internal/native`, used by `verify` and `check-history-profile` |
 | `cmd/m2-migrate` | none | `internal/m2`, `internal/dataflow`, `internal/native` |
 
 ## Worker and control-plane transport
@@ -83,14 +83,14 @@ records the revision. Its contracts are not written yet.
 |---|---|---|---|
 | Work dispatch | JetStream, `ts.v1.{tenant}.{namespace}.work.{pool}.{class}`, hashed stream and consumer names, MaxAckPending twice the slots | JetStream stream `WORK`, `cmd.v1.{tenant}.{pool}.pure`, no namespace token, MaxAckPending fixed at 2 ([`broker.go`](../internal/transport/broker.go)) | Partial |
 | Result | JetStream, `result.{worker}.{instance}.{session}`, signed result envelope, no age eviction of outstanding messages | JetStream stream `RESULTS`, `evt.v1.{tenant}.{pool}.result`, unsigned JSON, 24-hour MaxAge ([`worker.go`](../sdk/go/worker.go)) | Partial |
-| Claim | Signed NATS RPC | HTTP `POST /v1/namespaces/{ns}/tasks/{id}/claim` | Diverges. Isolated only on NATS |
-| Renew | Signed NATS RPC with sequenced pulses | HTTP `POST .../tasks/{id}/renew` every 20 seconds | Diverges. Isolated only on NATS |
-| Cancellation | JetStream durable per session, `cancel_ack` RPC, `CANCEL_PENDING` until stop is proven | No cancellation message. A worker learns of it when the next renewal is refused | Missing. Isolated only on NATS |
+| Claim | Signed NATS RPC | HTTP `POST /v1/namespaces/{ns}/tasks/{id}/claim` | Diverges. The NATS version is missing, only its message format is in `internal/native` |
+| Renew | Signed NATS RPC with sequenced pulses | HTTP `POST .../tasks/{id}/renew` every 20 seconds | Diverges. The NATS version is missing, only its message format is in `internal/native` |
+| Cancellation | JetStream durable per session, `cancel_ack` RPC, `CANCEL_PENDING` until stop is proven | No cancellation message. A worker learns of it when the next renewal is refused | Missing |
 | Progress | Core NATS hint | None | Missing |
-| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | None | Missing. `sync` isolated only |
+| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | None | Missing |
 | Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | None. Workers present a static session token or a staging certificate | Missing |
 | Release, stage, complete, begin, effect_status, artifact_access | Signed NATS RPC | Not compared in detail. No NATS RPC exists for them | Diverges or missing |
-| Adapter call journal | `call_read`, `call_update` | None | Isolated only |
+| Adapter call journal | `call_read`, `call_update` | None | Missing. Only the message format is in `internal/native` |
 | Agent workers | Same Runtime boundary | HTTP `POST .../agent/claim` and `.../agent/complete`. The server pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`tessora.py`](../sdk/python/tessora.py)) | Diverges |
 | Broker identity | Per-identity subject ACLs and private reply subjects | Not compared | Not compared |
 | Large bytes | Authenticated data-plane HTTP is allowed | HTTP `GET .../tasks/{id}/inputs/{port}` ([`dataflow.go`](../sdk/go/dataflow.go)) | Allowed in principle. Ticket rules not compared |
@@ -98,25 +98,24 @@ records the revision. Its contracts are not written yet.
 
 Of the 16 operations in
 [`nats-operations.json`](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/contracts/nats-operations.json),
-the specification line implements six: `sync`, `claim`, `renew`, `call_read`,
-`call_update` and `cancel_ack`. The other ten fail closed. See
-[Phase 3](../design/phase3/Execution.md).
+`internal/native` defines the message format of six: `sync`, `claim`, `renew`,
+`call_read`, `call_update` and `cancel_ack`. See [Phase 3](../design/phase3/Execution.md).
 
-**The isolated listener is a test harness, not a switchable transport.**
-[`internal/shadow/execution.go`](../internal/shadow/execution.go) accepts only tenant
-`company`, namespace `demo`, node `count` and epoch 1, and reads the frozen schema, not
-the `wf` schema that the server writes. Moving `main` to NATS therefore means building
-the server side against the live store, not enabling existing code.
+**No Controller side exists for them.** The only listener was a test harness in
+`internal/shadow`. It accepted one fixed task and read the frozen schema, not the `wf`
+schema that the server writes. It was removed on 30 December 2026. With it went the only
+tests of the worker half in [`sdk/go/native`](../sdk/go/native), which phase 2 starts
+from. Moving `main` to NATS means building the server side against the live store.
 
 ## Kernel, state and storage
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
-| Workflow source | `tessora.io/v1alpha3`, interpreter 0.4.1 | `wf/v1` ([`workflow.schema.json`](../contracts/workflow.schema.json)) | Diverges. `v1alpha3` reader isolated only |
+| Workflow source | `tessora.io/v1alpha3`, interpreter 0.4.1 | `wf/v1` ([`workflow.schema.json`](../contracts/workflow.schema.json)) | Diverges. No `v1alpha3` reader |
 | History | Revision 3 event catalog (`TaskSucceeded`, `RetryScheduled` and so on) | `wf/v1` events (`TASK_CLAIMED`, `INCIDENT_OPENED` and so on) | Diverges |
 | Retryable failure | `RESULT_PENDING` to `RETRY_WAIT`, durable timer, back to `READY`, incident on exhaustion | A worker-reported failure opens an incident at once ([`reducer.go`](../internal/kernel/reducer.go)). Only lease expiry requeues, up to three epochs ([`recovery.go`](../internal/store/recovery.go)). No `RETRY_WAIT` state | Diverges |
-| Core database | DDL 001 to 007 in one empty-store transaction, seven role groups | `design/kernel.sql` plus migrations 002 to 035 in schema `wf` | Diverges. Frozen DDL used by isolated tests only |
-| Bridge | Six routes, gates BR01 to BR06 | Not mounted | Isolated only ([Phase 4](../design/phase4/Integrity.md)) |
+| Core database | DDL 001 to 007 in one empty-store transaction, seven role groups | `design/kernel.sql` plus migrations 002 to 036 in schema `wf` | Diverges. Frozen DDL used by isolated tests only |
+| Bridge | Six routes, gates BR01 to BR06 | Not mounted | Missing. The isolated version was removed ([Phase 4 record](../design/phase4/Integrity.md)) |
 | Domain neutrality, ADR 045 | No business entities in the kernel | `internal/*` no longer imports `examples/`. `cmd/server` links `examples/procurement`. Fixture pools `echo` and `length` are named in [`leases.go`](../internal/store/leases.go) and the Go SDK | Partial |
 | Scheduling and fairness | Hierarchical weighted deficit round robin, one leader by database session lock | Weighted tenant dispatch from 0.45.0 and 0.48.0 | Not compared |
 
@@ -129,7 +128,7 @@ the server side against the live store, not enabling existing code.
 | Host preparation and lifecycle | Not in the server | Isolated only |
 | Typed dataflow, `dataflow-1` | The server has a separate dataflow from 0.24.0. `internal/dataflow` is not linked into it | Diverges. Isolated only |
 | Registry, dynamic and integrity profiles | Not in the server | Isolated only. Coverage of each profile's scenarios not compared |
-| Release verifier | `tessora verify`, seven suites | Conforms as a tool. CI marks all seven suites unverified because it has no authenticated inputs |
+| Release verifier | `tessora verify`, seven suites | Partial. The offline checks work. `integration` and the live part of `histories` report `driver_retired`, because they ran `internal/shadow`. `database` and `authority` run `internal/m2` and end with it |
 
 ## Deployment
 
@@ -163,8 +162,8 @@ records claims promotion into the server.
 
 | Workstream | State on `main` |
 |---|---|
-| W10 Worker SDK and Runtime, W11 NATS integration | Isolated only, six of 16 operations. See the transport table |
-| W09 Kernel reconciliation and Bridge | Isolated only |
+| W10 Worker SDK and Runtime, W11 NATS integration | Worker half isolated only, in `sdk/go/native`. Controller half missing. See the transport table |
+| W09 Kernel reconciliation and Bridge | Missing. The isolated version was removed |
 | W02, W03, W04, W05, W13, W15 | Isolated only in `internal/m2`, `internal/dataflow`, `internal/floweditor` |
 | W06, W07, W08 | Delivered as tooling: `tessora verify`, `tests/parity.py` |
 | W12, W14, W16, W17, W18 | Not compared. See [Phase 3](../design/phase3/Execution.md), [Phase 5](../design/phase5/Authoring.md), [Phase 6](../design/phase6/Operations.md) |

@@ -40,9 +40,8 @@ case "${1:?suite name}" in
     TESSORA_LOAD=segments lab -race -timeout 8m -run '^TestLiveFork$'
     sh tests/restore.sh ;;
   retiring)
-    # internal/m2 and internal/shadow leave together with this suite.
-    sh tests/phase5.sh
-    sh tests/shadow.sh ;;
+    # internal/m2 leaves together with this suite.
+    sh tests/phase5.sh ;;
   matrix-*)
     sh tests/matrix.sh "${1#matrix-}" ;;
   load)

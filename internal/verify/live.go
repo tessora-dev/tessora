@@ -21,6 +21,11 @@ func liveSuite(name string, o options, f files, ev object) {
 		blocked("isolated_driver_required")
 	}
 	require(digest(f["SHA256SUMS"]) == manifestPin && manifest(f, "") == 1297, "edition_manifest")
+	// Both also ran the Bridge and fork harness of internal/shadow, retired by
+	// the owner. A run without it would claim more than it observed.
+	if name == "integration" || name == "histories" {
+		blocked("driver_retired")
+	}
 	_, source, _, ok := runtime.Caller(0)
 	if !ok || !filepath.IsAbs(source) {
 		blocked("checkout_required")
@@ -36,11 +41,6 @@ func liveSuite(name string, o options, f files, ev object) {
 	for _, tool := range []string{"docker", "go", "openssl"} {
 		if _, err := exec.LookPath(tool); err != nil {
 			blocked("missing_" + tool)
-		}
-	}
-	if name == "integration" || name == "histories" {
-		if _, err := exec.LookPath("nats-server"); err != nil {
-			blocked("missing_broker")
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
@@ -88,7 +88,7 @@ func liveSuite(name string, o options, f files, ev object) {
 			panic(result{3, "driver_failure"})
 		}
 		for _, line := range strings.Split(log, "\n") {
-			if strings.Contains(line, "--- SKIP:") && !strings.Contains(line, "--- SKIP: TestJoinProcess (") && !strings.Contains(line, "--- SKIP: TestResultProcess (") {
+			if strings.Contains(line, "--- SKIP:") {
 				blocked("mandatory_skip")
 			}
 		}
@@ -101,9 +101,6 @@ func liveSuite(name string, o options, f files, ev object) {
 			summary["scriptedProjection"] = oneObservation(reference, log)
 			summary["measuredCounters"] = []string{oneObservation(deliveryCounters, log), oneObservation(budgetCounters, log)}
 		}
-		if script == "shadow.sh" {
-			summary["bridgeResponses"] = bridgeObservations(log)
-		}
 		summary["status"] = "PASS"
 	}
 	if name == "authority" {
@@ -112,40 +109,11 @@ func liveSuite(name string, o options, f files, ev object) {
 		ev["case"] = name
 	}
 	base := []string{"--- PASS: TestProfile (", "rollback + install, 55 forced RLS tables, 479 column grants and 10 role switches", "changed tenant or namespace saw zero cases", "storage 35", "C398–400", "C401–403", "C404–409", "C410–412", "C413", "C426–427", "C428–429", "C432", "C433", "rollback=false", "rollback=true"}
-	if name != "histories" {
-		run("m2.sh", "", nil, base)
-	}
+	run("m2.sh", "", nil, base)
 	if name == "database" {
 		return
 	}
 	run("m2.sh", "revoked", nil, []string{"--- PASS: TestProfile (", "C434–435", "scripted reference history sha256:", "blockedmail operations=3 approvals=0 mail=0 lookups=0", "holds={0 0 0}"})
-	if name == "authority" {
-		return
-	}
-	run("m2.sh", "approved", nil, []string{"--- PASS: TestProfile (", "scripted reference history sha256:", "scoped send and reconciliation trace sha256:", "approved operations=4 approvals=1 mail=1 lookups=1", "settled={210 285 3} holds={0 0 0}"})
-	bridge := []string{"--- PASS: TestBridgeGolden ("}
-	if name == "histories" {
-		run("shadow.sh", "", []string{"-run", "^TestBridgeGolden$"}, bridge)
-		observed, scripted := 0, 0
-		for _, r := range runs {
-			if rows, ok := r["bridgeResponses"].([]string); ok {
-				observed += len(rows)
-			}
-			if _, ok := r["scriptedProjection"]; ok {
-				scripted++
-			}
-		}
-		ev["observedHistories"], ev["scriptedHistories"] = observed, scripted
-		return
-	}
-	run("shadow.sh", "", nil, append(bridge, "--- PASS: TestBridge (", "--- PASS: TestBridgeGolden/life", "--- PASS: TestBridgeGolden/lost", "--- PASS: TestBridgeGolden/refused", "--- PASS: TestBridgeDrain (", "--- PASS: TestForkSchedules (", "--- PASS: TestProviderLoss (", "--- PASS: TestExecution (", "C423", "C424 second delivery", "C425"))
-	tests := "T23|T24|T25|T29|ShipmentProfile|ProviderCommitCrash"
-	required := []string{"--- PASS: TestT23 (", "--- PASS: TestT24 (", "--- PASS: TestT25 (", "--- PASS: TestT29 (", "--- PASS: TestShipmentProfile (", "--- PASS: TestProviderCommitCrash ("}
-	if o.candidate != "" {
-		tests += "|RouteParity"
-		required = append(required, "--- PASS: TestRouteParity (")
-	}
-	run("integration.sh", "", []string{"-v", "-run", "^Test(" + tests + ")$"}, required)
 }
 
 // Retain only the harness's bounded, typed log fields. Neither a schedule
@@ -154,7 +122,6 @@ var (
 	reference        = regexp.MustCompile(`(?m)scripted reference history (sha256:[0-9a-f]{64})$`)
 	deliveryCounters = regexp.MustCompile(`(?:approved|blockedmail) (operations=\d+ approvals=\d+ mail=\d+ lookups=\d+)\b`)
 	budgetCounters   = regexp.MustCompile(`research (reads=\d+ settled=\{\d+ \d+ \d+\} holds=\{\d+ \d+ \d+\}) `)
-	bridgeRow        = regexp.MustCompile(`(?m)observed Bridge ((life|lost|refused) rows=[1-9]\d* history=sha256:[0-9a-f]{64} tail=sha256:[0-9a-f]{64})$`)
 )
 
 func oneObservation(re *regexp.Regexp, log string) string {
@@ -164,18 +131,4 @@ func oneObservation(re *regexp.Regexp, log string) string {
 	}
 	require(len(m) == 1, "duplicate_observation")
 	return m[0][1]
-}
-
-func bridgeObservations(log string) []string {
-	var rows []string
-	seen := map[string]bool{}
-	for _, match := range bridgeRow.FindAllStringSubmatch(log, 4) {
-		require(!seen[match[2]], "duplicate_observation")
-		seen[match[2]] = true
-		rows = append(rows, match[1])
-	}
-	if !seen["life"] || !seen["lost"] || !seen["refused"] {
-		blocked("missing_observation")
-	}
-	return rows
 }

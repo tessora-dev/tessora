@@ -116,5 +116,12 @@ jobs:
       - name: Reject skipped, filtered and unselected tests
         shell: bash
         run: python3 tests/ci_gate.py check logs | tee -a "$GITHUB_STEP_SUMMARY"
+      # Speed on a hosted runner is a baseline, not a gate.
+      - name: Record the T35 smoke rate
+        if: always()
+        shell: bash
+        run: |
+          rate=$(grep -rhoE '"(tasksPerSecond|firstCompletionMs|refusedPublications)":[0-9.]+|"readyToDispatchMsP50P95P99":\[[^]]*\]' logs/log-load || true)
+          printf '\nT35 smoke, recorded only:\n%s\n' "${rate:-no report}" | tee -a "$GITHUB_STEP_SUMMARY"
       - if: needs.offline.result != 'success' || needs.suite.result != 'success'
         run: exit 1

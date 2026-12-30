@@ -142,16 +142,16 @@ editions are described in the [specification guide](../spec/README.md#revisions)
 ## Scope decisions of 30 December 2026
 
 The owner made these decisions after the architecture review. They narrow the
-specification. Code has not changed yet, so each item says what is decided and what
+specification. Code follows in separate changes, so each item says what is decided and what
 `main` holds today.
 
 **The running line is the base.** Tessora evolves from the `wf/v1` line that the server
-and workers run. Three packages written from the specification in isolation are to be
-retired. They are still in the tree and no binary links them.
+and workers run. Three packages written from the specification in isolation are retired or
+to be retired. No server or worker links them.
 
 | Package | What it is | Decision |
 |---|---|---|
-| `internal/shadow` | A simulation of the specification's kernel, with the case-to-run Bridge | Retire |
+| `internal/shadow` | A simulation of the specification's kernel, with the case-to-run Bridge | Retired. Removed on 30 December 2026 |
 | `internal/dataflow` | Parser, compiler and editor for the `dataflow-1` source format. It admits and runs nothing. The running line has had its own typed dataflow since 0.24.0 | Retire |
 | `internal/m2` | Case, human, budget, agent and audit services on their own database | Retire the package. Keep its capabilities, split as below |
 
