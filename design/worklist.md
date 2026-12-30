@@ -8,14 +8,21 @@ of what to do next. The backlog stays as the historical evidence record.
 The AgentOps v0.2 dispatch ledger (#21) and its setup PR (#22) were closed at
 the owner's request on 2026-12-30.
 
+Later the same day the owner closed the remaining dispatch issues (#12, #14,
+#15, #16 and #18, all reopenable) and withdrew the freeze directive of #1. The
+v0.6.1 specification is now the current design baseline. It is kept in the
+repository as an unmodified snapshot and is revised as a new version. Where
+code and baseline differ, the difference is recorded in
+`docs/implementation-status.md` and the owner decides which side changes.
+
 ## Working rules
 
 1. The owner sets the order. An agent does not choose the next item or start a
    new version from a "next" line in an evidence record.
 2. One item is in progress at a time. Each pull request names its item.
 3. An item is done when the behavior runs in the deployed composition
-   (`cmd/control` and the worker), matches the frozen specification, and has a
-   test that runs in hosted CI. An isolated harness alone is not done.
+   (`cmd/control` and the worker), matches the current design baseline or has
+   its difference recorded for the owner, and has a test that runs in hosted CI. An isolated harness alone is not done.
 4. If an item stops at an isolated harness, the missing mainline step stays on
    this list.
 5. Agents acting as an operator, author or signer do not count as human
@@ -25,34 +32,40 @@ the owner's request on 2026-12-30.
 
 | # | Item | Evidence of the gap | Done when |
 |---|---|---|---|
-| 1 | Put the frozen v0.6.1 specification in the repository and align the documents | `design/protocol.md` still says "Claim and renewal use HTTP". `AGENTS.md` does not mention the frozen specification | The specification is verifiable in the checkout and the documents agree with it |
-| 2 | Move worker traffic to NATS on the mainline | `sdk/go/worker.go` claims and renews over HTTP. No cancel or progress message. Agent claim and complete also use HTTP. The native runtime exists only in `internal/shadow` with fixed test scopes | Claim, renew, cancel, progress, results, registration and drain use the specified signed, scoped NATS operations |
+| 1 | Put the v0.6.1 specification in the repository and align the documents (PR #33) | `design/protocol.md` still says "Claim and renewal use HTTP". `AGENTS.md` does not mention the specification | The specification is verifiable in the checkout and the documents agree with it |
+| 2 | Build the Runtime sidecar and make the SDK speak only local REST to it | Owner's intent, restated with a drawing on 2026-12-30: the worker and its SDK call a Runtime sidecar in the same Pod over REST, and only the sidecar connects to NATS. Today `sdk/go/worker.go` holds NATS credentials itself, pulls `WORK` directly, and claims and renews over HTTP against the control API. No Runtime process exists. `internal/native` implements 6 of 16 operations in isolation with a listener fixed to tenant `company`. Agent claim and complete also use HTTP | A worker Pod runs the application and a sidecar. The application has no broker credentials and no route to the control API. Claim, renew, cancel, progress, results, registration and drain travel between sidecar and control plane over NATS, with an end-to-end test in hosted CI |
 | 3 | Wait and retry after a retryable failure | `docs/08` specifies `RETRY_WAIT`. No Go code implements it, and a reported failure opens an incident | A retryable failure requeues with bounded backoff, and a permanent one does not |
 | 4 | Resolve the parallel implementations | `cmd/server`, `cmd/control` and `cmd/worker` do not import `internal/shadow`, `internal/m2`, `internal/dataflow` or `internal/native` | Each is adopted on the mainline or retired, per owner decision D1 |
 | 5 | Run the skipped suites in hosted CI | The workflow reports `m2.sh`, `shadow.sh`, `restore.sh` and the remaining integration tests as UNVERIFIED | They run on pull requests, or the owner records why one cannot |
-| 6 | Bring the deployable control plane up to the lab server | `cmd/control` serves one tenant per deployment and only core run and task operations. Multi-tenant scheduling is only in `cmd/server` | Agreed features run on Kubernetes |
+| 6 | Bring the deployable control plane up to the lab server | `cmd/control` fixes tenant `acme`, namespace `staging` and the pools `echo` and `length`, loads no Domain Pack, and serves seven routes with no incident review. Multi-tenant scheduling is only in `cmd/server` | Agreed features run on Kubernetes |
 | 7 | Human operator and developer acceptance | Listed as the next gate in several records since 0.37.0, with no completion recorded | A person outside development completes the handbook, and a separate developer completes the kit |
 | 8 | Multi-tenant high availability with Domain Packs | `cmd/server/tenants.go` refuses extra tenants with Packs or three stream replicas | Two Pack scopes survive a broker failover, and one tenant is withdrawn under load |
 | 9 | Remaining disaster recovery | R03 passed on two physical hosts and stays open. The recovery witness shares a PostgreSQL cluster | Three independent failure domains and a separate witness pass |
 | 10 | Upgrade runs with parallel branches | 0.41.0 does not transfer parallel forks | A running parallel workflow upgrades without repeating settled work |
 | 11 | Remaining P3 findings from #18 | Hard-coded matrix seed and duplicate rate, floating CI action and Go versions, evidence without a source revision, untyped liability and missing-artifact failures | Fixed or dismissed with a reason |
+| 12 | Make lease length, task time limit and per-pool concurrency configurable | The lease is fixed at 60 seconds, the SDK stops a task at 45 seconds and handles one message at a time, and each pool consumer has `MaxAckPending` 2 | A pool can run a task longer than a minute and more than two at once, by configuration |
 
 Items 1 to 7 come before new features. Items 8 to 10 correspond to the
-suggested 0.49 to 0.51 roadmap.
+suggested 0.49 to 0.51 roadmap. The architecture review of 2026-12-30 suggests
+doing items 6, 2, 3 and 12 first, in that order.
 
 ## Owner decisions
 
 | ID | Decision |
 |---|---|
-| D1 | Adopt the frozen core, Bridge and M2 on the mainline, or retire them and amend the specification |
+| D1 | Adopt or retire each isolated package. The architecture review suggests keeping `internal/native` as the start of the sidecar, retiring `internal/shadow` and `internal/dataflow`, and choosing between `internal/m2` and the `wf/v1` human tasks |
 | D2 | Record whether Phases 2 to 6 of #1 were authorized |
 | D3 | Confirm ADR-001 and ADR-002, and renumber them to avoid ADR-01 to ADR-10 in `docs/02` |
 | D4 | Accept the edited baseline chapters with a new manifest, or restore them. `SHA256SUMS` reports 25 mismatches at this revision |
 | D5 | Accept gRPC as a direct dependency. Item 2 may make it unnecessary |
 | D6 | Decide whether an earlier reviewer may settle a liability. The code allows it |
-| D7 | Accept, defer or close the architecture proposals in #12, #14, #15 and #16 |
+| D7 | Decided 2026-12-30: #12, #14, #15 and #16 closed as not planned |
+| D8 | Who starts the local call. The owner's drawing has the SDK call the sidecar. ADR 042 in v0.6.1 has the Runtime call a local handler. Recorded as the drawing until decided |
+| D9 | Which evidence mechanisms (chain, checkpoints, signed verification) are required for the product and which become optional |
 
 ## Already done, still unchecked in #18
+
+#18 was closed on 2026-12-30. This section records what it left behind.
 
 Fifteen of the 24 unchecked boxes are complete in code or recorded evidence.
 They cover the three P0 findings, model accounting and overage, the stranded
