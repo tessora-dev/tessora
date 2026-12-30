@@ -113,7 +113,19 @@ apply_as_migration migrations/031_live.sql
 apply_as_migration migrations/032_closed.sql
 apply_as_migration migrations/033_upgrade.sql
 apply_as_migration migrations/034_auto_upgrade.sql
+if apply_as_migration migrations/036_ledger.sql 2>/dev/null; then echo "ledger accepted before 035" >&2; exit 1; fi
 apply_as_migration migrations/035_traffic.sql
+apply_as_migration migrations/036_ledger.sql
+sql <<'SQL'
+DO $$ BEGIN
+ IF (SELECT array_agg(version ORDER BY version) FROM wf_meta.migration)<>(SELECT array_agg(v) FROM generate_series(1,36) v)
+ OR (SELECT count(*) FROM wf_meta.migration WHERE NOT adopted)<>1
+ OR has_schema_privilege('tessora_runtime','wf_meta','USAGE')
+ OR has_table_privilege('tessora_runtime','wf_meta.migration','SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+ THEN RAISE EXCEPTION 'bad migration ledger'; END IF;
+END $$;
+SQL
+echo "PASS migration 036, ledger adopts 001 to 035, closed to the runtime role"
 sql <<'SQL'
 BEGIN;
 INSERT INTO wf.releases VALUES ('a','lab','new-release','new-digest','{}','{}');

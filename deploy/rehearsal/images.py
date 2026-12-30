@@ -36,7 +36,8 @@ def build(base, name):
                                     CGO_ENABLED="0", GOWORK="off", GOPROXY="off"))
             files[entry if binary == name else binary] = (path.read_bytes(), 0o555)
     if name == "control":
-        for file in ("examples/fork.yaml", "migrations/010_operations.sql", "migrations/011_links.sql", "migrations/012_reader_retry.sql", "migrations/013_workflow_versions.sql", "migrations/014_pack_lifecycle.sql", "migrations/015_reliability.sql", "migrations/016_sweep_cleanup.sql", "migrations/017_retry_policy.sql", "migrations/018_incident_review.sql", "migrations/019_effect_series.sql", "migrations/020_effect_approval.sql", "migrations/021_pack_permit.sql", "migrations/022_pack_publisher.sql", "migrations/023_triggers.sql", "migrations/024_trigger_events.sql", "migrations/025_trigger_governance.sql", "migrations/026_distributed.sql", "migrations/027_handoff.sql", "migrations/028_dataflow.sql", "migrations/029_chain.sql", "migrations/030_dense.sql", "migrations/031_live.sql", "migrations/032_closed.sql", "migrations/033_upgrade.sql", "migrations/034_auto_upgrade.sql", "migrations/035_traffic.sql"):
+        for file in ["examples/fork.yaml"] + sorted(
+                "migrations/" + p.name for p in (ROOT / "migrations").glob("0[1-9]?_*.sql")):
             files[file.removeprefix("examples/")] = ((ROOT / file).read_bytes(), 0o444)
     layer = io.BytesIO()
     with tarfile.open(mode="w", fileobj=layer, format=tarfile.USTAR_FORMAT) as archive:

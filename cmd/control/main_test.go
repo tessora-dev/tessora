@@ -100,4 +100,50 @@ func TestUpgrade(t *testing.T) {
 			t.Fatal("lost old publication", err)
 		}
 	}
+	ledger := func() (n, adopted int) {
+		t.Helper()
+		if e := pool.QueryRow(ctx, "SELECT count(*),count(*) FILTER(WHERE adopted) FROM wf_meta.migration").Scan(&n, &adopted); e != nil {
+			t.Fatal(e)
+		}
+		return
+	}
+	if n, adopted := ledger(); n != ledgerVersion || adopted != ledgerVersion-1 {
+		t.Fatal("ledger", n, adopted)
+	}
+	// Later steps need only a file. They run once, in order, and must record themselves.
+	next := t.TempDir()
+	write := func(name, sql string) {
+		t.Helper()
+		if e := os.WriteFile(filepath.Join(next, name), []byte(sql), 0600); e != nil {
+			t.Fatal(e)
+		}
+	}
+	write("036_ledger.sql", "SELECT 1/0")
+	write("037_first.sql", "BEGIN;CREATE TABLE wf_meta.first(id int);INSERT INTO wf_meta.migration(version,name) VALUES(37,'first');COMMIT;")
+	write("038_second.sql", "BEGIN;INSERT INTO wf_meta.first VALUES(38);INSERT INTO wf_meta.migration(version,name) VALUES(38,'second');COMMIT;")
+	for range 2 {
+		if err = migrate(ctx, job, next); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var rows int
+	if err = job.QueryRow(ctx, "SELECT count(*) FROM wf_meta.first").Scan(&rows); err != nil || rows != 1 {
+		t.Fatal("step repeated or lost", rows, err)
+	}
+	write("039_silent.sql", "SELECT 1")
+	if err = migrate(ctx, job, next); err == nil || !strings.Contains(err.Error(), "did not record itself") {
+		t.Fatal("unrecorded step accepted", err)
+	}
+	if err = os.Remove(filepath.Join(next, "039_silent.sql")); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Rename(filepath.Join(next, "038_second.sql"), filepath.Join(next, "038_other.sql")); err != nil {
+		t.Fatal(err)
+	}
+	if err = migrate(ctx, job, next); err == nil || !strings.Contains(err.Error(), "is recorded as second") {
+		t.Fatal("diverged history accepted", err)
+	}
+	if n, _ := ledger(); n != 38 {
+		t.Fatal("ledger", n)
+	}
 }
