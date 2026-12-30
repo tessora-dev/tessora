@@ -18,3 +18,14 @@ groups:
         for: 2m
         labels: {severity: warning}
         annotations: {summary: "Queued jobs have no ready worker. Check identity, image, pool and grants."}
+      - alert: TessoraTenantDispatchStarved
+        expr: tessora_scheduler_starvation == 1
+        labels: {severity: warning}
+        annotations:
+          summary: "Scheduler slot {{ $labels.slot }} has aged work without progress. Check the quota, broker pressure and worker availability."
+      - alert: TessoraSchedulerLaneDown
+        expr: tessora_scheduler_up == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Scheduler slot {{ $labels.slot }} has stale health. Check its database binding and broker credentials."

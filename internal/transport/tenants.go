@@ -20,10 +20,12 @@ type tenantLane struct {
 	dispatcher *Dispatcher
 }
 type Turn struct {
-	Tenant   string
-	Sweep    store.SweepStats
-	Delivery store.Delivery
-	Err      error
+	Tenant                      string
+	Sweep                       store.SweepStats
+	Delivery                    store.Delivery
+	Err                         error
+	QuotaBlocked, BrokerBlocked bool
+	Waited                      time.Duration
 }
 
 func NewTenantScheduler(brokers []Broker) (*TenantScheduler, error) {
@@ -47,6 +49,22 @@ func NewTenantScheduler(brokers []Broker) (*TenantScheduler, error) {
 	return s, nil
 }
 
+// NewFairLane keeps all I/O local to one authorized tenant. Sibling lanes
+// share only a process-level grant clock and bounded accounting state.
+func NewFairLane(b Broker, gate *FairGate, maxPending uint64) (*TenantScheduler, error) {
+	if gate == nil || maxPending < 1 || maxPending > 32 {
+		return nil, store.ErrDenied
+	}
+	s, err := NewTenantScheduler([]Broker{b})
+	if err != nil {
+		return nil, err
+	}
+	d := s.lanes[0].dispatcher
+	d.gate = gate
+	d.limit = maxPending
+	return s, nil
+}
+
 // Each scope has a separate time budget. A fenced or broken tenant cannot
 // cause an early return that prevents the others receiving their turns.
 func (s *TenantScheduler) Round(ctx context.Context) []Turn {
@@ -65,7 +83,11 @@ func (s *TenantScheduler) Round(ctx context.Context) []Turn {
 		dispatch, stop := context.WithTimeout(ctx, 2*time.Second)
 		delivery, e := lane.dispatcher.Dispatch(dispatch)
 		stop()
-		turns = append(turns, Turn{p.Tenant, stats, delivery, errors.Join(err, e)})
+		turns = append(turns, Turn{
+			Tenant: p.Tenant, Sweep: stats, Delivery: delivery, Err: errors.Join(err, e),
+			QuotaBlocked: lane.dispatcher.quotaBlocked, BrokerBlocked: lane.dispatcher.brokerBlocked,
+			Waited: lane.dispatcher.waited,
+		})
 	}
 	return turns
 }

@@ -20,9 +20,12 @@ type Partition struct {
 }
 
 type Dispatcher struct {
-	ring  []Partition
-	index int
-	limit uint64
+	ring                        []Partition
+	index                       int
+	limit                       uint64
+	gate                        *FairGate
+	quotaBlocked, brokerBlocked bool
+	waited                      time.Duration
 }
 
 func NewDispatcher(bindings []Partition, maxPending uint64) (*Dispatcher, error) {
@@ -44,6 +47,7 @@ func NewDispatcher(bindings []Partition, maxPending uint64) (*Dispatcher, error)
 // Empty queues surrender credit. A continuously eligible queue earns its
 // quantum on every visit, including when other classes are backlogged.
 func (d *Dispatcher) Dispatch(ctx context.Context) (store.Delivery, error) {
+	d.quotaBlocked, d.brokerBlocked, d.waited = false, false, 0
 	for range len(d.ring) {
 		q := &d.ring[d.index]
 		advance := func() { d.index = (d.index + 1) % len(d.ring) }
@@ -73,6 +77,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context) (store.Delivery, error) {
 				var info *jetstream.StreamInfo
 				info, e = s.Info(ctx, jetstream.WithSubjectFilter(item.Subject))
 				if e == nil && info.State.Subjects[item.Subject] >= d.limit {
+					d.brokerBlocked = true
 					advance()
 					if err = b.DB.DeferDelivery(ctx, b.Service, item); err != nil {
 						return store.Delivery{}, err
@@ -83,6 +88,31 @@ func (d *Dispatcher) Dispatch(ctx context.Context) (store.Delivery, error) {
 			if e != nil {
 				advance()
 				return store.Delivery{}, e
+			}
+		}
+		// Only eligible dispatches compete. No database transaction or gate
+		// mutex is held across broker I/O. Keep this wait well within the
+		// five second delivery lease. A deferral preserves the dispatch ID.
+		if d.gate != nil {
+			before := time.Now()
+			wait, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+			err = d.gate.Acquire(wait, b.Service.Tenant)
+			if err == nil {
+				err = ctx.Err()
+			}
+			cancel()
+			d.waited = time.Since(before)
+			if err != nil {
+				advance()
+				if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+					d.quotaBlocked = true
+					err = nil
+				}
+				// No publish has been attempted. Release only our own lease
+				// even if the parent dispatch deadline has just expired.
+				release, stop := context.WithTimeout(context.WithoutCancel(ctx), 250*time.Millisecond)
+				defer stop()
+				return store.Delivery{}, errors.Join(err, b.DB.DeferDelivery(release, b.Service, item))
 			}
 		}
 		if err = b.publish(ctx, item, nil); err != nil {

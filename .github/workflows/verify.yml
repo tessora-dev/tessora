@@ -60,11 +60,20 @@ jobs:
           done
       - name: Reconcile the dual-tenant workflow pilot
         run: sh tests/pilot044/run.sh
+      - name: Test tenant quotas, backpressure and weighted dispatch
+        shell: bash
+        run: |
+          sh tests/integration.sh -v -run '^Test(Pressure045|Weighted045|SchedulerHost|T38)$' | tee "$RUNNER_TEMP/fair.log"
+          for test in Pressure045 Weighted045 SchedulerHost T38; do
+            grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/fair.log"
+          done
+          TESSORA_PILOT_FAIR=1 sh tests/pilot044/run.sh
+          sh tests/fair045.sh smoke
       - name: Report external verification scope
         if: always()
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          Integration selection covers workflow lifecycle, continuity, automatic upgrades, coordinated traffic, dual-tenant reconciliation, route parity, independent and signed packs, migration, container isolation and five overlay checks.
+          Integration selection covers workflow lifecycle, continuity, automatic upgrades, coordinated traffic, dual-tenant reconciliation, fair dispatch smoke, route parity, independent and signed packs, migration, container isolation and five overlay checks.
           The remaining integration tests, tests/m2.sh (default, approved and revoked),
           tests/shadow.sh and tests/restore.sh are skipped and UNVERIFIED.
           EOF
