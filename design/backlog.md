@@ -5171,3 +5171,50 @@ tenant endpoints, sustained worker completions and contention across jobs.
 A reserved route can hold both trees even at zero percent. Abort unused
 plans and stop finished routes once callers switch. A waiting automatic
 job can require intervention. No live traffic or production deployment.
+
+## 2026-12-30 · K05 / B03 · 0.44.0 dual-tenant workflow pilot
+
+0.43 merged in PR #26 at 69d5b60. Its tree matches 38ef4ac and the
+post-merge verify run 52715922942 passed. The 0.44 pilot at aab1942
+adds a test-only integration mode, SQL census, reconciliation CLI, CI step
+and [operator rehearsal](stabilization/pilot-0.44.0.md). The public
+protocol, storage schema and production deployment are unchanged.
+
+- On macOS arm64, Go 1.25.3, nats-server 2.14.1, PostgreSQL 16 and
+  SeaweedFS 3.96, run
+  `TESSORA_PILOT_BATCH=4 TESSORA_PILOT_ROUNDS=25 sh tests/pilot044/run.sh`.
+  From 09:03:13 to 09:04:09 UTC the wrapper ran 18 synthetic checks and
+  a race-enabled service test (35.89 s). Each tenant completed 102 maps
+  and 25 reviews, with four migrations, 127 original admission receipts
+  and 331 attempts matched to 331 outputs. Combined Map and review p95
+  observation times were 1274.435 and 1008.727 ms respectively.
+  The summary SHA-256 was
+  `df9536ae2492b591737e8271bb05532b63a17ff15553784e779b122ed70adc3d`.
+- Agy independently followed the runbook on a clean aab1942 using
+  `sh tests/pilot044/run.sh` with fresh services (09:03:27–09:04:02 UTC,
+  service test 20.92 s). Each tenant completed 10 maps and two reviews,
+  with three migrations, 12 admission receipts and 32 outputs each.
+  The summary SHA-256 was
+  `e4128ddd018f4037dd9d9cd46eabefc67ae5893c67f8e15b8b96925ed5ac58d1`.
+  Both runs ended with no incident, in-flight run or mismatch. Recomputing
+  each summary from its client report and scoped SQL exports reproduced
+  the original bytes. The two runs used the same test binary SHA-256
+  `3389ebb1244da33cea5884060d0b9f9be579af3140219c1687671769cf97b18c`.
+- Local `go vet ./...`, `go test -race ./...`, `python tests/verify.py`,
+  `python tests/parity.py --profile legacy-supported-v2` (43/43) and the
+  39 service tests selected by verify.yml passed. The legacy --known
+  probe still reports the deprecated resolveIncident route absent (43/44).
+  Remote CI for 0.44 and the full service matrix were not run.
+- Claude implemented broker isolation and reviewed the census and service
+  pilot. Agy implemented the report validator and synthetic tests and
+  reviewed role isolation. The coordinator added the workload, worker
+  processes, permission checks, cutover barrier and separate SQL audit.
+  The two tenants reach a shared first-window barrier. The test does
+  not require their migration transactions to overlap. The census covers
+  the fixture's direct children. Bucket choice, release and ordered output
+  assertions are in Go. CI prints the summary only.
+
+Next gate is 0.45 sustained fairness, including slow and noisy tenants.
+Agent rehearsal and scripted approvals leave independent human handoff
+open. No live provider, shared broker stress, physical failover or
+production deployment was attempted.

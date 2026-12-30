@@ -10,7 +10,9 @@ tenant, live token, ERP or external provider is needed.
 ## Operator rehearsal
 
 1. Record the operator and revision with the change ticket. Confirm
-   `git status --short` is empty. Run `sh tests/pilot044/run.sh`.
+   `git status --short` is empty. Use the defaults
+   `TESSORA_PILOT_BATCH=4` and `TESSORA_PILOT_ROUNDS=2`. Run
+   `sh tests/pilot044/run.sh`.
 2. The command prints a private evidence directory. Require exit zero,
    the explicit TestPilot044 PASS line, and both ok and database_verified
    in summary.json. Each tenant must have 10 maps, 2 reviews, 12 root
@@ -18,11 +20,13 @@ tenant, live token, ERP or external provider is needed.
    unmatched rows. Expect 2–4 migrations per tenant. Random job IDs affect
    bucket assignments. Two keys force both sides of the split.
 3. Recompute from the same directory after the containers exit. Replace
-   DIR with the printed path. A second operator should repeat step 1 with
+   DIR with the printed path. Require an exact match to summary.json.
+   A second operator should repeat step 1 with
    fresh services and record a separate directory, counts and verdict.
 
 ```sh
-python3 -B tests/pilot044/audit044.py DIR/roots.json 4 2
+python3 -B tests/pilot044/audit044.py DIR/roots.json 4 2 > DIR/recomputed.json &&
+  cmp DIR/recomputed.json DIR/summary.json
 TESSORA_PILOT_BATCH=4 TESSORA_PILOT_ROUNDS=25 sh tests/pilot044/run.sh
 ```
 
@@ -70,7 +74,10 @@ On failure stop expansion. Preserve the failing directory and exit code,
 inspect the first failed check, and use a fresh directory for a rerun.
 A missing PASS, missing SQL export or partial summary cannot pass. Normal
 exit removes disposable services. After a hard kill identify only this
-run's resources before cleanup. Never retry an unknown external write.
+run's resources before cleanup. Use
+`docker ps --no-trunc` and compare creation times, image and loopback
+ports to the test window. Rehearsals can overlap. If ownership is
+ambiguous, leave the resources in place for operator review. Never retry an unknown external write.
 
 This exercises handlers and scheduler methods directly on one host.
 Production OIDC, shared-broker contention, independent human sign-off,
