@@ -41,7 +41,22 @@ func phase(ctx context.Context, pool *pgxpool.Pool, mode string) {
 	check(e)
 	check(conn.QueryRow(ctx, "SELECT state='WAITING' FROM wf.runs WHERE id=$1", r.ID).Scan(&same))
 	need(same, "old session lost too early")
+	// Positive control on this exact connection before role revocation.
+	const probe = "UPDATE wf.runs SET state=state WHERE id=$1 AND false"
+	tag, e := conn.Exec(ctx, probe, r.ID)
+	check(e)
+	need(tag.RowsAffected() == 0, "write control changed a row")
 	_, e = conn.Exec(ctx, "SET application_name='old_still_live'")
+	check(e)
+	// After role revocation, the same live session must fail a side-effect-free write check with 42501.
+	_, e = conn.Conn().WaitForNotification(ctx)
+	check(e)
+	tx, e := conn.Begin(ctx)
+	check(e)
+	_, e = tx.Exec(ctx, probe, r.ID)
+	need(sqlState(e, "42501"), "revoked write not denied")
+	check(tx.Rollback(ctx))
+	_, e = conn.Exec(ctx, "SET application_name='old_write_denied'")
 	check(e)
 	_, e = conn.Conn().WaitForNotification(ctx)
 	need(sqlState(e, "57P01"), "session termination not confirmed")
