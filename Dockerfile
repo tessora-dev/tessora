@@ -15,6 +15,8 @@ USER 65532
 ENTRYPOINT ["/worker-bin"]
 
 FROM scratch AS control
+# Public roots, for an OIDC issuer that is not behind a private authority.
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /bin/control /control
 COPY --from=build /bin/demo /demo
 COPY examples/fork.yaml /fork.yaml

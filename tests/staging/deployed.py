@@ -1,0 +1,437 @@
+"""The deployed composition, end to end, on one disposable cluster.
+
+Phase 1 is done when a worker on a custom pool completes a run on
+Kubernetes, and a failed task's incident is reviewed there. This test
+deploys deploy/kubernetes as an operator would: its own tenant and
+namespace, a publisher-signed Domain Pack release, a permit, member login
+and a reconciliation key. Nothing in the control plane images knows these
+values. Run from the repository root, on Linux, with Docker and Go:
+
+    sh tests/ci_suite.sh deployed
+
+TESSORA_E2E_IMAGES=dockerfile builds the control and worker images from the
+Dockerfile. The default outside GitHub Actions, "host", compiles the same
+commands here and copies them into the same paths, for hosts whose image
+builds have no network. TESSORA_E2E_KEEP=1 leaves the cluster running and
+reuses one that a previous run left, for debugging only.
+"""
+
+import contextlib
+import hashlib
+import json
+import os
+import re
+import secrets
+import subprocess as sp
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import drill as d
+
+ROOT = Path(__file__).resolve().parents[2]
+K3S = Path(os.environ.get("TESSORA_K3S_DIR", "/tmp/tessora-k3s"))
+FIXTURE = "tessora-deployed-fixture:drill"
+ISSUER = "https://issuer.tessora.svc:8443"
+CLIENT = "tessora-operators"
+REDIRECT = "https://api.tessora.svc:8444/auth/callback"
+# Not the values of the checked-in cell.yaml, and not a default anywhere.
+TENANT, NAMESPACE = "northwind", "pilot"
+WORKER = "worker-inspection"
+
+
+def cluster(*args):
+    sp.run(["sh", str(ROOT / "tests/deployed/k3s.sh"), *args], check=True, timeout=300)
+
+
+def images(tmp):
+    """Build the three images and load them, with the data images."""
+    out = Path(tmp) / "bin"
+    host = os.environ.get(
+        "TESSORA_E2E_IMAGES",
+        "dockerfile" if os.environ.get("GITHUB_ACTIONS") == "true" else "host",
+    )
+    assert host in ("host", "dockerfile")
+    commands = ["./tests/deployed/fixture"]
+    if host == "host":
+        commands += ["./cmd/control", "./cmd/demo", "./cmd/worker"]
+    sp.run(
+        ["go", "build", "-trimpath", "-ldflags=-s -w", "-o", str(out) + "/", *commands],
+        check=True,
+        env=dict(os.environ, CGO_ENABLED="0", GOOS="linux"),
+        timeout=900,
+    )
+
+    def assemble(tag, lines, files):
+        ctx = Path(tempfile.mkdtemp(dir=tmp))
+        for name, source in files.items():
+            if Path(source).exists():
+                sp.run(["cp", "-r", str(source), str(ctx / name)], check=True)
+            else:
+                (ctx / name).touch()  # A host without the public roots file.
+        (ctx / "Dockerfile").write_text("FROM scratch\n" + lines + "USER 65532\n")
+        sp.run(["docker", "build", "-q", "-t", tag, str(ctx)], check=True, timeout=300)
+
+    assemble(
+        FIXTURE,
+        'COPY fixture /fixture\nENTRYPOINT ["/fixture"]\n',
+        {"fixture": out / "fixture"},
+    )
+    if host == "host":
+        # The same paths as the Dockerfile's control and worker stages.
+        migrations = Path(tempfile.mkdtemp(dir=tmp))
+        for f in ROOT.glob("migrations/0[1-9]?_*.sql"):
+            sp.run(["cp", str(f), str(migrations)], check=True)
+        assemble(
+            "tessora-staging-control:drill",
+            "COPY roots.crt /etc/ssl/certs/ca-certificates.crt\n"
+            "COPY control /control\nCOPY demo /demo\nCOPY fork.yaml /fork.yaml\n"
+            'COPY migrations /migrations/\nENTRYPOINT ["/control"]\n',
+            {
+                "roots.crt": "/etc/ssl/certs/ca-certificates.crt",
+                "control": out / "control",
+                "demo": out / "demo",
+                "fork.yaml": ROOT / "examples/fork.yaml",
+                "migrations": migrations,
+            },
+        )
+        assemble(
+            "tessora-staging-worker:drill",
+            'COPY worker /worker-bin\nENTRYPOINT ["/worker-bin"]\n',
+            {"worker": out / "worker"},
+        )
+    else:
+        for target in ["control", "worker"]:
+            sp.run(
+                ["docker", "build", "-q", "--target", target, "-t",
+                 "tessora-staging-%s:drill" % target, str(ROOT)],
+                check=True,
+                timeout=1200,
+            )
+    for image in [d.PG, d.NATS]:
+        sp.run(["docker", "pull", "-q", image], check=True, timeout=600)
+    cluster(
+        "import", d.PG, d.NATS, FIXTURE,
+        "tessora-staging-control:drill", "tessora-staging-worker:drill",
+    )
+    return out / "fixture", d.run("docker", "image", "inspect", "--format", "{{.Id}}", FIXTURE)
+
+
+def nats_conf(tmp, pool):
+    """The broker operator's permissions for this cell's tenant and pools."""
+    workers = {"worker-echo": "echo", "worker-length": "length", WORKER: pool}
+    kernel = "$JS.API.CONSUMER.INFO.RESULTS.kernel-" + TENANT
+    info = ["$JS.API.STREAM.INFO.WORK", "$JS.API.STREAM.INFO.RESULTS", kernel]
+
+    def user(name, inbox, publish):
+        return '  {user: "CN=%s", permissions: {publish: %s, subscribe: ["_INBOX.%s.>"]}}\n' % (
+            name, json.dumps(publish), inbox,
+        )
+
+    users = '  {user: "CN=bootstrap"}\n' + user("api", "api", info)
+    users += user(
+        "scheduler", "scheduler",
+        info + ["$JS.API.CONSUMER.MSG.NEXT.RESULTS.kernel-" + TENANT,
+                "$JS.ACK.RESULTS.kernel-%s.>" % TENANT],
+    )
+    users += user(
+        "dispatcher", "dispatcher",
+        info + ["cmd.v1.%s.%s.pure" % (TENANT, p) for p in workers.values()],
+    )
+    for name, p in workers.items():
+        durable = "work-%s-%s" % (TENANT, p)
+        # The inbox carries the verified role, the certificate name the account.
+        users += user(
+            name, "worker-" + p,
+            ["$JS.API.CONSUMER.INFO.WORK." + durable, "$JS.API.CONSUMER.MSG.NEXT.WORK." + durable,
+             "$JS.ACK.WORK.%s.>" % durable, "evt.v1.%s.%s.result" % (TENANT, p)],
+        )
+    base = (d.HERE / "nats.conf").read_text()
+    conf = Path(tmp) / "nats.conf"
+    conf.write_text(base[: base.index("authorization {")] + "authorization {\n users: [\n" + users + " ]\n}\n")
+    return conf
+
+
+@contextlib.contextmanager
+def forwarded(pod, port):
+    with sp.Popen(
+        [*d.K, "-n", d.D, "port-forward", "--address=127.0.0.1", "pod/" + pod, ":%d" % port],
+        text=True,
+        stdout=sp.PIPE,
+    ) as proc:
+        try:
+            yield re.search(r"127.0.0.1:(\d+)", proc.stdout.readline())[1]
+        finally:
+            proc.terminate()
+
+
+def workload(docs, release, files):
+    """What the operator adds to the base: configuration, never code."""
+    by = {(x["kind"], x["metadata"]["name"]): x for x in docs}
+    by["ConfigMap", "cell"]["data"] = {
+        "TESSORA_TENANT": TENANT,
+        "TESSORA_NAMESPACE": NAMESPACE,
+        "TESSORA_DOMAIN_PACK": release["selector"],
+        "TESSORA_PACK_FILE": "/pack/pack.json",
+        "TESSORA_PACK_SHA256": release["pin"],
+        "TESSORA_PACK_RELEASE": "/pack/release.json",
+        "TESSORA_PACK_PUBLISHER": release["publisherKey"],
+        "TESSORA_PACK_PROOF": "/pack/proof.json",
+        "TESSORA_PACK_BUILDER": release["builderKey"],
+        "TESSORA_OIDC_ISSUER": ISSUER,
+        "TESSORA_OIDC_CLIENT_ID": CLIENT,
+        "TESSORA_OIDC_REDIRECT_URL": REDIRECT,
+        "TESSORA_OIDC_SECRET_FILE": "/oidc/client-secret",
+        "TESSORA_OIDC_CA_FILE": "/oidc/ca.crt",
+        "TESSORA_WORKFLOW_RECOVERY": "1",
+        "TESSORA_RECONCILIATION_KEY": release["reconciliation"],
+    }
+    d.k(d.T, "create", "configmap", "pack",
+        "--from-file=pack.json=" + files + "/pack.json",
+        "--from-file=release.json=" + files + "/release.json",
+        "--from-file=proof.json=" + files + "/proof.json")
+    d.k(d.T, "create", "secret", "generic", "oidc",
+        "--from-literal=client-secret=" + secrets.token_hex(24),
+        "--from-file=ca.crt=" + files + "/ca.crt")
+    d.k(d.T, "create", "configmap", "authority", "--from-file=ca.crt=" + files + "/ca.crt")
+    d.k(d.T, "create", "secret", "generic", "reconciliation",
+        "--from-file=key=" + files + "/reconciliation.key")
+    pack = {"name": "pack", "configMap": {"name": "pack"}}
+    mount = {"name": "pack", "mountPath": "/pack", "readOnly": True}
+
+    # The Pack author's worker, as a copy of a built-in worker's Deployment.
+    worker = json.loads(json.dumps(by["Deployment", "worker-echo"]))
+    text = json.dumps(worker).replace("worker-echo", WORKER)
+    worker = json.loads(text)
+    pod = worker["spec"]["template"]["spec"]
+    pod["volumes"].append(pack)
+    main = pod["containers"][0]
+    main.update(image=FIXTURE, args=["worker"])
+    main["volumeMounts"].append(mount)
+    for probe, action in [("readinessProbe", "ready"), ("livenessProbe", "live")]:
+        main[probe]["exec"]["command"] = ["/fixture", action]
+    account = {"apiVersion": "v1", "kind": "ServiceAccount",
+               "metadata": {"name": WORKER}, "automountServiceAccountToken": False}
+
+    def fixture(name, labels, args, volumes, env=()):
+        mounts = [{"name": v["name"], "mountPath": "/" + v["name"], "readOnly": True} for v in volumes]
+        return {
+            "automountServiceAccountToken": False,
+            "enableServiceLinks": False,
+            "securityContext": {"runAsNonRoot": True, "runAsUser": 65532, "fsGroup": 65532,
+                                "seccompProfile": {"type": "RuntimeDefault"}},
+            "volumes": volumes,
+            "containers": [{
+                "name": "main", "image": FIXTURE, "imagePullPolicy": "Never", "args": args,
+                "envFrom": [{"configMapRef": {"name": "cell"}}], "env": list(env),
+                "volumeMounts": mounts,
+                "securityContext": {"readOnlyRootFilesystem": True, "allowPrivilegeEscalation": False,
+                                    "capabilities": {"drop": ["ALL"]}},
+                "resources": {"requests": {"cpu": "50m", "memory": "32Mi"},
+                              "limits": {"cpu": "500m", "memory": "128Mi"}},
+            }],
+        }
+
+    identity = lambda name: {"name": "identity", "secret": {"secretName": name + "-identity", "defaultMode": 288}}
+    issuer = fixture(
+        "issuer", {"app": "issuer"}, ["issuer"],
+        [identity("issuer"), {"name": "oidc", "secret": {"secretName": "oidc", "defaultMode": 288}}],
+        [{"name": "ISSUER_URL", "value": ISSUER}, {"name": "ISSUER_CLIENT_ID", "value": CLIENT},
+         {"name": "ISSUER_REDIRECT_URL", "value": REDIRECT}],
+    )
+    issuer["containers"][0]["readinessProbe"] = {"tcpSocket": {"port": 8443}, "periodSeconds": 2}
+    objects = [
+        account,
+        {"apiVersion": "v1", "kind": "Service", "metadata": {"name": "issuer"},
+         "spec": {"selector": {"app": "issuer"}, "ports": [{"port": 8443}]}},
+        {"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "issuer"},
+         "spec": {"replicas": 1, "selector": {"matchLabels": {"app": "issuer"}},
+                  "template": {"metadata": {"labels": {"app": "issuer"}}, "spec": issuer}}},
+    ]
+
+    def policy(name, selector, **rules):
+        objects.append({"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
+                        "metadata": {"name": name},
+                        "spec": {"podSelector": {"matchLabels": selector},
+                                 "policyTypes": [r.capitalize() for r in rules], **rules}})
+
+    pods = lambda app: {"podSelector": {"matchLabels": {"app": app}}}
+    # The identity provider and the operators' gateway are the deployment's
+    # own. The base admits the gateway. Their remaining paths are added here.
+    policy("issuer", {"app": "issuer"},
+           ingress=[{"from": [pods("api"), pods("review")], "ports": [{"port": 8443}]}])
+    policy("api-issuer", {"app": "api"}, egress=[{"to": [pods("issuer")], "ports": [{"port": 8443}]}])
+    policy("review", {"app": "review"},
+           egress=[{"to": [pods("api")], "ports": [{"port": 8444}]},
+                   {"to": [pods("issuer")], "ports": [{"port": 8443}]}])
+
+    def job(name, spec, labels):
+        spec["restartPolicy"] = "Never"
+        return {"apiVersion": "batch/v1", "kind": "Job", "metadata": {"name": name},
+                "spec": {"backoffLimit": 0, "activeDeadlineSeconds": 300,
+                         "template": {"metadata": {"labels": labels}, "spec": spec}}}
+
+    def flow(name, asset):
+        return job(name, fixture(name, {}, ["flow", asset], [identity("canary"), pack]),
+                   {"app": "canary", "api-client": "allowed"})
+
+    def review(run, reference, evidence):
+        volumes = [{"name": "authority", "configMap": {"name": "authority"}},
+                   {"name": "reconciliation", "secret": {"secretName": "reconciliation", "defaultMode": 288}}]
+        return job("review", fixture("review", {}, ["review", run, reference, evidence], volumes),
+                   {"app": "review", "operator-gateway": "allowed"})
+
+    return objects, worker, flow, review
+
+
+def finish(name):
+    def complete():
+        status = json.loads(d.k(d.T, "get", "job/" + name, "-ojson")).get("status", {})
+        if status.get("failed"):
+            raise RuntimeError(name + " failed: " + d.k(d.T, "logs", "job/" + name, "--tail=20"))
+        return status.get("succeeded") == 1
+
+    d.wait(name + " completed", complete, 240)
+    log = d.k(d.T, "logs", "job/" + name)
+    print(name, log, flush=True)
+    return log.split()
+
+
+def query(stmt):
+    return d.sql("\\connect tessora\n" + stmt)
+
+
+def main():
+    d.K = [str(K3S / "bin/kubectl"), "--kubeconfig=" + str(K3S / "kubeconfig"), "--request-timeout=100s"]
+    d.TENANT, d.NAMESPACE = TENANT, NAMESPACE
+    keep = os.environ.get("TESSORA_E2E_KEEP") == "1"
+    with tempfile.TemporaryDirectory() as tmp:
+        if keep and (K3S / "kubeconfig").exists():
+            for ns in [d.T, d.D]:
+                sp.run([*d.K, "delete", "namespace", ns, "--ignore-not-found", "--timeout=120s"],
+                       check=True, timeout=150)
+        else:
+            cluster("up")
+        try:
+            exercise(tmp)
+        except BaseException:
+            for ns in [d.D, d.T]:
+                sp.run([*d.K, "-n", ns, "get", "pods,jobs", "-owide"], check=False, timeout=60)
+                names = sp.run([*d.K, "-n", ns, "get", "pods", "-oname"], check=False, timeout=60,
+                               capture_output=True, text=True).stdout.split()
+                for pod in names:
+                    print("--", pod, flush=True)
+                    sp.run([*d.K, "-n", ns, "logs", pod, "--tail=15", "--all-containers"],
+                           check=False, timeout=30)
+            raise
+        finally:
+            if not keep:
+                cluster("down")
+
+
+def exercise(tmp):
+    # The invariants of the manifests, rendered by the cluster's own kubectl.
+    path = os.pathsep.join([os.environ["PATH"], str(K3S / "bin")])
+    sp.run([sys.executable, "-B", "tests/kubernetes.py"], check=True, timeout=120,
+           env=dict(os.environ, PATH=path))
+    fixture, image = images(tmp)
+    release = json.loads(d.run(str(fixture), "release", tmp, TENANT, NAMESPACE, image))
+    pool = release["pool"]
+    assert re.fullmatch("dp_[0-9a-f]{64}", pool)
+    d.POOLS = ["echo", "length", pool]
+    print("cell", TENANT, NAMESPACE, "custom pool", pool, flush=True)
+    for name in [d.D, d.T]:
+        d.run(*d.K, "create", "namespace", name)
+    docs = d.render()
+    accounts = [x["metadata"]["name"] for x in docs if x["kind"] == "ServiceAccount"]
+    d.credentials(tmp, [*accounts, WORKER, "issuer"], pools={WORKER: "worker-" + pool})
+    d.brokers(conf=nats_conf(tmp, pool))
+    d.database(standbys=lambda remote: None)
+    d.k(d.D, "rollout", "status", "sts/js", "--timeout=120s")
+    with forwarded("js-0", 4222) as port:
+        d.run(str(fixture), "streams", "tls://127.0.0.1:" + port, tmp + "/ca.crt",
+              tmp + "/bootstrap.crt", tmp + "/bootstrap.key", TENANT, *d.POOLS)
+    print("streams ready", flush=True)
+
+    objects, worker, flow, review = workload(docs, release, tmp)
+    deployments = [x for x in docs if x["kind"] == "Deployment"] + [worker]
+    for doc in docs + objects:
+        suspended = doc["kind"] == "Job" and doc["spec"].get("suspend")
+        if doc["kind"] != "Deployment" and not suspended or doc["metadata"]["name"] == "issuer":
+            d.create(d.T, doc)
+    d.k(d.T, "wait", "--for=condition=complete", "job/migrate-r03", "--timeout=120s")
+    # The database operator: runtime scope, the developer's registration,
+    # the approved build, the reconciliation authority and two memberships.
+    publisher = Path("deploy/pack-publisher.sql").read_text()
+    query(
+        Path("deploy/tenant-isolation.sql").read_text()
+        + "\\set tenant %s\n\\set ns %s\n" % (TENANT, NAMESPACE)
+        + Path("deploy/staging-binding.sql").read_text()
+        + "".join("\\set %s %s\n" % (name, release[key]) for name, key in [
+            ("developer", "developer"), ("publisher", "publisher"), ("builder", "builder"),
+            ("digest", "permit"), ("source", "source"), ("release", "release")])
+        + "\\set reference PACK-1\n\\set action enroll\n" + publisher
+        + "\\set action approve\n" + publisher
+        + "INSERT INTO wf.incident_policy(tenant,ns,public_key) VALUES('%s','%s','%s');\n"
+        % (TENANT, NAMESPACE, release["reconciliation"])
+        + "".join(
+            "INSERT INTO wf.member(tenant,ns,actor,issuer,subject,role,unit) "
+            "VALUES('%s','%s','%s','%s','%s','workflow-operator','operations');\n"
+            % (TENANT, NAMESPACE, name, ISSUER, name)
+            for name in ["ops", "john"]
+        )
+    )
+    d.k(d.T, "rollout", "status", "deployment/issuer", "--timeout=120s")
+    for doc in deployments:
+        d.create(d.T, doc)
+    for doc in deployments:
+        d.k(d.T, "rollout", "status", "deployment/" + doc["metadata"]["name"], "--timeout=240s")
+    print("deployed composition ready", flush=True)
+
+    # A worker on the custom pool completes a run.
+    d.create(d.T, flow("flow-completes", "pump-7"))
+    _, done, state, claimed, output = finish("flow-completes")
+    assert state == "COMPLETED" and claimed == "worker-" + pool, (state, claimed)
+    assert json.loads(output) == {"asset": "pump-7", "hold": True}
+    # A task fails on purpose, and the run waits as an incident.
+    d.create(d.T, flow("flow-fails", "unreadable"))
+    _, failed, state, claimed, code = finish("flow-fails")
+    assert state == "INCIDENT" and claimed == "worker-" + pool, (state, claimed, code)
+    # The reconciliation authority records its evidence, then two operators
+    # review and close the incident through the deployed control plane.
+    reference, evidence = "OPS-1", hashlib.sha256(b"inspection of the unreadable tag").hexdigest()
+    query(
+        "INSERT INTO wf.reconciliation_record(tenant,ns,run_id,reference,evidence_sha256) "
+        "VALUES('%s','%s','%s','%s','%s')" % (TENANT, NAMESPACE, failed, reference, evidence)
+    )
+    d.create(d.T, review(failed, reference, evidence))
+    assert finish("review")[:3] == ["reviewed", failed, "FAILED"]
+
+    scope = "tenant='%s' AND ns='%s'" % (TENANT, NAMESPACE)
+    for stmt, want in [
+        ("SELECT state FROM wf.runs WHERE %s AND id='%s'" % (scope, done), "COMPLETED"),
+        ("SELECT state FROM wf.runs WHERE %s AND id='%s'" % (scope, failed), "FAILED"),
+        ("SELECT count(*) FROM wf.runs WHERE NOT (%s)" % scope, "0"),
+        ("SELECT string_agg(login||':'||tenant||'/'||ns,',' ORDER BY login) FROM wf_security.binding",
+         ",".join("%s:%s/%s" % (r, TENANT, NAMESPACE) for r in ["api", "dispatcher", "scheduler"])),
+        ("SELECT active||' '||action FROM wf.pack_event WHERE " + scope, release["selector"] + " adopt"),
+        ("SELECT count(*) FROM wf.history WHERE %s AND run_id='%s' AND event_type IN "
+         "('TASK_SUCCEEDED','RUN_COMPLETED')" % (scope, done), "2"),
+        ("SELECT string_agg(event_type||':'||actor,',' ORDER BY id) FROM wf.history WHERE %s AND run_id='%s' "
+         "AND event_type IN ('INCIDENT_REVIEW_PROPOSED','INCIDENT_CLOSED_FAILED')" % (scope, failed),
+         "INCIDENT_REVIEW_PROPOSED:ops,INCIDENT_CLOSED_FAILED:john"),
+        ("SELECT count(*) FROM wf.history WHERE %s AND run_id='%s' AND event_type IN "
+         "('TASK_SUCCEEDED','RUN_COMPLETED')" % (scope, failed), "0"),
+        ("SELECT count(*) FROM wf.outbox WHERE published_at IS NULL", "0"),
+    ]:
+        got = query(stmt)
+        assert got == want, (stmt, got, want)
+    print("PASS: a custom-pool worker completed", done, "and operators closed the incident of", failed, flush=True)
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("assertions required")
+    os.chdir(ROOT)
+    main()

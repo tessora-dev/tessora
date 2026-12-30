@@ -1,9 +1,21 @@
+# The lab scheduler accepts every setting that cmd/control accepts, so a
+# feature can be turned on here before it is turned on in a deployed cell.
+# Files are read from two host directories, mounted read-only and readable
+# by uid 65532:
+#   TESSORA_PACK_DIR  at /pack  pack.json, release.json, optional proof.json
+#   TESSORA_OIDC_DIR  at /oidc  the OIDC client secret
+# The file settings then name paths inside the container, for example
+# TESSORA_PACK_FILE=/pack/pack.json. tests/test_compose.py keeps this list
+# equal to what the two commands read.
 x-server: &server
   build: {context: ., target: server}
   user: "65532"
   network_mode: service:broker
   restart: on-failure
-  volumes: [server:/server:ro]
+  volumes:
+    - server:/server:ro
+    - "${TESSORA_PACK_DIR:-./deploy/local/none}:/pack:ro"
+    - "${TESSORA_OIDC_DIR:-./deploy/local/none}:/oidc:ro"
   healthcheck:
     test: ["CMD", "/server-bin", "ready"]
     interval: 2s
@@ -106,12 +118,21 @@ services:
       TESSORA_S3_ENDPOINT: "objects:8333"
       TESSORA_DOMAIN_PACK: "${TESSORA_DOMAIN_PACK:-}"
       TESSORA_PACK_MANAGEMENT: "${TESSORA_PACK_MANAGEMENT:-0}"
+      TESSORA_PACK_FILE: "${TESSORA_PACK_FILE:-}"
+      TESSORA_PACK_SHA256: "${TESSORA_PACK_SHA256:-}"
+      TESSORA_PACK_RELEASE: "${TESSORA_PACK_RELEASE:-}"
+      TESSORA_PACK_PUBLISHER: "${TESSORA_PACK_PUBLISHER:-}"
+      TESSORA_PACK_PROOF: "${TESSORA_PACK_PROOF:-}"
+      TESSORA_PACK_BUILDER: "${TESSORA_PACK_BUILDER:-}"
       TESSORA_TENANT: "${TESSORA_TENANT:-}"
       TESSORA_NAMESPACE: "${TESSORA_NAMESPACE:-}"
       TESSORA_OIDC_ISSUER: "${TESSORA_OIDC_ISSUER:-}"
       TESSORA_OIDC_CLIENT_ID: "${TESSORA_OIDC_CLIENT_ID:-}"
       TESSORA_OIDC_REDIRECT_URL: "${TESSORA_OIDC_REDIRECT_URL:-}"
+      TESSORA_OIDC_SECRET_FILE: "${TESSORA_OIDC_SECRET_FILE:-}"
       TESSORA_WORKFLOW_RECOVERY: "${TESSORA_WORKFLOW_RECOVERY:-0}"
+      # Passed through only when set: an empty key is refused.
+      TESSORA_RECONCILIATION_KEY:
       TESSORA_CONTINUE_AFTER: "${TESSORA_CONTINUE_AFTER:-}"
       TESSORA_WORKFLOW_VERSIONS: "${TESSORA_WORKFLOW_VERSIONS:-0}"
       M1_FAILURES: "${M1_FAILURES:-0}"
@@ -122,12 +143,21 @@ services:
       TESSORA_S3_ENDPOINT: "objects:8333"
       TESSORA_DOMAIN_PACK: "${TESSORA_DOMAIN_PACK:-}"
       TESSORA_PACK_MANAGEMENT: "${TESSORA_PACK_MANAGEMENT:-0}"
+      TESSORA_PACK_FILE: "${TESSORA_PACK_FILE:-}"
+      TESSORA_PACK_SHA256: "${TESSORA_PACK_SHA256:-}"
+      TESSORA_PACK_RELEASE: "${TESSORA_PACK_RELEASE:-}"
+      TESSORA_PACK_PUBLISHER: "${TESSORA_PACK_PUBLISHER:-}"
+      TESSORA_PACK_PROOF: "${TESSORA_PACK_PROOF:-}"
+      TESSORA_PACK_BUILDER: "${TESSORA_PACK_BUILDER:-}"
       TESSORA_TENANT: "${TESSORA_TENANT:-}"
       TESSORA_NAMESPACE: "${TESSORA_NAMESPACE:-}"
       TESSORA_OIDC_ISSUER: "${TESSORA_OIDC_ISSUER:-}"
       TESSORA_OIDC_CLIENT_ID: "${TESSORA_OIDC_CLIENT_ID:-}"
       TESSORA_OIDC_REDIRECT_URL: "${TESSORA_OIDC_REDIRECT_URL:-}"
+      TESSORA_OIDC_SECRET_FILE: "${TESSORA_OIDC_SECRET_FILE:-}"
       TESSORA_WORKFLOW_RECOVERY: "${TESSORA_WORKFLOW_RECOVERY:-0}"
+      # Passed through only when set: an empty key is refused.
+      TESSORA_RECONCILIATION_KEY:
       TESSORA_CONTINUE_AFTER: "${TESSORA_CONTINUE_AFTER:-}"
       TESSORA_WORKFLOW_VERSIONS: "${TESSORA_WORKFLOW_VERSIONS:-0}"
       M1_FAILURES: "${M1_FAILURES:-0}"

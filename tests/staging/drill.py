@@ -135,6 +135,8 @@ def credentials(tmp, roles, *, mount=True, virtual_router=False, pools=None):
         "api": "DNS:api.tessora.svc",
         "postgres": "DNS:postgres.data.svc",
         "broker": "DNS:nats.data.svc,DNS:*.peers.data.svc,IP:127.0.0.1,DNS:bridge.data.svc",
+        # The stand-in identity provider of deployed.py.
+        "issuer": "DNS:issuer.tessora.svc",
     }
     if virtual_router:
         sans["broker"] += ",IP:10.0.2.2"
@@ -539,7 +541,7 @@ def streams(cli, tmp):
 
 
 def render(zones=False):
-    docs = list(yaml.safe_load_all(run("kubectl", "kustomize", "deploy/kubernetes")))
+    docs = list(yaml.safe_load_all(run(K[0], "kustomize", "deploy/kubernetes")))
     for doc in docs:
         if doc["kind"] not in ["Deployment", "Job"]:
             continue
