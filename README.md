@@ -16,13 +16,13 @@ No production deployment or public release is claimed.
 
 | You need | Read |
 |---|---|
+| The current design in one place | [Architecture](docs/architecture.md) |
 | Which document wins when two disagree | [Documentation map](docs/README.md) |
 | The target design | [spec/README.md](spec/README.md) |
 | The gap between target and `main` | [Implementation status](docs/implementation-status.md) |
 | Rules for coding agents | [AGENTS.md](AGENTS.md) |
 | What each release added | [CHANGELOG.md](CHANGELOG.md) |
 | Evidence, release gates and Studio design | [design/README.md](design/README.md) |
-| The 0.1 baseline chapters for `wf/v1` | [docs/README.md](docs/README.md#01-baseline-chapters) |
 
 ## Try it
 
@@ -63,6 +63,6 @@ python -m pip install -r tests/requirements.txt
 python tests/verify.py
 ```
 
-The root SHA256SUMS lists the original 0.1 distribution and no longer matches the edited tree. See tests/acceptance.tsv for the implementation gates. The offline verifier checks fixtures and selected OpenAPI shapes. It does not start an engine, run SQL or certify standards compliance.
+See tests/acceptance.tsv for the implementation gates. The offline verifier checks fixtures and selected OpenAPI shapes. It does not start an engine, run SQL or certify standards compliance.
 
 For the v0.6.1 event 11 discrepancy, see [the history-v1 replay and issuer patch](design/release-gates/history-v1/README.md). The separate `tessora check-history-profile` command verifies the approved schedule change. Only the original [release checks](design/release-gates/Verification.md) determine the edition verdict.

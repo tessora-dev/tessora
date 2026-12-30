@@ -1,7 +1,7 @@
 # Implementation instructions for coding agents
 
 Tessora is a native Go workflow platform on PostgreSQL and NATS. Read this file, then
-[the documentation map](docs/README.md) and
+[architecture](docs/architecture.md), [the documentation map](docs/README.md) and
 [implementation status](docs/implementation-status.md) before changing code. For Studio
 work also read [internal/AGENTS.md](internal/AGENTS.md).
 
@@ -17,9 +17,9 @@ the owner has approved one. If the request is a bounded slice, honor that scope.
 ## Order of authority
 
 1. Current explicit owner decisions and the rules protecting tenant boundaries, transaction evidence and payment safety.
-2. The specification in [`spec/`](spec/README.md), the current design baseline. It is under architecture review and the owner may revise it. A conflict involving a financial write must fail closed.
+2. The specification in [`spec/`](spec/README.md) as changed by the revisions listed there, newest first. It is the current design baseline, it is under architecture review, and the owner may revise it. A conflict involving a financial write must fail closed.
 3. Versioned JSON contracts of the running `wf/v1` line in `contracts/` and `profiles/` for the field names and wire shapes that existing clients and stored runs use, then examples and tests.
-4. The 0.1 baseline chapters in `docs/`, `design/protocol.md` and `design/extensions.md`. Each opens with a status line. Where one disagrees with the specification, treat it as the older text.
+4. `design/protocol.md` and `design/extensions.md`, the notes for the `wf/v1` line. Where one disagrees with the specification, treat it as the older text.
 5. A deliberate incompatible change requires a new major profile, a migration path, an ADR and tests for old runs. Do not loosen a test to hide a conflict.
 
 Release records under `design/` describe what was built. They never change a contract.
@@ -28,7 +28,7 @@ Release records under `design/` describe what was built. They never change a con
 
 - Find the subject in [`spec/`](spec/README.md) first. Quote the document and section you are implementing in the pull request.
 - Check [implementation status](docs/implementation-status.md). `main` runs the `wf/v1` line. The specification line (`internal/shadow`, `internal/native`, `internal/m2`, `internal/dataflow`, `sdk/go/native`) is isolated and no server or worker uses it. State which line your change touches.
-- If the specification and the request disagree, or the specification is silent, stop and report it. Do not fill the gap from a baseline chapter or from existing code. Record the difference in implementation status. The owner decides whether the design or the code changes.
+- If the specification and the request disagree, or the specification is silent, stop and report it. Do not fill the gap from existing code or from a `wf/v1` note. Record the difference in implementation status. The owner decides whether the design or the code changes.
 - `spec/tessora-0.6.1/` is a snapshot of that edition. Do not edit it in place. A design revision goes into a new edition beside it, when the owner asks for one.
 
 ## Worker plane

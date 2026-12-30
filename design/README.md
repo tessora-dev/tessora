@@ -8,7 +8,7 @@ original paths because tests and checksum manifests refer to them.
 | Path | Contents | Line |
 |---|---|---|
 | [`backlog.md`](backlog.md) | Chronological evidence log, K01 onward. An evidence record, no longer a work queue (see [AGENTS.md](../AGENTS.md)) | both |
-| [`protocol.md`](protocol.md), [`extensions.md`](extensions.md), [`kernel.sql`](kernel.sql) | 0.1 baseline defaults, M2 and M3 contracts and the M1 schema | `wf/v1` |
+| [`protocol.md`](protocol.md), [`extensions.md`](extensions.md), [`kernel.sql`](kernel.sql) | Defaults and contracts of the `wf/v1` line, and the M1 schema | `wf/v1` |
 | [`b01-access.md`](b01-access.md) to [`b05-agents.md`](b05-agents.md), [`domain-packs.md`](domain-packs.md) | Setup and checks for the B01 to B05 fixtures and Domain Packs | `wf/v1` |
 | [`r01-studio.md`](r01-studio.md), [`r02-assistant.md`](r02-assistant.md), [`r03-operations.md`](r03-operations.md) | Studio, assistant and staging operations | `wf/v1` |
 | [`studio/`](studio/README.md) | Studio visual design handoffs v0.3 to v0.9 | `wf/v1` |
@@ -42,5 +42,5 @@ for the isolated specification line described in
 | [ADR 005](release-gates/ADR-005-worker-runtime-modes.md) | Sidecar and embedded Runtime modes, worker calls the sidecar over REST. Revises 0.6.1. Contracts not written |
 
 These numbers are local to `design/release-gates`. They are unrelated to ADR-01 to
-ADR-10 in [chapter 2](../docs/02-architecture-decisions.md) and to the frozen ADR 042,
+ADR-10 of the removed 0.1 design kit and to ADR 042,
 045 and 047 in the specification.

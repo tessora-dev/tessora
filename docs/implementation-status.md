@@ -108,7 +108,7 @@ the server side against the live store, not enabling existing code.
 |---|---|---|---|
 | Workflow source | `tessora.io/v1alpha3`, interpreter 0.4.1 | `wf/v1` ([`workflow.schema.json`](../contracts/workflow.schema.json)) | Diverges. `v1alpha3` reader isolated only |
 | History | Revision 3 event catalog (`TaskSucceeded`, `RetryScheduled` and so on) | `wf/v1` events (`TASK_CLAIMED`, `INCIDENT_OPENED` and so on) | Diverges |
-| Retryable failure | `RESULT_PENDING` to `RETRY_WAIT`, durable timer, back to `READY`, incident on exhaustion | A worker-reported failure opens an incident at once ([`reducer.go`](../internal/kernel/reducer.go)). Only lease expiry requeues, up to three epochs ([`recovery.go`](../internal/store/recovery.go)). No `RETRY_WAIT` state | Diverges. The 0.1 chapter 8 also specifies `RETRY_WAIT` |
+| Retryable failure | `RESULT_PENDING` to `RETRY_WAIT`, durable timer, back to `READY`, incident on exhaustion | A worker-reported failure opens an incident at once ([`reducer.go`](../internal/kernel/reducer.go)). Only lease expiry requeues, up to three epochs ([`recovery.go`](../internal/store/recovery.go)). No `RETRY_WAIT` state | Diverges |
 | Core database | DDL 001 to 007 in one empty-store transaction, seven role groups | `design/kernel.sql` plus migrations 002 to 035 in schema `wf` | Diverges. Frozen DDL used by isolated tests only |
 | Bridge | Six routes, gates BR01 to BR06 | Not mounted | Isolated only ([Phase 4](../design/phase4/Integrity.md)) |
 | Domain neutrality, ADR 045 | No business entities in the kernel | `internal/*` no longer imports `examples/`. `cmd/server` links `examples/procurement`. Fixture pools `echo` and `length` are named in [`leases.go`](../internal/store/leases.go) and the Go SDK | Partial |
@@ -138,14 +138,15 @@ the server side against the live store, not enabling existing code.
 1. The specification was distributed as an attachment to issue #1 and was never in the
    repository. `AGENTS.md` did not mention it.
 2. [`design/protocol.md`](../design/protocol.md) said "Claim and renewal use HTTP" and
-   chapter 10 described the legacy subjects, with nothing marking them as superseded.
+   chapter 10 of the 0.1 design kit described the legacy subjects, with nothing marking
+   them as superseded.
 3. Phase 3 deliberately kept the native listener inside tests and issue #1 left
    "Runtime transport migration" for later approval. No later release returned to it.
 4. Release records measure each release against its own goals, not against the
    specification.
 
-Items 1, 2 and 4 are addressed by vendoring the specification, the status lines on the
-baseline chapters, the revised `AGENTS.md` and this page. Item 3 is engineering work
+Items 1, 2 and 4 are addressed by vendoring the specification, removing the 0.1 design
+kit, the revised `AGENTS.md`, [architecture](architecture.md) and this page. Item 3 is engineering work
 that has not been scheduled.
 
 ## Workstreams from the v0.6.1 plan
