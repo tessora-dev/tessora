@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Domain Pack developer preview 0.47.0](design/stabilization/developer-preview-0.47.0.md)
+adds a standalone project initializer, source review and an operator
+rehearsal for new pure tasks. Export the offline SDK with
+`python3 -B tests/developer047/preview.py export preview.zip`.
+
 [Workflow recovery and operator handoff 0.46.0](design/stabilization/handoff-0.46.0.md)
 rehearses worker interruption, lost acknowledgements, external reconciliation
 and database cutover. Use `python3 -B tests/recovery046/handoff.py run` in a
