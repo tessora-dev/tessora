@@ -3,12 +3,14 @@ package store
 import (
 	"context"
 	"maps"
+	"reflect"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/registry"
 )
 
 // Only explicit negative outcomes, user cancellation and known failures of
@@ -45,7 +47,7 @@ func (db Store) armUndo(ctx context.Context, tx pgx.Tx, p Principal, run string,
 		return kernel.ErrConflict
 	}
 	top := s.Undo[len(s.Undo)-1]
-	forward := s.Visits[top.Visit]
+	forward := forwardVisit(*s, top)
 	if forward.State != "SUCCEEDED" {
 		return kernel.ErrConflict
 	}
@@ -62,37 +64,18 @@ func (w transition) startUndo(s kernel.State, queued time.Time) (kernel.State, e
 		return w.reducer.Block(s, "COMPENSATION_INVALID"), nil
 	}
 	top := s.Undo[len(s.Undo)-1]
-	forward := s.Visits[top.Visit]
+	forward := forwardVisit(s, top)
 	n := compiler.Node(w.reducer.Plan.Step(forward.Node))
 	v := s.Visits[s.Pending]
 	if n.Kind != "call" || n.Compensate == "" || n.Compensate != top.Handler || forward.State != "SUCCEEDED" || v.Node != "$undo/"+forward.Node || v.Ordinal != forward.Ordinal {
 		return w.reducer.Block(s, "COMPENSATION_INVALID"), nil
 	}
-	if n.Control {
-		// Both copies of the queued input must agree with the settled child.
-		// A corrupt snapshot cannot invent a different reversal payload.
-		order := make([]string, len(s.Undo))
-		for i, u := range s.Undo {
-			order[i] = u.Visit
-		}
-		var valid bool
-		if err := w.tx.QueryRow(w.ctx, `SELECT EXISTS(SELECT FROM wf.history h
- JOIN wf.children c ON (c.tenant,c.ns,c.run_id,c.visit_id)=(h.tenant,h.ns,h.run_id,h.payload->>'visit')
- JOIN wf.history done ON (done.tenant,done.ns,done.run_id)=(c.tenant,c.ns,c.child_id)
- WHERE h.tenant=$1 AND h.ns=$2 AND h.run_id=$3 AND h.event_type='COMPENSATION_REGISTERED'
- AND h.payload->>'visit'=$4 AND h.payload->>'handler'=$5 AND h.payload->>'child'=c.child_id
- AND ARRAY(SELECT reg.payload->>'visit' FROM wf.history reg
-   WHERE (reg.tenant,reg.ns,reg.run_id)=(h.tenant,h.ns,h.run_id)
-   AND reg.event_type='COMPENSATION_REGISTERED' AND NOT EXISTS (
-     SELECT FROM wf.history fin WHERE (fin.tenant,fin.ns,fin.run_id)=(reg.tenant,reg.ns,reg.run_id)
-     AND fin.event_type='COMPENSATION_COMPLETED' AND fin.payload->>'forward'=reg.payload->>'visit')
-   ORDER BY reg.sequence)=$8::text[]
- AND c.ordinal=0 AND c.generation=0 AND done.event_type='RUN_COMPLETED'
- AND done.payload->>'outcome'='COMPLETED' AND done.payload->'output'=$6::jsonb
- AND done.payload->'output'=$7::jsonb)`, w.p.Tenant, w.p.Namespace, w.run, forward.ID, n.Compensate, top.Input, v.Input["input"], order).Scan(&valid); err != nil {
+	if n.Control || top.Origin != "" {
+		_, err := w.checkedStack(s)
+		if err != nil && err != ErrEvidence {
 			return s, err
 		}
-		if !valid {
+		if err != nil || !reflect.DeepEqual(v.Input["input"], top.Input) {
 			return w.reducer.Block(s, "COMPENSATION_INVALID"), nil
 		}
 	}
@@ -104,6 +87,13 @@ func (w transition) startUndo(s kernel.State, queued time.Time) (kernel.State, e
 	n.InheritCase = false // Handlers get the forward result alone.
 	n.Deadline = deadline.Sub(w.reducer.Now).String()
 	w.event(&s, "COMPENSATION_STARTED", Object{"operation": v.ID, "forward": forward.ID, "deadline": deadline.UTC()})
+	if n.Control {
+		d, e := registry.Digest(v.Input)
+		if e != nil {
+			return s, ErrEvidence
+		}
+		w.event(&s, "WAIT_OPENED", Object{"visit": v.ID, "node": v.Node, "kind": "call", "inputDigest": d, "release": n.Uses})
+	}
 	return w.spawn(s, n, v)
 }
 

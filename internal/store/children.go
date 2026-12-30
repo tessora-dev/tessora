@@ -284,7 +284,16 @@ func (w transition) children(s kernel.State, timeout bool) (kernel.State, error)
 	if s.Status == "COMPENSATING" {
 		return w.undoComplete(s, children[0].ID)
 	}
-	if n.Kind == "call" && n.Compensate != "" {
+	if n.Kind == "call" && n.Compensate != "" && len(prefix) > 0 {
+		// The predecessor registered the successful call during the cut.
+		stack, e := w.checkedStack(s)
+		if e != nil && e != ErrEvidence {
+			return s, e
+		}
+		if e != nil || len(stack) == 0 || stack[len(stack)-1].Origin != s.Segment.Previous || stack[len(stack)-1].Node != v.Node || stack[len(stack)-1].Ordinal != v.Ordinal {
+			return w.reducer.Block(s, "COMPENSATION_INVALID"), nil
+		}
+	} else if n.Kind == "call" && n.Compensate != "" {
 		if n.Control && !w.reducer.Plan.(*compiler.Plan).ValidChildOutput(n.ID, results[0]) {
 			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
 		}

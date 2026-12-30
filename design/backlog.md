@@ -4851,3 +4851,114 @@ The new history checks apply to typed control calls. No new production
 load measurements, independent historical certification (#18), physical
 host failover or public release was attempted. Next unblocked gate is an
 independent human operator running the pilot handbook on a separate cell.
+
+## 2026-12-30 · K05 / B03 · 0.39.0 complex workflow lifecycle and recovery
+
+Source under test was 45e164b on top of 2003658. See the
+[lifecycle contract and examples](stabilization/lifecycle-0.39.0.md).
+The scoped recovery command adds tree. A root operator can replace a
+failed pure descendant without replaying its siblings. A settled manual
+checkpoint can carry verified reversals, including a call that has settled
+before the scheduler collects it. Reversal handlers can compose pure
+children. No schema migration or domain adapter is required.
+
+Reproduce on a clean checkout with the existing local fixtures, Go,
+Docker, nats-server, Chrome, the offline verifier environment and the
+0.36 developer kit at `$KIT`. Keep live providers disabled.
+
+```sh
+go vet ./...
+go test -race -count=1 -v ./...
+python3 -B tests/verify.py
+python3 -B tests/parity.py --profile legacy-supported-v2
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/nested-batch.yaml
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 6m -v -run '^TestLifecycle'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+sh tests/pilot/accept.sh --kit "$KIT"
+```
+
+- Vet, offline verifier and both CLI checks passed. Standalone race run
+  passed 244 top-level tests with 235 skips. Service-backed race run
+  passed 441 top-level tests with 38 skips. These totals overlap.
+  Supported routes passed 43/43. Historical routes remain 43/44 because
+  resolveIncident is retired.
+- All 18 lifecycle scenarios passed. Seven cover nested recovery, including
+  simultaneous equal and different keys, stale results after cancellation,
+  an expired ancestor, changed evidence and an unknown outcome. Nine
+  cover reversal across segments, early cancellation, failed handler
+  recovery, two separately reviewed waivers and corrupted origin, result,
+  deadline or visit. The remaining two cover a human and signal quorum
+  across scheduler restart and an all-of branch replacement.
+- Claude reviewed source excerpts and tests in the existing Orca terminal.
+  Follow-ups covered waiver matching, cut-before-collection, cancellation,
+  result integrity and actor boundaries. No blocking finding remained in
+  that review. The coordinator ran the tests, adding competing keys and
+  deadline and visit corruption after the last static review.
+- The 0.37 pilot passed twice on fresh local cells. Companion gates passed
+  seven handoff checks, fifteen portability scenarios, ten segment checks
+  and the independent Pack kit with digest
+  `02bad0846a3f11f03079ecdaffc3fc15f30a67b44725b4a1f1af90260859f276`.
+
+No transfer of live human authority, automatic mixed-workflow split,
+arbitrary child undo stack, external write replay or cross-version transfer
+was added. The pilot uses local disposable services and fixture identities.
+Production throughput, physical failover and independent historical
+certification remain unverified. Next unblocked gate is independent operator
+handoff on another cell. Keep #16 deployment isolation and #18 historical
+evidence separate from this result.
+
+## 2026-12-30 · K05 / B03 · 0.40.0 workflow continuity
+
+Tested 52d8f4a on f6eb698, including 0.39.0. See the
+[upgrade and pause contract](stabilization/continuity-0.40.0.md).
+The recovery endpoint adds previewUpgrade and lineage. Compatible typed
+barriers accept migrate. TESSORA_CONTINUE_MIXED opts into automatic
+continuation with the existing threshold. Root actions now pause and
+resume active descendants in the same transaction. No new storage schema
+or business adapter is required.
+
+Reproduce with the same local prerequisites and kit as 0.39.0.
+
+```sh
+go vet ./...
+go test -race -count=1 -v ./...
+python3 -B tests/verify.py
+python3 -B tests/parity.py --known
+python3 -B tests/parity.py --profile legacy-supported-v2
+go run ./cmd/tessora validate examples/fork.yaml
+go run ./cmd/tessora validate examples/nested-batch.yaml
+TESSORA_TEST_TMPFS=1 TESSORA_LOAD=segments sh tests/integration.sh -race -timeout 6m -v -run '^TestContinuity040'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+sh tests/pilot/accept.sh --kit "$KIT"
+```
+
+- Vet, the offline verifier and both CLI checks passed. Supported routes
+  passed 43/43. The historical contract remains 43/44 with resolveIncident
+  retired. Standalone race passed 246 top-level tests with 238 skips.
+  Service-backed race passed 446 top-level tests with 38 skips. Counts
+  overlap. The CI selection explicitly checks all nine top-level lifecycle
+  and continuity tests for PASS alongside route parity.
+- Eleven new service scenarios passed. Map checks a rolled-back preview,
+  incompatible input and node changes, competing migration keys, ordered
+  results after restart, bounded signed cursors and scope isolation.
+  Five pause cases check root and nested leases, resume, expiry and
+  cancellation. Three human cases cover automatic and requested transfer
+  and buffered evidence after a parent timeout. A fork checks both arms.
+  A subprocess exits before the outer commit after successor insertion
+  and savepoint release. Recovery and cancellation reverse the call once.
+- Claude reviewed design, source excerpts and tests in the existing Orca
+  terminal. The coordinator changed traversal to follow durable child
+  edges, excluded child-bearing plans from asynchronous drains and added
+  current-revision, root lease and expired signal checks. No blocking
+  issue remained in the static review. The coordinator ran the tests.
+- Two disposable pilot cells passed with cleanup. Seven handoff tests,
+  fifteen portability scenarios, ten segment checks and the independent
+  Pack kit passed. The kit digest matches the 0.39 entry.
+
+Before rollout, drain pausing work and resume older paused trees manually.
+No automatic fleet-wide upgrade check, transfer of live authority or
+external replay is provided. A contradictory busy descendant still stops
+a cut. Production performance and physical failover remain unverified.
+Next gate is independent operator handoff on another cell. Track deployment
+account isolation (#16) and historical evidence (#18) separately.

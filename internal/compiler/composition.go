@@ -23,8 +23,7 @@ func (p *Plan) caseIdentity() bool {
 		rev.Type == "integer" && !rev.Nullable && rev.Default == nil
 }
 
-// Mixed human and compensation graphs must stay with their existing run.
-// A prefix of child results cannot carry a pending approval or undo stack.
+// Mixed graphs need explicit opt-in for automatic cuts at settled barriers.
 func (p *Plan) MixedComposition() bool {
 	for _, n := range p.nodes {
 		if n.Control && (n.InheritCase || n.Kind == "human" || n.Compensate != "") {
@@ -200,13 +199,67 @@ func fitsInput(given, want pack.Shape) bool {
 	return true
 }
 
+// Recovery is never inherited through a race or quorum branch. The
+// admission walk checks all paths, including repeated uses of a digest.
+func (p *Plan) StableDependency(digest string) bool {
+	if p.variables == nil {
+		return false
+	}
+	for id := range p.early {
+		if p.lock[p.nodes[id].Uses] == digest {
+			return false
+		}
+	}
+	return true
+}
+
+func (p *Plan) TypedHandler(digest string) bool {
+	for _, n := range p.nodes {
+		if n.Control && n.Compensate != "" && p.lock[n.Compensate] == digest {
+			return true
+		}
+	}
+	return false
+}
+
+// The store applies this test transitively. A reverse workflow may compose
+// pure typed calls and windows, never authorizations or a second undo stack.
+func (p *Plan) PureHandler() bool {
+	if p.Triggerable() {
+		return true
+	}
+	if p.variables == nil || len(p.Artifacts()) != 0 {
+		return false
+	}
+	for _, n := range p.nodes {
+		switch n.Kind {
+		case "call", "map":
+			if !n.Control || n.Compensate != "" || n.InheritCase || !releaseRef.MatchString(n.Uses) {
+				return false
+			}
+		case "task":
+			if strings.HasPrefix(n.Uses, "agent.") || strings.HasPrefix(n.Uses, "effect.") {
+				return false
+			}
+		case "join":
+			if n.Uses != "" {
+				return false
+			}
+		case "end", "fork", "if", "switch", "set", "while", "doWhile", "forEach", "break", "continue":
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func (p *Plan) AcceptsChild(child *Plan) bool {
 	for id, link := range p.links {
 		n := p.nodes[id]
 		// The handler receives exactly the committed forward result. No case
-		// authority, nested operations, untyped inputs or artifact readers.
+		// authority, external operations, untyped inputs or artifact readers.
 		if n.Compensate != "" && p.lock[n.Compensate] == child.Digest() {
-			if child.data == nil || !child.Triggerable() || !fitsInput(link.output, *child.data) {
+			if child.data == nil || !child.PureHandler() || !fitsInput(link.output, *child.data) {
 				return false
 			}
 			for _, key := range []string{"caseId", "revision"} {

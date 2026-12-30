@@ -60,8 +60,11 @@ func (db Store) admitGraphs(ctx context.Context, tx pgx.Tx, p Principal, root *c
 	plans := map[string]*compiler.Plan{}
 	remaining, visits := 513, maxTreeVisits
 	text := false
-	var walk func(*compiler.Plan, int, int) error
-	walk = func(plan *compiler.Plan, depth, weight int) error {
+	var walk func(*compiler.Plan, int, int, bool, bool) error
+	walk = func(plan *compiler.Plan, depth, weight int, typedPath, undo bool) error {
+		if undo && !plan.PureHandler() {
+			return ErrDenied
+		}
 		if depth > 0 && len(plan.Artifacts()) != 0 {
 			return ErrDenied
 		}
@@ -98,19 +101,19 @@ func (db Store) admitGraphs(ctx context.Context, tx pgx.Tx, p Principal, root *c
 				plans[digest] = pinned
 				child = pinned
 			}
-			if !plan.AcceptsChild(child) || depth > 0 && plan.ControlVariables() != nil && plan.RestartTarget(digest) {
+			if !plan.AcceptsChild(child) || (rule != nil || !typedPath) && plan.RestartTarget(digest) {
 				return kernel.ErrInput
 			}
 			if plan.RestartTarget(digest) && (!db.WorkflowRecovery || child.Extended() && (plan.ControlVariables() == nil || !child.RestartableLeaf())) {
 				return ErrDenied
 			}
-			if err := walk(child, depth+1, weight*count); err != nil {
+			if err := walk(child, depth+1, weight*count, typedPath && plan.StableDependency(digest), undo || plan.TypedHandler(digest)); err != nil {
 				return err
 			}
 		}
 		return nil
 	}
-	if err := walk(root, 0, 1); err != nil {
+	if err := walk(root, 0, 1, true, false); err != nil {
 		return err
 	}
 	if text {

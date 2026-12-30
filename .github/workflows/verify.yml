@@ -51,16 +51,18 @@ jobs:
           for test in OutputBoundary Container Orphan WatcherRestart SignedPack; do
             grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/signed.log"
           done
-      - name: Probe legacy routes with PostgreSQL, JetStream and SeaweedFS
+      - name: Probe workflow continuity and legacy routes with PostgreSQL, JetStream and SeaweedFS
         shell: bash
         run: |
-          tests/integration.sh -v -run '^TestRouteParity$' | tee "$RUNNER_TEMP/routes.log"
-          grep -q '^--- PASS: TestRouteParity (' "$RUNNER_TEMP/routes.log"
+          tests/integration.sh -v -run '^Test(RouteParity|Lifecycle(Nested|Human|Stack|Fork)|Continuity040(Map|Pause|Human|Fork|Compensation))$' | tee "$RUNNER_TEMP/routes.log"
+          for test in RouteParity LifecycleNested LifecycleHuman LifecycleStack LifecycleFork Continuity040Map Continuity040Pause Continuity040Human Continuity040Fork Continuity040Compensation; do
+            grep -q "^--- PASS: Test$test (" "$RUNNER_TEMP/routes.log"
+          done
       - name: Report external verification scope
         if: always()
         run: |
           cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
-          Integration selection covers route parity, independent and signed packs, migration, container isolation and five overlay checks.
+          Integration selection covers workflow lifecycle and continuity, route parity, independent and signed packs, migration, container isolation and five overlay checks.
           The remaining integration tests, tests/m2.sh (default, approved and revoked),
           tests/shadow.sh and tests/restore.sh are skipped and UNVERIFIED.
           EOF

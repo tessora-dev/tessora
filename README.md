@@ -10,6 +10,16 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Workflow continuity 0.40.0](design/stabilization/continuity-0.40.0.md)
+adds opt-in automatic continuation at settled mixed call and Map barriers,
+upgrade preflight and compatible suffix changes, whole-tree pause and
+resume, and a paginated view of execution trees across generations.
+
+[Workflow lifecycle and recovery 0.39.0](design/stabilization/lifecycle-0.39.0.md)
+adds a scoped execution tree, targeted recovery inside nested and parallel
+flows, and manual continuation at settled child checkpoints. A pure
+reversal workflow can consume carried receipts in reverse order.
+
 [Advanced composition 0.38.0](design/stabilization/composition-0.38.0.md)
 combines typed case-bound calls and Map windows with human decisions,
 signals and quorum joins. Run `go run ./cmd/tessora validate examples/nested-batch.yaml`

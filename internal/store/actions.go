@@ -80,52 +80,10 @@ func (db Store) Action(ctx context.Context, p Principal, key, id, action, reason
 		}
 		s := r.state
 		switch {
-		case action == "pause" && s.Status == "RUNNING" && s.Pending == "":
-			s.Status = "PAUSING"
-			if err = settle(ctx, tx, p, id, &s); err != nil {
-				return Run{}, err
-			}
 		case action == "resume" && s.Status == "PAUSED":
-			s.Status = "RUNNING"
-			if s.Pending != "" {
-				plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
-				if e != nil {
-					return Run{}, e
-				}
-				s, err = db.transition(ctx, tx, p, id, plan).resumeSignals(s)
-				if err != nil {
-					return Run{}, err
-				}
-			}
-			// A worker may have ACKed a paused delivery. Rotate its ID
-			// so JetStream deduplication cannot suppress resumed work.
-			rows, e := tx.Query(ctx, "SELECT id,pool FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND state='QUEUED' ORDER BY id", p.Tenant, p.Namespace, id)
-			if e != nil {
-				return Run{}, e
-			}
-			batch := &pgx.Batch{}
-			for rows.Next() {
-				var taskID, pool string
-				if e = rows.Scan(&taskID, &pool); e != nil {
-					rows.Close()
-					return Run{}, e
-				}
-				task := s.Tasks[taskID]
-				if task.State != "QUEUED" {
-					continue
-				}
-				dispatch := db.ID()
-				batch.Queue("UPDATE wf.tasks SET dispatch_id=$4 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, taskID, dispatch)
-				if e = queue(ctx, batch, p, id, taskID, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); e != nil {
-					rows.Close()
-					return Run{}, e
-				}
-			}
-			if rows.Err() != nil {
-				return Run{}, rows.Err()
-			}
-			err = tx.SendBatch(ctx, batch).Close()
-
+			s, err = db.switchTree(ctx, tx, p, id, r, false, 0, map[string]bool{})
+		case action == "pause" && (s.Status == "WAITING" || s.Status == "RUNNING"):
+			s, err = db.switchTree(ctx, tx, p, id, r, true, 0, map[string]bool{})
 		case action == "cancel" && (s.Status == "WAITING" || s.Status == "RUNNING" || s.Status == "PAUSING" || s.Status == "PAUSED"):
 			s = kernel.Cancel(s)
 			_, err = tx.Exec(ctx, `UPDATE wf.attempts a SET disposition='CANCELLED' FROM wf.tasks t
@@ -164,4 +122,142 @@ func settle(ctx context.Context, tx pgx.Tx, p Principal, id string, s *kernel.St
 		s.Status = "PAUSED"
 	}
 	return err
+}
+
+// switchTree holds every live parent before its children, with one commit
+// for the root, descendants and rotated dispatch IDs. Unlike a leaf's
+// asynchronous pause, a tree never enters a half-paused drain.
+func (db Store) switchTree(ctx context.Context, tx pgx.Tx, p Principal, id string, r locked, pause bool, depth int, seen map[string]bool) (kernel.State, error) {
+	s := r.state
+	if depth > 8 || seen[id] || len(seen) >= 513 || s.Service != "" {
+		return s, ErrEvidence
+	}
+	seen[id] = true
+	if pause {
+		if s.Status != "RUNNING" && s.Status != "WAITING" {
+			return s, kernel.ErrConflict
+		}
+		if err := settle(ctx, tx, p, id, &s); err != nil {
+			return s, err
+		}
+		if s.Status == "PAUSING" {
+			// A draining task can open children before the last lease returns.
+			// Keep asynchronous draining only for plans that cannot spawn them.
+			if depth != 0 || s.Pending != "" {
+				return s, kernel.ErrConflict
+			}
+			plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
+			if e != nil {
+				return s, e
+			}
+			if plan.BuiltinChildren() != 0 || len(plan.Dependencies()) != 0 {
+				return s, kernel.ErrConflict
+			}
+			return s, nil
+		}
+	} else if s.Status != "PAUSED" {
+		return s, kernel.ErrConflict
+	}
+	// Pending selects one wait. The durable edges cover every branch.
+	rows, e := tx.Query(ctx, `SELECT c.child_id FROM wf.children c JOIN wf.runs r
+ ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.child_id)
+ WHERE c.tenant=$1 AND c.ns=$2 AND c.run_id=$3
+ AND r.state IN ('RUNNING','WAITING','PAUSED','PAUSING','COMPENSATING') AND `+latestChild+` ORDER BY c.visit_id,c.ordinal LIMIT 514`, p.Tenant, p.Namespace, id)
+	if e != nil {
+		return s, e
+	}
+	ids, e := pgx.CollectRows(rows, pgx.RowTo[string])
+	if e != nil {
+		return s, e
+	}
+	if len(ids) > 512 {
+		return s, ErrEvidence
+	}
+	for _, child := range ids {
+		cr, e := lockState(ctx, tx, p, child, execution)
+		if e != nil {
+			return s, e
+		}
+		if cr.state.Status == "COMPENSATING" {
+			return s, kernel.ErrConflict
+		}
+		if !liveChild(cr.state.Status) {
+			continue
+		}
+		next, e := db.switchTree(ctx, tx, p, child, cr, pause, depth+1, seen)
+		if e != nil {
+			return s, e
+		}
+		action := "resume"
+		if pause {
+			action = "pause"
+		}
+		db.event(&next, "TREE_CONTROL", Object{"action": action, "parent": id})
+		if e = db.persistTransition(ctx, tx, p, child, cr, next); e != nil {
+			return s, e
+		}
+	}
+	if pause {
+		return s, nil
+	}
+	if depth > 0 {
+		if e := db.checkWindow(ctx, tx, p, id); e != nil {
+			if e != ErrStale {
+				return s, e
+			}
+			// Let the ancestor timeout cancel the subtree without consuming a
+			// buffered signal or redelivering work from an expired window.
+			s.Status = "RUNNING"
+			s.Settle()
+			return s, nil
+		}
+	}
+	return db.resumeRun(ctx, tx, p, id, r)
+}
+
+func (db Store) resumeRun(ctx context.Context, tx pgx.Tx, p Principal, id string, r locked) (kernel.State, error) {
+	s := r.state
+	var err error
+	s.Status = "RUNNING"
+	s.SelectWait()
+	if s.Pending != "" {
+		plan, e := db.readPlan(ctx, tx, p, r.release, s.Digest)
+		if e != nil {
+			return s, e
+		}
+		s, err = db.transition(ctx, tx, p, id, plan).resumeSignals(s)
+		if err != nil {
+			return s, err
+		}
+	}
+	// A worker may have ACKed a paused delivery. Rotate its ID
+	// so JetStream deduplication cannot suppress resumed work.
+	rows, e := tx.Query(ctx, "SELECT id,pool FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND state='QUEUED' ORDER BY id", p.Tenant, p.Namespace, id)
+	if e != nil {
+		return s, e
+	}
+	batch := &pgx.Batch{}
+	for rows.Next() {
+		var taskID, pool string
+		if e = rows.Scan(&taskID, &pool); e != nil {
+			rows.Close()
+			return s, e
+		}
+		task := s.Tasks[taskID]
+		if task.State != "QUEUED" {
+			continue
+		}
+		dispatch := db.ID()
+		batch.Queue("UPDATE wf.tasks SET dispatch_id=$4 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, taskID, dispatch)
+		if e = queue(ctx, batch, p, id, taskID, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); e != nil {
+			rows.Close()
+			return s, e
+		}
+	}
+	if rows.Err() != nil {
+		return s, rows.Err()
+	}
+	err = tx.SendBatch(ctx, batch).Close()
+
+	return s, err
 }

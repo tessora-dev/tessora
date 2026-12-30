@@ -166,13 +166,14 @@ type eventInfo struct {
 type chainPage struct {
 	follow bool
 	chainHead
+	Trees    []Object      `json:"trees,omitempty"`
 	Segments []segmentInfo `json:"segments,omitempty"`
 	Events   []eventInfo   `json:"events,omitempty"`
 	Cursor   string        `json:"cursor,omitempty"`
 	More     bool          `json:"more"`
 }
 
-func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd RecoveryCommand) (chainPage, error) {
+func (db Store) readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd RecoveryCommand) (chainPage, error) {
 	var out chainPage
 	h, err := headFor(ctx, tx, p, id, owner)
 	if err != nil {
@@ -195,7 +196,7 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 	}
 	// Segment lists have a fixed upper generation. The unbounded event cursor
 	// remains at the last emitted sequence, including when the tail later closes.
-	if cmd.Action == "segments" && m.End < 0 {
+	if (cmd.Action == "segments" || cmd.Action == "lineage") && m.End < 0 {
 		m.End = h.Last
 	}
 	end := m.End
@@ -270,6 +271,19 @@ func readPage(ctx context.Context, tx pgx.Tx, p Principal, id, owner string, cmd
 		m.Gen = f.Generation + 1
 		out.More = m.Gen <= end
 	})
+	if err == nil && !stale && cmd.Action == "lineage" {
+		for _, seg := range out.Segments {
+			tree, e := db.executionTree(ctx, tx, p, seg.ID)
+			if e != nil {
+				return out, e
+			}
+			if tree["revision"] != seg.Revision {
+				return out, kernel.ErrConflict
+			}
+			tree["generation"] = seg.Generation
+			out.Trees = append(out.Trees, tree)
+		}
+	}
 	// A writer may have advanced the tail or completed a retention batch
 	// between the header and the range read. A retry keeps the original cursor.
 	now, e := headFor(ctx, tx, p, id, owner)

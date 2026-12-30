@@ -276,13 +276,14 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 			return views, nil
 		}
 		// Match the timer and cancellation lock order before taking the task lock.
-		if op == "decide" {
-			if cmd.Fields == nil {
+		paused := false
+		if op != "getHumanTask" {
+			if op == "decide" && cmd.Fields == nil {
 				cmd.Fields = Object{}
 			}
-			_, err := tx.Exec(ctx, `SELECT r.id FROM wf.runs r JOIN wf.human_task h ON
- (r.tenant,r.ns,r.id)=(h.tenant,h.ns,h.run_id) WHERE h.tenant=$1 AND h.ns=$2 AND h.id=$3 FOR UPDATE OF r`, i.Tenant, i.Namespace, id)
-			if err != nil {
+			err := tx.QueryRow(ctx, `SELECT r.state='PAUSED' FROM wf.runs r JOIN wf.human_task h ON
+ (r.tenant,r.ns,r.id)=(h.tenant,h.ns,h.run_id) WHERE h.tenant=$1 AND h.ns=$2 AND h.id=$3 FOR UPDATE OF r`, i.Tenant, i.Namespace, id).Scan(&paused)
+			if err != nil && err != pgx.ErrNoRows {
 				return nil, err
 			}
 		}
@@ -358,7 +359,7 @@ func (db Store) Human(ctx context.Context, p Principal, c Credentials, op, id, k
 		if card != "" && (cmd.Revision != boundRevision || cmd.Action != boundAction) {
 			return nil, ErrDenied
 		}
-		if cmd.Revision != h.Revision || h.Status == "DECIDED" || (op != "claimHumanTask" && cmd.EvidenceDigest != h.Digest) {
+		if paused || cmd.Revision != h.Revision || h.Status == "DECIDED" || (op != "claimHumanTask" && cmd.EvidenceDigest != h.Digest) {
 			return nil, kernel.ErrConflict
 		}
 		if !slices.Contains(h.Actions, cmd.Action) {

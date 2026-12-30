@@ -164,7 +164,7 @@ func (db Store) statement(i identity, cmd IncidentCommand, s kernel.State, ledge
 	if n := len(s.Undo); n > 0 {
 		stmt.Action = "waive_top"
 		stmt.Target = s.Undo[n-1].Visit
-		if stmt.Target == "" || s.Visits[stmt.Target].State != "SUCCEEDED" {
+		if stmt.Target == "" || forwardVisit(s, s.Undo[n-1]).State != "SUCCEEDED" {
 			return "", ErrEvidence
 		}
 	}
@@ -227,6 +227,17 @@ func (db Store) checkIncident(ctx context.Context, tx pgx.Tx, p Principal, run s
 	}
 	if !valid {
 		return "", ErrEvidence
+	}
+	// Carried entries refer to visits on earlier segments. Bind each
+	// pending waiver to the original settled receipt again on approval.
+	if r.state.Segment != nil && len(r.state.Undo) > 0 {
+		plan, e := db.readPlan(ctx, tx, p, r.release, r.state.Digest)
+		if e != nil {
+			return "", e
+		}
+		if _, e = db.transition(ctx, tx, p, run, plan).checkedStack(r.state); e != nil {
+			return "", e
+		}
 	}
 	return ledger, nil
 }

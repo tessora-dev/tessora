@@ -95,7 +95,7 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 			ref := ""
 			if kind == "undo" && len(r.state.Undo) > 0 {
 				top := r.state.Undo[len(r.state.Undo)-1]
-				ref = plan.Step(r.state.Visits[top.Visit].Node).Compensate
+				ref = plan.Step(forwardVisit(r.state, top).Node).Compensate
 			} else if items, ok := v.Input["items"].([]any); kind == "children" && ok && v.Spawned > 0 && v.Spawned < len(items) && now.Before(due) {
 				ref = plan.Step(v.Node).Uses
 			}
