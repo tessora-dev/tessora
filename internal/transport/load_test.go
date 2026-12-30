@@ -5,12 +5,14 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http/httptest"
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -127,6 +129,7 @@ func TestT35(t *testing.T) {
 	var publishers sync.WaitGroup
 	defer func() { cancel(); publishers.Wait() }()
 	const interval = 25 * time.Millisecond
+	var refused atomic.Int64
 	began := time.Now()
 	for i, broker := range []Broker{b, replica} {
 		dispatcher, err := NewDispatcher([]Partition{{Broker: broker, Class: "interactive", Weight: 1, Cost: 1}}, 32)
@@ -140,7 +143,17 @@ func TestT35(t *testing.T) {
 				case <-ctx.Done():
 					return
 				case <-time.After(time.Until(next)):
-					if _, e := dispatcher.Dispatch(ctx); e != nil {
+					_, e := dispatcher.Dispatch(ctx)
+					// Both replicas can see 31 queued tasks and publish. The
+					// stream then refuses one, which stays in the outbox. Wait
+					// as Dispatcher.Run does and let it be offered again.
+					var api *jetstream.APIError
+					if errors.As(e, &api) && api.ErrorCode == 10077 {
+						refused.Add(1)
+						next = time.Now().Add(time.Second)
+						continue
+					}
+					if e != nil {
 						select {
 						case fail <- e:
 						case <-ctx.Done():
@@ -246,6 +259,7 @@ func TestT35(t *testing.T) {
 		"acceptedIncludingDrain":     accepted,
 		"duplicateAccepted":          accepted - distinct,
 		"duplicateDeliveries":        duplicates,
+		"refusedPublications":        refused.Load(),
 		"attempts":                   attempts,
 		"failed":                     failed,
 		"pendingAfterDrain":          pending,
