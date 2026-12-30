@@ -319,7 +319,7 @@ def main():
         images = build(base, OLD, stack) | build(current, revision, stack)
         need(len(set(images.values())) == 3, "duplicate image identity")
         steps = sorted((current / "migrations").glob("*.sql"))
-        need([p.name[:4] for p in steps] == [f"{n:03d}_" for n in range(2, 33)], "migration inventory")
+        need([p.name[:4] for p in steps] == [f"{n:03d}_" for n in range(2, 34)], "migration inventory")
         need((base / "design/kernel.sql").read_bytes() == (current / "design/kernel.sql").read_bytes()
              and [p.name for p in sorted((base / "migrations").glob("*.sql"))] == [p.name for p in steps[:12]]
              and all((base / "migrations" / p.name).read_bytes() == p.read_bytes() for p in steps[:12]),
