@@ -213,6 +213,12 @@ class Pilot:
         upgrade = r"\i /tmp/deploy/pilot-upgrade.psql"
         self.sql(upgrade, "migration")
         self.sql(upgrade, "migration", failure="expected a verified 013 baseline")
+        need(self.sql("""SELECT count(*) FROM pg_class c JOIN pg_policy p ON p.polrelid=c.oid
+                         WHERE c.relnamespace='wf'::regnamespace
+                         AND c.relname IN ('upgrade_job','upgrade_item','upgrade_log','upgrade_auto')
+                         AND c.relrowsecurity AND c.relforcerowsecurity
+                         AND p.polname='login_scope' AND NOT p.polpermissive AND p.polcmd='*'""",
+                      "migration") == "4", "upgrade isolation policies")
         need(self.sql("SET wf.tenant='acme'; SET wf.ns='lab'; SELECT count(*) FROM wf.runs",
                       "migration") == "0", "unmapped owner read application data")
         self.sql("SET wf.tenant='acme'; SET wf.ns='lab'; "
@@ -245,7 +251,7 @@ class Pilot:
         need(self.execute("app") == "ok", "app rollout")
         self.counts("pilot", 1, release)
         need(self.sql("SELECT count(*) FROM wf.pack_event") == "1", "pack changed during app rollout")
-        print("PASS 014-032 migration login, scoped reads and writes, old workload excluded, app takeover", flush=True)
+        print("PASS 014-034 migration login, upgrade isolation policies, scoped reads and writes, old workload excluded, app takeover", flush=True)
         need(self.execute("pack") == "ok", "pack rollback")
         self.counts("pilot", 2, release)
         need(self.sql("SELECT string_agg(action,',' ORDER BY revision) FROM wf.pack_event")
@@ -319,7 +325,7 @@ def main():
         images = build(base, OLD, stack) | build(current, revision, stack)
         need(len(set(images.values())) == 3, "duplicate image identity")
         steps = sorted((current / "migrations").glob("*.sql"))
-        need([p.name[:4] for p in steps] == [f"{n:03d}_" for n in range(2, 33)], "migration inventory")
+        need([p.name[:4] for p in steps] == [f"{n:03d}_" for n in range(2, 35)], "migration inventory")
         need((base / "design/kernel.sql").read_bytes() == (current / "design/kernel.sql").read_bytes()
              and [p.name for p in sorted((base / "migrations").glob("*.sql"))] == [p.name for p in steps[:12]]
              and all((base / "migrations" / p.name).read_bytes() == p.read_bytes() for p in steps[:12]),

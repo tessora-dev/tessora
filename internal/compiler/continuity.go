@@ -54,30 +54,40 @@ func (p *Plan) CanUpgrade(next *Plan, wait string, visited map[string]int) bool 
 
 // UpgradeIssue returns the first incompatible contract, never runtime data.
 func (p *Plan) UpgradeIssue(next *Plan, wait string, visited map[string]int) string {
-	var a, b struct{ Name, Version string }
-	if p.Namespace() != next.Namespace() || p.start != next.start || json.Unmarshal(p.graph, &a) != nil || json.Unmarshal(next.graph, &b) != nil || a.Name != b.Name {
-		return "workflow"
+	if issues := p.UpgradeIssues(next, wait, visited); len(issues) > 0 {
+		return issues[0]
 	}
-	if !reflect.DeepEqual(p.data, next.data) || !reflect.DeepEqual(p.required, next.required) {
-		return "input_schema"
+	return ""
+}
+
+// UpgradeIssues returns every incompatible contract once, in the fixed order
+// of the checks below and by node ID within a check. The first entry is the
+// UpgradeIssue result. Entries hold fixed codes and node IDs, never inputs,
+// bindings, pins or other plan or runtime data.
+func (p *Plan) UpgradeIssues(next *Plan, wait string, visited map[string]int) []string {
+	var issues []string
+	reported := map[string]bool{}
+	add := func(issue string) {
+		if !reported[issue] {
+			reported[issue] = true
+			issues = append(issues, issue)
+		}
 	}
-	if !reflect.DeepEqual(p.variables, next.variables) {
-		return "variables"
-	}
+	badVersion := p.commonUpgrade(next, add)
 	w := p.Node(wait)
 	if visited[wait] != 1 {
-		return "reentry:" + wait
+		add("reentry:" + wait)
 	}
 	if w.Kind == "wait" {
 		if !p.Segmentable() || !next.Segmentable() {
-			return "subscription"
+			add("subscription")
 		}
 	} else if !w.Control || (w.Kind != "call" && w.Kind != "map") {
-		return "barrier:" + wait
+		add("barrier:" + wait)
 	}
 	if w.Control {
 		if !maps.Equal(p.lock, next.lock) {
-			return "capabilities"
+			add("capabilities")
 		}
 		// Pin both sides of every child, approval and compensation boundary,
 		// even in the future suffix. A new version can still edit pure logic.
@@ -90,44 +100,36 @@ func (p *Plan) UpgradeIssue(next *Plan, wait string, visited map[string]int) str
 				x, y := p.Node(id), next.Node(id)
 				x.Path, y.Path = "", ""
 				if !reflect.DeepEqual(x, y) {
-					return "boundary:" + id
+					add("boundary:" + id)
 				}
 			}
 		}
 	}
 	// A suffix edit cannot grant a new worker access to an inherited object.
 	if !p.permitsReaders(next) {
-		return "readers"
+		add("readers")
 	}
-	x, ok := releaseVersion(a.Version)
-	y, valid := releaseVersion(b.Version)
-	if !ok || !valid || x == y {
-		return "version"
-	}
-	for i := range x {
-		if y[i] < x[i] {
-			return "version"
-		}
-		if y[i] > x[i] {
-			break
-		}
+	// An unreadable version is already reported as a workflow mismatch.
+	if badVersion {
+		add("version")
 	}
 	for _, id := range slices.Sorted(maps.Keys(visited)) {
 		before, after := p.Node(id), next.Node(id)
 		before.Path, after.Path = "", ""
 		if id == wait {
-			if len(before.Edges) != len(after.Edges) {
-				return "node:" + id
-			}
+			same := len(before.Edges) == len(after.Edges)
 			for label := range before.Edges {
 				if after.Edges[label] == "" {
-					return "node:" + id
+					same = false
 				}
+			}
+			if !same {
+				add("node:" + id)
 			}
 			before.Edges, after.Edges = nil, nil
 		}
 		if !reflect.DeepEqual(p.links[id], next.links[id]) || before.ID == "" || !reflect.DeepEqual(before, after) || p.lock[before.Uses] != next.lock[after.Uses] {
-			return "node:" + id
+			add("node:" + id)
 		}
 	}
 	seen := map[string]bool{}
@@ -149,8 +151,54 @@ func (p *Plan) UpgradeIssue(next *Plan, wait string, visited map[string]int) str
 	}
 	for _, to := range next.nodes[wait].Edges {
 		if !fresh(to) {
-			return "prefix_reentry"
+			add("prefix_reentry")
 		}
 	}
-	return ""
+	return issues
+}
+
+func laterVersion(old, next string) bool {
+	x, ok := releaseVersion(old)
+	y, valid := releaseVersion(next)
+	if !ok || !valid || x == y {
+		return false
+	}
+	for i := range x {
+		if y[i] < x[i] {
+			return false
+		}
+		if y[i] > x[i] {
+			break
+		}
+	}
+	return true
+}
+
+// UpgradeBaseline is independent of any one run's executed prefix.
+func (p *Plan) UpgradeBaseline(next *Plan) []string {
+	issues := []string{}
+	badVersion := p.commonUpgrade(next, func(code string) { issues = append(issues, code) })
+	if !p.permitsReaders(next) {
+		issues = append(issues, "readers")
+	}
+	if badVersion {
+		issues = append(issues, "version")
+	}
+	return issues
+}
+
+func (p *Plan) commonUpgrade(next *Plan, add func(string)) bool {
+	var a, b struct{ Name, Version string }
+	decoded := json.Unmarshal(p.graph, &a) == nil && json.Unmarshal(next.graph, &b) == nil
+	if p.Namespace() != next.Namespace() || p.start != next.start || !decoded || a.Name != b.Name {
+		add("workflow")
+	}
+	if !reflect.DeepEqual(p.data, next.data) || !reflect.DeepEqual(p.required, next.required) {
+		add("input_schema")
+	}
+	if !reflect.DeepEqual(p.variables, next.variables) {
+		add("variables")
+	}
+
+	return decoded && !laterVersion(a.Version, b.Version)
 }

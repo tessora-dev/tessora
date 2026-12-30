@@ -23,9 +23,20 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND NOT has_table_privilege('wf.trigger_cursor','DELETE,TRUNCATE')
  AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='wf.trigger_cursor'::regclass
  AND attnum>0 AND NOT attisdropped AND attname<>'next_at' AND has_column_privilege(attrelid,attnum,'UPDATE'))
- AND NOT EXISTS (SELECT FROM unnest(ARRAY['wf.chain_position','wf.chain_batch','wf.flow_object','wf.flow_pin','wf.trigger_firing','wf.trigger_version','wf.trigger_decision','wf.trigger_consent','wf.trigger_budget','wf.trigger_capacity','wf.trigger_keys','wf.trigger_archive','wf.trigger_transition','wf.trigger_drain','wf.restore_check']) AS x(rel)
+ AND NOT EXISTS (SELECT FROM unnest(ARRAY['wf.upgrade_log','wf.chain_position','wf.chain_batch','wf.flow_object','wf.flow_pin','wf.trigger_firing','wf.trigger_version','wf.trigger_decision','wf.trigger_consent','wf.trigger_budget','wf.trigger_capacity','wf.trigger_keys','wf.trigger_archive','wf.trigger_transition','wf.trigger_drain','wf.restore_check']) AS x(rel)
  WHERE to_regclass(rel) IS NULL OR NOT has_table_privilege(rel,'SELECT') OR NOT has_table_privilege(rel,'INSERT')
  OR has_any_column_privilege(rel,'UPDATE') OR has_table_privilege(rel,'DELETE,TRUNCATE'))
+ AND to_regclass('wf.upgrade_due') IS NOT NULL AND to_regclass('wf.upgrade_takeover') IS NOT NULL
+ AND to_regclass('wf.one_drain') IS NOT NULL
+ AND NOT EXISTS (SELECT FROM unnest(ARRAY['wf.upgrade_job','wf.upgrade_item','wf.upgrade_auto']) rel
+ WHERE NOT has_table_privilege(rel,'SELECT') OR NOT has_table_privilege(rel,'INSERT')
+ OR has_table_privilege(rel,'DELETE,TRUNCATE'))
+ AND NOT EXISTS (SELECT FROM pg_attribute
+ WHERE attrelid IN ('wf.upgrade_job'::regclass,'wf.upgrade_item'::regclass,'wf.upgrade_auto'::regclass)
+ AND attnum>0 AND NOT attisdropped AND has_column_privilege(attrelid,attnum,'UPDATE') IS DISTINCT FROM
+ CASE WHEN attrelid='wf.upgrade_job'::regclass THEN attname='phase'
+ WHEN attrelid='wf.upgrade_auto'::regclass THEN attname IN ('due_at','batches','moves','failures','reason')
+ ELSE attname IN ('revision','successor','issues','result','checked_at','actor') END)
  AND has_table_privilege('wf.restore_target','SELECT')
  AND NOT has_column_privilege('wf.restore_target','target','INSERT')
  AND EXISTS(SELECT FROM pg_policy WHERE polrelid='wf.restore_target'::regclass AND polname='recovery_target' AND NOT polpermissive AND polcmd='a')
