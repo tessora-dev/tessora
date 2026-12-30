@@ -50,8 +50,7 @@ code and baseline differ, the difference is recorded in
 
 The development and verification plan of 2026-12-30 groups the items into five
 phases, done one at a time. A phase ends only when its gate is a test that
-passes in hosted CI against the deployed composition. The plan is a proposal
-until the owner approves the order.
+passes in hosted CI against the deployed composition.
 
 | Phase | Items | Gate |
 |---|---|---|
@@ -62,6 +61,29 @@ until the owner approves the order.
 | 4 Human acceptance and first release | 7 | An operator and a developer outside development finish without help, and the first tag is cut |
 
 Items 8 to 11 wait until after phase 4.
+
+Additions approved by the owner on 2026-12-30, after an external architecture
+audit of main `a18c84d` was checked against the code:
+
+- Phase 0: architecture checks on every pull request. No internal package is
+  unlinked from every binary. Platform packages and `cmd/control` do not import
+  `examples/`. Worker-side code makes no HTTP call to the control API (enabled
+  when phase 2 completes).
+- Phase 1: nothing procurement-specific enters the deployed composition. A Pack
+  declares its routes through a generic mechanism. Today `cmd/server` imports
+  `examples/procurement/storage`, and `internal/transport/access.go` and
+  `internal/store/purchase.go` carry purchase commands and routes behind the
+  `procurement.purchase` extension. Cleaning the lab composition waits until
+  after phase 4.
+- Phase 2: the Runtime is addressed by tenant, namespace, worker, instance and
+  session, as `internal/native` already does, so that one worker instance can
+  be paused or drained on its own.
+- `internal/floweditor` is used only by `examples/research/cmd/editor`. Keeping
+  or retiring it is decided after phase 4.
+
+The audit's proposed roadmap (0.49 to 0.53) is not adopted. It would integrate
+the retired packages and treat the v0.6.1 snapshot as the highest authority,
+both of which the owner decided against.
 
 Verification has eight layers. Unit and offline checks, full integration, an
 end-to-end run of the deployed composition, and contract conformance with a
