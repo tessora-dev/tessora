@@ -75,18 +75,30 @@ fenced by epoch, and the operations of `nats-operations.json` are unchanged.
     `artifact_access` operation.
 12. **Transport split, unchanged from 0.6.1.** Claim and renew use NATS request and
    reply. Results use JetStream.
+13. **Status query.** `GET /v1/metadata` reports the worker's pool, the state the
+    Controller currently asks for (active, paused, draining) and the tasks in hand.
+14. **Two health checks.** "The sidecar is alive" and "the sidecar is connected to NATS"
+    are reported separately, so the worker and Kubernetes can tell them apart.
+15. **Grace period before shutdown.** After a termination signal the sidecar stops
+    handing out new tasks. For a configurable time it still accepts `complete`, `fail`
+    and `heartbeat`. It exits when the time is up.
+
+Decisions 13 to 15 were added on 30 December 2026 after a comparison with the Dapr 1.19
+documentation, and belong to phase 2 of the development plan. The comparison changed
+nothing in decisions 1 to 12.
 
 Nothing in a worker pod calls the Controller over HTTP, in either mode.
 
 ## Local interface
 
-The five calls below are decided as a set. Only `next` and `complete` are required of a
+The calls below are decided as a set. Only `next` and `complete` are required of a
 worker. Paths and field names are a proposal and may
 change when the contract is written.
 
 | Call | The worker uses it to | The sidecar does |
 |---|---|---|
-| `GET /v1/health` | Read the sidecar's state (active, paused, draining) and whether NATS is connected | Keeps the connection, registers, follows the Controller's desired state |
+| `GET /v1/health` | Learn whether the sidecar is alive and, separately, whether it is connected to NATS. Whether that is one path or two is settled with the contract | Keeps the connection and registers |
+| `GET /v1/metadata` | Read its pool, the state the Controller asks for (active, paused, draining) and the tasks in hand | Follows the Controller's desired state |
 | `POST /v1/tasks/next` | Long-poll for the next task. Receives input, deadline and a local token | Pulls dispatch from NATS, claims with the Controller, holds the lease and epoch |
 | `POST /v1/tasks/{id}/heartbeat` | Report liveness and optional progress. The reply says whether the task was cancelled | Renews the lease. Stops renewing when heartbeats, once started, stop for 15 seconds |
 | `POST /v1/tasks/{id}/complete` | Hand over the output | Stores it durably, publishes to NATS, answers success only after acknowledgement, resends after a disconnect |
@@ -125,6 +137,15 @@ Two limits apply.
 - The sidecar may be disconnected or altered. The Controller enforces each control on
   its own side as well, for example by refusing a claim from a paused worker. The
   sidecar is an enforcement and observation point. It is not the only defence.
+
+## Considered and not adopted
+
+- Using Dapr itself as the sidecar. It has no lease or epoch to prevent double execution, and it cannot let the Controller pause or drain one worker.
+- A CloudEvents envelope, general state and binding components, a cluster component that injects the sidecar, and a second, gRPC, local interface.
+- A token in an environment variable. The token stays a mounted file, so that rotation does not need a pod restart.
+
+Deferred: an optional probe of the worker by the sidecar, which would stop dispatch and
+release work early when the worker stops answering.
 
 ## Decided later, after measurement
 
