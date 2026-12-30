@@ -1,0 +1,10 @@
+{
+  "run": "run1",
+  "admission": "sha256:8dce3cf046545b25bce8f800609dca5df9c20a4db5feb9e60bb3c89ec43628cf",
+  "caseId": "other",
+  "node": "lookup",
+  "activation": "sha256:ef8e28b423898f8758e892c7560dc60a48fb1448a15a289325379db35d27231e",
+  "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+  "input": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+  "generation": 1
+}

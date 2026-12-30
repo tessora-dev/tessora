@@ -1,0 +1,394 @@
+[
+  {
+    "interface": "control",
+    "operation": "create_case",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "start",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "query",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "control",
+    "operation": "command",
+    "policy": "command",
+    "retainSeconds": 2592000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "signal",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "assertion",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "decide",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "claim",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "renew",
+    "policy": "heartbeat",
+    "retainSeconds": 86400,
+    "reuse": "sequence_fenced"
+  },
+  {
+    "interface": "control",
+    "operation": "release",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "stage",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "complete",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "begin",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "record",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "effect_status",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "control",
+    "operation": "reconcile",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "retry",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "resolution",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "incident_command",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "register",
+    "policy": "command",
+    "retainSeconds": 2592000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "advertise",
+    "policy": "heartbeat",
+    "retainSeconds": 86400,
+    "reuse": "sequence_fenced"
+  },
+  {
+    "interface": "control",
+    "operation": "drain",
+    "policy": "command",
+    "retainSeconds": 2592000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "artifact_access",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "control",
+    "operation": "incident_list",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "control",
+    "operation": "incident_get",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "control",
+    "operation": "runtime_describe",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "control",
+    "operation": "runtime_apply",
+    "policy": "command",
+    "retainSeconds": 2592000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "claim",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "renew",
+    "policy": "heartbeat",
+    "retainSeconds": 86400,
+    "reuse": "sequence_fenced"
+  },
+  {
+    "interface": "rpc",
+    "operation": "release",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "stage",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "complete",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "begin",
+    "policy": "business",
+    "retainSeconds": 220752000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "effect_status",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "rpc",
+    "operation": "register",
+    "policy": "command",
+    "retainSeconds": 2592000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "advertise",
+    "policy": "heartbeat",
+    "retainSeconds": 86400,
+    "reuse": "sequence_fenced"
+  },
+  {
+    "interface": "rpc",
+    "operation": "drain",
+    "policy": "command",
+    "retainSeconds": 2592000,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "artifact_access",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "sync",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "rpc",
+    "operation": "observe",
+    "policy": "heartbeat",
+    "retainSeconds": 86400,
+    "reuse": "sequence_fenced"
+  },
+  {
+    "interface": "rpc",
+    "operation": "cancel_ack",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "rpc",
+    "operation": "call_read",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "rpc",
+    "operation": "call_update",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "gateway",
+    "operation": "read_artifact",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "gateway",
+    "operation": "upload_part",
+    "policy": "attempt",
+    "retainSeconds": 86400,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "local",
+    "operation": "health",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "local",
+    "operation": "invoke",
+    "policy": "invocation",
+    "retainSeconds": 259200,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "local",
+    "operation": "inspect",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "local",
+    "operation": "cancel",
+    "policy": "invocation",
+    "retainSeconds": 259200,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "grpc",
+    "operation": "Health",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "grpc",
+    "operation": "Invoke",
+    "policy": "invocation",
+    "retainSeconds": 259200,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "grpc",
+    "operation": "Inspect",
+    "policy": "read",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "grpc",
+    "operation": "Cancel",
+    "policy": "invocation",
+    "retainSeconds": 259200,
+    "reuse": "forbidden"
+  },
+  {
+    "interface": "conductor",
+    "operation": "poll",
+    "policy": "demand",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "conductor",
+    "operation": "batchPoll",
+    "policy": "demand",
+    "retainSeconds": 0,
+    "reuse": "fresh"
+  },
+  {
+    "interface": "conductor",
+    "operation": "updateTask",
+    "policy": "invocation",
+    "retainSeconds": 259200,
+    "reuse": "forbidden"
+  }
+]

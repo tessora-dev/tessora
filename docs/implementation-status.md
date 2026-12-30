@@ -1,0 +1,170 @@
+# Implementation status against the specification
+
+Reviewed 30 December 2026 at `main` `a18c84d` (release 0.48.0) against the
+[v0.6.1 Consolidated Edition](../spec/README.md).
+
+The specification is the design baseline and is itself under architecture review. A
+"Diverges" verdict states a difference. It does not decide which side is right.
+
+**Method.** Source reading, `go list -deps` on every binary and a comparison with the
+frozen contracts. `go test ./internal/native ./sdk/go` passed. No database, broker or
+integration suite was run for this review, so runtime behaviour is taken from the code,
+not observed. Rows marked *not compared* were not examined and carry no verdict.
+
+## Summary
+
+The server, control plane and workers run the **`wf/v1` line**, which grew out of the 0.1
+baseline. The frozen kernel, Bridge, native NATS Runtime and 0.6.0 profiles exist as a
+**specification line** that was built and tested in isolation during Phases 2 to 6 and
+was never connected to a running binary. Releases 0.7.0 to 0.48.0 extended the `wf/v1`
+line only.
+
+The most visible consequence is the worker plane. The specification makes NATS the
+mandatory and only control path between a worker Runtime and the control plane
+([ADR 042](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution-plane.md)).
+On `main`, dispatch and results use JetStream, and claim, renewal and agent work use HTTP.
+
+| Verdict | Meaning |
+|---|---|
+| Conforms | `main` runs what the specification describes |
+| Partial | The right mechanism with named differences |
+| Diverges | `main` runs something else |
+| Isolated only | Implemented on the specification line, unused by any server or worker |
+| Missing | Not found on either line |
+| Not compared | Not examined in this review |
+
+**Decided 30 December 2026.** The running line is the base. `internal/shadow`,
+`internal/dataflow` and `internal/m2` are to be retired, so an "Isolated only" verdict
+that rests on one of them no longer means the isolated code is the way forward. See
+[scope decisions](architecture.md#scope-decisions-of-30-december-2026). The packages are
+still in the tree at the time of writing.
+
+## What each binary links
+
+From `go list -deps ./cmd/<name>`.
+
+| Binary | `wf/v1` packages | Specification packages |
+|---|---|---|
+| `cmd/server` (lab) | `internal/kernel`, `internal/store`, `internal/transport`, `examples/procurement` | none |
+| `cmd/control` (Kubernetes) | `internal/kernel`, `internal/store`, `internal/transport` | none |
+| `cmd/worker`, `cmd/pack-worker` | `sdk/go` | none |
+| `cmd/tessora` | compiler and validation | `internal/shadow`, `internal/native`, used by `validate --profile` and `verify` |
+| `cmd/m2-migrate` | none | `internal/m2`, `internal/dataflow`, `internal/native` |
+
+## Worker and control-plane transport
+
+Target: [execution plane](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution-plane.md),
+[Runtime wire](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-wire.md),
+[transport](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md),
+[`nats-topology.json`](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/contracts/nats-topology.json).
+Runtime wire states that in native mode the worker operations are not sent over HTTP and
+that there is no automatic HTTP fallback.
+
+**Owner's decision, 30 December 2026.** NATS is the only path between a worker pod and
+the Controller. A worker reaches it in one of two ways.
+
+- Sidecar mode: the worker calls a Runtime sidecar in its pod over REST, and only the
+  sidecar holds NATS credentials. A language without an SDK needs only an HTTP client,
+  and the Controller can pause dispatch, drain and read status through the sidecar
+  without help from the worker.
+- Embedded mode: the Go SDK embeds the same Runtime code and speaks the same protocol
+  over NATS.
+
+Measured against that, `main` has neither mode. Its SDK holds a JetStream connection,
+but it speaks the `wf/v1` subjects and not the Runtime protocol, and it calls the control
+plane directly over HTTP to claim and renew.
+
+The decision departs from the 0.6.1 text in two places, so the "Specification" column
+below is not the final target for them: the specification has the Runtime call a handler
+that the worker serves, and it does not allow embedded mode. [ADR 005](../design/release-gates/ADR-005-worker-runtime-modes.md)
+records the revision. Its contracts are not written yet.
+
+| Subject | Specification | `main` | Verdict |
+|---|---|---|---|
+| Work dispatch | JetStream, `ts.v1.{tenant}.{namespace}.work.{pool}.{class}`, hashed stream and consumer names, MaxAckPending twice the slots | JetStream stream `WORK`, `cmd.v1.{tenant}.{pool}.pure`, no namespace token, MaxAckPending fixed at 2 ([`broker.go`](../internal/transport/broker.go)) | Partial |
+| Result | JetStream, `result.{worker}.{instance}.{session}`, signed result envelope, no age eviction of outstanding messages | JetStream stream `RESULTS`, `evt.v1.{tenant}.{pool}.result`, unsigned JSON, 24-hour MaxAge ([`worker.go`](../sdk/go/worker.go)) | Partial |
+| Claim | Signed NATS RPC | HTTP `POST /v1/namespaces/{ns}/tasks/{id}/claim` | Diverges. Isolated only on NATS |
+| Renew | Signed NATS RPC with sequenced pulses | HTTP `POST .../tasks/{id}/renew` every 20 seconds | Diverges. Isolated only on NATS |
+| Cancellation | JetStream durable per session, `cancel_ack` RPC, `CANCEL_PENDING` until stop is proven | No cancellation message. A worker learns of it when the next renewal is refused | Missing. Isolated only on NATS |
+| Progress | Core NATS hint | None | Missing |
+| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | None | Missing. `sync` isolated only |
+| Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | None. Workers present a static session token or a staging certificate | Missing |
+| Release, stage, complete, begin, effect_status, artifact_access | Signed NATS RPC | Not compared in detail. No NATS RPC exists for them | Diverges or missing |
+| Adapter call journal | `call_read`, `call_update` | None | Isolated only |
+| Agent workers | Same Runtime boundary | HTTP `POST .../agent/claim` and `.../agent/complete`. The server pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`tessora.py`](../sdk/python/tessora.py)) | Diverges |
+| Broker identity | Per-identity subject ACLs and private reply subjects | Not compared | Not compared |
+| Large bytes | Authenticated data-plane HTTP is allowed | HTTP `GET .../tasks/{id}/inputs/{port}` ([`dataflow.go`](../sdk/go/dataflow.go)) | Allowed in principle. Ticket rules not compared |
+| Local handler | Runtime calls the application over a private UDS with HTTP or gRPC | Handlers are Go functions in the worker process | Diverges. Isolated only in [`sdk/go/native`](../sdk/go/native) |
+
+Of the 16 operations in
+[`nats-operations.json`](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/contracts/nats-operations.json),
+the specification line implements six: `sync`, `claim`, `renew`, `call_read`,
+`call_update` and `cancel_ack`. The other ten fail closed. See
+[Phase 3](../design/phase3/Execution.md).
+
+**The isolated listener is a test harness, not a switchable transport.**
+[`internal/shadow/execution.go`](../internal/shadow/execution.go) accepts only tenant
+`company`, namespace `demo`, node `count` and epoch 1, and reads the frozen schema, not
+the `wf` schema that the server writes. Moving `main` to NATS therefore means building
+the server side against the live store, not enabling existing code.
+
+## Kernel, state and storage
+
+| Subject | Specification | `main` | Verdict |
+|---|---|---|---|
+| Workflow source | `tessora.io/v1alpha3`, interpreter 0.4.1 | `wf/v1` ([`workflow.schema.json`](../contracts/workflow.schema.json)) | Diverges. `v1alpha3` reader isolated only |
+| History | Revision 3 event catalog (`TaskSucceeded`, `RetryScheduled` and so on) | `wf/v1` events (`TASK_CLAIMED`, `INCIDENT_OPENED` and so on) | Diverges |
+| Retryable failure | `RESULT_PENDING` to `RETRY_WAIT`, durable timer, back to `READY`, incident on exhaustion | A worker-reported failure opens an incident at once ([`reducer.go`](../internal/kernel/reducer.go)). Only lease expiry requeues, up to three epochs ([`recovery.go`](../internal/store/recovery.go)). No `RETRY_WAIT` state | Diverges |
+| Core database | DDL 001 to 007 in one empty-store transaction, seven role groups | `design/kernel.sql` plus migrations 002 to 035 in schema `wf` | Diverges. Frozen DDL used by isolated tests only |
+| Bridge | Six routes, gates BR01 to BR06 | Not mounted | Isolated only ([Phase 4](../design/phase4/Integrity.md)) |
+| Domain neutrality, ADR 045 | No business entities in the kernel | `internal/*` no longer imports `examples/`. `cmd/server` links `examples/procurement`. Fixture pools `echo` and `length` are named in [`leases.go`](../internal/store/leases.go) and the Go SDK | Partial |
+| Scheduling and fairness | Hierarchical weighted deficit round robin, one leader by database session lock | Weighted tenant dispatch from 0.45.0 and 0.48.0 | Not compared |
+
+## 0.6.0 profiles
+
+| Subject | `main` | Verdict |
+|---|---|---|
+| M2 case, human and decision services | The server runs its own `wf/v1` human tasks and cases. The specification version lives in `internal/m2` and its own database | Isolated only |
+| Hierarchical budgets | Two fixed levels, namespace and case ([`budget.go`](../internal/store/budget.go)) | Diverges. Isolated only in `internal/m2` |
+| Host preparation and lifecycle | Not in the server | Isolated only |
+| Typed dataflow, `dataflow-1` | The server has a separate dataflow from 0.24.0. `internal/dataflow` is not linked into it | Diverges. Isolated only |
+| Registry, dynamic and integrity profiles | Not in the server | Isolated only. Coverage of each profile's scenarios not compared |
+| Release verifier | `tessora verify`, seven suites | Conforms as a tool. CI marks all seven suites unverified because it has no authenticated inputs |
+
+## Deployment
+
+| Subject | `main` | Verdict |
+|---|---|---|
+| Kubernetes composition | `cmd/control` mounts execution, claim and renew only ([`http.go`](../internal/transport/http.go)). Studio, OIDC, webhooks, object storage and multi-tenant dispatch exist only in the lab server `cmd/server` | Partial |
+| Runtime sidecar and standalone modes | No Runtime process exists. The SDK calls the control plane over HTTP where a sidecar or NATS should be | Missing |
+| Production deployment | No record claims one | Missing |
+
+## Why the drift happened
+
+1. The specification was distributed as an attachment to issue #1 and was never in the
+   repository. `AGENTS.md` did not mention it.
+2. [`design/protocol.md`](../design/protocol.md) said "Claim and renewal use HTTP" and
+   chapter 10 of the 0.1 design kit described the legacy subjects, with nothing marking
+   them as superseded.
+3. Phase 3 deliberately kept the native listener inside tests and issue #1 left
+   "Runtime transport migration" for later approval. No later release returned to it.
+4. Release records measure each release against its own goals, not against the
+   specification.
+
+Items 1, 2 and 4 are addressed by vendoring the specification, removing the 0.1 design
+kit, the revised `AGENTS.md`, [architecture](architecture.md) and this page. Item 3 is engineering work
+that has not been scheduled.
+
+## Workstreams from the v0.6.1 plan
+
+The [development plan](../spec/tessora-0.6.1/AI-Development-Plan.md) defines W01 to
+W18. Phases 1 to 6 recorded evidence for each on the specification line. None of those
+records claims promotion into the server.
+
+| Workstream | State on `main` |
+|---|---|
+| W10 Worker SDK and Runtime, W11 NATS integration | Isolated only, six of 16 operations. See the transport table |
+| W09 Kernel reconciliation and Bridge | Isolated only |
+| W02, W03, W04, W05, W13, W15 | Isolated only in `internal/m2`, `internal/dataflow`, `internal/floweditor` |
+| W06, W07, W08 | Delivered as tooling: `tessora verify`, `tests/parity.py` |
+| W12, W14, W16, W17, W18 | Not compared. See [Phase 3](../design/phase3/Execution.md), [Phase 5](../design/phase5/Authoring.md), [Phase 6](../design/phase6/Operations.md) |

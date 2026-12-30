@@ -1,0 +1,12 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "subject": "bob",
+  "issuer": "fixture",
+  "audience": "kernel",
+  "kind": "human",
+  "permissions": [
+    "tessora.incident_read"
+  ],
+  "expires": "2026-12-25T00:00:00Z"
+}

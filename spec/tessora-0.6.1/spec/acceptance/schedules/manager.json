@@ -1,0 +1,98 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "actor": "coordinator",
+    "action": "assign",
+    "subject": "gate1",
+    "args": {
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+      "version": 1,
+      "policy": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060",
+      "principal": "john"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "john",
+    "action": "claim",
+    "subject": "gate1",
+    "args": {
+      "version": 2
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "directory",
+    "action": "change_manager",
+    "subject": "gate1",
+    "args": {
+      "manager": "jane",
+      "revision": 8
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "john",
+    "action": "vote",
+    "subject": "gate1",
+    "args": {
+      "expectedVersion": 2
+    },
+    "expected": "denied"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "dana",
+    "action": "reassign",
+    "subject": "gate1",
+    "args": {
+      "version": 3,
+      "principal": "jane",
+      "directoryRevision": 8
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 6,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "jane",
+    "action": "claim",
+    "subject": "gate1",
+    "args": {
+      "version": 4
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 7,
+    "at": "2026-12-19T00:00:06Z",
+    "actor": "jane",
+    "action": "vote",
+    "subject": "gate1",
+    "args": {
+      "version": 5,
+      "decision": "approve",
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 8,
+    "at": "2026-12-19T00:00:07Z",
+    "actor": "john",
+    "action": "vote",
+    "subject": "gate1",
+    "args": {
+      "expectedVersion": 2
+    },
+    "expected": "denied"
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "revision": 1,
+  "executionClass": "cpu",
+  "gpu": 0,
+  "maxCpuMilli": 8000,
+  "maxMemoryBytes": 17179869184
+}

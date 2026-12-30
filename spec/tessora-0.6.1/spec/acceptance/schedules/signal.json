@@ -1,0 +1,64 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "source",
+    "action": "notify",
+    "subject": "wait",
+    "args": {
+      "id": "notice1",
+      "generation": 1,
+      "payload": "sha256:40ec7f71ea684c8b976e79e8e425f87779e6de57f4821dcfc8066dbcad2defe0"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "source",
+    "action": "notify",
+    "subject": "wait",
+    "args": {
+      "id": "notice1",
+      "generation": 1,
+      "payload": "sha256:40ec7f71ea684c8b976e79e8e425f87779e6de57f4821dcfc8066dbcad2defe0"
+    },
+    "expected": "replay"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "source",
+    "action": "notify",
+    "subject": "wait",
+    "args": {
+      "id": "notice1",
+      "generation": 1,
+      "payload": "sha256:d448c0e0f65da7948e3edb7805b5272b54f75f427c33333157324b626f5ca51f"
+    },
+    "expected": "key_reuse"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "coordinator",
+    "action": "activate",
+    "subject": "wait",
+    "args": {
+      "id": "notice1",
+      "generation": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "source",
+    "action": "notify",
+    "subject": "verify",
+    "args": {
+      "name": "verified"
+    },
+    "expected": "invalid_binding"
+  }
+]

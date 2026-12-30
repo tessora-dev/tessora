@@ -1,0 +1,6 @@
+{
+  "code": "conflict",
+  "message": "Stale invocation",
+  "retryable": false,
+  "traceId": "trace1"
+}

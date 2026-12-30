@@ -1,0 +1,34 @@
+{
+  "worker": "publisher1",
+  "session": "sp",
+  "sequence": 1,
+  "state": "ACTIVE",
+  "expires": "2026-12-19T00:00:45Z",
+  "bindings": [
+    {
+      "implementation": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+      "deploymentRevision": 1,
+      "pool": "publish",
+      "executionClass": "cpu",
+      "stream": "wsal6emyo53ncikybfgalyrp6r4",
+      "consumer": "ciurhevuongpx5kjt3zfwmvk5pm",
+      "filter": "ts.v1.company.demo.work.publish.cpu",
+      "resultSubject": "ts.v1.company.demo.result.publisher1.podp.sp"
+    }
+  ],
+  "protocol": {
+    "major": 1,
+    "minor": 3,
+    "enabled": [
+      "signed_rpc",
+      "call_cas",
+      "upload_parts",
+      "worker_sets",
+      "pulse_sequence"
+    ],
+    "offerDigest": "sha256:a7c179d64dc33d3f100223eb040cfdcc4f5181a4620cbe30fb6cdee7f172061a"
+  },
+  "setDigest": "sha256:d63d9ff1abad72e3b3468c272b34b24c30e1b5c8127a7f278b3e5b720b57c733",
+  "instance": "podp",
+  "admittedGeneration": 1
+}

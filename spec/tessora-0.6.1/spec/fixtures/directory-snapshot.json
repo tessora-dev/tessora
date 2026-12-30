@@ -1,0 +1,104 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "revision": 7,
+  "expires": "2026-12-20T00:00:00Z",
+  "people": [
+    {
+      "subject": "alice",
+      "manager": null,
+      "roles": [
+        "author"
+      ],
+      "active": true
+    },
+    {
+      "subject": "pat",
+      "manager": null,
+      "roles": [
+        "publisher"
+      ],
+      "active": true
+    },
+    {
+      "subject": "dev",
+      "manager": null,
+      "roles": [
+        "deployer"
+      ],
+      "active": true
+    },
+    {
+      "subject": "bob",
+      "manager": "john",
+      "roles": [
+        "requester"
+      ],
+      "active": true
+    },
+    {
+      "subject": "john",
+      "manager": null,
+      "roles": [
+        "manager"
+      ],
+      "active": true
+    },
+    {
+      "subject": "jane",
+      "manager": null,
+      "roles": [
+        "manager"
+      ],
+      "active": true
+    },
+    {
+      "subject": "may",
+      "manager": null,
+      "roles": [
+        "buyer"
+      ],
+      "active": true
+    },
+    {
+      "subject": "alex",
+      "manager": null,
+      "roles": [
+        "executive"
+      ],
+      "active": true
+    },
+    {
+      "subject": "sam",
+      "manager": null,
+      "roles": [
+        "supervisor"
+      ],
+      "active": true
+    },
+    {
+      "subject": "carol",
+      "manager": null,
+      "roles": [
+        "finance"
+      ],
+      "active": true
+    },
+    {
+      "subject": "lee",
+      "manager": null,
+      "roles": [
+        "receiver"
+      ],
+      "active": true
+    },
+    {
+      "subject": "dana",
+      "manager": null,
+      "roles": [
+        "operator"
+      ],
+      "active": true
+    }
+  ]
+}

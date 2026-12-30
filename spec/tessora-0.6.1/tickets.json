@@ -1,0 +1,576 @@
+[
+  {
+    "id": "W01",
+    "title": "v0.5.5 Review Resolution",
+    "depends": [
+      "W06"
+    ],
+    "inputs": [
+      "integrity/acceptance/verifier.md",
+      "engineering/contracts/research.schema.json"
+    ],
+    "task": "Reconstruct five signed admissions and the publication lock from fixture bytes. Bind both schedules to the ordered inputs.",
+    "gates": [
+      "C394",
+      "C395"
+    ],
+    "deliverable": "Evidence bundle for W01",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/store/agent_case.go#L16",
+      "internal/store/agents.go#L39",
+      "internal/store/purchase.go#L312"
+    ],
+    "existingTest": "internal/transport/agents_test.go",
+    "observation": "Procurement ties review to a case and buyer. Its recommendations cannot establish five independent research admissions or a mail grant.",
+    "action": "Build a synthetic research driver outside procurement. Join each branch by admission, activation and receipt, then revise and reauthorize the merge.",
+    "proof": "Lose the mail response and revoke before approval in separate runs. Require 285 microUSD in both, one and zero sends respectively.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W02",
+    "title": "Typed Dataflow & Artifact References",
+    "depends": [
+      "W09",
+      "W13"
+    ],
+    "inputs": [
+      "dynamic/contracts/plan.schema.json",
+      "engineering/contracts/flow.schema.json"
+    ],
+    "task": "Locate parser and dispatcher. Add opt-in typed compilation and content-addressed resolution before the final dispatch fence.",
+    "gates": [
+      "C396",
+      "C397"
+    ],
+    "deliverable": "Evidence bundle for W02",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/compiler/compiler.go#L248",
+      "internal/compiler/extended.go#L148",
+      "internal/store/artifacts.go#L54"
+    ],
+    "existingTest": "internal/transport/evidence_test.go",
+    "observation": "Static source binding and artifact access exist. There is no dataflow-1 envelope or generation-bound resolution receipt in the Go path.",
+    "action": "Keep legacy binding checks. Introduce a profile-specific compiler and planner resolution transaction with immutable proof order.",
+    "proof": "Project first.status to second.record and reject a producer generation substitution before dispatch.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W03",
+    "title": "Hierarchical Budget Enforcement",
+    "depends": [
+      "W04"
+    ],
+    "inputs": [
+      "storage/060-engineering.sql",
+      "engineering/contracts/ceiling.schema.json"
+    ],
+    "task": "Trace ledger transaction boundaries. Persist verified caps and serialize full ancestor postings including dispositions.",
+    "gates": [
+      "C398",
+      "C399",
+      "C400"
+    ],
+    "deliverable": "Evidence bundle for W03",
+    "status": "PLANNED",
+    "disposition": "REPLACE",
+    "evidence": [
+      "internal/store/budget.go#L16",
+      "internal/store/budget.go#L66",
+      "migrations/008_agents.sql#L3"
+    ],
+    "existingTest": "internal/store/budget_test.go",
+    "observation": "reserveUsage locks namespace and case and uses fixed prices. The two-level fixture cannot express the delegation path, call ceilings or a funding period.",
+    "action": "Retain lock ordering and duplicate-call tests. Add separate M2 posting and liability writers. Drain legacy holds in their original ledger.",
+    "proof": "Race a fourth 100-token hold under 300 and repeat after rollback. Reject missing operation links on commit.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W04",
+    "title": "Database Integrity Hardening",
+    "depends": [
+      "W09"
+    ],
+    "inputs": [
+      "storage/055-integrity.sql",
+      "engineering/contracts/provenance.schema.json"
+    ],
+    "task": "Inventory DDL and service roles. Exercise every new FK and deferred trigger as the actual writer.",
+    "gates": [
+      "C401",
+      "C402",
+      "C403",
+      "C404",
+      "C405",
+      "C406",
+      "C407",
+      "C408",
+      "C409"
+    ],
+    "deliverable": "Evidence bundle for W04",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "design/kernel.sql#L1",
+      "internal/store/store.go#L62",
+      "cmd/control/main.go#L226"
+    ],
+    "existingTest": "internal/store/store_test.go",
+    "observation": "The store uses wf transaction settings. The staging migrator checks 010 and 011 only. No five-file M2 installation is registered.",
+    "action": "Add an isolated bootstrap and role audit using the ordered profile SQL. Prove rollback before proposing an upgrade.",
+    "proof": "Reproduce all original negative SQL probes with scoped roles and the sibling contention tests.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W05",
+    "title": "Host Preparation & Lifecycle",
+    "depends": [
+      "W03",
+      "W12",
+      "W13"
+    ],
+    "inputs": [
+      "integrity/contracts/host.schema.json",
+      "engineering/contracts/preparation.schema.json"
+    ],
+    "task": "Trace host creation and sweeper. Add per-owner serialization, tombstones and authorized diagnostics.",
+    "gates": [
+      "C410",
+      "C411",
+      "C412",
+      "C413"
+    ],
+    "deliverable": "Evidence bundle for W05",
+    "status": "PLANNED",
+    "disposition": "MISSING",
+    "evidence": [
+      "internal/store/cases.go#L1",
+      "internal/store/timers.go#L1",
+      "cmd/server/main.go#L190"
+    ],
+    "existingTest": "internal/transport/workflow_test.go",
+    "observation": "Case and timer primitives do not supply a signed Host preparation lifecycle, admission quota or abandoned activation tombstone.",
+    "action": "Add a planner-owned preparation record, case provisioning port and sweeper using activation identity. Authenticate before diagnostics.",
+    "proof": "Run five distinct concurrent preparations by one owner, allow four and reject one without creating a case.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W06",
+    "title": "Release Manifest Consolidation",
+    "depends": [],
+    "inputs": [
+      "edition.json",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Inventory build inputs. Pin edition, prior archive, independent profile APIs and immutable core before generating clients.",
+    "gates": [
+      "C414",
+      "C415"
+    ],
+    "deliverable": "Evidence bundle for W06",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "SHA256SUMS#L1",
+      "contracts/openapi.json#L1055",
+      "tests/verify.py#L1"
+    ],
+    "existingTest": "tests/verify.py",
+    "observation": "The legacy distribution checksum list diverges from three current files. Its historical scope is smaller than the implementation tree.",
+    "action": "Preserve the old list. Generate separate source and design manifests with explicit exclusions and immutable commit linkage.",
+    "proof": "Change one frozen file and refresh outer checksums. The independent comparison must still fail.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W07",
+    "title": "Executable Contract Verifier",
+    "depends": [
+      "W06",
+      "W08",
+      "W01"
+    ],
+    "inputs": [
+      "engineering/acceptance/verifier.md",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Identify CI entry points. Deliver isolated verification commands later with per-suite evidence and fixture mutation tests.",
+    "gates": [
+      "C416",
+      "C417"
+    ],
+    "deliverable": "Evidence bundle for W07",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "cmd/tessora/main.go#L26",
+      "tests/verify.py#L1",
+      "contracts/embed.go#L1"
+    ],
+    "existingTest": "cmd/tessora/main_test.go",
+    "observation": "The CLI accepts validate. The Python checker samples fixture shapes and does not replay the integrated suites.",
+    "action": "Add the seven specified verifier suites in stages. Keep validate compatible. Require isolated database and provider prerequisites.",
+    "proof": "A mutated signature fails and an unavailable mandatory integration suite reports BLOCKED.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W08",
+    "title": "Existing GitHub Implementation Gap Analysis",
+    "depends": [
+      "W06"
+    ],
+    "inputs": [
+      "planning/gap-analysis.md",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Recheck the recorded source pin and invalidate historical links when the base changes.",
+    "gates": [
+      "C418",
+      "C419"
+    ],
+    "deliverable": "Evidence bundle for W08",
+    "status": "PLANNED",
+    "disposition": "KEEP",
+    "evidence": [
+      "AGENTS.md#L1",
+      "README.md#L1",
+      "design/backlog.md#L531"
+    ],
+    "existingTest": "tests/verify.py",
+    "observation": "The repository identifies its design baseline as 0.1. Later implementation and staging evidence go beyond that label.",
+    "action": "Preserve this source inventory and commit. Regenerate evidence links on any change of base before editing.",
+    "proof": "Verify every source digest and reject a mixed revision evidence bundle.",
+    "state": "ANALYSIS_COMPLETE",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W09",
+    "title": "Kernel Implementation Reconciliation",
+    "depends": [
+      "W07",
+      "W08"
+    ],
+    "inputs": [
+      "frozen/tessora-0.4.7-errata-2/bridge",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Trace command, transaction, history, receipt and outbox through Bridge. Port adapters only after gap classification.",
+    "gates": [
+      "C420",
+      "C421"
+    ],
+    "deliverable": "Evidence bundle for W09",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/kernel/reducer.go#L74",
+      "internal/store/store.go#L87",
+      "internal/store/persist.go#L16",
+      "internal/store/effects.go#L185"
+    ],
+    "existingTest": "internal/transport/effects_test.go",
+    "observation": "Transactional receipts and fork state exist. The legacy execution interface lacks the frozen Bridge and couples effects to purchase state.",
+    "action": "Preserve legacy readers. Implement versioned commands and Bridge authorization on a separate path. Extract generic effects behind a durable handoff.",
+    "proof": "Replay the fork, lose a Bridge start reply and interrupt after provider acceptance. No second start or write.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W10",
+    "title": "Worker SDK & Runtime",
+    "depends": [
+      "W09",
+      "W11",
+      "W12"
+    ],
+    "inputs": [
+      "frozen/tessora-0.4.7-errata-2/contracts/local.proto",
+      "engineering/contracts/worker-offer.schema.json"
+    ],
+    "task": "Trace session bootstrap, lease and cancellation. Map HTTP and gRPC local clients to the same scoped NATS session.",
+    "gates": [
+      "C422",
+      "C423"
+    ],
+    "deliverable": "Evidence bundle for W10",
+    "status": "PLANNED",
+    "disposition": "REPLACE",
+    "evidence": [
+      "sdk/go/worker.go#L28",
+      "sdk/go/worker.go#L101",
+      "sdk/go/worker.go#L140",
+      "sdk/python/tessora.py#L1"
+    ],
+    "existingTest": "sdk/go/worker_test.go",
+    "observation": "Go reserves CPU, memory and slots but processes a message synchronously per Run loop and admits echo or length. The Python fixture SDK uses HTTP.",
+    "action": "Reuse resource accounting. Move broker credentials, leases, cancellation and desired state to the Go Runtime. Add local HTTP and gRPC handler ports.",
+    "proof": "Run two eligible tasks concurrently, replace the session and reject the late result. Check the handler has no controller credentials.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W11",
+    "title": "NATS Integration & Recovery",
+    "depends": [
+      "W09"
+    ],
+    "inputs": [
+      "frozen/tessora-0.4.7-errata-2/contracts/nats-operations.json",
+      "engineering/contracts/golden.schema.json"
+    ],
+    "task": "Inspect broker ACL, outbox relay, ACK and redelivery code. Rebuild pending work from durable receipts.",
+    "gates": [
+      "C424",
+      "C425"
+    ],
+    "deliverable": "Evidence bundle for W11",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/transport/broker.go#L25",
+      "internal/store/persist.go#L94",
+      "internal/store/recovery.go#L62",
+      "sdk/go/worker.go#L209"
+    ],
+    "existingTest": "internal/transport/broker_test.go",
+    "observation": "JetStream relay and recovery are present. Work and result subjects omit namespace and session components required by the frozen topology.",
+    "action": "Retain durable outbox semantics. Add dedicated scoped streams, private RPC replies, cancellation and broker ACLs. Keep old consumers isolated.",
+    "proof": "Replay commit-before-ACK, cross-namespace delivery and controller replacement using actual JetStream.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W12",
+    "title": "Identity & Authorization Integration",
+    "depends": [
+      "W09"
+    ],
+    "inputs": [
+      "docs/identity-api.md",
+      "engineering/contracts/explanation.schema.json"
+    ],
+    "task": "Map issuer, directory, policy head and object ACL to each route. Exercise B01 and protected approvals with synthetic identities.",
+    "gates": [
+      "C426",
+      "C427"
+    ],
+    "deliverable": "Evidence bundle for W12",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/transport/oidc.go#L30",
+      "internal/store/identity.go#L95",
+      "internal/store/human.go#L156",
+      "internal/transport/access.go#L128"
+    ],
+    "existingTest": "internal/transport/oidc_test.go",
+    "observation": "OIDC and human qualification exist. Named NewChat routes share the human path. The staging API mounts a smaller surface.",
+    "action": "Extract a generic interaction adapter contract. Keep NewChat optional. Bind fresh actor, peer and object checks at every sensitive transition.",
+    "proof": "Revoke after claim and attempt a decision via both channels. Reject a worker identity presented as a human.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W13",
+    "title": "Capability Registry",
+    "depends": [
+      "W12"
+    ],
+    "inputs": [
+      "registry/contracts/openapi.json",
+      "engineering/contracts/diagnostic.schema.json"
+    ],
+    "task": "Trace signature verification and dependency closure. Compare pinned binding to Host entry on each dispatch.",
+    "gates": [
+      "C428",
+      "C429"
+    ],
+    "deliverable": "Evidence bundle for W13",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/registry/catalog.go#L18",
+      "internal/registry/signature.go#L10",
+      "internal/store/packages.go#L1",
+      "internal/transport/access.go#L152"
+    ],
+    "existingTest": "internal/transport/studio_test.go",
+    "observation": "Catalog locks and package comparison exist. The development signature checks an ASCII lock digest. It cannot stand in for a signed dependency bundle and Host eligibility.",
+    "action": "Keep the old digest reader. Introduce purpose-bound registry verification, immutable versions, dependency closure and scoped discovery.",
+    "proof": "Distinguish a visible unpublished binding from a Host omission and conceal foreign entries.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W14",
+    "title": "Visual Workflow Editor & DSL Round-trip",
+    "depends": [
+      "W02"
+    ],
+    "inputs": [
+      "docs/business.md",
+      "engineering/contracts/layout.schema.json"
+    ],
+    "task": "Inspect parser, serializer and renderer. Keep layout in a detached document and regenerate graph from authoritative source.",
+    "gates": [
+      "C430",
+      "C431"
+    ],
+    "deliverable": "Evidence bundle for W14",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/studio/patch.go#L108",
+      "internal/studio/import.go#L60",
+      "internal/studio/import.go#L164",
+      "internal/studio/design.go#L86"
+    ],
+    "existingTest": "internal/transport/studio_browser_test.go",
+    "observation": "Studio has patch, simulation, n8n and BPMN import paths and control checks. The legacy workflow schema pins wf/v1.",
+    "action": "Keep import diagnostics. Add explicit dialect negotiation, a detached layout and graph round-trip checks with authority diff.",
+    "proof": "Moving a node preserves the source digest. Unsupported constructs block save without losing the original bytes.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W15",
+    "title": "AI Agent Runtime & Governance",
+    "depends": [
+      "W02",
+      "W03",
+      "W05",
+      "W10",
+      "W12",
+      "W13"
+    ],
+    "inputs": [
+      "docs/agent.md",
+      "engineering/contracts/estimate.schema.json"
+    ],
+    "task": "Trace model gateway, tool routing, checkpoint and settlement. Enforce maximums at reservation and recheck approval before effects.",
+    "gates": [
+      "C432",
+      "C433"
+    ],
+    "deliverable": "Evidence bundle for W15",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/store/agents.go#L131",
+      "internal/store/agents.go#L160",
+      "internal/store/agents.go#L255",
+      "internal/transport/agents.go#L31"
+    ],
+    "existingTest": "internal/transport/agents_test.go",
+    "observation": "Model and tool stages, claim, completion and recovery exist. Agent HTTP endpoints and fixture capability validation do not supply generic governed delegation.",
+    "action": "Separate model gateway, runtime session and planner responsibilities. Bind the maximum quote, capability closure, context and original operation before dispatch.",
+    "proof": "Recover unknown usage without issuing a second key. Reject self-authorized publication or mail.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W16",
+    "title": "Observability & Explainability",
+    "depends": [
+      "W04",
+      "W11",
+      "W12"
+    ],
+    "inputs": [
+      "docs/privacy.md",
+      "engineering/contracts/explanation.schema.json"
+    ],
+    "task": "Inspect trace boundaries and audit persistence. Link receipts, policy, artifacts and postings under scoped read checks.",
+    "gates": [
+      "C434",
+      "C435"
+    ],
+    "deliverable": "Evidence bundle for W16",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/telemetry/queue.go#L1",
+      "internal/store/studio.go#L185",
+      "migrations/011_links.sql#L1",
+      "cmd/server/main.go#L210"
+    ],
+    "existingTest": "internal/telemetry/queue_test.go",
+    "observation": "Queue telemetry, trace linkage and run inspection exist. No engineering explanation endpoint binds visible policy evidence to a decision.",
+    "action": "Correlate case, operation, generation and receipt. Add permission-filtered evidence projections and bounded metrics.",
+    "proof": "Show the permitted denial reason and suppress a hidden ancestor, raw prompt and credentials.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W17",
+    "title": "Performance & Concurrency Benchmark",
+    "depends": [
+      "W15",
+      "W16"
+    ],
+    "inputs": [
+      "engineering/docs/operations.md",
+      "engineering/contracts/benchmark.schema.json"
+    ],
+    "task": "Identify load drivers and telemetry. Run reproducible cold and hot ancestor matrices with failure injection.",
+    "gates": [
+      "C436",
+      "C437"
+    ],
+    "deliverable": "Evidence bundle for W17",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "internal/transport/load_test.go#L40",
+      "tests/load.sh#L1",
+      "design/r03-evidence.json#L1"
+    ],
+    "existingTest": "internal/transport/load_test.go",
+    "observation": "T35 uses a separate load harness. The checked-in staging report describes an earlier environment with no independent sign-off.",
+    "action": "Keep the harness and split recovery from matched benchmark windows. Record the actual image, source revision, storage and broker settings.",
+    "proof": "Run the seed-60 matrix. A duplicate effect fails any series. An absent comparison baseline yields no regression verdict.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  },
+  {
+    "id": "W18",
+    "title": "Migration & Deployment Strategy",
+    "depends": [
+      "W14",
+      "W17"
+    ],
+    "inputs": [
+      "planning/road-to-0.6.md",
+      "engineering/contracts/verification.schema.json"
+    ],
+    "task": "Inventory stored readers, active runs, subjects and deployment manifests. Rehearse isolated restore, shadow replay and rollback.",
+    "gates": [
+      "C438",
+      "C439"
+    ],
+    "deliverable": "Evidence bundle for W18",
+    "status": "PLANNED",
+    "disposition": "ADAPT",
+    "evidence": [
+      "deploy/kubernetes/workloads.yaml#L27",
+      "cmd/control/main.go#L142",
+      "cmd/control/main.go#L226",
+      "internal/store/operations.go#L69"
+    ],
+    "existingTest": "internal/transport/operations_test.go",
+    "observation": "Deployment templates use unbound image references. Recovery fencing exists and the latest backlog still calls out cross-host verification.",
+    "action": "Bind immutable images in reviewed overlays. Rehearse isolated restore, regional fencing, shadow reads and a single-writer canary with separate stores.",
+    "proof": "Abort on divergent tails or unresolved sends. After new writes reconcile forward before any routing reversal.",
+    "state": "PLANNED",
+    "sourceCommit": "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
+  }
+]

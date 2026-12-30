@@ -1,0 +1,23 @@
+{
+  "id": "routing@1.0.0",
+  "hit": "UNIQUE",
+  "field": "score",
+  "unit": "points",
+  "minimum": 0,
+  "maximum": 100,
+  "total": true,
+  "rules": [
+    {
+      "id": "low",
+      "lower": 0,
+      "upper": 70,
+      "output": "standard"
+    },
+    {
+      "id": "high",
+      "lower": 71,
+      "upper": null,
+      "output": "enhanced"
+    }
+  ]
+}

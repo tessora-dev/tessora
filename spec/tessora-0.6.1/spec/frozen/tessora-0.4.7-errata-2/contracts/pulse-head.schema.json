@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "session": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "renew",
+        "observe",
+        "advertise"
+      ]
+    },
+    "streamKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "lastHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "session",
+    "operation",
+    "streamKey",
+    "sequence",
+    "lastHash"
+  ],
+  "additionalProperties": false
+}

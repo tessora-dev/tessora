@@ -1,0 +1,5 @@
+{
+  "mode": "confirmed_lookup",
+  "maxLookups": 3,
+  "windowSeconds": 30
+}

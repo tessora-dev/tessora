@@ -1,0 +1,47 @@
+[
+  {
+    "kid": "demo-release-r2",
+    "typ": "tessora-release-v1",
+    "alg": "EdDSA",
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "UFP6SpzmDOxScGIKuDh2gFERJwkI1_CDd0lJgt9ycDw"
+  },
+  {
+    "kid": "demo-assertion",
+    "typ": "tessora-assertion-v1",
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "23JpHY-A_ENDBZEuavkC7FtSeZzSZJ4jVGra18zAjNk"
+  },
+  {
+    "kid": "demo-vote-receipt",
+    "typ": "tessora-vote-receipt-v1",
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "R0pOF8FwOJxwo28HEmnU4CCJn6iLN0-mAujj6ew25nM"
+  },
+  {
+    "kid": "demo-matcher",
+    "typ": "tessora-matcher-v1",
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "8U84Pb_DZ7cE6Pd0_o-s0Cu2x0Edwutix08QQ4aGYgA"
+  },
+  {
+    "kid": "demo-release-bid-review-r2",
+    "typ": "tessora-release-bid-review-v1",
+    "alg": "EdDSA",
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "TckeECrIm-2w8z8U_SIRTr7gPoBmD259BvZhHyFOw_o"
+  },
+  {
+    "kid": "demo-release-purchase-r2",
+    "typ": "tessora-release-purchase-v1",
+    "alg": "EdDSA",
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "Vi4lpkax0HlJoVJKEwAs9LZqBlMa8FX_Bz1yv2ReEVQ"
+  }
+]

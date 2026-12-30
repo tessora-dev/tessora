@@ -1,0 +1,10 @@
+{
+  "plan": "sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42",
+  "run": "typed",
+  "generation": 1,
+  "node": "second",
+  "proofs": [
+    "sha256:2eb1dfa43228acd1946b7ee45c7e3ada844d36e3e522d1ae261eb92a7d0764ed"
+  ],
+  "input": "sha256:27eea5cf294939f31eb9a46ece42c523cb1080022cc31e46bfe13071fd68aa20"
+}

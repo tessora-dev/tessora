@@ -1,0 +1,19 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "procurement",
+    "task": "pay",
+    "dispatch": "d",
+    "pool": "pay",
+    "capability": "sha256:480e7b3543f3963ecd1ca38d6b2e184e980c4194a5c966a2c6b63c7fa2049a2b",
+    "release": "sha256:7106ae590663f12e4a81e69001c98fa3263ac3b79125c5dbe08614363a9f12cc",
+    "worker": "worker",
+    "issuer": "kernel",
+    "epoch": 2,
+    "artifacts": [],
+    "expires": "2026-12-19T00:10:00Z",
+    "instance": "paypod",
+    "session": "paysession"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtdGFzay1ncmFudCIsInR5cCI6InRhc2stZ3JhbnQifQ..w0eMk2xpvZ50iIfcK_jfSvxTS6wHi6pmcutJ55-JCMu80vptVmUTYZpFue7bDgX-H5SMDLfpj7UEWLAY6vDkAg"
+}

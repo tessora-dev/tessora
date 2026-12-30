@@ -1,0 +1,8 @@
+{
+  "kid": "bundle60",
+  "typ": "tessora-bundle-v1",
+  "alg": "EdDSA",
+  "kty": "OKP",
+  "crv": "Ed25519",
+  "x": "kqteBOUKqoslsodEj8jGh-G7ECMiGaKIh5i4uVfOTcQ"
+}

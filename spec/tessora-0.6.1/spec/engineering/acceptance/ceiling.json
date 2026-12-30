@@ -1,0 +1,122 @@
+{
+  "id": "ceiling",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "open",
+      "expected": "funded",
+      "input": {
+        "profile": {
+          "tokens": 5000,
+          "microUSD": 12000,
+          "calls": 50
+        },
+        "boundary": {
+          "tokens": 300,
+          "microUSD": 600,
+          "calls": 5
+        },
+        "upstream": {
+          "tokens": 10000,
+          "microUSD": 24000,
+          "calls": 100
+        },
+        "effective": {
+          "tokens": 300,
+          "microUSD": 600,
+          "calls": 5
+        }
+      }
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "reserve",
+      "expected": "reserved",
+      "input": {
+        "op": 1,
+        "leaf": "parent",
+        "tokens": 100,
+        "microUSD": 1,
+        "calls": 1
+      }
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "reserve",
+      "expected": "reserved",
+      "input": {
+        "op": 2,
+        "leaf": "left",
+        "tokens": 100,
+        "microUSD": 1,
+        "calls": 1
+      }
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "reserve",
+      "expected": "reserved",
+      "input": {
+        "op": 3,
+        "leaf": "right",
+        "tokens": 100,
+        "microUSD": 1,
+        "calls": 1
+      }
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "reserve",
+      "expected": "denied",
+      "input": {
+        "op": 4,
+        "leaf": "left",
+        "tokens": 100,
+        "microUSD": 1,
+        "calls": 1
+      }
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "previous": null,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "funded",
+      "input": "sha256:5fe897ee17c5657fc55407ee646f696054ac2230ffb95611611de70e58873d33"
+    },
+    {
+      "seq": 2,
+      "previous": "sha256:ead0d78e27b5d3ae2725037086523028d7a6950c8910be31c40e9901c96ceea6",
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "reserved",
+      "input": "sha256:a304baaf105d92f6a94dc5d0f9e65eba8899359e1459204324cf83524992ec64"
+    },
+    {
+      "seq": 3,
+      "previous": "sha256:988307ab8799e60ba79fa0d90e73f010e2409c7615cdfe4f525d79eb55c5b1bd",
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "reserved",
+      "input": "sha256:2f1516c6f9fb4537f2a342bd9325828488e2d2991616543d64f39339b2a88251"
+    },
+    {
+      "seq": 4,
+      "previous": "sha256:51f0ecbb1343a40cc46bc7a64b149e71f7f262d093d2aa81f24efeeb48e6a0e8",
+      "at": "2026-12-19T00:00:04Z",
+      "kind": "reserved",
+      "input": "sha256:28ec201e4346bdfe2065d1aac06ff1d85d68d73d0463b80747d6229dd312ad6b"
+    },
+    {
+      "seq": 5,
+      "previous": "sha256:5f8fd113e9a028ed79878727141129250cc59186ef7a4dbda3a00f49fe57987f",
+      "at": "2026-12-19T00:00:05Z",
+      "kind": "denied",
+      "input": "sha256:5ed1191d2ab8d3ebcdff7cd997e4e268bf29b32342e4656f92f5e35d363cafbf"
+    }
+  ]
+}

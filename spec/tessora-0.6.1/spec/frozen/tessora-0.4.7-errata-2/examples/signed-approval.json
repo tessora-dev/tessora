@@ -1,0 +1,25 @@
+{
+  "payload": {
+    "approval": {
+      "tenant": "company",
+      "namespace": "demo",
+      "caseId": "c",
+      "run": "r",
+      "grant": "g1",
+      "actor": "carol",
+      "policy": "sha256:4bae13aa626773f947662c410941a06bdff380f50acd222005cd907704a06e32",
+      "expires": "2026-12-19T00:10:00Z",
+      "target": "sha256:32ab68ca8557e2e283755ae157c59b61c605ed2e6df2c533ad0901771ee386ee"
+    },
+    "issuer": "review",
+    "issuedAt": "2026-12-19T00:00:00Z",
+    "node": "review",
+    "role": "editor",
+    "decision": "approve",
+    "quorum": 1,
+    "generation": 1,
+    "authTime": "2026-12-18T23:59:00Z",
+    "assertionDigest": "sha256:12cabf6bee32b16facee9d7b84ea347c0e6b5f34c481150432884398a8784e64"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtYXBwcm92YWwiLCJ0eXAiOiJhcHByb3ZhbCJ9..6FMZfhRt5C-8_X0MNhO8aHaNdNAl2tSG8OHWiEFvEM25l2ZopUyEdKjf2hxjcGeKmBKxW4gKKAp-DkBkYi_0DQ"
+}

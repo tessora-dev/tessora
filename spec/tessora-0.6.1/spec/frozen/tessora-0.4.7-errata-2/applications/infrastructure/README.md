@@ -1,0 +1,3 @@
+# Infrastructure provisioning reference
+
+Validate provision.json, pin the environment head and reviewed plan digest, require approval by a separate operator and invoke a sandbox adapter with a stable creation key. A changed plan requires new approval. After a lost reply look up the existing resource by the creation key. If a downstream configuration step fails, record a distinct cleanup operation referring to the confirmed creation and exact resource revision. A modified resource blocks cleanup for manual review. Require one creation, at most one authorized deletion and an unmodified original history.

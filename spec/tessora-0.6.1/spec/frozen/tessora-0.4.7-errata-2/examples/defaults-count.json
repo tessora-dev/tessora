@@ -1,0 +1,18 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "implementation": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+  "revision": 1,
+  "priority": 0,
+  "limits": {
+    "overallSeconds": 1800,
+    "queueSeconds": 300,
+    "attemptSeconds": 600,
+    "maxAttempts": 3,
+    "maxParallel": 32,
+    "maxTokens": 0,
+    "maxMicroUSD": 0,
+    "recoveryAllowance": 0
+  },
+  "executionClass": "cpu"
+}

@@ -1,0 +1,11 @@
+{
+  "session": "s1",
+  "turn": 1,
+  "operation": "sha256:2798e50e65e64227e3598c193b4a2c6ef8a291cb4851384af07f87947c9e3b4b",
+  "disposition": "charged",
+  "tokens": 70,
+  "microUSD": 95,
+  "statement": "sha256:744aa9a12cad8e3bcfcf82235ab536d41916d748a4b7c7fe91666ed2eae7c871",
+  "reviewer": "dana",
+  "approver": "dana"
+}

@@ -1,0 +1,105 @@
+{
+  "edition": "0.6.0",
+  "title": "Engineering and Implementation Readiness",
+  "status": "DESIGN_CANDIDATE",
+  "date": "2026-12-20",
+  "parent": "Tessora-v0.5.5-Specification.zip",
+  "parentSha256": "230ddea700d2b0d3d59d62e014d551299d85312e9aa2b3ba97efa49cde8fb194",
+  "kernel": "0.4.7 Errata 2",
+  "runtimeEvidence": "NOT_RUN",
+  "profiles": [
+    "registry",
+    "dynamic",
+    "integrity",
+    "engineering"
+  ],
+  "api": [
+    "contracts/openapi.json",
+    "registry/contracts/openapi.json",
+    "dynamic/contracts/openapi.json",
+    "integrity/contracts/openapi.json",
+    "engineering/contracts/openapi.json"
+  ],
+  "ddl": [
+    "storage/050-profile.sql",
+    "registry/storage/053-registry.sql",
+    "dynamic/storage/054-dynamic.sql",
+    "storage/055-integrity.sql",
+    "storage/060-engineering.sql"
+  ],
+  "pins": {
+    "storage/050-profile.sql": "ab14815e854affb0291baa106afe9670bcbd5207af61f16dee4b8336015211fc",
+    "registry/storage/053-registry.sql": "0b148cd83b2ddcf056fb211c1f71a3d10e7c85f46d31f19375cfe2bf4667db93",
+    "dynamic/storage/054-dynamic.sql": "52688a48892fdae6e817c3cf200aa72bcf4d890849bf6ac311f388d9d38ea5bf",
+    "storage/055-integrity.sql": "f10b522e157e6ed697d437eb1033357076968eb805fdba8ad5df5e7e236220d7",
+    "storage/060-engineering.sql": "5094a2235cef2edbfa0093137d95543bba4a0fae2e644c4c12b36e3cad7eb5fe",
+    "contracts/openapi.json": "fa2590db691467e4b847751d509a81102b2dc09901db6bb9f133fdd7510ecbc1",
+    "registry/contracts/openapi.json": "2a302fc03ce26865f499be0d90825e2e80e186d718591fa6b517857cda19f910",
+    "dynamic/contracts/openapi.json": "febc53ed9d5adf87d52676153aa9c139d8a2c8633b5bb4f90516cd623bedf37e",
+    "integrity/contracts/openapi.json": "70ebf2dc76f39042e9e1b5455cd856d0c2c9dbd4e4033917ed009cb66e9f235e",
+    "engineering/contracts/openapi.json": "b7a6cd6388ea6c7ce3e74bbdf3f7a333c363ec23d83b82faab7dcd929cb73c15",
+    "registry/fixtures/signed-bundle.json": "8ae41f670aad47458e187455b36983425561f7a020a2e95a7757a86122737f17",
+    "dynamic/fixtures/signed-admission.json": "8fd0b8d49e46c6fd4b2b9abc4286d99cefba4108c3226464723326257921ff34",
+    "integrity/fixtures/signed-child.json": "8eb51241f7e38a0779109e48d1f1cf31772425ee53a7e5206c859a1d82a918f5",
+    "integrity/fixtures/signed-host.json": "9c83a7afba341a20bbc737b3810d52cf5a9b2820e220233037c4872feea685ca",
+    "integrity/fixtures/tick-1.json": "3fde040cd337dd5059284d01ad1109634e07d0d8e30034c54e2fe8150b8637ef",
+    "integrity/fixtures/tick-2.json": "cf6121cea7f61145deca151b1a791b6bf7cecc23ae59020bb87d7069cc1a85cf",
+    "integrity/fixtures/bridge-create.json": "e92e4a51b13a57e09a2b16cbea07aaa0cf16480aa21f026b35178821cf024875",
+    "integrity/fixtures/bridge-start.json": "7aa4b84b0f3c85533ac944b20cce315e31c6b0ddd5a661f109b5f5c0a80cac55",
+    "engineering/fixtures/signed-release.json": "ac49ca2ecda690a9da872af5a2de3ad5f1cdd1eb6c0e7085d07d5060d0c02aab",
+    "engineering/fixtures/signed-bundle.json": "ddf20c4d14f9b8d6bb8b75ba0b2520b65ae4e6a11bbab4af45427f75ff0df0a5",
+    "engineering/fixtures/signed-host.json": "9b1c861b47d5b65ea6ed46ae16b2b2f3fb81a3f6f9282dbb3d01039400ee4a7e",
+    "engineering/fixtures/research.json": "34eeecf6c8c271ca9d7afd2758e16646ff255cb9a9f0121f32159454eeda2990",
+    "engineering/fixtures/vendors-inputs.json": "e48c030c5af59153cec44f16ae8bbd3459ca07fcdf9edc997635f4c32db0806f",
+    "engineering/fixtures/blockedmail-inputs.json": "3ed7c61af9e2119a9d6a0a5d87f755f26ca4c71f26761f68d01d1c6d3a8c0820",
+    "engineering/acceptance/database-evidence.json": "4ab0b0cf390394c174f52b18590d7dbe17aab3de52fa5de069edd9fba18db41f",
+    "engineering/acceptance/golden-matrix.json": "29347940b62764b9bf5241b350931ef030e21ac823869ae852c37502f815bd93",
+    "engineering/tickets.json": "ebe45e3530e0f53f4d9ef390d3ed75fb672a87943fc9beddfb6175f2c8c7a124",
+    "planning/repository-matrix.json": "f73f2440b3631996efed6534f5dd2468528455060f21d7579dfe45287f28034f",
+    "planning/archive-delta.json": "40b6bb53242404b056f651d38610af8e31a75a5cd287d93b8778ac9eb741f981",
+    "planning/inherited-0.5.2.json": "a09e5eb476a1c2ceb496f72b0c35eef4d080f4117ea39195ae1cfaf1059f3a26",
+    "integrity/acceptance/golden-matrix.json": "09c0b10c9594356f43bc68d555d0df93de2a752376b84c25d85ed236e1831945",
+    "integrity/acceptance/database-evidence.json": "e2c4a1bcf4210ad7ebe937ef05565fa8fee9cfea25ff26df8d41b4f2c6a0fd23"
+  },
+  "inventory": {
+    "m2": {
+      "cases": 98,
+      "negative": 49,
+      "goldens": 21,
+      "schemas": 83,
+      "operations": 30
+    },
+    "registry": {
+      "cases": 20,
+      "negative": 10,
+      "goldens": 4,
+      "schemas": 23,
+      "operations": 8
+    },
+    "dynamic": {
+      "cases": 24,
+      "negative": 13,
+      "goldens": 5,
+      "schemas": 22,
+      "operations": 10
+    },
+    "integrity": {
+      "cases": 24,
+      "negative": 9,
+      "goldens": 8,
+      "schemas": 40,
+      "operations": 14
+    },
+    "engineering": {
+      "cases": 46,
+      "negative": 13,
+      "goldens": 8,
+      "schemas": 31,
+      "operations": 7
+    }
+  },
+  "databaseEvidence": "engineering/acceptance/database-evidence.json",
+  "sourceComparison": "BLOCKED_SOURCE",
+  "workstreams": "engineering/tickets.json",
+  "inheritedPins": "planning/inherited-0.5.2.json"
+}

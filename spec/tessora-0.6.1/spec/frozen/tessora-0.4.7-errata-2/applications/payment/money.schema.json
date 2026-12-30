@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "amount": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,15}$"
+    },
+    "currency": {
+      "type": "string",
+      "enum": [
+        "TWD"
+      ]
+    },
+    "scale": {
+      "const": 0
+    }
+  },
+  "required": [
+    "amount",
+    "currency",
+    "scale"
+  ],
+  "additionalProperties": false
+}

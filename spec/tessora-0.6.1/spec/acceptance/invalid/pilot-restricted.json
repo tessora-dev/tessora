@@ -1,0 +1,16 @@
+{
+  "session": "s1",
+  "turn": 1,
+  "classification": "restricted",
+  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+  "items": [
+    {
+      "ref": "item1",
+      "revision": 1,
+      "digest": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+      "tokens": 12,
+      "trust": "untrusted"
+    }
+  ],
+  "totalTokens": 12
+}

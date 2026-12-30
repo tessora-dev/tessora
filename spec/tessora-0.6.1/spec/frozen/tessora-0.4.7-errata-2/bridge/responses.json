@@ -1,0 +1,52 @@
+{
+  "create": {
+    "caseId": "kc1",
+    "run": null,
+    "version": 1,
+    "state": "CREATED",
+    "key": "sha256:e1a6c42c619284e4e92467b582801e6e601821a0c62e2b53f2ea9f8dc26dd842"
+  },
+  "start": {
+    "caseId": "kc1",
+    "run": "kr1",
+    "version": 1,
+    "state": "ACTIVE",
+    "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24"
+  },
+  "read": {
+    "caseId": "kc1",
+    "run": "kr1",
+    "version": 1,
+    "state": "ACTIVE",
+    "key": "sha256:bec3cc5042297558dea6ff23275b3a4cc3d29a86b8db9fc51032e4b974e9e9ac",
+    "view": {
+      "caseId": "kc1",
+      "run": "kr1",
+      "state": "ACTIVE",
+      "version": 1,
+      "outputs": [],
+      "outcome": null
+    }
+  },
+  "suspend": {
+    "caseId": "kc1",
+    "run": "kr1",
+    "version": 2,
+    "state": "SUSPENDING",
+    "key": "sha256:39e7fd93c320df838fd3feae993bd1738b31b228c9cfd913e93ced63412b6e3e"
+  },
+  "resume": {
+    "caseId": "kc1",
+    "run": "kr1",
+    "version": 4,
+    "state": "ACTIVE",
+    "key": "sha256:70883150d045c0493aa1eebeaa79b16676f1fc52f966d4028ff42e6e9450cfaf"
+  },
+  "cancel": {
+    "caseId": "kc1",
+    "run": "kr1",
+    "version": 5,
+    "state": "CANCELLED",
+    "key": "sha256:d4ac759f876335eab901a7b9cb25d65e0a0a2987f92277fab9a04714c504c3e4"
+  }
+}

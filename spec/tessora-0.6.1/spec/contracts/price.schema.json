@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}@[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "inputRate": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "outputRate": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "fixed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "unit": {
+      "const": "microUSD_per_token"
+    }
+  },
+  "required": [
+    "id",
+    "inputRate",
+    "outputRate",
+    "fixed",
+    "unit"
+  ],
+  "additionalProperties": false
+}

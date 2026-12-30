@@ -1,0 +1,207 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel1",
+    "seq": 1,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunStarted",
+      "body": {
+        "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+        "input": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel2",
+    "seq": 2,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "count",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel3",
+    "seq": 3,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "echo",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel4",
+    "seq": 4,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "count",
+        "node": "count",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel5",
+    "seq": 5,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "echo",
+        "node": "echo",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel6",
+    "seq": 6,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "count",
+        "dispatch": "dcount",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel7",
+    "seq": 7,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "echo",
+        "dispatch": "decho",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel8",
+    "seq": 8,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "count",
+        "dispatch": "dcount",
+        "epoch": 1,
+        "session": "scount",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel9",
+    "seq": 9,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "echo",
+        "dispatch": "decho",
+        "epoch": 1,
+        "session": "secho",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel10",
+    "seq": 10,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskCancelled",
+      "body": {
+        "task": "count"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel11",
+    "seq": 11,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskCancelled",
+      "body": {
+        "task": "echo"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "forkrun",
+    "eventId": "cancel12",
+    "seq": 12,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunCancelled",
+      "body": {
+        "actor": "alice"
+      }
+    }
+  }
+]

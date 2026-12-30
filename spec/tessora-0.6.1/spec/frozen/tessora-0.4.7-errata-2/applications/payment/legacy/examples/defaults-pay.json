@@ -1,0 +1,18 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "implementation": "sha256:480e7b3543f3963ecd1ca38d6b2e184e980c4194a5c966a2c6b63c7fa2049a2b",
+  "revision": 1,
+  "priority": 0,
+  "limits": {
+    "overallSeconds": 1800,
+    "queueSeconds": 300,
+    "attemptSeconds": 600,
+    "maxAttempts": 1,
+    "maxParallel": 32,
+    "maxTokens": 0,
+    "maxMicroUSD": 0,
+    "recoveryAllowance": 0
+  },
+  "executionClass": "cpu"
+}

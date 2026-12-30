@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tenant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "award",
+        "terms",
+        "po",
+        "receipt",
+        "invoice"
+      ]
+    },
+    "document": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "installment": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "beneficiary": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "money": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,15}$"
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "TWD"
+          ]
+        },
+        "scale": {
+          "const": 0
+        }
+      },
+      "required": [
+        "amount",
+        "currency",
+        "scale"
+      ],
+      "additionalProperties": false
+    },
+    "sourceDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "tenant",
+    "namespace",
+    "kind",
+    "document",
+    "revision",
+    "installment",
+    "beneficiary",
+    "money",
+    "sourceDigest"
+  ],
+  "additionalProperties": false
+}

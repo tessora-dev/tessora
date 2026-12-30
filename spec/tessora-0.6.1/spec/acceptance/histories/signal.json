@@ -1,0 +1,33 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "SignalBuffered",
+    "actor": "source",
+    "subject": "wait",
+    "body": {
+      "id": "notice1",
+      "generation": 1,
+      "payload": "sha256:40ec7f71ea684c8b976e79e8e425f87779e6de57f4821dcfc8066dbcad2defe0"
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:04Z",
+    "kind": "SignalConsumed",
+    "actor": "coordinator",
+    "subject": "wait",
+    "body": {
+      "id": "notice1",
+      "generation": 1
+    },
+    "previous": "sha256:985460f6fbc74975db377ce56223fdcd66c0bbcc446f899d4525cf80d72a1cee"
+  }
+]

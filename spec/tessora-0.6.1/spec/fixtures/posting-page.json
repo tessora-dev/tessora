@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "budget": "root",
+      "op": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "phase": "reserve",
+      "version": 2,
+      "tokens": 100,
+      "microUSD": 145,
+      "calls": 1,
+      "evidence": "sha256:3f58c66ff1dc98702d841fa8fc3d1214a36f27c34ed99ef845fdbccfd0552b69"
+    }
+  ],
+  "next": null
+}

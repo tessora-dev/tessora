@@ -1,0 +1,12 @@
+{
+  "payload": {
+    "requestId": "req1",
+    "requestDigest": "sha256:3a5dc95f900a138c3e02c5b2696a4f92618808b4a9458d5e0ad661d42c5e76b0",
+    "status": 408,
+    "body": {
+      "reason": "request_expired"
+    },
+    "serverTime": "2026-12-19T00:00:05Z"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtcnVudGltZS1yZXBseSIsInR5cCI6InJ1bnRpbWUtcmVwbHkifQ..a_glm86RZKUoyvXqWBuS2y9G1iZrSN9pbhAbykexLdp_fqhhQNYZvmOEKvr1qBqgEi2skJPO4Yua5LICe0ZvDA"
+}

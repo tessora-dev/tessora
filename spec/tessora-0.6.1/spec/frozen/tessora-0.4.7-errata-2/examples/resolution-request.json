@@ -1,0 +1,7 @@
+{
+  "disposition": "proven_absent",
+  "providerRef": "req1",
+  "evidenceDigest": "sha256:6c1da23a1d8f6536c9e355ff946c27fd022463e252d0ce59e616bb6b6196ebf9",
+  "expectedVersion": 5,
+  "rationale": "Independent provider lookup certifies no transfer."
+}

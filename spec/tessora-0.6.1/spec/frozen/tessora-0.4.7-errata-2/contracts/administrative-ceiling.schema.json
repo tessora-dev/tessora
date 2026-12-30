@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tenant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "priorityCeiling": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "overallSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "queueSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "attemptSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        },
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "maxParallel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "maxMicroUSD": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "recoveryAllowance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        }
+      },
+      "required": [
+        "overallSeconds",
+        "queueSeconds",
+        "attemptSeconds",
+        "maxAttempts",
+        "maxParallel",
+        "maxTokens",
+        "maxMicroUSD",
+        "recoveryAllowance"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "tenant",
+    "namespace",
+    "revision",
+    "priorityCeiling",
+    "limits"
+  ],
+  "additionalProperties": false
+}

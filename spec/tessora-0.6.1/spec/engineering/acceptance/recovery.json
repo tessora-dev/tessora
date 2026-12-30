@@ -1,0 +1,66 @@
+{
+  "id": "recovery",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "lease",
+      "expected": "leased",
+      "input": {
+        "worker": "sample",
+        "session": "sessionone",
+        "bindings": [
+          "sha256:43c38ad2215f6d78d8ee10497cdd637eb17fb112bba2139653f2ea680c3e38bb"
+        ],
+        "slots": 2,
+        "cpuMilli": 500,
+        "memoryMiB": 512,
+        "gpu": 0,
+        "generation": 1
+      }
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "replace",
+      "expected": "fenced",
+      "input": {
+        "session": "sessiontwo",
+        "generation": 2
+      }
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "late",
+      "expected": "discarded",
+      "input": {
+        "session": "sessionone",
+        "generation": 1
+      }
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "previous": null,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "leased",
+      "input": "sha256:a7350def1a9499421a4689feeb5909e09de0cf858fa52ac086ae38589fba0506"
+    },
+    {
+      "seq": 2,
+      "previous": "sha256:e25195d5e29561d2822725047cdc67b3cdc29f1673b8e5b9ff0cd50042c72d32",
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "fenced",
+      "input": "sha256:e05fc29b412dfe4533046fb51f9e9c7a08bc035726710e3d0b2b262d3e108dc4"
+    },
+    {
+      "seq": 3,
+      "previous": "sha256:abfb7d285bb4f27e5dc09a981d39294d0dc6f1ecdbf87c2763b4dac00b497701",
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "discarded",
+      "input": "sha256:4df55a734d0986a9fad018de8b564dbfcf51f4ceb85307094e98d104444f494c"
+    }
+  ]
+}

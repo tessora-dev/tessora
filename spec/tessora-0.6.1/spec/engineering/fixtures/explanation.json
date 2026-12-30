@@ -1,0 +1,10 @@
+{
+  "action": "send",
+  "decision": "fence",
+  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+  "reason": "revoked",
+  "evidence": [
+    "sha256:2f8fac4568e27cc0b50654f6733411a5637d98002d004aac3068f2762ba664f6"
+  ],
+  "truncated": true
+}

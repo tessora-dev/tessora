@@ -1,0 +1,24 @@
+{
+  "apiVersion": "runtime.tessora.io/v1alpha1",
+  "tenant": "company",
+  "namespace": "demo",
+  "worker": "worker",
+  "runtimeImage": "sha256:2d52cd9073053426a522ce4fb85745902ca2f9482e61774b7c1fa6c44a68931d",
+  "workerImage": "sha256:cc3ec73cd71163b2b0ee5faeb2a908226ac15c35c7207d9a626e63ccc47f0ffa",
+  "mode": "sidecar",
+  "handlers": [
+    {
+      "implementation": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+      "handler": "count",
+      "concurrency": 2,
+      "adapter": {
+        "profile": "conductor_v1",
+        "taskType": "count_chars",
+        "domain": "local",
+        "port": 8090,
+        "clientDigest": "sha256:91f57ee9c5dbd4ec443110ccabe5b74c9ba1b1101a940b2bb3f9ed5f380f8d7c"
+      }
+    }
+  ],
+  "secretRefs": []
+}

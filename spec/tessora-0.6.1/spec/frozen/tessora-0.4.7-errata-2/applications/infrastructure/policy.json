@@ -1,0 +1,11 @@
+{
+  "id": "provision",
+  "version": 1,
+  "action": "cloud.create",
+  "authority": "cloud",
+  "approvalRole": "operator",
+  "independentOf": [
+    "requester"
+  ],
+  "maxAgeSeconds": 300
+}

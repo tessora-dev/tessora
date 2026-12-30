@@ -1,0 +1,11 @@
+{
+  "id": "hold1",
+  "caseId": "case1",
+  "classes": [
+    "identity",
+    "artifact"
+  ],
+  "evidence": "sha256:71b2055f71a0ff3086d3ba531411961c18d4a6d98d4e3f352774a43d3b964f36",
+  "placed": "2026-12-19T00:00:00Z",
+  "released": null
+}

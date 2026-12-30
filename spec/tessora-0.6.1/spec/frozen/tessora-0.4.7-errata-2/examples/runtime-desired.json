@@ -1,0 +1,14 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "worker": "worker",
+  "generation": 1,
+  "manifest": "sha256:750fe4dd1e2adf02b298800dda16c71b7e6ab86933d9e1553d26e58e7f884281",
+  "state": "ACTIVE",
+  "slots": 2,
+  "disabled": [],
+  "credentialRevision": 1,
+  "setDigest": "sha256:fa13e2ade885216e74c47adda62fd7888780b7016aaa65b35ff6fc1164b55b37",
+  "replicas": 3,
+  "admissionGeneration": 1
+}

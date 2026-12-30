@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tenant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "run": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "incident": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "task": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "OPEN",
+        "CLAIMED",
+        "RESOLVED"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "retry_exhausted",
+        "ambiguous_effect",
+        "projection_lag",
+        "invalid_evidence",
+        "policy_denied",
+        "invalid_input",
+        "permission_revoked",
+        "internal_failure",
+        "business_unhandled",
+        "deadline_exceeded",
+        "execution_lost"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "retry",
+        "resume",
+        "cancel",
+        "acknowledge"
+      ]
+    },
+    "evidence": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "tenant",
+    "namespace",
+    "run",
+    "incident",
+    "task",
+    "version",
+    "state",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "OPEN"
+          ]
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "owner"
+            ]
+          },
+          {
+            "required": [
+              "decision"
+            ]
+          },
+          {
+            "required": [
+              "evidence"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "CLAIMED"
+          ]
+        }
+      },
+      "required": [
+        "owner"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "decision"
+            ]
+          },
+          {
+            "required": [
+              "evidence"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "RESOLVED"
+          ]
+        }
+      },
+      "required": [
+        "owner",
+        "decision",
+        "evidence"
+      ]
+    }
+  ]
+}

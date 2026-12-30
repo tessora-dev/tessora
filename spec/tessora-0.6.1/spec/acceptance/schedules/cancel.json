@@ -1,0 +1,75 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "actor": "coordinator",
+    "action": "open_session",
+    "subject": "s1",
+    "args": {
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "budget": "child",
+      "epoch": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "gateway",
+    "action": "reserve",
+    "subject": "s1",
+    "args": {
+      "turn": 1,
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "epoch": 1,
+      "reservation": "sha256:3f58c66ff1dc98702d841fa8fc3d1214a36f27c34ed99ef845fdbccfd0552b69"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "gateway",
+    "action": "lose_model_reply",
+    "subject": "s1",
+    "args": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "dana",
+    "action": "cancel",
+    "subject": "s1",
+    "args": {
+      "epoch": 2
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "gateway",
+    "action": "stale_result",
+    "subject": "s1",
+    "args": {
+      "epoch": 1
+    },
+    "expected": "fenced"
+  },
+  {
+    "order": 6,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "gateway",
+    "action": "lookup_usage",
+    "subject": "s1",
+    "args": {
+      "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+      "tokens": 70,
+      "microUSD": 95
+    },
+    "expected": "ok"
+  }
+]

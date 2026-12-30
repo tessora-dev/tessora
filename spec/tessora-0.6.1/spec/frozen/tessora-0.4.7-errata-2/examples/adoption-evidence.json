@@ -1,0 +1,18 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "run": "r",
+  "task": "publish",
+  "epoch": 1,
+  "incident": "inc1",
+  "expectedVersion": 2,
+  "effect": "eff1",
+  "confirmedVersion": 5,
+  "operationKey": "sha256:54ff89cbf19a0b392e71fd7f1c27542285e49686636e96ecfb9b459d02f9cefd",
+  "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+  "confirmation": "sha256:e614dfab1d43300a188a482b54b5cebf32457b3548074ea912a684748ed3e130",
+  "output": "sha256:78002a4bdab379bf0684178159a7a2a1d1844089ff3b8c600a541f85259ee28b",
+  "policy": "sha256:1fd611f20c1c344cf56b888f320579538a6d654644928a486f1fd65d2d1954c3",
+  "actor": "dana",
+  "mode": "adopt"
+}

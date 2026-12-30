@@ -1,0 +1,51 @@
+{
+  "id": "research",
+  "owner": "bob",
+  "mode": "restricted",
+  "nodes": [
+    {
+      "id": "vendora",
+      "needs": [],
+      "kind": "agent",
+      "cost": 95
+    },
+    {
+      "id": "vendorb",
+      "needs": [],
+      "kind": "agent",
+      "cost": 95
+    },
+    {
+      "id": "vendorc",
+      "needs": [],
+      "kind": "agent",
+      "cost": 95
+    },
+    {
+      "id": "merge",
+      "needs": [
+        "vendora",
+        "vendorb",
+        "vendorc"
+      ],
+      "kind": "pure",
+      "cost": 0
+    },
+    {
+      "id": "approve",
+      "needs": [
+        "merge"
+      ],
+      "kind": "human",
+      "cost": 0
+    },
+    {
+      "id": "mail",
+      "needs": [
+        "approve"
+      ],
+      "kind": "protected",
+      "cost": 0
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "kid": "release60",
+  "typ": "tessora-release-v1",
+  "alg": "EdDSA",
+  "kty": "OKP",
+  "crv": "Ed25519",
+  "x": "9OrEKgcUGCWx4WBMyrsL-QSxGAXoVVyQUh3DVjMDuNw"
+}

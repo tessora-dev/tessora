@@ -1,0 +1,354 @@
+[
+  {
+    "operation": "publishRelease",
+    "path": "/v1/namespaces/{namespace}/releases",
+    "verb": "post",
+    "registration": "internal/transport/http.go#L119",
+    "match": true,
+    "mount": "control and server execution surface"
+  },
+  {
+    "operation": "startExecution",
+    "path": "/v1/namespaces/{namespace}/executions",
+    "verb": "post",
+    "registration": "internal/transport/http.go#L120",
+    "match": true,
+    "mount": "control and server execution surface"
+  },
+  {
+    "operation": "getExecution",
+    "path": "/v1/namespaces/{namespace}/executions/{id}",
+    "verb": "get",
+    "registration": "internal/transport/http.go#L121",
+    "match": true,
+    "mount": "control and server execution surface"
+  },
+  {
+    "operation": "getHistory",
+    "path": "/v1/namespaces/{namespace}/executions/{id}/events",
+    "verb": "get",
+    "registration": "internal/transport/http.go#L122",
+    "match": true,
+    "mount": "control and server execution surface"
+  },
+  {
+    "operation": "changeExecution",
+    "path": "/v1/namespaces/{namespace}/executions/{id}/actions",
+    "verb": "post",
+    "registration": "internal/transport/http.go#L123",
+    "match": true,
+    "mount": "control and server execution surface"
+  },
+  {
+    "operation": "claimWorkerTask",
+    "path": "/v1/namespaces/{namespace}/tasks/{id}/claim",
+    "verb": "post",
+    "registration": "internal/transport/http.go#L124",
+    "match": true,
+    "mount": "control and server execution surface"
+  },
+  {
+    "operation": "renewWorkerTask",
+    "path": "/v1/namespaces/{namespace}/tasks/{id}/renew",
+    "verb": "post",
+    "registration": "internal/transport/http.go#L125",
+    "match": true,
+    "mount": "control and server execution surface"
+  },
+  {
+    "operation": "getHumanTask",
+    "path": "/v1/namespaces/{namespace}/human-tasks/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L135",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "claimHumanTask",
+    "path": "/v1/namespaces/{namespace}/human-tasks/{id}/claim",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L136",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "decide",
+    "path": "/v1/namespaces/{namespace}/human-tasks/{id}/decisions",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L137",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "resolveIncident",
+    "path": "/v1/namespaces/{namespace}/incidents/{id}/resolve",
+    "verb": "post",
+    "registration": null,
+    "match": false,
+    "mount": "no registration found"
+  },
+  {
+    "operation": "listHumanTasks",
+    "path": "/v1/namespaces/{namespace}/human-tasks",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L134",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "openActionSession",
+    "path": "/v1/namespaces/{namespace}/human-tasks/{id}/action-sessions",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L138",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "getBid",
+    "path": "/v1/namespaces/{namespace}/rfqs/{rfq}/bids/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L139",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "getArtifactHandle",
+    "path": "/v1/namespaces/{namespace}/artifacts/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L140",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "resolveHandle",
+    "path": "/v1/namespaces/{namespace}/read-handles/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L141",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "uploadGrant",
+    "path": "/v1/namespaces/{namespace}/upload-grants",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L142",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "stageArtifact",
+    "path": "/v1/namespaces/{namespace}/artifacts/staging",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L143",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "uploadBytes",
+    "path": "/v1/namespaces/{namespace}/uploads/{id}",
+    "verb": "put",
+    "registration": "internal/transport/access.go#L144",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "verifyArtifact",
+    "path": "/v1/namespaces/{namespace}/artifacts/{id}/commit",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L145",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "createCase",
+    "path": "/v1/namespaces/{namespace}/cases",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L147",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "replaceDocument",
+    "path": "/v1/namespaces/{namespace}/cases/{id}/documents",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L148",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "resolveCase",
+    "path": "/v1/namespaces/{namespace}/cases/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L149",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "downloadBytes",
+    "path": "/v1/namespaces/{namespace}/downloads/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L146",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "receiveSignal",
+    "path": "/v1/namespaces/{namespace}/signals",
+    "verb": "post",
+    "registration": "cmd/server/main.go#L205",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "getPurchase",
+    "path": "/v1/namespaces/{namespace}/cases/{id}/procurement",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L150",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "changePurchase",
+    "path": "/v1/namespaces/{namespace}/cases/{id}/procurement",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L151",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "claimAgent",
+    "path": "/v1/namespaces/{namespace}/agent/claim",
+    "verb": "post",
+    "registration": "internal/transport/agents.go#L31",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "completeAgent",
+    "path": "/v1/namespaces/{namespace}/agent/complete",
+    "verb": "post",
+    "registration": "internal/transport/agents.go#L31",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "capabilities",
+    "path": "/v1/namespaces/{namespace}/capabilities",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L152",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "registry",
+    "path": "/v1/namespaces/{namespace}/registry",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L153",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "changePackage",
+    "path": "/v1/namespaces/{namespace}/registry",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L155",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "createDraft",
+    "path": "/v1/namespaces/{namespace}/drafts",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L156",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "importDraft",
+    "path": "/v1/namespaces/{namespace}/drafts/import",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L158",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "getDraft",
+    "path": "/v1/namespaces/{namespace}/drafts/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L157",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "patchDraft",
+    "path": "/v1/namespaces/{namespace}/drafts/{id}/patch",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L159",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "inspectRun",
+    "path": "/v1/namespaces/{namespace}/studio/runs/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L162",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "comparePackage",
+    "path": "/v1/namespaces/{namespace}/registry/compare",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L154",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "getChatCard",
+    "path": "/v1/namespaces/{namespace}/newchat/cards/{id}",
+    "verb": "get",
+    "registration": "internal/transport/access.go#L128",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "claimChatTask",
+    "path": "/v1/namespaces/{namespace}/newchat/cards/{id}/claim",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L130",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "openChatSession",
+    "path": "/v1/namespaces/{namespace}/newchat/cards/{id}/action-sessions",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L129",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "decideChatTask",
+    "path": "/v1/namespaces/{namespace}/newchat/cards/{id}/decisions",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L131",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "designDraft",
+    "path": "/v1/namespaces/{namespace}/drafts/{id}/design",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L132",
+    "match": true,
+    "mount": "conditional server route"
+  },
+  {
+    "operation": "simulateDraft",
+    "path": "/v1/namespaces/{namespace}/drafts/{id}/simulate",
+    "verb": "post",
+    "registration": "internal/transport/access.go#L133",
+    "match": true,
+    "mount": "conditional server route"
+  }
+]

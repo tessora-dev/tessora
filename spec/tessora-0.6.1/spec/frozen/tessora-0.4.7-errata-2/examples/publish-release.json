@@ -1,0 +1,70 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "workflow": "publication@1.0.0",
+    "source": "sha256:37e441fe74cc477d5103f0345565c4c08b718b92b0d5a958de532ffbf0cf7ac2",
+    "ir": "sha256:ebb9cc9e3597a7eada1b7d2bdba79141c66b5a7aa6bb00f6ba629d49d13f1bd6",
+    "semantics": "0.4.1",
+    "types": "sha256:c2c95dc430d67dd66e542517b67d9c7e43290343b118bf31e08b7ee78993ded5",
+    "capabilities": {
+      "publish": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914"
+    },
+    "images": {
+      "publish": "sha256:96235cd11ae0f29bb97a6c8b18a61a05e7aed0855644ba5271cc98e85cd6e8e2"
+    },
+    "children": {},
+    "policies": {
+      "publish": "sha256:1e5c6d20ec199c543f00098b09ef217f919091c9d5bafa6d321a302de993eb9d"
+    },
+    "prompts": {},
+    "models": {},
+    "pricing": {},
+    "author": "alice",
+    "publisher": "pat",
+    "issuer": "registry",
+    "issuedAt": "2026-12-18T00:00:00Z",
+    "execution": {
+      "publish": {
+        "interface": "sha256:0cb012730391f619821ee17c5ff22e9b2b280695686285bca2e9625419cf7dae",
+        "implementation": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+        "defaults": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 1,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 0
+        },
+        "ceiling": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 16,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 1
+        },
+        "effective": {
+          "overallSeconds": 1800,
+          "queueSeconds": 300,
+          "attemptSeconds": 600,
+          "maxAttempts": 1,
+          "maxParallel": 32,
+          "maxTokens": 0,
+          "maxMicroUSD": 0,
+          "recoveryAllowance": 0
+        },
+        "executionClass": "cpu",
+        "defaultsDigest": "sha256:f7c112505f36658bae8c59121ea5c86f0e7e938604c191be89c7944af645423b",
+        "priority": 0,
+        "ceilingDigest": "sha256:4d575b52d762925f0c0879761fe30202540d72e6af9212d0a5f45b4fd753af5d",
+        "classDigest": "sha256:25a1bfc27b6182c2fa2958e25f2fd17c844fd44c56ae2a5efb93b2e7345d4bcf"
+      }
+    }
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImZpeHR1cmUiLCJ0eXAiOiJyZWxlYXNlIn0..59UqWEFsMYlZo1pNS-4StXrGBnTatKsU5WvG51cREK1XA7sYEllSR5leY8GYPXuNDPU3XR_3ivennGNMJTAqCw"
+}

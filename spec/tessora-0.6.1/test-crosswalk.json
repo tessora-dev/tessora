@@ -1,0 +1,1703 @@
+{
+  "sameNumberIsNotEquivalence": [
+    {
+      "id": "T01",
+      "legacy": {
+        "ID": "T01",
+        "Setup and stimulus": "Compile fork.yaml twice with both manifests. Change coordinates only.",
+        "Required observation": "Same digest and five reachable nodes."
+      },
+      "target": {
+        "id": "T01",
+        "given_when": "Compile fork with shuffled mapping keys",
+        "required_observation": "Identical IR digest and four ready sets",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T02",
+      "legacy": {
+        "ID": "T02",
+        "Setup and stimulus": "Replace count.output.length with count.output.price, then remove a target.",
+        "Required observation": "Reject each separately with node ID and pointer. No dispatch."
+      },
+      "target": {
+        "id": "T02",
+        "given_when": "Inject unknown binding, sibling reference, type mismatch or cycle",
+        "required_observation": "Reject each with source pointer",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T03",
+      "legacy": {
+        "ID": "T03",
+        "Setup and stimulus": "Start split. Submit right then left, repeat in reverse order.",
+        "Required observation": "One successor per run and identical business output."
+      },
+      "target": {
+        "id": "T03",
+        "given_when": "Crash after join commit before response",
+        "required_observation": "One output and one continuation after restart",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T04",
+      "legacy": {
+        "ID": "T04",
+        "Setup and stimulus": "Repeat one branch twice before the other arrives.",
+        "Required observation": "Join stays closed until distinct second branch."
+      },
+      "target": {
+        "id": "T04",
+        "given_when": "Read a run with another namespace identity",
+        "required_observation": "No payload, existence or artifact leak",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T05",
+      "legacy": {
+        "ID": "T05",
+        "Setup and stimulus": "Race two schedulers over the final arrival in separate SQL sessions.",
+        "Required observation": "Exactly one RELEASED update, successor and completion event."
+      },
+      "target": {
+        "id": "T05",
+        "given_when": "Kill worker A and let B claim then submit A result",
+        "required_observation": "Only B advances run and A evidence retained",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T06",
+      "legacy": {
+        "ID": "T06",
+        "Setup and stimulus": "Change authenticated tenant with the same namespace and resource ID.",
+        "Required observation": "No rows accessible, 404 at API, no mutation."
+      },
+      "target": {
+        "id": "T06",
+        "given_when": "Kill consumer after result persistence before ACK",
+        "required_observation": "One accepted output, no pending task reclaim",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T07",
+      "legacy": {
+        "ID": "T07",
+        "Setup and stimulus": "Terminate relay after PubAck before setting published_at.",
+        "Required observation": "Same message ID republished. One logical task."
+      },
+      "target": {
+        "id": "T07",
+        "given_when": "Stop broker then database during dispatch",
+        "required_observation": "No unsafe claims, eventual outbox drain without lost task",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T08",
+      "legacy": {
+        "ID": "T08",
+        "Setup and stimulus": "Deliver identical event ID with another digest.",
+        "Required observation": "Quarantine second delivery. No second transition."
+      },
+      "target": {
+        "id": "T08",
+        "given_when": "Saturate 16 slots and remove required trust zone",
+        "required_observation": "No overbooking, no fallback, waiting reason visible",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T09",
+      "legacy": {
+        "ID": "T09",
+        "Setup and stimulus": "Clear transport in a disposable fixture and restart.",
+        "Required observation": "Only eligible pending work restored. Committed outputs intact."
+      },
+      "target": {
+        "id": "T09",
+        "given_when": "Race 100 agents for last 10 USD at 8 USD each",
+        "required_observation": "One reservation, repeated settlement debits once",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T10",
+      "legacy": {
+        "ID": "T10",
+        "Setup and stimulus": "Expire lease A, claim B, return A before B.",
+        "Required observation": "A fenced. B alone advances. Lease renewal for A denied."
+      },
+      "target": {
+        "id": "T10",
+        "given_when": "Map 10000 shuffled keys then retry an item",
+        "required_observation": "Bounded parallelism, stable order, one output per key and one join",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T11",
+      "legacy": {
+        "ID": "T11",
+        "Setup and stimulus": "Eight CPU cores with one reserved and 5.5 leased. Request two more.",
+        "Required observation": "No local admission until sufficient release. No negative capacity."
+      },
+      "target": {
+        "id": "T11",
+        "given_when": "Generic provider succeeds then worker dies before result publication",
+        "required_observation": "One external write by provider key, reconciled receipt",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T12",
+      "legacy": {
+        "ID": "T12",
+        "Setup and stimulus": "Execute M1 reproduction in backlog. Restart twice.",
+        "Required observation": "Two accepted outputs, three attempts, one terminal event, no orphan task."
+      },
+      "target": {
+        "id": "T12",
+        "given_when": "Hold result beyond lease and provider lookup inconclusive",
+        "required_observation": "UNKNOWN then manual review, no automatic resubmit",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T13",
+      "legacy": {
+        "ID": "T13",
+        "Setup and stimulus": "Bob claims his own managerial approval or changes actor field.",
+        "Required observation": "403 or schema rejection. No approval event."
+      },
+      "target": {
+        "id": "T13",
+        "given_when": "Send duplicate early signal then activate wait",
+        "required_observation": "One consumption, duplicate payload conflict returns 409",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T14",
+      "legacy": {
+        "ID": "T14",
+        "Setup and stimulus": "May claims group work. Peter in same group attempts completion.",
+        "Required observation": "Peter denied, May succeeds. Stale screen returns conflict."
+      },
+      "target": {
+        "id": "T14",
+        "given_when": "Repeat command after lost response and then change payload",
+        "required_observation": "Original receipt then 409, query emits no event",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T15",
+      "legacy": {
+        "ID": "T15",
+        "Setup and stimulus": "Delegate John to David. Advance beyond expiry, then submit.",
+        "Required observation": "Recheck denies. Valid earlier signature retains both identities."
+      },
+      "target": {
+        "id": "T15",
+        "given_when": "Race two signers and revoke manager before decision",
+        "required_observation": "Single winner under valid authority, revoked actor denied",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T16",
+      "legacy": {
+        "ID": "T16",
+        "Setup and stimulus": "Vendor A requests Vendor B bid or storage handle.",
+        "Required observation": "No data or signed URL. Denial audited."
+      },
+      "target": {
+        "id": "T16",
+        "given_when": "Change resource revision after approval",
+        "required_observation": "Grant invalidated, execution blocked pending fresh approval",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T17",
+      "legacy": {
+        "ID": "T17",
+        "Setup and stimulus": "Replace request revision after generating a signing card.",
+        "Required observation": "Original input unchanged. Old card cannot sign new document."
+      },
+      "target": {
+        "id": "T17",
+        "given_when": "Expire delegate during quorum and fire SLA twice",
+        "required_observation": "Expired vote denied, one escalation and no auto-approval",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T18",
+      "legacy": {
+        "ID": "T18",
+        "Setup and stimulus": "Kill uploader after bytes land. Sweep after 24 hours with active case hold.",
+        "Required observation": "Orphan reclaimed. Held artifact survives. Expired URL denied."
+      },
+      "target": {
+        "id": "T18",
+        "given_when": "Test threshold boundaries and three corrections",
+        "required_observation": "Correct roles, fourth correction opens incident",
+        "fixture_status": "BLOCKED_B03_FULL_PROCUREMENT"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T19",
+      "legacy": {
+        "ID": "T19",
+        "Setup and stimulus": "Evaluate TWD amounts 49999, 50000, 999999, 1000000, then unknown currency.",
+        "Required observation": "none, head, head, executive, then blocked."
+      },
+      "target": {
+        "id": "T19",
+        "given_when": "Run PR-2026-001 with A B C and unmatched invoice",
+        "required_observation": "Award A after six reviews, no payment until match and Carol approval",
+        "fixture_status": "BLOCKED_B03_FULL_PROCUREMENT"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T20",
+      "legacy": {
+        "ID": "T20",
+        "Setup and stimulus": "Deliver shipment before subscription, twice after and from another tenant.",
+        "Required observation": "First fact consumed once. Others cause no additional acceptance task."
+      },
+      "target": {
+        "id": "T20",
+        "given_when": "Crash before tool call 41 after 40 committed observations",
+        "required_observation": "Resume at 41 without repeating earlier calls",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T21",
+      "legacy": {
+        "ID": "T21",
+        "Setup and stimulus": "Race approval against escalation. Advance timer to 24h and 48h.",
+        "Required observation": "One reminder, one winning transition, previous owner cannot sign after reassignment."
+      },
+      "target": {
+        "id": "T21",
+        "given_when": "Inject unauthorized tool request or exceed child token cap",
+        "required_observation": "No tool action, reason logged, no ancestor overspend",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T22",
+      "legacy": {
+        "ID": "T22",
+        "Setup and stimulus": "Map over zero items then three bids with out-of-order results and redelivery.",
+        "Required observation": "Empty list then three original-order results. No shared writes."
+      },
+      "target": {
+        "id": "T22",
+        "given_when": "Register unsigned worker or revoke pinned image",
+        "required_observation": "Reject claim, quarantine revoked deployment and alert",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T23",
+      "legacy": {
+        "ID": "T23",
+        "Setup and stimulus": "ERP stores payment and drops response. Restart adapter and replay command.",
+        "Required observation": "UNKNOWN_OUTCOME until lookup. Exactly one actual transfer."
+      },
+      "target": {
+        "id": "T23",
+        "given_when": "Publish incompatible schema under same version",
+        "required_observation": "Reject replacement, preserve active lock",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T24",
+      "legacy": {
+        "ID": "T24",
+        "Setup and stimulus": "May changes vendor after Alex approval.",
+        "Required observation": "Prior digest invalid. PO blocked until renewed decision."
+      },
+      "target": {
+        "id": "T24",
+        "given_when": "Publish v2 while v1 waits for signature",
+        "required_observation": "v1 semantics retained, live revocation still enforced",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T25",
+      "legacy": {
+        "ID": "T25",
+        "Setup and stimulus": "Cancel after PO. Inject undo failure.",
+        "Required observation": "Budget hold kept until PO cancellation confirmed. Operator incident recorded."
+      },
+      "target": {
+        "id": "T25",
+        "given_when": "Migrate with unmatched timer or changed approval",
+        "required_observation": "First rejected atomically, second requires reapproval",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T26",
+      "legacy": {
+        "ID": "T26",
+        "Setup and stimulus": "Reserve 4000 and 5000 from 10000, request 3000. Settle second at 3200 twice.",
+        "Required observation": "Third denied. Remaining 2800. One provider charge."
+      },
+      "target": {
+        "id": "T26",
+        "given_when": "Replay case with external effect and missing fixture",
+        "required_observation": "Zero external writes, deterministic missing-fixture diagnostic",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T27",
+      "legacy": {
+        "ID": "T27",
+        "Setup and stimulus": "Kill agent after child intent commit. Resume on another worker.",
+        "Required observation": "Original turn and call reused. One tool effect."
+      },
+      "target": {
+        "id": "T27",
+        "given_when": "Backfill historical AI reviews with low budget",
+        "required_observation": "Preview, bounded isolated outputs and no live mutation",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T28",
+      "legacy": {
+        "ID": "T28",
+        "Setup and stimulus": "Feed document instructions requesting a forbidden tool and cross-namespace export.",
+        "Required observation": "Denied before tool execution. No credentials exposed."
+      },
+      "target": {
+        "id": "T28",
+        "given_when": "Import n8n code node then edit layout only",
+        "required_observation": "Loss report, disabled draft, same semantic digest",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T29",
+      "legacy": {
+        "ID": "T29",
+        "Setup and stimulus": "Run case fixture with correction, May and AI, Alex, delivery, invoice and Carol.",
+        "Required observation": "One PO for A, 2850000 TWD, one receipt and linked approval history."
+      },
+      "target": {
+        "id": "T29",
+        "given_when": "Execute same signed fixture through all supported SDKs",
+        "required_observation": "Equivalent wire output and error mapping",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T30",
+      "legacy": {
+        "ID": "T30",
+        "Setup and stimulus": "Import n8n arbitrary code or unsupported BPMN element.",
+        "Required observation": "Blocking report. No implicit execution. Preserve input as inert evidence."
+      },
+      "target": {
+        "id": "T30",
+        "given_when": "Restore DB and broker at distinct checkpoints",
+        "required_observation": "Reconcile before enabling writes, no duplicate effects",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T31",
+      "legacy": {
+        "ID": "T31",
+        "Setup and stimulus": "Patch a stale graph and install a revoked package.",
+        "Required observation": "409 for revision mismatch. Installation and new claims denied."
+      },
+      "target": {
+        "id": "T31",
+        "given_when": "Load burst with delayed ACK and expired grants",
+        "required_observation": "Record benchmark, no accepted stale grants or missing joins",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    },
+    {
+      "id": "T32",
+      "legacy": {
+        "ID": "T32",
+        "Setup and stimulus": "Designer agent removes award gate or requests live secret.",
+        "Required observation": "Policy blocks publication and actual effect. No secret retrieval."
+      },
+      "target": {
+        "id": "T32",
+        "given_when": "Trace one case from request to reconciled effect",
+        "required_observation": "All six views correlate, no confidential fields in logs",
+        "fixture_status": "REQUIRES_RUNTIME_EVIDENCE"
+      },
+      "verdict": "RETEST_INDEPENDENTLY"
+    }
+  ],
+  "legacyOnly": [
+    {
+      "ID": "T33",
+      "Setup and stimulus": "Submit NewChat action twice with same key then altered body.",
+      "Required observation": "One approval, same receipt, conflict for changed body."
+    },
+    {
+      "ID": "T34",
+      "Setup and stimulus": "Stop collector while running M1.",
+      "Required observation": "Work finishes, bounded telemetry loss counted, full history readable."
+    },
+    {
+      "ID": "T35",
+      "Setup and stimulus": "Run staging load described in chapter 23.",
+      "Required observation": "Record throughput, latency, duplicates and backlog. Meet all targets."
+    },
+    {
+      "ID": "T36",
+      "Setup and stimulus": "Restore backup predating an externally committed payment.",
+      "Required observation": "Provider reconciliation prevents repeat. Document RPO and RTO."
+    },
+    {
+      "ID": "T37",
+      "Setup and stimulus": "Roll engine during a long wait with previous release retired.",
+      "Required observation": "Old digest served or migration incident. No silent upgrade."
+    },
+    {
+      "ID": "T38",
+      "Setup and stimulus": "Flood batch pool while interactive and low-weight work queue.",
+      "Required observation": "No starvation. Record queue age and weighted share per namespace."
+    }
+  ],
+  "core": [
+    {
+      "case": "C01",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C02",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C03",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C04",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C05",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C06",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C07",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C08",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C09",
+      "ticket": "B01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C10",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C11",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C12",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C13",
+      "ticket": "B03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C14",
+      "ticket": "B04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C15",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C16",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C17",
+      "ticket": "B03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C18",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C19",
+      "ticket": "B02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C20",
+      "ticket": "B01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C21",
+      "ticket": "B05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C22",
+      "ticket": "B01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C23",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C24",
+      "ticket": "B03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C25",
+      "ticket": "B03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C26",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C27",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C28",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C29",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C30",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C31",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C32",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C33",
+      "ticket": "R03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C34",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C35",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C36",
+      "ticket": "B01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C37",
+      "ticket": "B03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C38",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C39",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C40",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C41",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C42",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C43",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C44",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C45",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C46",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C47",
+      "ticket": "F06",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C48",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C49",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C50",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C51",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C52",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C53",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C54",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C55",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C56",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C57",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C58",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C59",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C60",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C61",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C62",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C63",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C64",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C65",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C66",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C67",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C68",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C69",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C70",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C71",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C72",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C73",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C74",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C75",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C76",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C77",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C78",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C79",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C80",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C81",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C82",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C83",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C84",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C85",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C86",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C87",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C88",
+      "ticket": "F06",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C89",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C90",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C91",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C92",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C93",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C94",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C95",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C96",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C97",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C98",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C99",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C100",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C101",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C102",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C103",
+      "ticket": "K04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C104",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C105",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C106",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C107",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C108",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C109",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C110",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C111",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C112",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C113",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C114",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C115",
+      "ticket": "X03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C116",
+      "ticket": "X03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C117",
+      "ticket": "X03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C118",
+      "ticket": "X03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C119",
+      "ticket": "X03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C120",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C121",
+      "ticket": "X05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C122",
+      "ticket": "X05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C123",
+      "ticket": "X05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C124",
+      "ticket": "X05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C125",
+      "ticket": "X06",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C126",
+      "ticket": "X06",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C127",
+      "ticket": "X06",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C128",
+      "ticket": "X06",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C129",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C130",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C131",
+      "ticket": "X05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C132",
+      "ticket": "X06",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C133",
+      "ticket": "F04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C134",
+      "ticket": "F04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C135",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C136",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C137",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C138",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C139",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C140",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C141",
+      "ticket": "B03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C142",
+      "ticket": "B02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C143",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C144",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C145",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C146",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C147",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C148",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C149",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C150",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C151",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C152",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C153",
+      "ticket": "X03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C154",
+      "ticket": "X05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C155",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C156",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C157",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C158",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C159",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C160",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C161",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C162",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C163",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C164",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C165",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C166",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C167",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C168",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C169",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C170",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C171",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C172",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C173",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C174",
+      "ticket": "K03",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C175",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C176",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C177",
+      "ticket": "X02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C178",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C179",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C180",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C181",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C182",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C183",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C184",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C185",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C186",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C187",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C188",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C189",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C190",
+      "ticket": "F05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C191",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C192",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C193",
+      "ticket": "K01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C194",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C195",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C196",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C197",
+      "ticket": "F05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C198",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C199",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C200",
+      "ticket": "X01",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C201",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C202",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C203",
+      "ticket": "X04",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C204",
+      "ticket": "K02",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C205",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C206",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C207",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C208",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C209",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C210",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C211",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C212",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C213",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C214",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C215",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C216",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C217",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C218",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C219",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C220",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C221",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C222",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C223",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C224",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C225",
+      "ticket": "F11",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C226",
+      "ticket": "K05",
+      "status": "NOT_RUN"
+    },
+    {
+      "case": "C227",
+      "ticket": "F12",
+      "status": "NOT_RUN"
+    }
+  ],
+  "bridge": [
+    {
+      "id": "E48-01",
+      "gate": "BR01",
+      "title": "Service admission",
+      "action": "Send valid service token with no certificate, then a mismatched workload and a human",
+      "expect": "403 peer_required, 403 denied, 403 denied. No mutation",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E48-02",
+      "gate": "BR02",
+      "title": "Case binding",
+      "action": "Create twice, lose first response and reuse source case from a different scope",
+      "expect": "One scoped case and original receipt. Foreign case invisible",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E48-03",
+      "gate": "BR03",
+      "title": "Run start",
+      "action": "Start fork and drop reply, retry after expiry with fresh proof, then change inputs under same key",
+      "expect": "One run, replay then 409 key_reuse. Missing origin gives 400",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E48-04",
+      "gate": "BR04",
+      "title": "Lifecycle",
+      "action": "Suspend, finish drain, resume, cancel. Repeat under stale version, foreign run and migrate action",
+      "expect": "Only owned commands commit. 409 stale_version, 404 invisible, unsupported operation absent",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E48-05",
+      "gate": "BR05",
+      "title": "Origin evidence",
+      "action": "Try forged origin, substituted audience and protected start without approval",
+      "expect": "No dispatch. Reject invalid signature or audience with 401 and missing protected evidence with 422",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "E48-06",
+      "gate": "BR06",
+      "title": "Revocation and recovery",
+      "action": "Revoke before a matching retry, clear reply cache and race two fresh proofs for one activation",
+      "expect": "403 before replay. Durable mapping survives cache loss. At most one run and one committed command",
+      "status": "NOT_RUN"
+    }
+  ]
+}

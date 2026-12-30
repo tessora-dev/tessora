@@ -1,0 +1,11 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "grant": "g1",
+  "caseId": "pr",
+  "run": "r",
+  "actor": "carol",
+  "target": "sha256:c6b4c869af892ce2a8b26357d73c9b5ce7b9b0a61cc63f95ef5d7e417074bb07",
+  "policy": "sha256:1db72c92ec1f6162ed6dffb1049cf4f737bea94a053b6b6c17d0509301896de2",
+  "expires": "2026-12-25T00:00:00Z"
+}

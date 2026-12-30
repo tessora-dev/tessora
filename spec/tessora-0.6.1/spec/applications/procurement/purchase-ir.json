@@ -1,0 +1,82 @@
+{
+  "source": "sha256:9ec6e472ec541232d005342453b5ce1ded648a3e91d3e619aab308b9b7cb575c",
+  "levels": [
+    [
+      "entry"
+    ],
+    [
+      "check"
+    ],
+    [
+      "manager"
+    ],
+    [
+      "source"
+    ],
+    [
+      "rfq"
+    ],
+    [
+      "freeze"
+    ],
+    [
+      "reviews"
+    ],
+    [
+      "compare"
+    ],
+    [
+      "recommend"
+    ],
+    [
+      "tier"
+    ],
+    [
+      "route"
+    ],
+    [
+      "executive",
+      "supervisor"
+    ],
+    [
+      "approved"
+    ],
+    [
+      "order"
+    ],
+    [
+      "delivery"
+    ],
+    [
+      "match"
+    ],
+    [
+      "finance"
+    ],
+    [
+      "pay"
+    ],
+    [
+      "end"
+    ]
+  ],
+  "interpreter": "case-1",
+  "bindings": {
+    "inspector": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+    "child": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+    "manager": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060",
+    "award": "sha256:d11272e92acfcbde4d2c7af03a4d59d34750599933ce39b1272ac241d31e5d3c",
+    "buyer": "sha256:d86f79a5b9824671656626f66d995fa5661014f3614c5deea98ba391f4cbd812",
+    "executive": "sha256:b1e187721ea4ab704fd2e4aae3819a69ad891c38c79819a5ac1e8b9ef60539a1",
+    "supervisor": "sha256:d80505380dbf8e4a053c8f4470f01689836bc8bf187cc0c4b3ed6e8cd154f02a",
+    "finance": "sha256:fdaecc7517ec163f482e3f8260db3e08f1d501f242d67085b16e8f4e212552e6",
+    "order": "sha256:82f434d5d37840fcbda909909e70d1c9fdba1a34f15cc4e43c58f080fbc04316",
+    "compare": "sha256:be53fca9f92cdd696b2c96e364ad849ee544594650463923da0b35245f1bd2d3",
+    "rfq": "sha256:240a5bf67e618d9164bb930864037a8bff264f0ab10470b55311c79c1e39b363",
+    "settle": "sha256:46850cb39f78c3a177dc7cd4e78996e78d59696a275cbf1a757c33dc4d1e0ff5",
+    "sourcing": "sha256:a70d736c040a12b3b654cfac5e28a25088623533c320d56eab47f73f2882d754",
+    "receiver": "sha256:10534255a9b1a585bb675f1ff703f9a45c62fa49247e05999feebcae0f5f5d47",
+    "matcher": "sha256:4bc1ee34cdc9909c6c31cb37eb06144c3bb3fbc06fff623c180de30c82c60ff4",
+    "bidreview": "sha256:1781218ea107f9a6f73bdd38c79a81e050c5aff32ffd50a64d8f1407afd7a4f8"
+  }
+}

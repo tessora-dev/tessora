@@ -1,0 +1,394 @@
+[
+  {
+    "design": "D55-01",
+    "id": "C370",
+    "title": "Dynamic Host Case",
+    "ticket": "55B1",
+    "priority": "P1",
+    "review": [
+      "C54-01"
+    ],
+    "schema": "contracts/host.schema.json",
+    "given": "Valid host pin",
+    "when": "Duplicate prepare after missing reply",
+    "expect": "Same host Case and funded leaf",
+    "forbid": "Dispatch before admission",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-02",
+    "id": "C371",
+    "title": "Binding dispatch",
+    "ticket": "55B1",
+    "priority": "P1",
+    "review": [
+      "C54-01"
+    ],
+    "schema": "contracts/dispatch.schema.json",
+    "given": "Unmapped external adapter",
+    "when": "Request direct I/O",
+    "expect": "Deny and record invalid binding",
+    "forbid": "Bypassing Bridge",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-03",
+    "id": "C372",
+    "title": "Run to case",
+    "ticket": "55B1",
+    "priority": "P1",
+    "review": [
+      "C54-01"
+    ],
+    "schema": "contracts/host-receipt.schema.json",
+    "given": "Two simultaneous case requests",
+    "when": "Substitute unrelated case budget",
+    "expect": "Reject foreign leaf",
+    "forbid": "Shared case across runs",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-04",
+    "id": "C373",
+    "title": "Child admission",
+    "ticket": "55B1",
+    "priority": "P1",
+    "review": [
+      "V54-01"
+    ],
+    "schema": "contracts/signed-child.schema.json",
+    "given": "Valid delegated child",
+    "when": "Change activation in signed payload",
+    "expect": "Signature fails",
+    "forbid": "Inferred parent from caller",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-05",
+    "id": "C374",
+    "title": "Delegation deduplication",
+    "ticket": "55B2",
+    "priority": "P1",
+    "review": [
+      "V54-01"
+    ],
+    "schema": "contracts/child-admit.schema.json",
+    "given": "Recipient committed child then crashed",
+    "when": "Repeat same parent activation under new key",
+    "expect": "Return same child on identical content",
+    "forbid": "Duplicate case",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-06",
+    "id": "C375",
+    "title": "Ancestor revocation",
+    "ticket": "55B2",
+    "priority": "P1",
+    "review": [
+      "V54-01"
+    ],
+    "schema": "contracts/child-lineage.schema.json",
+    "given": "Three generations of agents",
+    "when": "Revoke intermediate during dispatch",
+    "expect": "No subsequent dispatch and preserve held usage",
+    "forbid": "Trust only root epoch",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-07",
+    "id": "C376",
+    "title": "Profile resolution",
+    "ticket": "55B2",
+    "priority": "P1",
+    "review": [
+      "C54-01"
+    ],
+    "schema": "contracts/host-request.schema.json",
+    "given": "Host with signed case profile",
+    "when": "Client names arbitrary budget",
+    "expect": "Malformed or incompatible request",
+    "forbid": "Charge namespace directly",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-08",
+    "id": "C377",
+    "title": "Per-call accounting",
+    "ticket": "55B2",
+    "priority": "P1",
+    "review": [
+      "C54-02"
+    ],
+    "schema": "contracts/reserve.schema.json",
+    "given": "Five calls permitted",
+    "when": "Attempt one reservation for five",
+    "expect": "400 malformed and zero postings",
+    "forbid": "Envelope double count",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-09",
+    "id": "C378",
+    "title": "Attribution",
+    "ticket": "55B3",
+    "priority": "P1",
+    "review": [
+      "C54-02"
+    ],
+    "schema": "contracts/attribution.schema.json",
+    "given": "Matching first reserve and ancestors",
+    "when": "Settle and replay after crash",
+    "expect": "Join one op through host to run and exact node",
+    "forbid": "Orphan spend",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-10",
+    "id": "C379",
+    "title": "Hierarchical limits",
+    "ticket": "55B3",
+    "priority": "P1",
+    "review": [
+      "C54-02"
+    ],
+    "schema": "contracts/reserve.schema.json",
+    "given": "Two sibling limits of 600 and root limit 1000",
+    "when": "Concurrently reserve 600 each",
+    "expect": "One succeeds, other waits or is refused",
+    "forbid": "Spend 1200",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-11",
+    "id": "C380",
+    "title": "Trusted audit",
+    "ticket": "55B3",
+    "priority": "P1",
+    "review": [
+      "V54-02"
+    ],
+    "schema": "contracts/audit-entry.schema.json",
+    "given": "Planner has a denied read",
+    "when": "Rollback request then record denial",
+    "expect": "Separate durable proof with authenticated source",
+    "forbid": "Client declared writer",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-12",
+    "id": "C381",
+    "title": "Audit projections",
+    "ticket": "55B3",
+    "priority": "P2",
+    "review": [
+      "V54-02"
+    ],
+    "schema": "contracts/investigation-page.schema.json",
+    "given": "Reviewer can see one scope",
+    "when": "Read other scope and underlying content",
+    "expect": "No private bytes and no foreign rows",
+    "forbid": "Audit changes state",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-13",
+    "id": "C382",
+    "title": "Service roles",
+    "ticket": "55B4",
+    "priority": "P1",
+    "review": [
+      "C54-03"
+    ],
+    "schema": "contracts/audit-entry.schema.json",
+    "given": "Fresh NOINHERIT login",
+    "when": "Access journal before and after SET LOCAL ROLE",
+    "expect": "Denied before and authorized after",
+    "forbid": "Privilege retained after commit",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-14",
+    "id": "C383",
+    "title": "Installer rights",
+    "ticket": "55B4",
+    "priority": "P2",
+    "review": [
+      "C54-05"
+    ],
+    "schema": "contracts/audit-entry.schema.json",
+    "given": "Temporary SET on function owner",
+    "when": "Install and verify ACL and membership",
+    "expect": "No PUBLIC EXECUTE or retained membership",
+    "forbid": "Superuser application",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-15",
+    "id": "C384",
+    "title": "Trusted clocks",
+    "ticket": "55B4",
+    "priority": "P2",
+    "review": [
+      "C54-06",
+      "V54-05"
+    ],
+    "schema": "contracts/audit-entry.schema.json",
+    "given": "Stream with committed event",
+    "when": "Attempt year 2999 then valid successor",
+    "expect": "Reject bad time and accept next valid time",
+    "forbid": "Poisoned stream",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-16",
+    "id": "C385",
+    "title": "Store guards",
+    "ticket": "55B4",
+    "priority": "P2",
+    "review": [
+      "C54-07",
+      "V54-06"
+    ],
+    "schema": "contracts/triage.schema.json",
+    "given": "Published bundle and run stream",
+    "when": "Append member or DRAFT run genesis",
+    "expect": "Reject both",
+    "forbid": "Replacement of immutable version",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-17",
+    "id": "C386",
+    "title": "Independent schedule",
+    "ticket": "55B5",
+    "priority": "P1",
+    "review": [
+      "C54-04",
+      "V54-05"
+    ],
+    "schema": "contracts/schedule.schema.json",
+    "given": "First hourly run completed",
+    "when": "Pause then end schedule without live run",
+    "expect": "ENDED tombstone and no future ticks",
+    "forbid": "Keep run alive",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-18",
+    "id": "C387",
+    "title": "Fresh tick",
+    "ticket": "55B5",
+    "priority": "P1",
+    "review": [
+      "C54-04"
+    ],
+    "schema": "contracts/tick.schema.json",
+    "given": "First admission expired",
+    "when": "Run next tick then revoke owner before third",
+    "expect": "Two unique runs with fresh signatures",
+    "forbid": "Third execution",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-19",
+    "id": "C388",
+    "title": "Queue repair",
+    "ticket": "55B5",
+    "priority": "P2",
+    "review": [
+      "V54-04"
+    ],
+    "schema": "contracts/dispatch.schema.json",
+    "given": "Low position commits after higher ACK",
+    "when": "Restart relay",
+    "expect": "Pending index returns low item",
+    "forbid": "High-water starvation",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-20",
+    "id": "C389",
+    "title": "Query APIs",
+    "ticket": "55B5",
+    "priority": "P2",
+    "review": [
+      "V54-05",
+      "V54-06"
+    ],
+    "schema": "contracts/imports-page.schema.json",
+    "given": "Two scopes and dismissed candidate",
+    "when": "Page using foreign cursor",
+    "expect": "Reject scope change and omit dismissed",
+    "forbid": "Leak of foreign counts",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-21",
+    "id": "C390",
+    "title": "Control constraints",
+    "ticket": "55B6",
+    "priority": "P2",
+    "review": [
+      "V54-03",
+      "C54-07"
+    ],
+    "schema": "contracts/schedule-create.schema.json",
+    "given": "Schedule periods 59,60,31536000,31536001",
+    "when": "Validate each and transfer without owner",
+    "expect": "Only middle two valid",
+    "forbid": "Semantic-only malformed handling",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-22",
+    "id": "C391",
+    "title": "Multi-node failure",
+    "ticket": "55B6",
+    "priority": "P2",
+    "review": [
+      "C54-07"
+    ],
+    "schema": "contracts/two-node.schema.json",
+    "given": "Node B requires A",
+    "when": "Fail A and duplicate completion",
+    "expect": "B never starts",
+    "forbid": "Orphan reserve",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-23",
+    "id": "C392",
+    "title": "Cross-profile histories",
+    "ticket": "55B6",
+    "priority": "P1",
+    "review": [
+      "C54-01",
+      "V54-01"
+    ],
+    "schema": "contracts/dispatch-receipt.schema.json",
+    "given": "Three vendor branches",
+    "when": "Revoke parent before email",
+    "expect": "Fence and preserve evidence",
+    "forbid": "Unauthorized email",
+    "status": "NOT_RUN"
+  },
+  {
+    "design": "D55-24",
+    "id": "C393",
+    "title": "End-to-end proof",
+    "ticket": "55B6",
+    "priority": "P1",
+    "review": [
+      "C54-01",
+      "C54-02",
+      "V54-02"
+    ],
+    "schema": "contracts/attribution.schema.json",
+    "given": "Authorized lookup with lost response",
+    "when": "Join journal, Bridge, meter and external log",
+    "expect": "One provider operation, one leaf charge, one terminal result",
+    "forbid": "Counting ancestors twice",
+    "status": "NOT_RUN"
+  }
+]

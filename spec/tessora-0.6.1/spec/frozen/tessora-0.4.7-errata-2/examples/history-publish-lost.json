@@ -1,0 +1,355 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost1",
+    "seq": 1,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunStarted",
+      "body": {
+        "release": "sha256:91dfb2a8dbdd6d253a39c25033525b6594b0d766bbff55456346287670e8098f",
+        "input": "sha256:97ced20a172d40d7e4ee909640806a5ac59d693d0e4a151bd0c4e33e16b5169c"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost2",
+    "seq": 2,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "publish",
+        "generation": 1,
+        "content": "sha256:97ced20a172d40d7e4ee909640806a5ac59d693d0e4a151bd0c4e33e16b5169c"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost3",
+    "seq": 3,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "publish",
+        "node": "publish",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost4",
+    "seq": 4,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "publish",
+        "dispatch": "dp",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost5",
+    "seq": 5,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "publish",
+        "dispatch": "dp",
+        "epoch": 1,
+        "session": "sp",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost6",
+    "seq": 6,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "EffectObserved",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "effect": "eff1",
+        "version": 1,
+        "task": "publish",
+        "epoch": 1,
+        "operationKey": "sha256:54ff89cbf19a0b392e71fd7f1c27542285e49686636e96ecfb9b459d02f9cefd",
+        "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+        "state": "PENDING",
+        "recordedAt": "2026-12-19T00:00:01Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost7",
+    "seq": 7,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "EffectObserved",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "effect": "eff1",
+        "version": 2,
+        "task": "publish",
+        "epoch": 1,
+        "operationKey": "sha256:54ff89cbf19a0b392e71fd7f1c27542285e49686636e96ecfb9b459d02f9cefd",
+        "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+        "state": "EXECUTING",
+        "recordedAt": "2026-12-19T00:00:01Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost8",
+    "seq": 8,
+    "revision": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "event": {
+      "kind": "EffectObserved",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "effect": "eff1",
+        "version": 3,
+        "task": "publish",
+        "epoch": 1,
+        "operationKey": "sha256:54ff89cbf19a0b392e71fd7f1c27542285e49686636e96ecfb9b459d02f9cefd",
+        "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+        "state": "UNKNOWN",
+        "recordedAt": "2026-12-19T00:00:02Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost9",
+    "seq": 9,
+    "revision": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "event": {
+      "kind": "IncidentOpened",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "incident": "inc1",
+        "task": "publish",
+        "version": 1,
+        "state": "OPEN",
+        "reason": "ambiguous_effect"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost10",
+    "seq": 10,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "EffectObserved",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "effect": "eff1",
+        "version": 4,
+        "task": "publish",
+        "epoch": 1,
+        "operationKey": "sha256:54ff89cbf19a0b392e71fd7f1c27542285e49686636e96ecfb9b459d02f9cefd",
+        "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+        "state": "RECONCILING",
+        "recordedAt": "2026-12-19T00:00:03Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost11",
+    "seq": 11,
+    "revision": 3,
+    "at": "2026-12-19T00:00:04Z",
+    "event": {
+      "kind": "EffectObserved",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "effect": "eff1",
+        "version": 5,
+        "task": "publish",
+        "epoch": 1,
+        "operationKey": "sha256:54ff89cbf19a0b392e71fd7f1c27542285e49686636e96ecfb9b459d02f9cefd",
+        "intentDigest": "sha256:5291ed14f2f4e18b97c9439860cee9a1db383e7bdbf58d321fcd83042abc830e",
+        "state": "CONFIRMED",
+        "receipt": "receipt-001",
+        "recordedAt": "2026-12-19T00:00:04Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost12",
+    "seq": 12,
+    "revision": 3,
+    "at": "2026-12-19T00:00:04Z",
+    "event": {
+      "kind": "IncidentClaimed",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "incident": "inc1",
+        "task": "publish",
+        "version": 2,
+        "state": "CLAIMED",
+        "reason": "ambiguous_effect",
+        "owner": "dana"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost13",
+    "seq": 13,
+    "revision": 3,
+    "at": "2026-12-19T00:00:05Z",
+    "event": {
+      "kind": "IncidentResolved",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "r",
+        "incident": "inc1",
+        "task": "publish",
+        "version": 3,
+        "state": "RESOLVED",
+        "reason": "ambiguous_effect",
+        "owner": "dana",
+        "decision": "resume",
+        "evidence": "sha256:e614dfab1d43300a188a482b54b5cebf32457b3548074ea912a684748ed3e130"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost14",
+    "seq": 14,
+    "revision": 3,
+    "at": "2026-12-19T00:00:06Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "publish",
+        "epoch": 1,
+        "message": "published",
+        "content": "sha256:cc2e404ced4c51080bf0a4d9a89f9966d79e78affe2a00e9462a6e6d211cb484"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost15",
+    "seq": 15,
+    "revision": 3,
+    "at": "2026-12-19T00:00:06Z",
+    "event": {
+      "kind": "TaskSucceeded",
+      "body": {
+        "task": "publish",
+        "epoch": 1,
+        "output": "sha256:78002a4bdab379bf0684178159a7a2a1d1844089ff3b8c600a541f85259ee28b"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost16",
+    "seq": 16,
+    "revision": 3,
+    "at": "2026-12-19T00:00:06Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "publish",
+        "target": "exit",
+        "generation": 1,
+        "content": "sha256:78002a4bdab379bf0684178159a7a2a1d1844089ff3b8c600a541f85259ee28b"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "r",
+    "eventId": "publishlost17",
+    "seq": 17,
+    "revision": 3,
+    "at": "2026-12-19T00:00:06Z",
+    "event": {
+      "kind": "RunCompleted",
+      "body": {
+        "outcome": "SUCCEEDED",
+        "output": "sha256:78002a4bdab379bf0684178159a7a2a1d1844089ff3b8c600a541f85259ee28b"
+      }
+    }
+  }
+]

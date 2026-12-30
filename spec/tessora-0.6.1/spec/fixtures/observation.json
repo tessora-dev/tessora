@@ -1,0 +1,11 @@
+{
+  "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+  "turn": 1,
+  "modelResponse": "sha256:02255a1d55bcde2be02463cc307689fa0c02eb03fcd10b5aab097fd14e7133ee",
+  "proposal": "sha256:82e882df6872395e5ade9a1373d596888a0524a1bab95d1f0ff10309a5183952",
+  "toolOutput": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+  "inputTokens": 60,
+  "outputTokens": 10,
+  "cost": 95,
+  "receipt": "sha256:07230db9c66ef01445e186987c3ec91b6ea25125d5522401a9c9912164cdc49a"
+}

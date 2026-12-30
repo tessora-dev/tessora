@@ -1,0 +1,17 @@
+{
+  "apiVersion": "extension.tessora.io/v1alpha1",
+  "name": "publishing",
+  "revision": 1,
+  "capability": "publish@1.0.0",
+  "action": "content.publish",
+  "authority": "studio",
+  "adapter": "sha256:51dbdd7c0f51a5d9684405b3f987a71fa8b23841a361080289efa3bbbf1c51b6",
+  "inputSchema": "sha256:497d2bffd1bfc988e12cb99cf32593eb267f8a96349b0f0e0007c6667be399e8",
+  "outputSchema": "sha256:5b7172e3d7df8e9c657daee16ffd849d6912c702db79fc4ae43106a9a9186ead",
+  "resolver": "sha256:1084e214629510e253009395602e94c58d2ce789f5defdb870e80ee20a4ea321",
+  "policy": "sha256:4bae13aa626773f947662c410941a06bdff380f50acd222005cd907704a06e32",
+  "delivery": "blind",
+  "permissions": [
+    "content.publish"
+  ]
+}

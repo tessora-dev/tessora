@@ -1,0 +1,12 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "plan": "sha256:34310b3c60f52289090a42da40f60b26ff799dcaaa4209fae438cf31a03dac42",
+  "run": "typed",
+  "generation": 2,
+  "node": "first",
+  "artifact": "sha256:561ddddb6ad96e0145e30cb64e5cea2012948df8ff949ec135f6577798c7e9cf",
+  "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+  "receipt": "sha256:bf25dacaf53a6db2236ea942f7b5f6805de6a23a858f926b7ac16d4efe97db59",
+  "classification": "internal"
+}

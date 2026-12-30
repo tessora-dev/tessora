@@ -1,0 +1,18 @@
+{
+  "id": "review@1.0.0",
+  "schema": "sha256:7b88f9f3f57b8d82423eff7f73c64fc5e490679b000fec46ccd8fff96dd75339",
+  "fields": [
+    {
+      "name": "reason",
+      "label": "Reason code",
+      "widget": "enum",
+      "sensitive": false
+    },
+    {
+      "name": "document",
+      "label": "Evidence",
+      "widget": "artifact",
+      "sensitive": true
+    }
+  ]
+}

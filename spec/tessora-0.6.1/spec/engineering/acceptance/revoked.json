@@ -1,0 +1,93 @@
+{
+  "id": "revoked",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "admit",
+      "expected": "admitted",
+      "input": {
+        "payload": {
+          "tenant": "company",
+          "namespace": "demo",
+          "plan": "sha256:87842213b511ad2ee8a94c23c4a52c0bd051290b2660d0e83b73f84da7f44cee",
+          "run": "revision",
+          "generation": 1,
+          "principal": "bob",
+          "actor": "assistant",
+          "boundary": "sha256:7588e82fab3869eb0805a58715ca2d116ea21af146b9d873e85fc847398db01b",
+          "budget": "revisionbudget",
+          "bundles": [
+            "sha256:08b9c0c336fa6f1c1f98ed83dd993891c93740815105b5a664d8991988390b70"
+          ],
+          "issued": "2026-12-19T00:00:00Z",
+          "expires": "2026-12-19T00:05:00Z",
+          "evidence": [
+            "sha256:cc4dc14f0d658ce0f9a273f4862903573f4a460154c5ffe43fd60a3b9e97bf0d"
+          ],
+          "caseId": "revisioncase",
+          "host": "sha256:ea37e696487cf6fd852d176fb34adb126de0765e7d00410206f40baa28b0ba7a",
+          "budgetProfile": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+          "rootRun": "revision",
+          "rootGeneration": 1,
+          "activation": "sha256:ad90da3754543c057bc919088de485f22d635a7349a75ecd6281b5b51e36c0c4",
+          "delegated": null,
+          "tick": null,
+          "owner": "bob",
+          "mode": "restricted"
+        },
+        "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InJlc2VhcmNoNjAiLCJ0eXAiOiJ0ZXNzb3JhLWFkbWlzc2lvbi12MSJ9..6It1Ayop4lt8MG6sBfj3r5-7FhPs653JyMw3gI8-YfHOoUeOznUWPMt2_ljdv1bcdlEPQWonECpbHY9YxZNdAg"
+      }
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "revoke",
+      "expected": "revoked",
+      "input": {
+        "admission": "sha256:2f8fac4568e27cc0b50654f6733411a5637d98002d004aac3068f2762ba664f6"
+      }
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "attempt",
+      "expected": "denied",
+      "input": {
+        "admission": "sha256:2f8fac4568e27cc0b50654f6733411a5637d98002d004aac3068f2762ba664f6",
+        "approval": "sha256:dee7ed4e04cae025aa06bcb92ee68b7ebc4acc435ba5e534f22bd22b0668e0da",
+        "op": "sha256:4845c37847d981e7e5c1a45cc94f7c51770f6b9d7fbb4efd58d1d701424a93dd",
+        "request": {
+          "report": "sha256:6cd1f228a304495de81213cb8009db60fdd16a5f42836e44bba082dd9a39d919",
+          "recipients": [
+            "bob"
+          ],
+          "revision": 2
+        }
+      }
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "previous": null,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "admitted",
+      "input": "sha256:414f27f06d29caa3bcfad916fa759bfd520a75debc58bc6751d5dca91b4548c3"
+    },
+    {
+      "seq": 2,
+      "previous": "sha256:8625938bfc7d053ae324995d7607edb354b50d0a28e502b25037fe635924765d",
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "revoked",
+      "input": "sha256:91d4828ebf75e0587b03fd6610b66d088deef4383b16fd052dfd6cc5877e807e"
+    },
+    {
+      "seq": 3,
+      "previous": "sha256:4341502fbd12972b8b97aef3ea1bf8e26f2d79b796ec916988dd85398c93a424",
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "denied",
+      "input": "sha256:339e404059b47a1b69122532b6acfc2e58fe4809102d9e5e52bbc750e21b4dd9"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "pr1",
+    "node": "match",
+    "generation": 2,
+    "revision": 1,
+    "issuer": "matcher",
+    "audience": "tessora",
+    "name": "invoice_matched",
+    "correlation": "po1",
+    "nonce": "n2",
+    "fact": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+    "issued": "2026-12-19T00:00:18Z",
+    "expires": "2026-12-19T00:05:18Z"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlbW8tbWF0Y2hlciIsInR5cCI6InRlc3NvcmEtbWF0Y2hlci12MSJ9..kI5iXwIZMBlyB6xNx2Av8EVGOXwY0Hd_8D9-s3c7o-iAEYqQGiAsbRV0WQAVwnVrbblePJGW4kh34QKmf5uxAg"
+}

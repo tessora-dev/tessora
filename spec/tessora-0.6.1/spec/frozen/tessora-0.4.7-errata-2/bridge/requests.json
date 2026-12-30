@@ -1,0 +1,193 @@
+{
+  "create": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "create",
+      "origin": {
+        "caseId": "case1",
+        "revision": 1,
+        "node": "entry",
+        "generation": 1,
+        "item": "single",
+        "initiator": {
+          "kind": "service",
+          "subject": "source"
+        },
+        "approval": null,
+        "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+      },
+      "request": {},
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:00Z",
+      "expires": "2026-12-19T00:00:30Z",
+      "nonce": "n0",
+      "key": "sha256:e1a6c42c619284e4e92467b582801e6e601821a0c62e2b53f2ea9f8dc26dd842"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..7jw922sVA4Z327MfLiojd6HeVlqcWTwXRzN5svEHpYqWPMuBZlIut-4VQ23YV8UJuQ-uDRUL2hifXFcjhrGyAw"
+  },
+  "start": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "start",
+      "origin": {
+        "caseId": "case1",
+        "revision": 1,
+        "node": "inspect",
+        "generation": 1,
+        "item": "single",
+        "initiator": {
+          "kind": "service",
+          "subject": "source"
+        },
+        "approval": null,
+        "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+      },
+      "request": {
+        "caseId": "kc1",
+        "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+        "inputs": {
+          "text": "Tessora"
+        }
+      },
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:03Z",
+      "expires": "2026-12-19T00:00:33Z",
+      "nonce": "n1",
+      "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..oyRs3LR7c5XrPiWfWLvUgq73qj20Ycx0vHVgciwwhRLItZMno3lTVibGMTt6AlfxKamwlN7vL1eUI7iyYtDrDQ"
+  },
+  "read": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "read",
+      "origin": {
+        "caseId": "case1",
+        "revision": 1,
+        "node": "inspect",
+        "generation": 1,
+        "item": "single",
+        "initiator": {
+          "kind": "service",
+          "subject": "source"
+        },
+        "approval": null,
+        "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+      },
+      "request": {
+        "run": "kr1"
+      },
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:06Z",
+      "expires": "2026-12-19T00:00:36Z",
+      "nonce": "n2",
+      "key": "sha256:bec3cc5042297558dea6ff23275b3a4cc3d29a86b8db9fc51032e4b974e9e9ac"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..uMbOqiUGsahilAl_f9r42t7Y6kY1A26OxSIuBd_SHJ1GOatBwWDMLN7oihhtMi0Lqg8gwesJpH02enr8f3y-Cg"
+  },
+  "suspend": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "suspend",
+      "origin": {
+        "caseId": "case1",
+        "revision": 1,
+        "node": "inspect",
+        "generation": 1,
+        "item": "single",
+        "initiator": {
+          "kind": "service",
+          "subject": "source"
+        },
+        "approval": null,
+        "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+      },
+      "request": {
+        "run": "kr1",
+        "expectedVersion": 1
+      },
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:09Z",
+      "expires": "2026-12-19T00:00:39Z",
+      "nonce": "n3",
+      "key": "sha256:39e7fd93c320df838fd3feae993bd1738b31b228c9cfd913e93ced63412b6e3e"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..H9--ZMSoZ4dafT7UiZ_p63fxgv9Lezy4NZkG0qKySTKGCeOGJ0949CFdNSNB9tvWpMOhQihI6CtccAiAb3VGCQ"
+  },
+  "resume": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "resume",
+      "origin": {
+        "caseId": "case1",
+        "revision": 1,
+        "node": "inspect",
+        "generation": 1,
+        "item": "single",
+        "initiator": {
+          "kind": "service",
+          "subject": "source"
+        },
+        "approval": null,
+        "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+      },
+      "request": {
+        "run": "kr1",
+        "expectedVersion": 3
+      },
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:12Z",
+      "expires": "2026-12-19T00:00:42Z",
+      "nonce": "n4",
+      "key": "sha256:70883150d045c0493aa1eebeaa79b16676f1fc52f966d4028ff42e6e9450cfaf"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..52CNZkrslnJrwB5M_KGmfR_IW6j6HIuh9lBupxVU8vFiMxz_Mejtp4HvTTt2bPXz8YR7DrEXzP-u9MTCVORGDQ"
+  },
+  "cancel": {
+    "payload": {
+      "tenant": "company",
+      "namespace": "demo",
+      "service": "bridge1",
+      "operation": "cancel",
+      "origin": {
+        "caseId": "case1",
+        "revision": 1,
+        "node": "inspect",
+        "generation": 1,
+        "item": "single",
+        "initiator": {
+          "kind": "service",
+          "subject": "source"
+        },
+        "approval": null,
+        "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+      },
+      "request": {
+        "run": "kr1",
+        "expectedVersion": 4
+      },
+      "issuer": "issuer1",
+      "audience": "kernel-bridge",
+      "issued": "2026-12-19T00:00:15Z",
+      "expires": "2026-12-19T00:00:45Z",
+      "nonce": "n5",
+      "key": "sha256:d4ac759f876335eab901a7b9cb25d65e0a0a2987f92277fab9a04714c504c3e4"
+    },
+    "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..VJXEeRU69--v3QcedXEQfQ5aARvbmml_jfGhXFm3QVYcg2Trhh5zBIGlzrQHW8HGtS0ndtAAYU4m_ryCR58OBA"
+  }
+}

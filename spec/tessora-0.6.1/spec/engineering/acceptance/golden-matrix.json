@@ -1,0 +1,66 @@
+[
+  {
+    "id": "typed",
+    "path": "acceptance/typed.json",
+    "digest": "sha256:666e83638fc33ad16165ef262e18a28f575b83beb1d7eb1c24d7472603e2bcc2",
+    "tail": "sha256:05ba8e50699ced5846b6d09a42ff23c4efbd51d71a727e3bfa24e95081314c52",
+    "rows": 3,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "ceiling",
+    "path": "acceptance/ceiling.json",
+    "digest": "sha256:d3454ca6ead7834cb226d68049c6389ffa167dfc42fa544903325bdc80590541",
+    "tail": "sha256:01c364ea113fa281ea77c8fd6e442472189e14f1e643b6ef22f12fac25bbe976",
+    "rows": 5,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "expired",
+    "path": "acceptance/expired.json",
+    "digest": "sha256:197e73f7aed2c7764720c23f4671aaa88f2b0ebba78c4128c5e30869438bb440",
+    "tail": "sha256:9cf34a1068f0d82bd1fb76343c0340f7d07e5571902b93ec947c8630e413c660",
+    "rows": 3,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "redelivery",
+    "path": "acceptance/redelivery.json",
+    "digest": "sha256:3dbcdca602fd8dc2196cb1d21aa80786c3873cc8892fb1d167942a331b05dce4",
+    "tail": "sha256:391c9a0fbd594817571e3447521c3f91f4d540e0ce55bb2b45e4d41df8df51bf",
+    "rows": 2,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "revoked",
+    "path": "acceptance/revoked.json",
+    "digest": "sha256:5b88d9264e251d15db97749c4e4fa120d3f9064ce44a8401cae87814d955d952",
+    "tail": "sha256:7401769cc16bb3b741fc2fdb571d98da0bd85964166d4c7f3804d27d9807d62f",
+    "rows": 3,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "recovery",
+    "path": "acceptance/recovery.json",
+    "digest": "sha256:f668868013a43044604f74da1dbaffdc5910dc879e4c7b77618553a89f64d19d",
+    "tail": "sha256:d7daa82df4f894b3153a382538e46c8fa6b4747715c802823a75d15f9547a463",
+    "rows": 3,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "artifact-drift",
+    "path": "acceptance/artifact-drift.json",
+    "digest": "sha256:9239974d71fc87d3942420c1c113edb5f26bcb0bba3aecdec7c1df64e51c11a7",
+    "tail": "sha256:103914d8c0eff029e702b69ce35073f377d50ab0b405b96b0a4e8e265784bd09",
+    "rows": 2,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "schedule-gap",
+    "path": "acceptance/schedule-gap.json",
+    "digest": "sha256:7e9589e6e00ac0b3b2a1150fe23bbef596ca27aa2c6e8e721db776c947204214",
+    "tail": "sha256:72359a00ef1d6b71ad7b9066860f5e2551bbcdef4d24dd0bcdeafe671696885d",
+    "rows": 3,
+    "evidence": "NOT_RUN"
+  }
+]

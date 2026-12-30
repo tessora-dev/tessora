@@ -1,0 +1,221 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p3",
+      "order": 3
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p4",
+      "order": 4
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p5",
+      "order": 5
+    },
+    {
+      "atMs": 1000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p6",
+      "order": 6
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p7",
+      "order": 7
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p8",
+      "order": 8
+    },
+    {
+      "atMs": 3000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p9",
+      "order": 9
+    },
+    {
+      "atMs": 3000,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p10",
+      "order": 10
+    },
+    {
+      "atMs": 3000,
+      "actor": "harness",
+      "action": "stopRenewals",
+      "payloadRef": "#/payloads/p12",
+      "order": 11
+    },
+    {
+      "atMs": 18000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p13",
+      "order": 12
+    },
+    {
+      "atMs": 33000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p14",
+      "order": 13
+    },
+    {
+      "atMs": 48000,
+      "actor": "runtime",
+      "action": "keepSession",
+      "payloadRef": "#/payloads/p15",
+      "order": 14
+    },
+    {
+      "atMs": 63000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p11",
+      "order": 15
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "runlostfinal",
+      "release": "examples/fork-release.json",
+      "input": "examples/inputs.json#/fork",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "count",
+      "dispatch": "dcount",
+      "session": "scount",
+      "epoch": 1
+    },
+    "p3": {
+      "task": "echo",
+      "dispatch": "decho",
+      "session": "secho",
+      "epoch": 1
+    },
+    "p4": {
+      "task": "echo",
+      "epoch": 1,
+      "message": "msgecho",
+      "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778",
+      "outcome": "success"
+    },
+    "p5": {
+      "task": "count",
+      "epoch": 1,
+      "message": "reply1",
+      "content": "sha256:aa5771af9458911f61c8b6d44bad230a2532370dbfecb681584cc731f42a1b1a",
+      "outcome": "transient"
+    },
+    "p6": {
+      "cause": "timer"
+    },
+    "p7": {
+      "task": "count",
+      "dispatch": "again1",
+      "session": "replacement",
+      "epoch": 2
+    },
+    "p8": {
+      "task": "count",
+      "epoch": 2,
+      "message": "reply2",
+      "content": "sha256:00801cf7acd6ccec0c61bd46f46eab6209598e3d63ad24affe188334b0177a83",
+      "outcome": "transient"
+    },
+    "p9": {
+      "cause": "timer"
+    },
+    "p10": {
+      "task": "count",
+      "dispatch": "again2",
+      "session": "replacement",
+      "epoch": 3
+    },
+    "p11": {
+      "cause": "lease_expired"
+    },
+    "p12": {
+      "task": "count",
+      "epoch": 3
+    },
+    "p13": {
+      "session": "replacement"
+    },
+    "p14": {
+      "session": "replacement"
+    },
+    "p15": {
+      "session": "replacement"
+    }
+  },
+  "eventIds": [
+    "lostfinal1",
+    "lostfinal2",
+    "lostfinal3",
+    "lostfinal4",
+    "lostfinal5",
+    "lostfinal6",
+    "lostfinal7",
+    "lostfinal8",
+    "lostfinal9",
+    "lostfinal10",
+    "lostfinal11",
+    "lostfinal12",
+    "lostfinal13",
+    "lostfinal14",
+    "lostfinal15",
+    "lostfinal16",
+    "lostfinal17",
+    "lostfinal18",
+    "lostfinal19",
+    "lostfinal20",
+    "lostfinal21",
+    "lostfinal22",
+    "lostfinal23",
+    "lostfinal24",
+    "lostfinal25",
+    "lostfinal26",
+    "lostfinal27",
+    "lostfinal28",
+    "lostfinal29",
+    "lostfinal30",
+    "lostfinal32",
+    "lostfinal33",
+    "lostfinal34"
+  ]
+}

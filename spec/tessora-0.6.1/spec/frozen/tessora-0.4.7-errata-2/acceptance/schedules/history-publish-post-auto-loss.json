@@ -1,0 +1,169 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "begin",
+      "payloadRef": "#/payloads/p6",
+      "order": 3
+    },
+    {
+      "atMs": 2000,
+      "actor": "provider",
+      "action": "commitDropReply",
+      "payloadRef": "#/payloads/p7",
+      "order": 4
+    },
+    {
+      "atMs": 3000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p9",
+      "order": 5
+    },
+    {
+      "atMs": 4000,
+      "actor": "provider",
+      "action": "lookupReply",
+      "payloadRef": "#/payloads/p10",
+      "order": 6
+    },
+    {
+      "atMs": 5000,
+      "actor": "harness",
+      "action": "killRuntime",
+      "payloadRef": "#/payloads/p8",
+      "order": 7
+    },
+    {
+      "atMs": 45000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p3",
+      "order": 8
+    },
+    {
+      "atMs": 46000,
+      "actor": "harness",
+      "action": "restart",
+      "payloadRef": "#/payloads/p12",
+      "order": 9
+    },
+    {
+      "atMs": 61000,
+      "actor": "human",
+      "action": "claimIncident",
+      "payloadRef": "#/payloads/p4",
+      "order": 10
+    },
+    {
+      "atMs": 61000,
+      "actor": "runtime",
+      "action": "staleProposal",
+      "payloadRef": "#/payloads/p11",
+      "order": 11
+    },
+    {
+      "atMs": 62000,
+      "actor": "human",
+      "action": "adopt",
+      "payloadRef": "#/payloads/p5",
+      "order": 12
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "r",
+      "release": "examples/publish-release.json",
+      "input": "examples/publish-inputs.json",
+      "policy": "examples/recovery-policy.json"
+    },
+    "p2": {
+      "task": "publish",
+      "dispatch": "dp",
+      "session": "sp",
+      "epoch": 1
+    },
+    "p3": {
+      "cause": "session_expired"
+    },
+    "p4": {
+      "actor": "dana",
+      "incident": "inc2",
+      "expectedVersion": 1
+    },
+    "p5": {
+      "actor": "dana",
+      "incident": "inc2",
+      "expectedVersion": 2,
+      "evidence": "sha256:8e527066cc85e02f81fbc56601452089e4b94d07a6d8793b841f42a515c8ccf8",
+      "decision": "resume",
+      "source": "examples/post-auto-command.json"
+    },
+    "p6": {
+      "source": "examples/publish-begin-rpc.json"
+    },
+    "p7": {
+      "source": "examples/operation.json",
+      "receipt": "receipt-001",
+      "output": "examples/publish-output.json"
+    },
+    "p8": {
+      "session": "sp"
+    },
+    "p9": {
+      "cause": "lookup"
+    },
+    "p10": {
+      "source": "examples/publish-recovered-confirmation.json"
+    },
+    "p11": {
+      "source": "examples/publish-result.json"
+    },
+    "p12": {
+      "session": "sp2",
+      "prior": "sp"
+    }
+  },
+  "eventIds": [
+    "postauto1",
+    "postauto2",
+    "postauto3",
+    "postauto4",
+    "postauto5",
+    "postauto6",
+    "postauto7",
+    "postauto8",
+    "postauto9",
+    "postauto10",
+    "postauto11",
+    "postauto12",
+    "postauto13",
+    "postauto14",
+    "postauto15",
+    "postauto16",
+    "postauto17",
+    "postauto18",
+    "postauto19",
+    "postauto20",
+    "postauto21",
+    "postauto22",
+    "postauto23"
+  ]
+}

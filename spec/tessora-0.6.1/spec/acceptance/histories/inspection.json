@@ -1,0 +1,217 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "kind": "CaseStarted",
+    "actor": "bob",
+    "subject": "case1",
+    "body": {
+      "release": "sha256:6daecac14883e406e515215ffd8f40994f0009b22fa80cedc2b3f0f293b89551",
+      "input": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "SignalBuffered",
+    "actor": "source",
+    "subject": "wait",
+    "body": {
+      "id": "notice1",
+      "generation": 1,
+      "payload": "sha256:40ec7f71ea684c8b976e79e8e425f87779e6de57f4821dcfc8066dbcad2defe0"
+    },
+    "previous": "sha256:d22f57c6078b4db3fece834ab5b7bdaf8fcafadc43e1b3d26005ee501131b36a"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "AgentResult",
+    "actor": "coordinator",
+    "subject": "inspect",
+    "body": {
+      "output": "sha256:a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288",
+      "checkpoint": "sha256:f14ff03cd2a8c1e3f2228606cab4b6bc7af3e320e036ba8de5bba15b98d02cba"
+    },
+    "previous": "sha256:099f435b6b10796a12ef7ff0f3aa87ebe121c46508442eee865201df28bf4b0d"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 4,
+    "at": "2026-12-19T00:00:03Z",
+    "kind": "TaskOpened",
+    "actor": "coordinator",
+    "subject": "gate1",
+    "body": {
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3",
+      "version": 1,
+      "policy": "sha256:92227ae405fc1ab9a221495f7924b5240e62c5840d8348f58419209bcc487060",
+      "principal": "john"
+    },
+    "previous": "sha256:19e569f436f10c4e305e9cdf8c04b11cdc1988d3abe7118953a44c11fae682b0"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 5,
+    "at": "2026-12-19T00:00:04Z",
+    "kind": "TaskClaimed",
+    "actor": "john",
+    "subject": "gate1",
+    "body": {
+      "version": 2
+    },
+    "previous": "sha256:ef862d480430717b9fd87c480762408429d9efdb2c54fe3abba20f147a64a721"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 6,
+    "at": "2026-12-19T00:00:20Z",
+    "kind": "VoteRecorded",
+    "actor": "john",
+    "subject": "gate1",
+    "body": {
+      "version": 3,
+      "decision": "approve",
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+    },
+    "previous": "sha256:6463fd55e8fa27b2aba822bbb127e996e21b5225215894c74716126820d124b1"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 7,
+    "at": "2026-12-19T00:00:20Z",
+    "kind": "TaskApproved",
+    "actor": "john",
+    "subject": "gate1",
+    "body": {
+      "version": 3
+    },
+    "previous": "sha256:9728f5b37a8e2538da8a9f06cc7eeb6274401cbcb66663c7b7887b996d1ac457"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 8,
+    "at": "2026-12-19T00:00:20Z",
+    "kind": "SignalConsumed",
+    "actor": "coordinator",
+    "subject": "wait",
+    "body": {
+      "id": "notice1",
+      "generation": 1
+    },
+    "previous": "sha256:d851cea0f5ef21c28c6f384fed96b4c9ff22d739d1398893dcb46bbeca6b30d0"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 9,
+    "at": "2026-12-19T00:00:21Z",
+    "kind": "AssertionConsumed",
+    "actor": "verifier",
+    "subject": "verify",
+    "body": {
+      "fact": "sha256:9d0c188b91206a06b41a6a65f9209f2e5206c6850b0659e1b34c594b005ee408",
+      "generation": 1
+    },
+    "previous": "sha256:24cf07b2ae6c521ea7f4bb1aef30138aa182d0b9493452045348741b2f0c63b1"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 10,
+    "at": "2026-12-19T00:00:21Z",
+    "kind": "DecisionEvaluated",
+    "actor": "coordinator",
+    "subject": "route",
+    "body": {
+      "table": "sha256:d2fae9e285b1c91a8a4a7a0a3f408112ffcaa24aec96ed5ea2ae56a6b8f920cc",
+      "input": "sha256:e1be3cca4db5f5c80d90154ae91a22748aad6380c431bcf7095015236c8b016c",
+      "matches": [
+        "high"
+      ],
+      "outputs": [
+        "enhanced"
+      ],
+      "engine": "interval-1"
+    },
+    "previous": "sha256:2bac3a1f6775ddd1e21331397c9f88388d255bae2c2f7333e06b67bdb49dca82"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 11,
+    "at": "2026-12-19T00:00:21Z",
+    "kind": "RouteSelected",
+    "actor": "coordinator",
+    "subject": "branch",
+    "body": {
+      "target": "long"
+    },
+    "previous": "sha256:2bf6a47cdf5585bce4dcbb6a58945b3e561f3eed9f2aad651e0e8d11ca6e1ae3"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 12,
+    "at": "2026-12-19T00:00:26Z",
+    "kind": "TimerFired",
+    "actor": "clock",
+    "subject": "long",
+    "body": {
+      "seconds": 5
+    },
+    "previous": "sha256:9fbc229e636d8d54cd79044a3ef6cb26e990bb54351946e24cae14ff3881fac4"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 13,
+    "at": "2026-12-19T00:00:26Z",
+    "kind": "MergeCommitted",
+    "actor": "coordinator",
+    "subject": "merge",
+    "body": {
+      "selected": "long"
+    },
+    "previous": "sha256:d2bae5e90a1b0ba240d8528ef2e2382293988ef38118291f904f5f75a5dbb716"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 14,
+    "at": "2026-12-19T00:00:26Z",
+    "kind": "CaseCompleted",
+    "actor": "coordinator",
+    "subject": "merge",
+    "body": {
+      "outcome": "completed"
+    },
+    "previous": "sha256:35bae79b7c01b4a09d8dc876feefc4f5384d5dcb5b0d1fb5d928595432af65f6"
+  }
+]

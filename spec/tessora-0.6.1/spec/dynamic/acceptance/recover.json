@@ -1,0 +1,87 @@
+{
+  "id": "recover",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "admit",
+      "expected": "admitted"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "start",
+      "expected": "running"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "send",
+      "expected": "sent"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "crash",
+      "expected": "lost"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "lookup",
+      "expected": "found"
+    },
+    {
+      "order": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "action": "retry",
+      "expected": "replay"
+    },
+    {
+      "order": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "action": "finish",
+      "expected": "completed"
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "subject": "run",
+      "kind": "admitted",
+      "previous": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "subject": "run",
+      "kind": "running",
+      "previous": "sha256:7d4a9334cba306a7836a1a4721f285846a6a35d5088aa501b3d37a6b79a6c3a9"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "subject": "run",
+      "kind": "sent",
+      "previous": "sha256:6d583afaa088117a5647d43a8a2b7256d5e068d4aa33837b069cc5ac35912787"
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-19T00:00:05Z",
+      "subject": "run",
+      "kind": "found",
+      "previous": "sha256:6ccf2bea9d7980dcc4166c00e6147bb63df2f11daa19007e38a96b272146b85f"
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-19T00:00:07Z",
+      "subject": "run",
+      "kind": "completed",
+      "previous": "sha256:26bc52fa3e727c80101bc90a4a51db83bddc8b58b2c2bde3fec5ba0adbc9e6bf"
+    }
+  ],
+  "state": "COMPLETED",
+  "externalCalls": 1,
+  "recordCount": 1
+}

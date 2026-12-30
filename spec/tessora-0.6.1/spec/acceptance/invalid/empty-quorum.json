@@ -1,0 +1,14 @@
+{
+  "id": "manager@1.0.0",
+  "role": "manager",
+  "resolve": "manager",
+  "quorum": 0,
+  "veto": [],
+  "exclude": [
+    "requester"
+  ],
+  "delegation": true,
+  "slaSeconds": 3600,
+  "escalateTo": "operator",
+  "form": "sha256:b0d021bfef61e9693d36462f210a595760ddedbfcab6f21ce4750db6f5cc68f1"
+}

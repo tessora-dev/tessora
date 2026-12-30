@@ -1,0 +1,12 @@
+{
+  "id": "s1",
+  "caseId": "case1",
+  "node": "inspect",
+  "epoch": 1,
+  "version": 1,
+  "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+  "budget": "child",
+  "next": 1,
+  "state": "READY",
+  "checkpoint": null
+}

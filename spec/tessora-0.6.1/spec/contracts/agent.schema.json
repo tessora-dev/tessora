@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}@[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "model": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}@[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "modelDigest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "tokenizer": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "prompt": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "tools": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]{64}$"
+      },
+      "maxProperties": 128
+    },
+    "price": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "policy": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "maxTurns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "inputCap": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "outputCap": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "memory": {
+      "type": "string",
+      "enum": [
+        "none",
+        "case",
+        "session"
+      ]
+    },
+    "outputSchema": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "id",
+    "model",
+    "modelDigest",
+    "tokenizer",
+    "prompt",
+    "tools",
+    "price",
+    "policy",
+    "maxTurns",
+    "inputCap",
+    "outputCap",
+    "memory",
+    "outputSchema"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,8 @@
+{
+  "source": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+  "projection": "sha256:bf84d74f1b0fc6e4efd91ca8e590714029061e0d6ef6fb331bddc8272fa542c1",
+  "protocol": "tool",
+  "grade": "exact",
+  "dropped": [],
+  "adapter": "sha256:037b30860fc6712e6e4ec62e6222a0c48c43ea0081f37c2afcfd2b1e983224d4"
+}

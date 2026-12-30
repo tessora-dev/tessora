@@ -1,0 +1,15 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "worker": "worker",
+  "apiVersion": "runtime.tessora.io/v1alpha2",
+  "kind": "WorkerSet",
+  "revision": 1,
+  "manifest": "sha256:c9ca367e1a027d8d0eebf743dbaf0124ab7f42b3e5a56392051ef5274c46d6f3",
+  "minInstances": 0,
+  "maxInstances": 3,
+  "slotsPerInstance": 2,
+  "maxTotalConcurrency": 4,
+  "maxSurge": 0,
+  "maxUnavailable": 0
+}

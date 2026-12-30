@@ -1,0 +1,16 @@
+{
+  "id": "hourly",
+  "plan": "sha256:777d59cca84bf81e52fdb93632b3222caae51ae92bce981fedd6f807bfb3d1b3",
+  "owner": "bob",
+  "service": "scheduler",
+  "mandate": "sha256:9322d5050c5678d92d34a9ff7c62067d2db4a4ff69dc4c9f18599f5c181379bd",
+  "periodSeconds": 3600,
+  "starts": "2026-12-19T01:00:00Z",
+  "ends": "2026-12-20T00:00:00Z",
+  "maxTicks": 8,
+  "timezone": "UTC",
+  "missed": "skip",
+  "overlap": "skip",
+  "generation": 1,
+  "state": "ACTIVE"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "manual",
+  "model": "sha256:db153c9f36e76f3d8806a95aef22c994ae3d201712a75bd2b05c9f5ae08b15f3",
+  "region": "local",
+  "training": false,
+  "maxRetentionDays": 0,
+  "lookup": false,
+  "preflightLimit": true,
+  "revocationGeneration": 1,
+  "idempotency": false
+}

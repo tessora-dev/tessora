@@ -1,0 +1,902 @@
+[
+  {
+    "id": "C228",
+    "ticket": "B01",
+    "given": "Same email across two issuers",
+    "when": "Remove the approved linking record",
+    "expect": "401 or 403 according to binding stage, zero task visibility",
+    "forbid": "Email matching",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C229",
+    "ticket": "B01",
+    "given": "Human and service starter",
+    "when": "Call the same mixed operation with bearer only",
+    "expect": "Authenticated human permitted with scope, service refused without peer proof",
+    "forbid": "Downgrading a workload to a human",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C230",
+    "ticket": "B01",
+    "given": "Scoped tenant and two cases",
+    "when": "Change namespace then reuse another actor cursor",
+    "expect": "No foreign rows or counts, invalid cursor refused",
+    "forbid": "Scope inherited from query",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C231",
+    "ticket": "B01",
+    "given": "Early signal",
+    "when": "Deliver twice then activate and send changed content",
+    "expect": "One consumption, replay response, 409 on body change",
+    "forbid": "Second generation advances",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C232",
+    "ticket": "B01",
+    "given": "Wait generation 2",
+    "when": "Present generation 1 evidence and fire at deadline equality",
+    "expect": "No consumption, timeout wins once",
+    "forbid": "Approving expired input",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C233",
+    "ticket": "B01",
+    "given": "Lost response",
+    "when": "Repeat exact body and key, then alter body",
+    "expect": "Same receipt then 409 key_reuse, no second version increment",
+    "forbid": "External action replay",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C234",
+    "ticket": "B01",
+    "given": "Directory outage",
+    "when": "Approve under cached membership and restore revoked binding",
+    "expect": "503 then denied, no vote or grant",
+    "forbid": "Stale authority",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C235",
+    "ticket": "B01",
+    "given": "Two namespaces and unassigned login",
+    "when": "Run filtered queries under each role and no scope",
+    "expect": "18 tables force RLS. Unassigned scope sees zero rows",
+    "forbid": "Service owner privilege",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C236",
+    "ticket": "B01",
+    "given": "Broker interruption",
+    "when": "Commit command before losing acknowledgement and restart relay",
+    "expect": "One durable mutation and deduplicated delivery",
+    "forbid": "Treating ACK as assignment",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C237",
+    "ticket": "B01",
+    "given": "Read-only evaluation and pagination",
+    "when": "Read all pages while revoking one actor",
+    "expect": "No events. Remaining pages recheck visibility",
+    "forbid": "Stable cursor as grant",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C238",
+    "ticket": "B02",
+    "given": "Contending voters with version 2",
+    "when": "Submit in parallel in both orders",
+    "expect": "One commit per version, authorized loser gets 409",
+    "forbid": "Lost vote overwrite",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C239",
+    "ticket": "B02",
+    "given": "Manager change",
+    "when": "Drive manager schedule",
+    "expect": "John denied, Jane claims and signs once",
+    "forbid": "Historic manager approval",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C240",
+    "ticket": "B02",
+    "given": "MFA issued at second zero",
+    "when": "Submit at 300 and 301 on separate live tasks",
+    "expect": "First admissible, second 403 stale_mfa",
+    "forbid": "Client-supplied assurance",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C241",
+    "ticket": "B02",
+    "given": "Delegate near expiry",
+    "when": "Run delegate schedule with duplicate timeout",
+    "expect": "No expired vote, one escalation, zero grants",
+    "forbid": "Automatic approval",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C242",
+    "ticket": "B02",
+    "given": "Two seats",
+    "when": "Delegate both to one actor and attempt a chain",
+    "expect": "Deny duplicate capacity and delegate-of-delegate",
+    "forbid": "One human counted twice",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C243",
+    "ticket": "B02",
+    "given": "Independent veto",
+    "when": "Drive veto schedule",
+    "expect": "Reject before optimistic approval can escape",
+    "forbid": "Emitting a grant",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C244",
+    "ticket": "B02",
+    "given": "Three seats and two required",
+    "when": "Approve two while a veto seat is undecided",
+    "expect": "Wait for veto holder, then approve only if affirmative",
+    "forbid": "Quorum hiding veto",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C245",
+    "ticket": "B02",
+    "given": "Document revision 2",
+    "when": "Replay valid receipt on revision 3",
+    "expect": "Invalidate downstream evidence and require new assignment",
+    "forbid": "Stale approval",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C246",
+    "ticket": "B02",
+    "given": "Submitted form",
+    "when": "Add hidden actor or swap target",
+    "expect": "400 or 422 with exact field, no vote",
+    "forbid": "Unbound document",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C247",
+    "ticket": "B02",
+    "given": "Returned case",
+    "when": "Reach fourth request for correction",
+    "expect": "BLOCKED at revision 4, three corrections",
+    "forbid": "Fifth revision",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C248",
+    "ticket": "B02",
+    "given": "Unresolved provider write",
+    "when": "Cancel and receive late confirmation",
+    "expect": "Cancel pending until disposition, no successor",
+    "forbid": "Lost liability",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C249",
+    "ticket": "B02",
+    "given": "Case suspension",
+    "when": "Fire due timer and deliver evidence before resume",
+    "expect": "Persist facts, promote only after eligible resume",
+    "forbid": "Extended authority",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C250",
+    "ticket": "B03",
+    "given": "Authored DAG",
+    "when": "Create cycle and unreachable node in isolated drafts",
+    "expect": "Reject before publication with exact node location",
+    "forbid": "Implicit loop",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C251",
+    "ticket": "B03",
+    "given": "Choice with two outputs",
+    "when": "Remove enhanced route then restore it",
+    "expect": "Reject missing route, otherwise one active branch and merge",
+    "forbid": "Activating both",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C252",
+    "ticket": "B03",
+    "given": "Overlapping and gapped tables",
+    "when": "Publish UNIQUE mutations",
+    "expect": "Both rejected at second lower bound",
+    "forbid": "Implicit priority",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C253",
+    "ticket": "B03",
+    "given": "FIRST and COLLECT",
+    "when": "Evaluate 70 with both supplied inputs",
+    "expect": "Enhanced only versus enhanced then standard",
+    "forbid": "Sorting by endpoint for evaluation",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C254",
+    "ticket": "B03",
+    "given": "Threshold vectors",
+    "when": "Evaluate all award boundaries",
+    "expect": "Exact eight expected outcomes including rejected unit and zero",
+    "forbid": "Rounding across threshold",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C255",
+    "ticket": "B03",
+    "given": "Frozen bids",
+    "when": "Reorder review completions and replay one callback",
+    "expect": "Three unique child identities, six reviews, stable comparison",
+    "forbid": "Duplicate review counted",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C256",
+    "ticket": "B03",
+    "given": "Changed quote",
+    "when": "Modify terms after recommendation",
+    "expect": "Invalidate approval and require new eligible comparison",
+    "forbid": "Old executive approval",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C257",
+    "ticket": "B03",
+    "given": "No bids",
+    "when": "Close empty sourcing round",
+    "expect": "Block or explicitly authorized reissue",
+    "forbid": "Default award",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C258",
+    "ticket": "B03",
+    "given": "Grant cardinality",
+    "when": "Rename a protected binding and remove or duplicate its approval",
+    "expect": "Compile rejection even under version alias",
+    "forbid": "Unapproved action",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C259",
+    "ticket": "B03",
+    "given": "Five assertion rejection vectors",
+    "when": "Verify against the active matcher wait",
+    "expect": "Exact five reasons, zero grants",
+    "forbid": "Nonce or generation reuse",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C260",
+    "ticket": "B03",
+    "given": "Full procurement",
+    "when": "Drive purchase and dispute branches",
+    "expect": "A wins after six reviews. No settlement until verified match and Carol. One send and lookup",
+    "forbid": "Paying mismatched invoice",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C261",
+    "ticket": "B03",
+    "given": "Compensation",
+    "when": "Cancel after confirmed action",
+    "expect": "New separately approved key referencing original, preserve ledger",
+    "forbid": "Reversing original row",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C262",
+    "ticket": "B03",
+    "given": "Map capacity",
+    "when": "Try 33 concurrent children then an empty input",
+    "expect": "Reject 33, empty collection succeeds without dispatch",
+    "forbid": "Fan-out beyond cap",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C263",
+    "ticket": "B03",
+    "given": "Assertion versus signal",
+    "when": "Submit authenticated vendor signal under matcher name",
+    "expect": "Reject without consuming or closing wait",
+    "forbid": "Ordinary notification treated as fact",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C264",
+    "ticket": "B04",
+    "given": "Committed checkpoint 40",
+    "when": "Drive resume under a new owner",
+    "expect": "Ordinal 41 once. 41 model and tool calls, 3895 microUSD",
+    "forbid": "Repeating any paid ordinal",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C265",
+    "ticket": "B04",
+    "given": "Parent headroom ten",
+    "when": "Drive depleted schedule",
+    "expect": "Blocked before 41, only 40 settled charges",
+    "forbid": "Charging on rejection",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C266",
+    "ticket": "B04",
+    "given": "Child cap reached",
+    "when": "Reserve under a parent with spare capacity",
+    "expect": "All rows unchanged",
+    "forbid": "Borrowing across a child limit",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C267",
+    "ticket": "B04",
+    "given": "Two child sessions",
+    "when": "Race the last 100 available tokens",
+    "expect": "One full quote or none per session, one total winner",
+    "forbid": "Ancestor overspend",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C268",
+    "ticket": "B04",
+    "given": "Unknown provider usage",
+    "when": "Drop reply after model send, attempt retry",
+    "expect": "One call, hold 100 tokens and 145 microUSD",
+    "forbid": "Refund from timeout",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C269",
+    "ticket": "B04",
+    "given": "Cancellation during uncertainty",
+    "when": "Drive cancel schedule",
+    "expect": "One final settlement, no tool and no output",
+    "forbid": "Ignoring usage",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C270",
+    "ticket": "B04",
+    "given": "Lost tool reply",
+    "when": "Crash after tool commit before checkpoint",
+    "expect": "Lookup original key and commit observation once",
+    "forbid": "Repeating model or write",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C271",
+    "ticket": "B04",
+    "given": "Untrusted instruction",
+    "when": "Submit unlisted tool from retrieved material",
+    "expect": "PolicyDenied with no tool dispatch",
+    "forbid": "Prompt-based authority",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C272",
+    "ticket": "B04",
+    "given": "Region mismatch",
+    "when": "Route internal data to unauthorized region",
+    "expect": "Zero provider bytes and denial audit",
+    "forbid": "Unapproved egress",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C273",
+    "ticket": "B04",
+    "given": "Training enabled",
+    "when": "Publish training mutation",
+    "expect": "Schema rejection",
+    "forbid": "Enabling by configuration fallback",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C274",
+    "ticket": "B04",
+    "given": "Review required",
+    "when": "Approve an obsolete proposal then retry after revocation",
+    "expect": "No grant, latest policy wins",
+    "forbid": "Review as unconditional authority",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C275",
+    "ticket": "B04",
+    "given": "Kill switch",
+    "when": "Disable between quote and send",
+    "expect": "Fence dispatch, release only proven unsent quote",
+    "forbid": "New paid operation",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C276",
+    "ticket": "B04",
+    "given": "Stale epoch",
+    "when": "Replay old signed controller result",
+    "expect": "Reject progress, independently reconcile real usage",
+    "forbid": "Checkpoint overwrite",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C277",
+    "ticket": "B04",
+    "given": "Corrupt checkpoint",
+    "when": "Change observation then recompute only final pointer",
+    "expect": "Reject chain before resume",
+    "forbid": "Skipping prior links",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C278",
+    "ticket": "B04",
+    "given": "Token context",
+    "when": "Select inaccessible artifact or exceed mandatory input cap",
+    "expect": "No model send, diagnostic without content",
+    "forbid": "Silent truncation",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C279",
+    "ticket": "B04",
+    "given": "Rate mismatch",
+    "when": "Swap pricing digest or return excessive bill",
+    "expect": "Freeze sending and retain liability evidence",
+    "forbid": "Silent cap increase",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C280",
+    "ticket": "B04",
+    "given": "Output schema",
+    "when": "Return extra field and a tool proposal with final content",
+    "expect": "Fail closed before graph result",
+    "forbid": "Unvalidated model output",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C281",
+    "ticket": "B04",
+    "given": "Usage replay",
+    "when": "Deliver identical then conflicting provider receipts",
+    "expect": "One debit, quarantine discrepancy",
+    "forbid": "Second debit",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C282",
+    "ticket": "B05",
+    "given": "Independent publication",
+    "when": "Submit self-published or unsigned content",
+    "expect": "Reject before lock and issue no active deployment",
+    "forbid": "Signer inferred from JSON",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C283",
+    "ticket": "B05",
+    "given": "Pinned dependency",
+    "when": "Change child or policy bytes without resigning",
+    "expect": "Reject mismatch before admission",
+    "forbid": "Mutable alias resolution",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C284",
+    "ticket": "B05",
+    "given": "Model image revocation",
+    "when": "Revoke after release",
+    "expect": "Quarantine, alert and deny new claims",
+    "forbid": "Continuing fresh sends",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C285",
+    "ticket": "B05",
+    "given": "Environment generation",
+    "when": "Race two deployers with same expected generation",
+    "expect": "One generation, one conflict",
+    "forbid": "Deployment overwrite",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C286",
+    "ticket": "B05",
+    "given": "Kernel archive",
+    "when": "Rehash frozen subtree and compare pins",
+    "expect": "545 original members unchanged",
+    "forbid": "New revision 3 event",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C287",
+    "ticket": "B05",
+    "given": "Absent optional adapters",
+    "when": "Remove procurement and payment packages",
+    "expect": "Generic tests still load. Settlement handoff remains blocked",
+    "forbid": "Hidden application dependency",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C288",
+    "ticket": "B05",
+    "given": "Restore",
+    "when": "Rebuild from snapshot with open usage and effect rows",
+    "expect": "No egress before independent reconciliation",
+    "forbid": "Double billing",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C289",
+    "ticket": "B05",
+    "given": "Pilot audit",
+    "when": "Reconcile observed traces with separate provider and billing ledgers",
+    "expect": "Zero duplicate or unmatched writes and charges before enablement",
+    "forbid": "Inferring evidence from fixtures",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C290",
+    "ticket": "B04",
+    "source": "D51-01",
+    "given": "Three reissued locks",
+    "when": "Recompute after settlement and after changing the parent separately",
+    "expect": "All valid after spend. Parent mutation fails publication",
+    "forbid": "Counters in a signed pin",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C291",
+    "ticket": "B04",
+    "source": "D51-02",
+    "given": "Same release, two cases",
+    "when": "Settle the first and admit the second",
+    "expect": "Independent initial headroom, aggregate 140 tokens and 190 microUSD after both",
+    "forbid": "Shared case cap",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C292",
+    "ticket": "B04",
+    "source": "D51-03",
+    "given": "Partial allocation with open quote",
+    "when": "Replay topup, cross UTC period and resolve older quote",
+    "expect": "One credit, old settlement stays in original period. No double allocation",
+    "forbid": "Resetting old spend",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C293",
+    "ticket": "B04",
+    "source": "D51-04",
+    "given": "Every group login",
+    "when": "Attempt INSERT on budgets, reparent and reduce used counters",
+    "expect": "Only funding creates within ceilings. Reparent and decrease refused",
+    "forbid": "Agent-created credit",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C294",
+    "ticket": "B04",
+    "source": "D51-05",
+    "given": "One admitted turn",
+    "when": "Post reserve and settlement twice, race a release",
+    "expect": "One terminal posting per ancestor, no negative held balance",
+    "forbid": "Destructive correction",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C295",
+    "ticket": "B04",
+    "source": "D51-06",
+    "given": "Sibling reservations and only one quote of headroom",
+    "when": "Race under two connections in each lock order with rollback",
+    "expect": "At most one complete commit, no partial ancestor rows",
+    "forbid": "Network calls under a lock",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C296",
+    "ticket": "B01",
+    "source": "D51-07",
+    "given": "Revoked release, completed case, deployment 1",
+    "when": "Republish, reopen and jump to 7",
+    "expect": "All fail with 23514",
+    "forbid": "Invalid lifecycle or version rollback",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C297",
+    "ticket": "B02",
+    "source": "D51-08",
+    "given": "Case head 1 under a case login",
+    "when": "Append gap, change predecessor and append TaskApproved as agent",
+    "expect": "23514 for predecessor failures and 42501 for event writer, no head movement",
+    "forbid": "Forged actor as authorization",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C298",
+    "ticket": "B02",
+    "source": "D51-09",
+    "given": "Claimed task, consumed notification and fired timer",
+    "when": "Insert wrong target, reopen approved task, clear consumption, fired and sent times",
+    "expect": "Reject all mutations and preserve audit facts",
+    "forbid": "Reused vote or wait",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C299",
+    "ticket": "B04",
+    "source": "D51-10",
+    "given": "Session epoch 5, committed prefix 1",
+    "when": "Insert 41, lower epoch, reset OBSERVED and substitute previous link",
+    "expect": "Reject each in isolation, no checkpoint change",
+    "forbid": "Progress under a stale session",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C300",
+    "ticket": "B01",
+    "source": "D51-11",
+    "given": "All operations",
+    "when": "Compare response code and reason sets, inject stale_mfa into compile",
+    "expect": "18 matches. Mutated route rejected",
+    "forbid": "Global reason union",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C301",
+    "ticket": "B04",
+    "source": "D51-12",
+    "given": "Pilot permits internal or public only",
+    "when": "Test misspelling and both higher classes",
+    "expect": "Malformed spelling fails shape. Higher labels fail admission",
+    "forbid": "Raw data egress",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C302",
+    "ticket": "B03",
+    "source": "D51-13",
+    "given": "Each repaired control",
+    "when": "Apply each graph mutation independently",
+    "expect": "Exact diagnostic phase, reason and pointer",
+    "forbid": "Execution before verification",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C303",
+    "ticket": "B01",
+    "source": "D51-14",
+    "given": "Targetless POST, expired case data and two holds",
+    "when": "Replay with target path, race redaction, release one hold",
+    "expect": "Stable receipt target. Remaining hold prevents purge, signed disposal evidence required",
+    "forbid": "Early deletion or duplicate mutation",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C304",
+    "ticket": "B04",
+    "source": "D51-15",
+    "given": "48 framing tokens and 12 mandatory tokens",
+    "when": "Offer optional 21-token prior, then revoke item1",
+    "expect": "Drop prior, count 60. Revocation blocks before send",
+    "forbid": "Selecting untrusted instructions as authority",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C305",
+    "ticket": "B03",
+    "source": "D51-16",
+    "given": "Six-month active case",
+    "when": "Rotate manager and calendar, revoke model while waiting, cancel linked run",
+    "expect": "Revalidate assignments and eligibility, no new call, scoped Bridge cancellation only",
+    "forbid": "Stored human token",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C306",
+    "ticket": "B04",
+    "source": "D51-17",
+    "given": "Provider lacking lookup and idempotency",
+    "when": "Drop reply, retain quote, verify independent evidence and settle",
+    "expect": "One model call, 95 microUSD, no repeat or tool",
+    "forbid": "Refund from timeout",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C307",
+    "ticket": "B05",
+    "source": "D51-18",
+    "given": "All projections",
+    "when": "Remove a required source, then duplicate one observed charge",
+    "expect": "BLOCKED on missing source, FAIL on excess count",
+    "forbid": "Deriving provider counts from journal",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C308",
+    "ticket": "B01",
+    "given": "Two scopes with two generations each",
+    "when": "Read scope_heads as directory then case",
+    "expect": "Directory sees two current heads and case sees one",
+    "forbid": "Payload read by directory",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C309",
+    "ticket": "B01",
+    "given": "Two workers have one due timer",
+    "when": "Replay after crash between commit and ACK",
+    "expect": "One fired record and one effect",
+    "forbid": "Acknowledgment before receipt",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C310",
+    "ticket": "B01",
+    "given": "Active scope with queued work",
+    "when": "Drain, replay stale ticket and attempt disable with debt",
+    "expect": "Reject stale ticket and disable until reconciled",
+    "forbid": "Orphaned hold",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C311",
+    "ticket": "B01",
+    "given": "One million rows and one percent pending",
+    "when": "Analyze and explain bounded due and unpublished scans",
+    "expect": "Record partial index plan and buffers on selective scopes",
+    "forbid": "Scan proportional to historical backlog",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C312",
+    "ticket": "B04",
+    "given": "145 held, 175 billed and duplicate receipt",
+    "when": "Crash after evidence commit and replay",
+    "expect": "One liability, 30 excess and route fenced",
+    "forbid": "Unrecorded charge or raised cap",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C313",
+    "ticket": "B04",
+    "given": "Open quarantine with authentic receipt",
+    "when": "Attempt self approval then resolve independently",
+    "expect": "Post 145 and record external 30 exactly once",
+    "forbid": "Second charge or cleared evidence",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C314",
+    "ticket": "B01",
+    "given": "Fresh owner and isolated client roles",
+    "when": "Compare every column privilege and attempt forbidden updates",
+    "expect": "Exact role sets and unchanged rows on rejection",
+    "forbid": "Unlisted write grant",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C315",
+    "ticket": "B01",
+    "given": "Two connections and one policy",
+    "when": "Pause before admission, commit revocation, then resume",
+    "expect": "Fresh head unavailable for use and zero dispatches",
+    "forbid": "Stale cached permit",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C316",
+    "ticket": "B04",
+    "given": "Requested session with committed completion",
+    "when": "Redeliver completion after cancellation and retry request",
+    "expect": "One session and stale result recorded without advance",
+    "forbid": "Second session or revived case",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C317",
+    "ticket": "B03",
+    "given": "Agent has completed while reducer is stopped",
+    "when": "Read case then deliver next event twice",
+    "expect": "Observe 2/1 then 3/3 with one result",
+    "forbid": "Skipping an unapplied row",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C318",
+    "ticket": "B01",
+    "given": "Two administrators read version one",
+    "when": "First updates and second submits expectedVersion one",
+    "expect": "Second gets 409 stale_version and can reread version two",
+    "forbid": "Blind overwrite",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C319",
+    "ticket": "B05",
+    "given": "Timeline viewer lacks journal permission",
+    "when": "Read timeline, journal and audit",
+    "expect": "Redacted timeline and two 403 responses on visible scope",
+    "forbid": "Hidden prompts or evidence bytes",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C320",
+    "ticket": "B02",
+    "given": "Two tasks share a due time",
+    "when": "Page by one, change filter then revoke viewer",
+    "expect": "Stable tie order, malformed cursor on changed filter and denied replay",
+    "forbid": "Cross-viewer continuation",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C321",
+    "ticket": "B01",
+    "given": "One case with PR-2026-001",
+    "when": "Submit a second ID with same key then search exact key",
+    "expect": "Reject duplicate and find original case only",
+    "forbid": "Case folding or discarded separators",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C322",
+    "ticket": "B01",
+    "given": "Input validity ends at receipt time",
+    "when": "Insert input and count T16 owners",
+    "expect": "SQLSTATE 23514 and exactly B02 owns T16",
+    "forbid": "Expired row or double evidence credit",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C323",
+    "ticket": "B02",
+    "given": "John has a live seat",
+    "when": "Self-delegate then delegate to Jane and attempt return chain",
+    "expect": "Only John to Jane succeeds",
+    "forbid": "One actor occupies conflicting seats",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C324",
+    "ticket": "B05",
+    "given": "One hot and 99 idle scopes become eligible",
+    "when": "Keep hot queue full for ten rounds",
+    "expect": "Every eligible scope visited per round with capped quantum",
+    "forbid": "Hot scope takes two turns before cold visit",
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "C325",
+    "ticket": "B05",
+    "given": "Shared parent with 1000 then 10000 cases",
+    "when": "Kill a scheduler and restart metering at commit boundary",
+    "expect": "Compare journal to receipts, counters, lock waits and thresholds",
+    "forbid": "Unbounded queue growth or duplicate spend",
+    "evidence": "NOT_RUN"
+  }
+]

@@ -1,0 +1,64 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 1000,
+      "actor": "issuer",
+      "action": "revokeApprovalKey",
+      "payloadRef": "#/payloads/p3",
+      "order": 3
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "begin",
+      "payloadRef": "#/payloads/p4",
+      "order": 4
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "r",
+      "release": "examples/publish-release.json",
+      "input": "examples/publish-inputs.json",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "publish",
+      "dispatch": "dp",
+      "session": "sp",
+      "epoch": 1
+    },
+    "p3": {
+      "source": "examples/signed-approval.json"
+    },
+    "p4": {
+      "source": "examples/publish-begin-rpc.json"
+    }
+  },
+  "eventIds": [
+    "publishrevoked1",
+    "publishrevoked2",
+    "publishrevoked3",
+    "publishrevoked4",
+    "publishrevoked5",
+    "publishrevoked6",
+    "publishrevoked7",
+    "publishrevoked8"
+  ]
+}

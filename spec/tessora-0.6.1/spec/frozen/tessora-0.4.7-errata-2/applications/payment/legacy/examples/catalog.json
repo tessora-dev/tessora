@@ -1,0 +1,94 @@
+{
+  "count@1.0.0": {
+    "uses": "count@1.0.0",
+    "inputs": {
+      "text": "Text"
+    },
+    "outputs": {
+      "count": "Count"
+    },
+    "pool": "count",
+    "region": "tw",
+    "trust": "internal",
+    "repository": "example.invalid/count",
+    "image": "sha256:cc3ec73cd71163b2b0ee5faeb2a908226ac15c35c7207d9a626e63ccc47f0ffa",
+    "signer": "publisher",
+    "sbom": "sha256:86a07ebfc770e4565d321185cbe57b047539f50e489075729425c03c1f0ae8bd",
+    "policy": "sha256:1db72c92ec1f6162ed6dffb1049cf4f737bea94a053b6b6c17d0509301896de2",
+    "permissions": [
+      "count.execute"
+    ],
+    "resources": {
+      "cpuMilli": 250,
+      "memoryBytes": 134217728,
+      "gpu": 0,
+      "slots": 1
+    },
+    "effect": "pure",
+    "approval": false,
+    "reconcile": false,
+    "replay": "recorded"
+  },
+  "echo@1.0.0": {
+    "uses": "echo@1.0.0",
+    "inputs": {
+      "text": "Text"
+    },
+    "outputs": {
+      "text": "Text"
+    },
+    "pool": "echo",
+    "region": "tw",
+    "trust": "internal",
+    "repository": "example.invalid/echo",
+    "image": "sha256:2cce4a684da298d953ede42c2ef22466c79e4da41233c3698511e994db021d4e",
+    "signer": "publisher",
+    "sbom": "sha256:86a07ebfc770e4565d321185cbe57b047539f50e489075729425c03c1f0ae8bd",
+    "policy": "sha256:1db72c92ec1f6162ed6dffb1049cf4f737bea94a053b6b6c17d0509301896de2",
+    "permissions": [
+      "echo.execute"
+    ],
+    "resources": {
+      "cpuMilli": 250,
+      "memoryBytes": 134217728,
+      "gpu": 0,
+      "slots": 1
+    },
+    "effect": "pure",
+    "approval": false,
+    "reconcile": false,
+    "replay": "recorded"
+  },
+  "pay@1.0.0": {
+    "uses": "pay@1.0.0",
+    "inputs": {
+      "intent": "PaymentIntent"
+    },
+    "outputs": {
+      "receipt": "Token"
+    },
+    "pool": "pay",
+    "region": "tw",
+    "trust": "finance",
+    "repository": "example.invalid/pay",
+    "image": "sha256:08ff0df794e6bfb3eccfdc70bcd6c8b8c5e2b1afd6abdb73cc4cc62fd95a7ce9",
+    "signer": "publisher",
+    "sbom": "sha256:86a07ebfc770e4565d321185cbe57b047539f50e489075729425c03c1f0ae8bd",
+    "policy": "sha256:1db72c92ec1f6162ed6dffb1049cf4f737bea94a053b6b6c17d0509301896de2",
+    "permissions": [
+      "pay.execute"
+    ],
+    "resources": {
+      "cpuMilli": 250,
+      "memoryBytes": 134217728,
+      "gpu": 0,
+      "slots": 1
+    },
+    "effect": "financial",
+    "approval": true,
+    "reconcile": true,
+    "replay": "forbidden",
+    "action": "payment.execute",
+    "authority": "erp"
+  }
+}

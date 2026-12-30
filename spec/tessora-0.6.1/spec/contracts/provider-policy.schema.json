@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "model": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "region": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "training": {
+      "const": false
+    },
+    "maxRetentionDays": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30
+    },
+    "lookup": {
+      "type": "boolean"
+    },
+    "preflightLimit": {
+      "type": "boolean"
+    },
+    "revocationGeneration": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "idempotency": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "model",
+    "region",
+    "training",
+    "maxRetentionDays",
+    "lookup",
+    "preflightLimit",
+    "revocationGeneration",
+    "idempotency"
+  ],
+  "additionalProperties": false
+}

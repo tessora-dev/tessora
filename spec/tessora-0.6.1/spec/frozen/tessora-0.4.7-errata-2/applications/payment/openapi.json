@@ -1,0 +1,121 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Payment reference ingress",
+    "version": "0.4.7"
+  },
+  "components": {
+    "securitySchemes": {
+      "peer": {
+        "type": "mutualTLS"
+      },
+      "identity": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "peer": [],
+      "identity": []
+    }
+  ],
+  "paths": {
+    "/accounts/revisions": {
+      "post": {
+        "operationId": "publishAccount",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "tenant": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "namespace": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "account": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "beneficiary": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "vaultRef": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "REVOKED"
+                    ]
+                  }
+                },
+                "required": [
+                  "tenant",
+                  "namespace",
+                  "account",
+                  "revision",
+                  "beneficiary",
+                  "vaultRef",
+                  "state"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Stored once, exact replay returns the same response"
+          },
+          "400": {
+            "description": "Malformed"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Scope or permission denied"
+          },
+          "409": {
+            "description": "Stale revision or key conflict"
+          },
+          "422": {
+            "description": "Semantic error"
+          },
+          "503": {
+            "description": "Retry using the same key"
+          }
+        },
+        "x-permission": "payment.publish"
+      }
+    }
+  }
+}

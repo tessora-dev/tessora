@@ -1,0 +1,15 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "dispatch": "d",
+  "task": "count",
+  "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+  "messageId": "w",
+  "run": "r",
+  "pool": "count",
+  "capability": "sha256:82ad0d1d2a31bf41b4c62d3202b75789aefcc0c54d55bf34287313bceaea631e",
+  "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+  "deadline": "2026-12-19T00:05:00Z",
+  "executionClass": "cpu",
+  "deploymentRevision": 1
+}

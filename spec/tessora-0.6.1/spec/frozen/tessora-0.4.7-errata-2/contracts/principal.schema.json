@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "tenant": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "issuer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "audience": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "human",
+        "service",
+        "worker",
+        "agent",
+        "external"
+      ]
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}(?:[.][a-z][a-z0-9_-]{0,62})*$"
+      },
+      "maxItems": 10000,
+      "uniqueItems": true
+    },
+    "expires": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+      "format": "date-time",
+      "not": {
+        "pattern": "^0000-"
+      }
+    }
+  },
+  "required": [
+    "tenant",
+    "namespace",
+    "subject",
+    "issuer",
+    "audience",
+    "kind",
+    "permissions",
+    "expires"
+  ],
+  "additionalProperties": false,
+  "description": "Server-derived request projection after authentication, identity binding, membership resolution and authorization. Never a client credential."
+}

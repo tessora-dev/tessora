@@ -1,0 +1,12 @@
+{
+  "key": "sha256:7a797c80afa28a07e53df7428a12fb892328129a0f58dd5710661b4327023d32",
+  "session": "s1",
+  "turn": 1,
+  "budget": "child",
+  "inputCap": 80,
+  "outputCap": 20,
+  "microUSD": 145,
+  "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+  "context": "sha256:854435430e1b4794ee6f1834d8a88af185e049414c238832cbd97e5c383d1233",
+  "expires": "2026-12-19T00:02:00Z"
+}

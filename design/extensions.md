@@ -1,5 +1,7 @@
 # M2 and M3 implementation contracts
 
+> **Status · Baseline · M2 and M3 contracts for the `wf/v1` line.** The worker registration over HTTP described under SDK behavior was never implemented and is replaced in the target by NATS RPC `register`, `advertise` and `drain`. See [transport](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md), the [0.6.0 profiles](../spec/README.md) and [implementation status](../docs/implementation-status.md).
+
 These records extend kernel.sql in new migrations. Retain tenant and namespace in all scoped primary keys, references, query predicates and row-level policies. Cross-namespace access goes through a checked export grant. The symbol U identifies an additional unique constraint. Timestamps are timestamptz and revisions are positive bigint values.
 
 ## Required persistent records

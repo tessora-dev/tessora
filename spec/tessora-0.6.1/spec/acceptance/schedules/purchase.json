@@ -1,0 +1,342 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "bob",
+    "action": "submit",
+    "subject": "pr1",
+    "args": {
+      "input": "sha256:bcd6cea07044fe5b4071431d2e8bc92b8c7b022b8a5f433de62fde84de3db345",
+      "revision": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "inspector",
+    "action": "report",
+    "subject": "check",
+    "args": {
+      "result": "complete"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "actor": "john",
+    "action": "complete_task",
+    "subject": "manager",
+    "args": {
+      "target": "sha256:bcd6cea07044fe5b4071431d2e8bc92b8c7b022b8a5f433de62fde84de3db345",
+      "revision": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "actor": "may",
+    "action": "complete_task",
+    "subject": "source",
+    "args": {
+      "target": "sha256:bcd6cea07044fe5b4071431d2e8bc92b8c7b022b8a5f433de62fde84de3db345",
+      "revision": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 5,
+    "at": "2026-12-19T00:00:05Z",
+    "actor": "effect",
+    "action": "rfq_open",
+    "subject": "rfq",
+    "args": {
+      "invited": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 6,
+    "at": "2026-12-19T00:00:06Z",
+    "actor": "vendor-a",
+    "action": "offer",
+    "subject": "freeze",
+    "args": {
+      "vendor": "a",
+      "bid": "sha256:8c39fd1098b3d5acd526023f4919b224c8b418ba0fa713ce1bc0c54007a31aa2"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 7,
+    "at": "2026-12-19T00:00:07Z",
+    "actor": "vendor-b",
+    "action": "offer",
+    "subject": "freeze",
+    "args": {
+      "vendor": "b",
+      "bid": "sha256:24a420bb43c46e1ba39f2acb88e60bc3649064fdef7d828fac22a8be6d59fc05"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 8,
+    "at": "2026-12-19T00:00:08Z",
+    "actor": "vendor-c",
+    "action": "offer",
+    "subject": "freeze",
+    "args": {
+      "vendor": "c",
+      "bid": "sha256:3b43b117ba396d6ac39a038cab0b7aa9b4c68a9c6679e90d685128e38c6ff827"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 9,
+    "at": "2026-12-19T00:00:09Z",
+    "actor": "sourcing",
+    "action": "close",
+    "subject": "freeze",
+    "args": {
+      "snapshot": "sha256:83c47303c07a2b37e0dfacb02b820365aabb1b391d819cc0653693e871cb432f"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 10,
+    "at": "2026-12-19T00:00:10Z",
+    "actor": "ai",
+    "action": "assess_bid",
+    "subject": "reviews",
+    "args": {
+      "vendor": "a",
+      "bid": "sha256:8c39fd1098b3d5acd526023f4919b224c8b418ba0fa713ce1bc0c54007a31aa2",
+      "reviewer": "ai",
+      "outcome": "eligible"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 11,
+    "at": "2026-12-19T00:00:10Z",
+    "actor": "may",
+    "action": "assess_bid",
+    "subject": "reviews",
+    "args": {
+      "vendor": "a",
+      "bid": "sha256:8c39fd1098b3d5acd526023f4919b224c8b418ba0fa713ce1bc0c54007a31aa2",
+      "reviewer": "may",
+      "outcome": "eligible"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 12,
+    "at": "2026-12-19T00:00:10Z",
+    "actor": "ai",
+    "action": "assess_bid",
+    "subject": "reviews",
+    "args": {
+      "vendor": "b",
+      "bid": "sha256:24a420bb43c46e1ba39f2acb88e60bc3649064fdef7d828fac22a8be6d59fc05",
+      "reviewer": "ai",
+      "outcome": "eligible"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 13,
+    "at": "2026-12-19T00:00:10Z",
+    "actor": "may",
+    "action": "assess_bid",
+    "subject": "reviews",
+    "args": {
+      "vendor": "b",
+      "bid": "sha256:24a420bb43c46e1ba39f2acb88e60bc3649064fdef7d828fac22a8be6d59fc05",
+      "reviewer": "may",
+      "outcome": "eligible"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 14,
+    "at": "2026-12-19T00:00:10Z",
+    "actor": "ai",
+    "action": "assess_bid",
+    "subject": "reviews",
+    "args": {
+      "vendor": "c",
+      "bid": "sha256:3b43b117ba396d6ac39a038cab0b7aa9b4c68a9c6679e90d685128e38c6ff827",
+      "reviewer": "ai",
+      "outcome": "eligible"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 15,
+    "at": "2026-12-19T00:00:10Z",
+    "actor": "may",
+    "action": "assess_bid",
+    "subject": "reviews",
+    "args": {
+      "vendor": "c",
+      "bid": "sha256:3b43b117ba396d6ac39a038cab0b7aa9b4c68a9c6679e90d685128e38c6ff827",
+      "reviewer": "may",
+      "outcome": "eligible"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 16,
+    "at": "2026-12-19T00:00:11Z",
+    "actor": "coordinator",
+    "action": "rank",
+    "subject": "compare",
+    "args": {
+      "comparison": "sha256:882ca18d471a4b9e3c15204f3280481c6acb5cb07d4bc4c40aeed83108b2efaa"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 17,
+    "at": "2026-12-19T00:00:12Z",
+    "actor": "may",
+    "action": "recommend",
+    "subject": "recommend",
+    "args": {
+      "target": "sha256:882ca18d471a4b9e3c15204f3280481c6acb5cb07d4bc4c40aeed83108b2efaa",
+      "revision": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 18,
+    "at": "2026-12-19T00:00:13Z",
+    "actor": "coordinator",
+    "action": "evaluate",
+    "subject": "tier",
+    "args": {
+      "table": "sha256:d11272e92acfcbde4d2c7af03a4d59d34750599933ce39b1272ac241d31e5d3c",
+      "input": "sha256:9bbb43b87d604f89874e1b6d9311d866698081d7d5ce35f261d1502c9a6841d6",
+      "matches": [
+        "large"
+      ],
+      "outputs": [
+        "executive"
+      ],
+      "engine": "interval-1"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 19,
+    "at": "2026-12-19T00:00:14Z",
+    "actor": "alex",
+    "action": "complete_task",
+    "subject": "executive",
+    "args": {
+      "target": "sha256:882ca18d471a4b9e3c15204f3280481c6acb5cb07d4bc4c40aeed83108b2efaa",
+      "revision": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 20,
+    "at": "2026-12-19T00:00:15Z",
+    "actor": "effect",
+    "action": "order",
+    "subject": "order",
+    "args": {
+      "po": "sha256:5527f792be84ca4307f08ab0d923d1aa692199d1189f2e38791fe83aad5028f0"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 21,
+    "at": "2026-12-19T00:00:16Z",
+    "actor": "lee",
+    "action": "receive",
+    "subject": "delivery",
+    "args": {
+      "delivery": "sha256:db4f30012490a5602ec3fca63a31582a14b8d4f8195a7bf165e36f6d621fab52"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 22,
+    "at": "2026-12-19T00:00:17Z",
+    "actor": "matcher",
+    "action": "dispute",
+    "subject": "match",
+    "args": {
+      "invoice": "sha256:63bbed73787e3b546cd6b5cbe390437262d690f900c971c4214def4942b8fc45",
+      "generation": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 23,
+    "at": "2026-12-19T00:00:17Z",
+    "actor": "vendor-a",
+    "action": "notify",
+    "subject": "match",
+    "args": {
+      "name": "invoice_matched"
+    },
+    "expected": "denied"
+  },
+  {
+    "order": 24,
+    "at": "2026-12-19T00:00:18Z",
+    "actor": "matcher",
+    "action": "verify",
+    "subject": "match",
+    "args": {
+      "generation": 2,
+      "assertion": "sha256:e8f04ed44c5f38095f5306b147c193117b3f405e70754455c9d2f0088fadf46f",
+      "target": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 25,
+    "at": "2026-12-19T00:00:19Z",
+    "actor": "carol",
+    "action": "complete_task",
+    "subject": "finance",
+    "args": {
+      "target": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+      "revision": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 26,
+    "at": "2026-12-19T00:00:20Z",
+    "actor": "effect",
+    "action": "commit_drop",
+    "subject": "pay",
+    "args": {
+      "intent": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 27,
+    "at": "2026-12-19T00:00:21Z",
+    "actor": "effect",
+    "action": "lookup",
+    "subject": "pay",
+    "args": {
+      "intent": "sha256:3b7d53571f97daeeb29e60738434d1ee13287f7135eb8fdc0714bd9dc2b8aeb5",
+      "receipt": "paid1"
+    },
+    "expected": "ok"
+  }
+]

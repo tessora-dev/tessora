@@ -1,0 +1,58 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "procurement",
+    "worker": "worker",
+    "instance": "pod1",
+    "session": null,
+    "operation": "register",
+    "requestId": "req1",
+    "issuedAt": "2026-12-19T00:00:00Z",
+    "expires": "2026-12-19T00:00:05Z",
+    "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+    "manifest": "sha256:c9ca367e1a027d8d0eebf743dbaf0124ab7f42b3e5a56392051ef5274c46d6f3",
+    "path": {},
+    "body": {
+      "worker": "worker",
+      "instance": "pod1",
+      "region": "tw",
+      "trust": "internal",
+      "capacity": {
+        "cpuMilli": 500,
+        "memoryBytes": 268435456,
+        "gpu": 0,
+        "slots": 2
+      },
+      "handlers": [
+        {
+          "implementation": "sha256:72332f49c2e51a0182c2ad7deca27425eda53c2d046577047252fb6373e57d59",
+          "image": "sha256:cc3ec73cd71163b2b0ee5faeb2a908226ac15c35c7207d9a626e63ccc47f0ffa",
+          "pool": "count",
+          "executionClass": "cpu",
+          "concurrency": 2
+        }
+      ],
+      "attestation": "sha256:179727b4c311d6774238e98b96933182de4a7e8a1767aaa6d6fe2e495495471e",
+      "protocol": {
+        "major": 1,
+        "minor": 2,
+        "minimumMinor": 2,
+        "required": [
+          "signed_rpc",
+          "call_cas",
+          "worker_sets"
+        ],
+        "supported": [
+          "signed_rpc",
+          "call_cas",
+          "upload_parts",
+          "worker_sets"
+        ],
+        "manifest": "sha256:c9ca367e1a027d8d0eebf743dbaf0124ab7f42b3e5a56392051ef5274c46d6f3"
+      },
+      "setDigest": "sha256:29f328342648a1f0c9468cda9a4151e742655c9913ea2b282e275fbcd6feb862"
+    },
+    "grant": null
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtcnVudGltZS1yZXBseSIsInR5cCI6InJ1bnRpbWUtcnBjIn0..85C6qEBcsX41w9e9O31pifuG2315ehCxQ4ft_11HurwdOIM2tQ-OJg6hG_kZMRGfByr8PF76tGbXnGCyP6r0DQ"
+}

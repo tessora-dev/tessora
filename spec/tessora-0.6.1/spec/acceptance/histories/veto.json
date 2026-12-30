@@ -1,0 +1,70 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "QuorumOpened",
+    "actor": "coordinator",
+    "subject": "gate2",
+    "body": {
+      "seats": [
+        "john",
+        "jane",
+        "alex"
+      ],
+      "quorum": 2,
+      "veto": [
+        "alex"
+      ]
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "kind": "VoteRecorded",
+    "actor": "john",
+    "subject": "gate2",
+    "body": {
+      "version": 2,
+      "decision": "approve",
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+    },
+    "previous": "sha256:f6cccd1afab7cc57747d8fe590cc82747f4e2cdb62224aed19a77f87aadb0671"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:04Z",
+    "kind": "VoteRecorded",
+    "actor": "alex",
+    "subject": "gate2",
+    "body": {
+      "version": 3,
+      "decision": "reject",
+      "target": "sha256:8dd8152c9e05826e216e624f470066a1327253a6e752a34a378bbc863a2330d3"
+    },
+    "previous": "sha256:3f6246e2af007dcd62005311532b13b2b5486db992772ed0102816178c7c5ec3"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 4,
+    "at": "2026-12-19T00:00:04Z",
+    "kind": "TaskRejected",
+    "actor": "coordinator",
+    "subject": "gate2",
+    "body": {
+      "reason": "veto"
+    },
+    "previous": "sha256:1260a3ac5d87382ce8db7c65d2171a08d55248ea94131d5ef78a17a06f2c469c"
+  }
+]

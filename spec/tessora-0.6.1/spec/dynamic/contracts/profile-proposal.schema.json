@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "parent": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "profile": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "authority": {
+      "type": "string",
+      "enum": [
+        "none"
+      ]
+    }
+  },
+  "required": [
+    "parent",
+    "profile",
+    "scope",
+    "authority"
+  ],
+  "additionalProperties": false
+}

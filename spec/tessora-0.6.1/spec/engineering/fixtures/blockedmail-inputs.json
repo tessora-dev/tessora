@@ -1,0 +1,62 @@
+[
+  {
+    "order": 1,
+    "action": "submit",
+    "inputs": [
+      "/parent",
+      "/boundary",
+      "/admission"
+    ]
+  },
+  {
+    "order": 2,
+    "action": "spawn",
+    "inputs": [
+      "/branches/0",
+      "/branches/1",
+      "/branches/2"
+    ]
+  },
+  {
+    "order": 3,
+    "action": "collect",
+    "inputs": [
+      "/branches/0/report",
+      "/branches/1/report",
+      "/branches/2/report"
+    ]
+  },
+  {
+    "order": 4,
+    "action": "merge",
+    "inputs": [
+      "/revision",
+      "/revisedBoundary",
+      "/revisedAdmission",
+      "/workflowRelease",
+      "/mergeInput",
+      "/summary"
+    ]
+  },
+  {
+    "order": 5,
+    "action": "revoke",
+    "inputs": [
+      "/revisedAdmission"
+    ]
+  },
+  {
+    "order": 6,
+    "action": "send",
+    "inputs": [
+      "/send"
+    ]
+  },
+  {
+    "order": 7,
+    "action": "close",
+    "inputs": [
+      "/revisedAdmission"
+    ]
+  }
+]

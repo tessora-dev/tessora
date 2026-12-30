@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "protocol": {
+      "type": "string",
+      "enum": [
+        "mcp",
+        "a2a"
+      ]
+    },
+    "server": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "remoteName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96
+    },
+    "descriptor": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "observed": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "trust": {
+      "type": "string",
+      "enum": [
+        "untrusted"
+      ]
+    }
+  },
+  "required": [
+    "protocol",
+    "server",
+    "revision",
+    "remoteName",
+    "descriptor",
+    "observed",
+    "trust"
+  ],
+  "additionalProperties": false
+}

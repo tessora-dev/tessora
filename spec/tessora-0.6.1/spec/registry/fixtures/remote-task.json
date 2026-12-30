@@ -1,0 +1,9 @@
+{
+  "server": "vendor",
+  "adapter": "sha256:59b27743782df9bf5dcf62f6a38c378df0200c68e4391dc273222bacd431ab9a",
+  "context": "ctx1",
+  "remoteTask": "remote1",
+  "activation": "sha256:ef8e28b423898f8758e892c7560dc60a48fb1448a15a289325379db35d27231e",
+  "status": "unknown",
+  "evidence": "sha256:6f05504f2f99b70fca1854b82ac1e3d904653c88d1a75d47354353b8c6afe526"
+}

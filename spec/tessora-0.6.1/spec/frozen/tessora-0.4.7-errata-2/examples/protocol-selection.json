@@ -1,0 +1,12 @@
+{
+  "major": 1,
+  "minor": 3,
+  "enabled": [
+    "signed_rpc",
+    "call_cas",
+    "upload_parts",
+    "worker_sets",
+    "pulse_sequence"
+  ],
+  "offerDigest": "sha256:3775a28f7fd1dcc85d75b27870c36fbe534ba7f0674320cefa0a315de8309104"
+}

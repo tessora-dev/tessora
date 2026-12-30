@@ -1,0 +1,247 @@
+[
+  {
+    "role": "m2_registry",
+    "table": "releases",
+    "mutation": "REVOKED to PUBLISHED",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_registry",
+    "table": "deployments",
+    "mutation": "1 to 7",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "journal",
+    "mutation": "seq 1 to 5",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "journal",
+    "mutation": "correct seq with wrong previous",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "cases",
+    "mutation": "COMPLETED to OPEN with lowered version",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "votes",
+    "mutation": "digest differs from locked task",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "tasks",
+    "mutation": "APPROVED to OPEN",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "inputs",
+    "mutation": "clear consumed",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "timers",
+    "mutation": "clear fired",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "bridges",
+    "mutation": "replace bound run",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_agent",
+    "table": "turns",
+    "mutation": "ordinal 41 after 1",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_agent",
+    "table": "turns",
+    "mutation": "OBSERVED to HELD",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_agent",
+    "table": "checkpoints",
+    "mutation": "previous digest mismatch",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_agent",
+    "table": "sessions",
+    "mutation": "epoch 5 to 1",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_agent",
+    "table": "journal",
+    "mutation": "insert TaskApproved as john",
+    "sqlstate": "42501",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "outbox",
+    "mutation": "clear sent_at",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_agent",
+    "table": "budgets",
+    "mutation": "create unlimited root",
+    "sqlstate": "42501",
+    "unchanged": true
+  },
+  {
+    "role": "m2_funding",
+    "table": "budgets",
+    "mutation": "create child over parent",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_metering",
+    "table": "budgets",
+    "mutation": "decrease spent without posting",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_agent",
+    "table": "budgets",
+    "mutation": "update used_tokens",
+    "sqlstate": "42501",
+    "unchanged": true
+  },
+  {
+    "role": "m2_funding",
+    "table": "budgets",
+    "mutation": "change parent",
+    "sqlstate": "42501",
+    "unchanged": true
+  },
+  {
+    "role": "m2_registry",
+    "table": "scope_directory",
+    "mutation": "active_to_disabled",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_registry",
+    "table": "scope_directory",
+    "mutation": "skipped_generation",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_registry",
+    "table": "scope_directory",
+    "mutation": "foreign_scope",
+    "sqlstate": "42501",
+    "unchanged": true
+  },
+  {
+    "role": "m2_directory",
+    "table": "cases",
+    "mutation": "read",
+    "sqlstate": "42501",
+    "unchanged": true
+  },
+  {
+    "role": "m2_directory",
+    "table": "scope_directory",
+    "mutation": "edit_shard",
+    "sqlstate": "42501",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "watermarks",
+    "mutation": "gap",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "inputs",
+    "mutation": "expires_at_received",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_case",
+    "table": "delegations",
+    "mutation": "self",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_agent",
+    "table": "budget_liabilities",
+    "mutation": "mint_liability",
+    "sqlstate": "42501",
+    "unchanged": true
+  },
+  {
+    "role": "m2_metering",
+    "table": "postings",
+    "mutation": "settle_before_acceptance",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_metering",
+    "table": "liability_events",
+    "mutation": "skip_quarantine",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_metering",
+    "table": "liability_events",
+    "mutation": "reporter_accepts",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_metering",
+    "table": "liability_events",
+    "mutation": "settled_without_posting",
+    "sqlstate": "23514",
+    "unchanged": true
+  },
+  {
+    "role": "m2_metering",
+    "table": "liability_events",
+    "mutation": "reopen_settled",
+    "sqlstate": "23514",
+    "unchanged": true
+  }
+]

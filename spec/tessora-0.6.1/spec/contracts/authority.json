@@ -1,0 +1,302 @@
+[
+  {
+    "operation": "compile",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/drafts/compile",
+    "request": "authoring",
+    "response": "case-ir",
+    "x-principal": "human",
+    "x-permission": "m2.compile",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "publish",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/releases",
+    "request": "signed-release",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.publish",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "deploy",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/deployments",
+    "request": "deployment",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.deploy",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "start",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases",
+    "request": "case-start",
+    "response": "receipt",
+    "x-principal": "both",
+    "x-permission": "m2.start",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "browse",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases",
+    "request": null,
+    "response": "case-page",
+    "x-principal": "both",
+    "x-permission": "m2.browse",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "case_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}",
+    "request": null,
+    "response": "case-view",
+    "x-principal": "both",
+    "x-permission": "m2.case_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "case_command",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/commands",
+    "request": "case-command",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.case_command",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "signal",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/signals",
+    "request": "signal",
+    "response": "receipt",
+    "x-principal": "both",
+    "x-permission": "m2.signal",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "assert_fact",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/assertions",
+    "request": "signed-assertion",
+    "response": "receipt",
+    "x-principal": "service",
+    "x-permission": "m2.assert_fact",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "inbox",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/tasks",
+    "request": null,
+    "response": "task-page",
+    "x-principal": "human",
+    "x-permission": "m2.inbox",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "task_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}",
+    "request": null,
+    "response": "task",
+    "x-principal": "human",
+    "x-permission": "m2.task_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "task_command",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/tasks/{task}/commands",
+    "request": "task-command",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.task_command",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "evaluate",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/decisions/evaluate",
+    "request": "decision-input",
+    "response": "decision-result",
+    "x-principal": "both",
+    "x-permission": "m2.evaluate",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "session_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/sessions/{session}",
+    "request": null,
+    "response": "session",
+    "x-principal": "both",
+    "x-permission": "m2.session_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "session_command",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/sessions/{session}/commands",
+    "request": "session-command",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.session_command",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "budget_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/budgets/{budget}",
+    "request": null,
+    "response": "budget",
+    "x-principal": "human",
+    "x-permission": "m2.budget_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "fund",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/budgets",
+    "request": "funding",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.fund",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "govern",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/policies/commands",
+    "request": "policy-command",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.govern",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "policy_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/policies/{policy}",
+    "request": null,
+    "response": "policy-head",
+    "x-principal": "both",
+    "x-permission": "m2.policy_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "release_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/releases/{release}",
+    "request": null,
+    "response": "release-head",
+    "x-principal": "both",
+    "x-permission": "m2.release_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "deployment_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/deployments/{environment}",
+    "request": null,
+    "response": "deployment-head",
+    "x-principal": "both",
+    "x-permission": "m2.deployment_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "journal_read",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/journal",
+    "request": null,
+    "response": "journal-page",
+    "x-principal": "both",
+    "x-permission": "m2.journal_read",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "timeline_read",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/cases/{caseId}/timeline",
+    "request": null,
+    "response": "timeline-page",
+    "x-principal": "both",
+    "x-permission": "m2.timeline_read",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "turns_read",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/sessions/{session}/turns",
+    "request": null,
+    "response": "turn-page",
+    "x-principal": "both",
+    "x-permission": "m2.turns_read",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "postings_read",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/budgets/{budget}/postings",
+    "request": null,
+    "response": "posting-page",
+    "x-principal": "both",
+    "x-permission": "m2.postings_read",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "audit_read",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/audit",
+    "request": null,
+    "response": "audit-page",
+    "x-principal": "both",
+    "x-permission": "m2.audit_read",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "liability_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/liabilities/{liability}",
+    "request": null,
+    "response": "liability",
+    "x-principal": "both",
+    "x-permission": "m2.liability_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "liability_resolve",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/liabilities/{liability}/commands",
+    "request": "liability-resolution",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.liability_resolve",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "scope_get",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/scope",
+    "request": null,
+    "response": "scope-head",
+    "x-principal": "both",
+    "x-permission": "m2.scope_get",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "scope_change",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/scope/commands",
+    "request": "scope-command",
+    "response": "receipt",
+    "x-principal": "human",
+    "x-permission": "m2.scope_change",
+    "x-idempotency": "business"
+  }
+]

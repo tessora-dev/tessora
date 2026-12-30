@@ -1,0 +1,33 @@
+id	given_when	required_observation	fixture_status
+T01	Compile fork with shuffled mapping keys	Identical IR digest and four ready sets	REQUIRES_RUNTIME_EVIDENCE
+T02	Inject unknown binding, sibling reference, type mismatch or cycle	Reject each with source pointer	REQUIRES_RUNTIME_EVIDENCE
+T03	Crash after join commit before response	One output and one continuation after restart	REQUIRES_RUNTIME_EVIDENCE
+T04	Read a run with another namespace identity	No payload, existence or artifact leak	REQUIRES_RUNTIME_EVIDENCE
+T05	Kill worker A and let B claim then submit A result	Only B advances run and A evidence retained	REQUIRES_RUNTIME_EVIDENCE
+T06	Kill consumer after result persistence before ACK	One accepted output, no pending task reclaim	REQUIRES_RUNTIME_EVIDENCE
+T07	Stop broker then database during dispatch	No unsafe claims, eventual outbox drain without lost task	REQUIRES_RUNTIME_EVIDENCE
+T08	Saturate 16 slots and remove required trust zone	No overbooking, no fallback, waiting reason visible	REQUIRES_RUNTIME_EVIDENCE
+T09	Race 100 agents for last 10 USD at 8 USD each	One reservation, repeated settlement debits once	REQUIRES_RUNTIME_EVIDENCE
+T10	Map 10000 shuffled keys then retry an item	Bounded parallelism, stable order, one output per key and one join	REQUIRES_RUNTIME_EVIDENCE
+T11	Generic provider succeeds then worker dies before result publication	One external write by provider key, reconciled receipt	REQUIRES_RUNTIME_EVIDENCE
+T12	Hold result beyond lease and provider lookup inconclusive	UNKNOWN then manual review, no automatic resubmit	REQUIRES_RUNTIME_EVIDENCE
+T13	Send duplicate early signal then activate wait	One consumption, duplicate payload conflict returns 409	REQUIRES_RUNTIME_EVIDENCE
+T14	Repeat command after lost response and then change payload	Original receipt then 409, query emits no event	REQUIRES_RUNTIME_EVIDENCE
+T15	Race two signers and revoke manager before decision	Single winner under valid authority, revoked actor denied	REQUIRES_RUNTIME_EVIDENCE
+T16	Change resource revision after approval	Grant invalidated, execution blocked pending fresh approval	REQUIRES_RUNTIME_EVIDENCE
+T17	Expire delegate during quorum and fire SLA twice	Expired vote denied, one escalation and no auto-approval	REQUIRES_RUNTIME_EVIDENCE
+T18	Test threshold boundaries and three corrections	Correct roles, fourth correction opens incident	BLOCKED_B03_FULL_PROCUREMENT
+T19	Run PR-2026-001 with A B C and unmatched invoice	Award A after six reviews, no payment until match and Carol approval	BLOCKED_B03_FULL_PROCUREMENT
+T20	Crash before tool call 41 after 40 committed observations	Resume at 41 without repeating earlier calls	REQUIRES_RUNTIME_EVIDENCE
+T21	Inject unauthorized tool request or exceed child token cap	No tool action, reason logged, no ancestor overspend	REQUIRES_RUNTIME_EVIDENCE
+T22	Register unsigned worker or revoke pinned image	Reject claim, quarantine revoked deployment and alert	REQUIRES_RUNTIME_EVIDENCE
+T23	Publish incompatible schema under same version	Reject replacement, preserve active lock	REQUIRES_RUNTIME_EVIDENCE
+T24	Publish v2 while v1 waits for signature	v1 semantics retained, live revocation still enforced	REQUIRES_RUNTIME_EVIDENCE
+T25	Migrate with unmatched timer or changed approval	First rejected atomically, second requires reapproval	REQUIRES_RUNTIME_EVIDENCE
+T26	Replay case with external effect and missing fixture	Zero external writes, deterministic missing-fixture diagnostic	REQUIRES_RUNTIME_EVIDENCE
+T27	Backfill historical AI reviews with low budget	Preview, bounded isolated outputs and no live mutation	REQUIRES_RUNTIME_EVIDENCE
+T28	Import n8n code node then edit layout only	Loss report, disabled draft, same semantic digest	REQUIRES_RUNTIME_EVIDENCE
+T29	Execute same signed fixture through all supported SDKs	Equivalent wire output and error mapping	REQUIRES_RUNTIME_EVIDENCE
+T30	Restore DB and broker at distinct checkpoints	Reconcile before enabling writes, no duplicate effects	REQUIRES_RUNTIME_EVIDENCE
+T31	Load burst with delayed ACK and expired grants	Record benchmark, no accepted stale grants or missing joins	REQUIRES_RUNTIME_EVIDENCE
+T32	Trace one case from request to reconciled effect	All six views correlate, no confidential fields in logs	REQUIRES_RUNTIME_EVIDENCE

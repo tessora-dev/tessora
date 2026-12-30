@@ -1,0 +1,8 @@
+{
+  "invocation": "inv1",
+  "epoch": 1,
+  "state": "SUCCEEDED",
+  "output": {
+    "count": 7
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "worker": "publisher1",
+    "instance": "podp",
+    "session": "sp",
+    "operation": "begin",
+    "requestId": "begin1",
+    "issuedAt": "2026-12-19T00:00:00Z",
+    "expires": "2026-12-19T00:00:05Z",
+    "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+    "manifest": "sha256:c8babbecbb2210c910d66abcc167a63873235636da3594cc4576db2ef10c1909",
+    "path": {},
+    "body": {
+      "task": "publish",
+      "epoch": 1,
+      "intent": {
+        "authority": "studio",
+        "subject": "article1",
+        "action": "content.publish",
+        "unit": "edition3",
+        "extension": "sha256:1e5c6d20ec199c543f00098b09ef217f919091c9d5bafa6d321a302de993eb9d",
+        "argumentsDigest": "sha256:33cd69dd7d583611107b2e024ecbbe10ab7eaa8d5658fb565f6ec1922819c919",
+        "precondition": {
+          "resource": "article1",
+          "revision": 3,
+          "binding": "sha256:3ea72e1b8fa04e8d25a8d9cb619e443c057d6b28451caa3dd9b3bc6947aefa58",
+          "requiredState": "ENABLED",
+          "validation": "at_execution"
+        }
+      },
+      "approval": "g1",
+      "assertion": "ev1",
+      "arguments": {
+        "contentRef": "article1",
+        "version": 3
+      }
+    },
+    "grant": {
+      "payload": {
+        "tenant": "company",
+        "namespace": "demo",
+        "task": "publish",
+        "dispatch": "dp",
+        "pool": "publish",
+        "capability": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+        "release": "sha256:91dfb2a8dbdd6d253a39c25033525b6594b0d766bbff55456346287670e8098f",
+        "worker": "publisher1",
+        "issuer": "kernel",
+        "epoch": 1,
+        "artifacts": [],
+        "expires": "2026-12-19T00:10:00Z",
+        "instance": "podp",
+        "session": "sp"
+      },
+      "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtdGFzay1ncmFudCIsInR5cCI6InRhc2stZ3JhbnQifQ..ZBDbGcB2e9RclEAkp1EZ6IlkuAtcYqbRTRz-QIaAiUnUTGk_sCuqxzI9gyZRddtNsFfrtEQDJMKQMXm6mYNMBw"
+    }
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtcnVudGltZS1ycGMiLCJ0eXAiOiJydW50aW1lLXJwYyJ9..UhcY4BbuzgRpYBemIyA6C60xtG0IJH0Aa80SkISpiYPpiS6MAyaZRbIdNbq6QhzOU-vBAMkrhdHrYXAV69lqAA"
+}

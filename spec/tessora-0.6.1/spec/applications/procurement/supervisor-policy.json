@@ -1,0 +1,15 @@
+{
+  "id": "supervisor@1.0.0",
+  "role": "supervisor",
+  "resolve": "role",
+  "quorum": 1,
+  "veto": [],
+  "exclude": [
+    "requester",
+    "buyer"
+  ],
+  "delegation": false,
+  "slaSeconds": 3600,
+  "escalateTo": "operator",
+  "form": "sha256:b0d021bfef61e9693d36462f210a595760ddedbfcab6f21ce4750db6f5cc68f1"
+}

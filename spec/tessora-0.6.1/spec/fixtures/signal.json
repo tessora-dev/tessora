@@ -1,0 +1,9 @@
+{
+  "id": "notice1",
+  "node": "wait",
+  "generation": 1,
+  "name": "ready",
+  "correlation": "case1",
+  "payload": "sha256:40ec7f71ea684c8b976e79e8e425f87779e6de57f4821dcfc8066dbcad2defe0",
+  "expires": "2026-12-19T00:10:00Z"
+}

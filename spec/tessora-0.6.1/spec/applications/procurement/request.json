@@ -1,0 +1,9 @@
+{
+  "id": "pr1",
+  "businessKey": "PR-2026-001",
+  "requester": "bob",
+  "amount": 3000000,
+  "unit": "twd",
+  "quantity": 12,
+  "revision": 1
+}

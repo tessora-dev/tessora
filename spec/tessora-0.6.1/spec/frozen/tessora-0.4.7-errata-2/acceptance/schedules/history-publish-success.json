@@ -1,0 +1,85 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "begin",
+      "payloadRef": "#/payloads/p4",
+      "order": 3
+    },
+    {
+      "atMs": 2000,
+      "actor": "provider",
+      "action": "commitReply",
+      "payloadRef": "#/payloads/p5",
+      "order": 4
+    },
+    {
+      "atMs": 6000,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p3",
+      "order": 5
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "r",
+      "release": "examples/publish-release.json",
+      "input": "examples/publish-inputs.json",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "publish",
+      "dispatch": "dp",
+      "session": "sp",
+      "epoch": 1
+    },
+    "p3": {
+      "task": "publish",
+      "epoch": 1,
+      "message": "published",
+      "content": "sha256:cc2e404ced4c51080bf0a4d9a89f9966d79e78affe2a00e9462a6e6d211cb484",
+      "outcome": "success",
+      "source": "examples/publish-result.json"
+    },
+    "p4": {
+      "source": "examples/publish-begin-rpc.json"
+    },
+    "p5": {
+      "source": "examples/operation.json",
+      "receipt": "receipt-001",
+      "output": "examples/publish-output.json"
+    }
+  },
+  "eventIds": [
+    "publishsuccess1",
+    "publishsuccess2",
+    "publishsuccess3",
+    "publishsuccess4",
+    "publishsuccess5",
+    "publishsuccess6",
+    "publishsuccess7",
+    "publishsuccess8",
+    "publishsuccess9",
+    "publishsuccess10",
+    "publishsuccess11",
+    "publishsuccess12"
+  ]
+}

@@ -1,0 +1,445 @@
+{
+  "examples/catalog.json": [
+    "examples/publish-capability.json"
+  ],
+  "examples/publish-capability.json": [
+    "examples/policy.json",
+    "examples/extension-manifest.json"
+  ],
+  "examples/extension-manifest.json": [
+    "examples/input-schema.json",
+    "examples/output-schema.json",
+    "examples/policy.json"
+  ],
+  "examples/signed-extension.json": [
+    "examples/extension-manifest.json"
+  ],
+  "examples/publish-types.json": [
+    "examples/input-schema.json"
+  ],
+  "examples/publish-ir.json": [
+    "examples/publish.yaml",
+    "examples/publish-capability.json",
+    "examples/publish-types.json"
+  ],
+  "examples/defaults-publish.json": [
+    "examples/publish-capability.json"
+  ],
+  "examples/publish-release.json": [
+    "examples/publish-ir.json",
+    "examples/defaults-publish.json",
+    "examples/administrative-ceiling.json",
+    "examples/resource-class.json",
+    "examples/signed-extension.json"
+  ],
+  "examples/publish-work.json": [
+    "examples/publish-release.json",
+    "examples/publish-deployment.json"
+  ],
+  "examples/publish-deployment.json": [
+    "examples/publish-capability.json"
+  ],
+  "examples/publish-manifest.json": [
+    "examples/publish-capability.json"
+  ],
+  "examples/publish-set.json": [
+    "examples/publish-manifest.json"
+  ],
+  "examples/publish-register.json": [
+    "examples/publish-set.json",
+    "examples/publish-deployment.json"
+  ],
+  "examples/publish-session.json": [
+    "examples/publish-register.json"
+  ],
+  "examples/publish-desired.json": [
+    "examples/publish-set.json"
+  ],
+  "examples/publish-enrollment.json": [
+    "examples/publish-register.json"
+  ],
+  "examples/publish-observed.json": [
+    "examples/publish-session.json",
+    "examples/publish-desired.json"
+  ],
+  "examples/publish-advertise.json": [
+    "examples/publish-session.json"
+  ],
+  "examples/publish-grant.json": [
+    "examples/publish-work.json",
+    "examples/publish-session.json"
+  ],
+  "examples/publish-claim.json": [
+    "examples/publish-grant.json",
+    "examples/operation.json",
+    "examples/publish-inputs.json"
+  ],
+  "examples/publish-begin-rpc.json": [
+    "examples/publish-grant.json",
+    "examples/effect-begin.json"
+  ],
+  "examples/publish-result.json": [
+    "examples/publish-claim.json",
+    "examples/publish-output.json"
+  ],
+  "examples/effect-intent.json": [
+    "examples/extension-manifest.json",
+    "examples/publish-inputs.json",
+    "examples/resource-precondition.json"
+  ],
+  "examples/operation.json": [
+    "examples/effect-intent.json"
+  ],
+  "examples/assertion.json": [
+    "examples/effect-intent.json",
+    "examples/input-schema.json"
+  ],
+  "examples/approval.json": [
+    "examples/assertion.json",
+    "examples/operation.json",
+    "examples/policy.json"
+  ],
+  "examples/signed-approval.json": [
+    "examples/approval.json",
+    "examples/assertion.json"
+  ],
+  "examples/effect-begin.json": [
+    "examples/signed-approval.json",
+    "examples/effect-intent.json"
+  ],
+  "examples/effect-event.json": [
+    "examples/operation.json",
+    "examples/effect-begin.json"
+  ],
+  "examples/confirmation.json": [
+    "examples/effect-event.json"
+  ],
+  "examples/publish-recovered-confirmation.json": [
+    "examples/operation.json",
+    "examples/effect-begin.json"
+  ],
+  "examples/protocol-selection.json": [
+    "examples/protocol-offer.json"
+  ],
+  "examples/worker-session.json": [
+    "examples/protocol-selection.json"
+  ],
+  "examples/replica-bindings.json": [
+    "examples/worker-session.json"
+  ],
+  "examples/worker-register.json": [
+    "examples/protocol-offer.json"
+  ],
+  "examples/runtime-rpc.json": [
+    "examples/worker-register.json"
+  ],
+  "examples/runtime-reply.json": [
+    "examples/runtime-rpc.json",
+    "examples/worker-session.json"
+  ],
+  "examples/expired-reply.json": [
+    "examples/runtime-rpc.json"
+  ],
+  "examples/fork-ir.json": [
+    "examples/fork.yaml",
+    "examples/types.json",
+    "examples/catalog.json"
+  ],
+  "examples/fork-release.json": [
+    "examples/fork-ir.json",
+    "examples/defaults-count.json",
+    "examples/defaults-echo.json",
+    "examples/administrative-ceiling.json",
+    "examples/resource-class.json"
+  ],
+  "examples/work.json": [
+    "examples/fork-release.json"
+  ],
+  "examples/task-grant.json": [
+    "examples/work.json"
+  ],
+  "examples/claim-response.json": [
+    "examples/task-grant.json"
+  ],
+  "examples/fork-history-reversed.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/fork-history.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-cancel.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-exhausted.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-loss-exhausted.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-lost.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-partial-failure.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-permanent.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-publish-lost.json": [
+    "examples/publish-begin-rpc.json",
+    "examples/publish-claim.json",
+    "examples/publish-result.json",
+    "examples/publish-recovered-confirmation.json"
+  ],
+  "examples/history-publish-revoked.json": [
+    "examples/publish-begin-rpc.json",
+    "examples/publish-claim.json"
+  ],
+  "examples/history-publish-stale.json": [
+    "examples/publish-begin-rpc.json",
+    "examples/publish-claim.json"
+  ],
+  "examples/history-publish-success.json": [
+    "examples/publish-begin-rpc.json",
+    "examples/publish-claim.json",
+    "examples/publish-result.json",
+    "examples/confirmation.json"
+  ],
+  "examples/history-replacement.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-suspend.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "examples/history-transient.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json"
+  ],
+  "acceptance/schedules/fork-history-reversed.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/fork-history.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-cancel.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-exhausted.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-loss-exhausted.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-lost.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-partial-failure.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-permanent.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-publish-lost.json": [
+    "examples/manual-policy.json",
+    "examples/operation.json",
+    "examples/publish-begin-rpc.json",
+    "examples/publish-inputs.json",
+    "examples/publish-output.json",
+    "examples/publish-recovered-confirmation.json",
+    "examples/publish-release.json",
+    "examples/publish-result.json"
+  ],
+  "acceptance/schedules/history-publish-revoked.json": [
+    "examples/manual-policy.json",
+    "examples/publish-begin-rpc.json",
+    "examples/publish-inputs.json",
+    "examples/publish-release.json",
+    "examples/signed-approval.json"
+  ],
+  "acceptance/schedules/history-publish-stale.json": [
+    "examples/manual-policy.json",
+    "examples/publish-begin-rpc.json",
+    "examples/publish-inputs.json",
+    "examples/publish-release.json"
+  ],
+  "acceptance/schedules/history-publish-success.json": [
+    "examples/manual-policy.json",
+    "examples/operation.json",
+    "examples/publish-begin-rpc.json",
+    "examples/publish-inputs.json",
+    "examples/publish-output.json",
+    "examples/publish-release.json",
+    "examples/publish-result.json"
+  ],
+  "acceptance/schedules/history-replacement.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-suspend.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-transient.json": [
+    "examples/fork-release.json",
+    "examples/inputs.json",
+    "examples/manual-policy.json"
+  ],
+  "acceptance/schedules/history-publish-auto.json": [
+    "examples/operation.json",
+    "examples/publish-begin-rpc.json",
+    "examples/publish-inputs.json",
+    "examples/publish-output.json",
+    "examples/publish-recovered-confirmation.json",
+    "examples/publish-release.json",
+    "examples/publish-result.json",
+    "examples/recovery-policy.json"
+  ],
+  "examples/history-publish-auto.json": [
+    "examples/history-publish-lost.json",
+    "examples/recovery-evidence.json"
+  ],
+  "acceptance/schedules/history-publish-delayed.json": [
+    "examples/adoption-command.json",
+    "examples/manual-policy.json",
+    "examples/operation.json",
+    "examples/publish-begin-rpc.json",
+    "examples/publish-inputs.json",
+    "examples/publish-output.json",
+    "examples/publish-recovered-confirmation.json",
+    "examples/publish-release.json",
+    "examples/publish-result.json"
+  ],
+  "examples/history-publish-delayed.json": [
+    "examples/history-publish-lost.json",
+    "examples/adoption-evidence.json"
+  ],
+  "acceptance/schedules/history-publish-crash.json": [
+    "examples/adoption-command.json",
+    "examples/manual-policy.json",
+    "examples/operation.json",
+    "examples/publish-begin-rpc.json",
+    "examples/publish-inputs.json",
+    "examples/publish-output.json",
+    "examples/publish-recovered-confirmation.json",
+    "examples/publish-release.json",
+    "examples/publish-result.json"
+  ],
+  "examples/history-publish-crash.json": [
+    "examples/history-publish-lost.json",
+    "examples/adoption-evidence.json"
+  ],
+  "acceptance/golden-matrix.json": [
+    "examples/fork-history-reversed.json",
+    "acceptance/schedules/fork-history-reversed.json",
+    "examples/fork-history.json",
+    "acceptance/schedules/fork-history.json",
+    "examples/history-cancel.json",
+    "acceptance/schedules/history-cancel.json",
+    "examples/history-exhausted.json",
+    "acceptance/schedules/history-exhausted.json",
+    "examples/history-loss-exhausted.json",
+    "acceptance/schedules/history-loss-exhausted.json",
+    "examples/history-lost.json",
+    "acceptance/schedules/history-lost.json",
+    "examples/history-partial-failure.json",
+    "acceptance/schedules/history-partial-failure.json",
+    "examples/history-permanent.json",
+    "acceptance/schedules/history-permanent.json",
+    "examples/history-publish-lost.json",
+    "acceptance/schedules/history-publish-lost.json",
+    "examples/history-publish-revoked.json",
+    "acceptance/schedules/history-publish-revoked.json",
+    "examples/history-publish-stale.json",
+    "acceptance/schedules/history-publish-stale.json",
+    "examples/history-publish-success.json",
+    "acceptance/schedules/history-publish-success.json",
+    "examples/history-replacement.json",
+    "acceptance/schedules/history-replacement.json",
+    "examples/history-suspend.json",
+    "acceptance/schedules/history-suspend.json",
+    "examples/history-transient.json",
+    "acceptance/schedules/history-transient.json",
+    "examples/history-publish-auto.json",
+    "acceptance/schedules/history-publish-auto.json",
+    "examples/history-publish-delayed.json",
+    "acceptance/schedules/history-publish-delayed.json",
+    "examples/history-publish-crash.json",
+    "acceptance/schedules/history-publish-crash.json",
+    "examples/history-publish-post-auto-loss.json",
+    "acceptance/schedules/history-publish-post-auto-loss.json"
+  ],
+  "examples/recovery-evidence.json": [
+    "examples/recovery-policy.json",
+    "examples/publish-recovered-confirmation.json",
+    "examples/publish-output.json"
+  ],
+  "examples/adoption-evidence.json": [
+    "examples/manual-policy.json",
+    "examples/publish-recovered-confirmation.json",
+    "examples/publish-output.json"
+  ],
+  "examples/adoption-command.json": [
+    "examples/adoption-evidence.json"
+  ],
+  "examples/observation-log.json": [
+    "acceptance/schedules/history-publish-auto.json",
+    "examples/operation.json"
+  ],
+  "acceptance/schedules/history-publish-post-auto-loss.json": [
+    "examples/recovery-policy.json",
+    "examples/publish-release.json",
+    "examples/publish-inputs.json",
+    "examples/post-auto-command.json",
+    "examples/publish-begin-rpc.json",
+    "examples/operation.json",
+    "examples/publish-output.json",
+    "examples/publish-recovered-confirmation.json",
+    "examples/publish-result.json"
+  ],
+  "examples/history-publish-post-auto-loss.json": [
+    "acceptance/schedules/history-publish-post-auto-loss.json",
+    "examples/recovery-evidence.json",
+    "examples/post-auto-evidence.json",
+    "examples/publish-output.json"
+  ],
+  "examples/post-auto-evidence.json": [
+    "examples/recovery-policy.json",
+    "examples/publish-recovered-confirmation.json",
+    "examples/publish-output.json"
+  ],
+  "examples/post-auto-command.json": [
+    "examples/post-auto-evidence.json"
+  ],
+  "examples/post-auto-observations.json": [
+    "acceptance/schedules/history-publish-post-auto-loss.json",
+    "examples/operation.json"
+  ]
+}

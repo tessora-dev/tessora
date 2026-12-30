@@ -1,0 +1,114 @@
+{
+  "bindings": [
+    {
+      "purpose": "worker-set",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-worker-set",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "XoK7TSaKTEv-x4OCwuUioKjegGhBuW5AJRwLrAU74XQ"
+      }
+    },
+    {
+      "purpose": "runtime-rpc",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-runtime-rpc",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "iXAszujwEFXJjVjrlET5_GWPV9KC2Fi-qFQbM1nj6dw"
+      }
+    },
+    {
+      "purpose": "runtime-reply",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-runtime-reply",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "-GdlMiTmUaXY26Dg0u6Hnw94tRWzifSadsvaONp7JKY"
+      }
+    },
+    {
+      "purpose": "task-grant",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-task-grant",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "tU521l0BHwfEdn9rwDQLjqjvTdG3v-DV68XcT8NbaOE"
+      }
+    },
+    {
+      "purpose": "result",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-result",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "Q4_CEkvdFgL4jEJ2E-ZINUlW9yikI7iQTinJ9ReKXP4"
+      }
+    },
+    {
+      "purpose": "release",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "fixture",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+      }
+    },
+    {
+      "purpose": "runtime-manifest",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-runtime-manifest",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "k8WrYcO7Zvw3sCCjeGx7APl-vJh3RmL2kxP3TEyYnjs"
+      }
+    },
+    {
+      "purpose": "assertion",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-assertion",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "8PNewq3QQkyF9Ng1kSy6z34pXJ22ENvZMLasW8zvms4"
+      }
+    },
+    {
+      "purpose": "approval",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-approval",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "2zzyAXyVPsR63KJCyTz1AHvN5IvQnwdblNikTHBPg8A"
+      }
+    },
+    {
+      "purpose": "fixture-bundle",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "kid": "test-fixture-bundle",
+        "alg": "EdDSA",
+        "use": "sig",
+        "x": "eUqXMGU7d2xc7pA16loFi16We5rUAYiSYyuMJ7N4kik"
+      }
+    }
+  ]
+}

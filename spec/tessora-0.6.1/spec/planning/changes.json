@@ -1,0 +1,308 @@
+[
+  {
+    "id": "D51-01",
+    "review": "C50-01",
+    "change": "Profile pins",
+    "ticket": "B04",
+    "contract": "contracts/budget-profile.schema.json",
+    "case": "C290"
+  },
+  {
+    "id": "D51-02",
+    "review": "C50-01",
+    "change": "Scoped instance creation",
+    "ticket": "B04",
+    "contract": "acceptance/histories/two-cases.json",
+    "case": "C291"
+  },
+  {
+    "id": "D51-03",
+    "review": "C50-01",
+    "change": "Funding periods",
+    "ticket": "B04",
+    "contract": "fixtures/topup.json",
+    "case": "C292"
+  },
+  {
+    "id": "D51-04",
+    "review": "C50-03",
+    "change": "Funding separation",
+    "ticket": "B04",
+    "contract": "storage/050-profile.sql",
+    "case": "C293"
+  },
+  {
+    "id": "D51-05",
+    "review": "C50-03",
+    "change": "Posting journal",
+    "ticket": "B04",
+    "contract": "fixtures/postings.json",
+    "case": "C294"
+  },
+  {
+    "id": "D51-06",
+    "review": "C50-03",
+    "change": "Concurrent envelopes",
+    "ticket": "B04",
+    "contract": "docs/accounting.md",
+    "case": "C295"
+  },
+  {
+    "id": "D51-07",
+    "review": "C50-04",
+    "change": "State and generation",
+    "ticket": "B01",
+    "contract": "storage/050-profile.sql",
+    "case": "C296"
+  },
+  {
+    "id": "D51-08",
+    "review": "C50-04",
+    "change": "Journal authorship",
+    "ticket": "B02",
+    "contract": "acceptance/storage-probes.json",
+    "case": "C297"
+  },
+  {
+    "id": "D51-09",
+    "review": "C50-04",
+    "change": "Task integrity",
+    "ticket": "B02",
+    "contract": "acceptance/storage-probes.json",
+    "case": "C298"
+  },
+  {
+    "id": "D51-10",
+    "review": "C50-04",
+    "change": "Checkpoint fencing",
+    "ticket": "B04",
+    "contract": "acceptance/storage-probes.json",
+    "case": "C299"
+  },
+  {
+    "id": "D51-11",
+    "review": "C50-05",
+    "change": "HTTP diagnostics",
+    "ticket": "B01",
+    "contract": "contracts/errors.json",
+    "case": "C300"
+  },
+  {
+    "id": "D51-12",
+    "review": "C50-06",
+    "change": "Classification",
+    "ticket": "B04",
+    "contract": "fixtures/data-profile.json",
+    "case": "C301"
+  },
+  {
+    "id": "D51-13",
+    "review": "C50-07",
+    "change": "Compiler coverage",
+    "ticket": "B03",
+    "contract": "acceptance/negative.json",
+    "case": "C302"
+  },
+  {
+    "id": "D51-14",
+    "review": "C50-08",
+    "change": "Retention and receipts",
+    "ticket": "B01",
+    "contract": "docs/privacy.md",
+    "case": "C303"
+  },
+  {
+    "id": "D51-15",
+    "review": "C50-01",
+    "change": "Memory selection",
+    "ticket": "B04",
+    "contract": "fixtures/memory-selection.json",
+    "case": "C304"
+  },
+  {
+    "id": "D51-16",
+    "review": "C50-02",
+    "change": "Long case",
+    "ticket": "B03",
+    "contract": "docs/lifecycle.md",
+    "case": "C305"
+  },
+  {
+    "id": "D51-17",
+    "review": "C50-03",
+    "change": "Manual usage evidence",
+    "ticket": "B04",
+    "contract": "acceptance/histories/manual.json",
+    "case": "C306"
+  },
+  {
+    "id": "D51-18",
+    "review": "C50-04",
+    "change": "Evidence map",
+    "ticket": "B05",
+    "contract": "acceptance/counter-definitions.json",
+    "case": "C307"
+  },
+  {
+    "id": "D52-01",
+    "review": "V50-01",
+    "priority": "P1",
+    "change": "Scope directory",
+    "contract": "contracts/scope-head.schema.json",
+    "ticket": "B01",
+    "case": "C308"
+  },
+  {
+    "id": "D52-02",
+    "review": "V50-01",
+    "priority": "P1",
+    "change": "Scoped scheduling",
+    "contract": "contracts/sweep-ticket.schema.json",
+    "ticket": "B01",
+    "case": "C309"
+  },
+  {
+    "id": "D52-03",
+    "review": "V50-01",
+    "priority": "P1",
+    "change": "Lifecycle and repair",
+    "contract": "acceptance/histories/drain.json",
+    "ticket": "B01",
+    "case": "C310"
+  },
+  {
+    "id": "D52-04",
+    "review": "V50-01",
+    "priority": "P2",
+    "change": "Pending indexes",
+    "contract": "storage/050-profile.sql",
+    "ticket": "B01",
+    "case": "C311"
+  },
+  {
+    "id": "D52-05",
+    "review": "V50-02",
+    "priority": "P1",
+    "change": "Liability persistence",
+    "contract": "contracts/liability.schema.json",
+    "ticket": "B04",
+    "case": "C312"
+  },
+  {
+    "id": "D52-06",
+    "review": "V50-02",
+    "priority": "P1",
+    "change": "Liability resolution",
+    "contract": "acceptance/histories/overage.json",
+    "ticket": "B04",
+    "case": "C313"
+  },
+  {
+    "id": "D52-07",
+    "review": "V50-02",
+    "priority": "P1",
+    "change": "Column authority",
+    "contract": "storage/column-authority.json",
+    "ticket": "B01",
+    "case": "C314"
+  },
+  {
+    "id": "D52-08",
+    "review": "V50-03",
+    "priority": "P1",
+    "change": "Revocation barrier",
+    "contract": "acceptance/histories/barrier.json",
+    "ticket": "B01",
+    "case": "C315"
+  },
+  {
+    "id": "D52-09",
+    "review": "V50-03",
+    "priority": "P1",
+    "change": "Case and agent transfer",
+    "contract": "contracts/session-handoff.schema.json",
+    "ticket": "B04",
+    "case": "C316"
+  },
+  {
+    "id": "D52-10",
+    "review": "V50-03",
+    "priority": "P2",
+    "change": "Projection watermark",
+    "contract": "acceptance/histories/handoff.json",
+    "ticket": "B03",
+    "case": "C317"
+  },
+  {
+    "id": "D52-11",
+    "review": "V50-04",
+    "priority": "P1",
+    "change": "Control queries",
+    "contract": "contracts/policy-head.schema.json",
+    "ticket": "B01",
+    "case": "C318"
+  },
+  {
+    "id": "D52-12",
+    "review": "V50-04",
+    "priority": "P2",
+    "change": "Restricted history reads",
+    "contract": "contracts/journal-page.schema.json",
+    "ticket": "B05",
+    "case": "C319"
+  },
+  {
+    "id": "D52-13",
+    "review": "V50-04",
+    "priority": "P2",
+    "change": "Filtered pagination",
+    "contract": "contracts/openapi.json",
+    "ticket": "B02",
+    "case": "C320"
+  },
+  {
+    "id": "D52-14",
+    "review": "V50-05",
+    "priority": "P2",
+    "change": "Enterprise keys",
+    "contract": "fixtures/enterprise-start.json",
+    "ticket": "B01",
+    "case": "C321"
+  },
+  {
+    "id": "D52-15",
+    "review": "V50-05",
+    "priority": "P2",
+    "change": "Expiry and gate ownership",
+    "contract": "planning/coverage.json",
+    "ticket": "B01",
+    "case": "C322"
+  },
+  {
+    "id": "D52-16",
+    "review": "V50-02",
+    "priority": "P2",
+    "change": "Independent delegation",
+    "contract": "acceptance/histories/delegate-guard.json",
+    "ticket": "B02",
+    "case": "C323"
+  },
+  {
+    "id": "D52-17",
+    "review": "V50-01",
+    "priority": "P2",
+    "change": "Bounded scheduling",
+    "contract": "docs/operations.md",
+    "ticket": "B05",
+    "case": "C324"
+  },
+  {
+    "id": "D52-18",
+    "review": "V50-06",
+    "priority": "P2",
+    "change": "Load and recovery gates",
+    "contract": "acceptance/benchmark.json",
+    "ticket": "B05",
+    "case": "C325"
+  }
+]

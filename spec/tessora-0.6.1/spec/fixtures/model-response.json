@@ -1,0 +1,11 @@
+{
+  "kind": "tool",
+  "proposal": {
+    "session": "s1",
+    "turn": 1,
+    "tool": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad",
+    "arguments": "sha256:6c04dcd80c203893166e28cc250d2fd83282bc61bf9c2443edd7e385e516a59a",
+    "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+    "context": "sha256:854435430e1b4794ee6f1834d8a88af185e049414c238832cbd97e5c383d1233"
+  }
+}

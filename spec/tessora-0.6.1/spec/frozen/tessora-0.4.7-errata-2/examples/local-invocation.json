@@ -1,0 +1,10 @@
+{
+  "invocation": "inv1",
+  "epoch": 1,
+  "handler": "count",
+  "deadline": "2026-12-19T00:10:00Z",
+  "traceparent": "00-11111111111111111111111111111111-2222222222222222-01",
+  "input": {
+    "text": "Tessora"
+  }
+}

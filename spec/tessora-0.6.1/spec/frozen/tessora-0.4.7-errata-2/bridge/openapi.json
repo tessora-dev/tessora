@@ -1,0 +1,3455 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tessora restricted bridge",
+    "version": "0.4.7-errata.2"
+  },
+  "paths": {
+    "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/cases": {
+      "post": {
+        "operationId": "bridge_create",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAuthorization"
+              },
+              "example": {
+                "payload": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "service": "bridge1",
+                  "operation": "create",
+                  "origin": {
+                    "caseId": "case1",
+                    "revision": 1,
+                    "node": "entry",
+                    "generation": 1,
+                    "item": "single",
+                    "initiator": {
+                      "kind": "service",
+                      "subject": "source"
+                    },
+                    "approval": null,
+                    "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+                  },
+                  "request": {},
+                  "issuer": "issuer1",
+                  "audience": "kernel-bridge",
+                  "issued": "2026-12-19T00:00:00Z",
+                  "expires": "2026-12-19T00:00:30Z",
+                  "nonce": "n0",
+                  "key": "sha256:e1a6c42c619284e4e92467b582801e6e601821a0c62e2b53f2ea9f8dc26dd842"
+                },
+                "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..7jw922sVA4Z327MfLiojd6HeVlqcWTwXRzN5svEHpYqWPMuBZlIut-4VQ23YV8UJuQ-uDRUL2hifXFcjhrGyAw"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateReply"
+                },
+                "example": {
+                  "caseId": "kc1",
+                  "run": null,
+                  "version": 1,
+                  "state": "CREATED",
+                  "key": "sha256:e1a6c42c619284e4e92467b582801e6e601821a0c62e2b53f2ea9f8dc26dd842"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "malformed"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_identity",
+                        "expired"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "peer_required",
+                        "denied",
+                        "revoked"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invisible"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "key_reuse",
+                        "nonce_reuse",
+                        "binding_conflict"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "origin_mismatch"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "authority_unavailable"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "x-principal": [
+          "service"
+        ],
+        "x-permission": "tessora.bridge.case.create",
+        "x-require-mtls-for": [
+          "service"
+        ]
+      }
+    },
+    "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs": {
+      "post": {
+        "operationId": "bridge_start",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAuthorization"
+              },
+              "example": {
+                "payload": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "service": "bridge1",
+                  "operation": "start",
+                  "origin": {
+                    "caseId": "case1",
+                    "revision": 1,
+                    "node": "inspect",
+                    "generation": 1,
+                    "item": "single",
+                    "initiator": {
+                      "kind": "service",
+                      "subject": "source"
+                    },
+                    "approval": null,
+                    "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+                  },
+                  "request": {
+                    "caseId": "kc1",
+                    "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+                    "inputs": {
+                      "text": "Tessora"
+                    }
+                  },
+                  "issuer": "issuer1",
+                  "audience": "kernel-bridge",
+                  "issued": "2026-12-19T00:00:03Z",
+                  "expires": "2026-12-19T00:00:33Z",
+                  "nonce": "n1",
+                  "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24"
+                },
+                "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..oyRs3LR7c5XrPiWfWLvUgq73qj20Ycx0vHVgciwwhRLItZMno3lTVibGMTt6AlfxKamwlN7vL1eUI7iyYtDrDQ"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartReply"
+                },
+                "example": {
+                  "caseId": "kc1",
+                  "run": "kr1",
+                  "version": 1,
+                  "state": "ACTIVE",
+                  "key": "sha256:bb75cba6d6a8a29f1353efa4a5c1875cd703e1ebeb566416f5e9431414aa1f24"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "malformed"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_identity",
+                        "expired"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "peer_required",
+                        "denied",
+                        "revoked"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invisible"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "key_reuse",
+                        "nonce_reuse",
+                        "binding_conflict"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "origin_mismatch",
+                        "invalid_release",
+                        "invalid_approval"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "authority_unavailable"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "x-principal": [
+          "service"
+        ],
+        "x-permission": "tessora.bridge.run.start",
+        "x-require-mtls-for": [
+          "service"
+        ]
+      }
+    },
+    "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/read": {
+      "post": {
+        "operationId": "bridge_read",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadAuthorization"
+              },
+              "example": {
+                "payload": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "service": "bridge1",
+                  "operation": "read",
+                  "origin": {
+                    "caseId": "case1",
+                    "revision": 1,
+                    "node": "inspect",
+                    "generation": 1,
+                    "item": "single",
+                    "initiator": {
+                      "kind": "service",
+                      "subject": "source"
+                    },
+                    "approval": null,
+                    "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+                  },
+                  "request": {
+                    "run": "kr1"
+                  },
+                  "issuer": "issuer1",
+                  "audience": "kernel-bridge",
+                  "issued": "2026-12-19T00:00:06Z",
+                  "expires": "2026-12-19T00:00:36Z",
+                  "nonce": "n2",
+                  "key": "sha256:bec3cc5042297558dea6ff23275b3a4cc3d29a86b8db9fc51032e4b974e9e9ac"
+                },
+                "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..uMbOqiUGsahilAl_f9r42t7Y6kY1A26OxSIuBd_SHJ1GOatBwWDMLN7oihhtMi0Lqg8gwesJpH02enr8f3y-Cg"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadReply"
+                },
+                "example": {
+                  "caseId": "kc1",
+                  "run": "kr1",
+                  "version": 1,
+                  "state": "ACTIVE",
+                  "key": "sha256:bec3cc5042297558dea6ff23275b3a4cc3d29a86b8db9fc51032e4b974e9e9ac",
+                  "view": {
+                    "caseId": "kc1",
+                    "run": "kr1",
+                    "state": "ACTIVE",
+                    "version": 1,
+                    "outputs": [],
+                    "outcome": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "malformed"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_identity",
+                        "expired"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "peer_required",
+                        "denied",
+                        "revoked"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invisible"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "nonce_reuse"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "origin_mismatch"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "authority_unavailable"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "x-principal": [
+          "service"
+        ],
+        "x-permission": "tessora.bridge.run.read",
+        "x-require-mtls-for": [
+          "service"
+        ]
+      }
+    },
+    "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/suspend": {
+      "post": {
+        "operationId": "bridge_suspend",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendAuthorization"
+              },
+              "example": {
+                "payload": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "service": "bridge1",
+                  "operation": "suspend",
+                  "origin": {
+                    "caseId": "case1",
+                    "revision": 1,
+                    "node": "inspect",
+                    "generation": 1,
+                    "item": "single",
+                    "initiator": {
+                      "kind": "service",
+                      "subject": "source"
+                    },
+                    "approval": null,
+                    "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+                  },
+                  "request": {
+                    "run": "kr1",
+                    "expectedVersion": 1
+                  },
+                  "issuer": "issuer1",
+                  "audience": "kernel-bridge",
+                  "issued": "2026-12-19T00:00:09Z",
+                  "expires": "2026-12-19T00:00:39Z",
+                  "nonce": "n3",
+                  "key": "sha256:39e7fd93c320df838fd3feae993bd1738b31b228c9cfd913e93ced63412b6e3e"
+                },
+                "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..H9--ZMSoZ4dafT7UiZ_p63fxgv9Lezy4NZkG0qKySTKGCeOGJ0949CFdNSNB9tvWpMOhQihI6CtccAiAb3VGCQ"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuspendReply"
+                },
+                "example": {
+                  "caseId": "kc1",
+                  "run": "kr1",
+                  "version": 2,
+                  "state": "SUSPENDING",
+                  "key": "sha256:39e7fd93c320df838fd3feae993bd1738b31b228c9cfd913e93ced63412b6e3e"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "malformed"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_identity",
+                        "expired"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "peer_required",
+                        "denied",
+                        "revoked"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invisible"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "key_reuse",
+                        "nonce_reuse",
+                        "binding_conflict",
+                        "stale_version",
+                        "invalid_transition"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "origin_mismatch",
+                        "invalid_approval"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "authority_unavailable"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "x-principal": [
+          "service"
+        ],
+        "x-permission": "tessora.bridge.run.suspend",
+        "x-require-mtls-for": [
+          "service"
+        ]
+      }
+    },
+    "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/resume": {
+      "post": {
+        "operationId": "bridge_resume",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeAuthorization"
+              },
+              "example": {
+                "payload": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "service": "bridge1",
+                  "operation": "resume",
+                  "origin": {
+                    "caseId": "case1",
+                    "revision": 1,
+                    "node": "inspect",
+                    "generation": 1,
+                    "item": "single",
+                    "initiator": {
+                      "kind": "service",
+                      "subject": "source"
+                    },
+                    "approval": null,
+                    "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+                  },
+                  "request": {
+                    "run": "kr1",
+                    "expectedVersion": 3
+                  },
+                  "issuer": "issuer1",
+                  "audience": "kernel-bridge",
+                  "issued": "2026-12-19T00:00:12Z",
+                  "expires": "2026-12-19T00:00:42Z",
+                  "nonce": "n4",
+                  "key": "sha256:70883150d045c0493aa1eebeaa79b16676f1fc52f966d4028ff42e6e9450cfaf"
+                },
+                "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..52CNZkrslnJrwB5M_KGmfR_IW6j6HIuh9lBupxVU8vFiMxz_Mejtp4HvTTt2bPXz8YR7DrEXzP-u9MTCVORGDQ"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeReply"
+                },
+                "example": {
+                  "caseId": "kc1",
+                  "run": "kr1",
+                  "version": 4,
+                  "state": "ACTIVE",
+                  "key": "sha256:70883150d045c0493aa1eebeaa79b16676f1fc52f966d4028ff42e6e9450cfaf"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "malformed"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_identity",
+                        "expired"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "peer_required",
+                        "denied",
+                        "revoked"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invisible"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "key_reuse",
+                        "nonce_reuse",
+                        "binding_conflict",
+                        "stale_version",
+                        "invalid_transition"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "origin_mismatch",
+                        "invalid_approval"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "authority_unavailable"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "x-principal": [
+          "service"
+        ],
+        "x-permission": "tessora.bridge.run.resume",
+        "x-require-mtls-for": [
+          "service"
+        ]
+      }
+    },
+    "/bridge/v1/tenants/{tenant}/namespaces/{namespace}/runs/{run}/cancel": {
+      "post": {
+        "operationId": "bridge_cancel",
+        "parameters": [
+          {
+            "name": "tenant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "namespace",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "run",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "security": [
+          {
+            "identity": [],
+            "peer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelAuthorization"
+              },
+              "example": {
+                "payload": {
+                  "tenant": "company",
+                  "namespace": "demo",
+                  "service": "bridge1",
+                  "operation": "cancel",
+                  "origin": {
+                    "caseId": "case1",
+                    "revision": 1,
+                    "node": "inspect",
+                    "generation": 1,
+                    "item": "single",
+                    "initiator": {
+                      "kind": "service",
+                      "subject": "source"
+                    },
+                    "approval": null,
+                    "policy": "sha256:96e13409dbc04995ee194ff44de46a6255a5b725f452ab3248a89725b9fa5461"
+                  },
+                  "request": {
+                    "run": "kr1",
+                    "expectedVersion": 4
+                  },
+                  "issuer": "issuer1",
+                  "audience": "kernel-bridge",
+                  "issued": "2026-12-19T00:00:15Z",
+                  "expires": "2026-12-19T00:00:45Z",
+                  "nonce": "n5",
+                  "key": "sha256:d4ac759f876335eab901a7b9cb25d65e0a0a2987f92277fab9a04714c504c3e4"
+                },
+                "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Imlzc3VlcjEiLCJ0eXAiOiJ0ZXNzb3JhLWJyaWRnZS12MSJ9..VJXEeRU69--v3QcedXEQfQ5aARvbmml_jfGhXFm3QVYcg2Trhh5zBIGlzrQHW8HGtS0ndtAAYU4m_ryCR58OBA"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancelReply"
+                },
+                "example": {
+                  "caseId": "kc1",
+                  "run": "kr1",
+                  "version": 5,
+                  "state": "CANCELLED",
+                  "key": "sha256:d4ac759f876335eab901a7b9cb25d65e0a0a2987f92277fab9a04714c504c3e4"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "malformed"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_identity",
+                        "expired"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "peer_required",
+                        "denied",
+                        "revoked"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "invisible"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "key_reuse",
+                        "nonce_reuse",
+                        "binding_conflict",
+                        "stale_version",
+                        "invalid_transition"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "origin_mismatch",
+                        "invalid_approval"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "authority_unavailable"
+                      ]
+                    },
+                    "trace": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "trace"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "x-principal": [
+          "service"
+        ],
+        "x-permission": "tessora.bridge.run.cancel",
+        "x-require-mtls-for": [
+          "service"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Origin": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "node": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "item": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "initiator": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "human",
+                  "service",
+                  "schedule"
+                ]
+              },
+              "subject": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              }
+            },
+            "required": [
+              "kind",
+              "subject"
+            ],
+            "additionalProperties": false
+          },
+          "approval": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "caseId",
+          "revision",
+          "node",
+          "generation",
+          "item",
+          "initiator",
+          "approval",
+          "policy"
+        ],
+        "additionalProperties": false
+      },
+      "CreateAuthorization": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "create"
+                ]
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "node": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "initiator": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "service",
+                          "schedule"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "subject"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "approval": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "policy": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "caseId",
+                  "revision",
+                  "node",
+                  "generation",
+                  "item",
+                  "initiator",
+                  "approval",
+                  "policy"
+                ],
+                "additionalProperties": false
+              },
+              "request": {
+                "type": "object",
+                "properties": {},
+                "required": [],
+                "additionalProperties": false
+              },
+              "issuer": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "audience": {
+                "type": "string",
+                "enum": [
+                  "kernel-bridge"
+                ]
+              },
+              "issued": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "nonce": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "service",
+              "operation",
+              "origin",
+              "request",
+              "issuer",
+              "audience",
+              "issued",
+              "expires",
+              "nonce",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "jws": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]{86}$"
+          }
+        },
+        "required": [
+          "payload",
+          "jws"
+        ],
+        "additionalProperties": false
+      },
+      "CreateReply": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "run": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "ACTIVE",
+              "WAITING",
+              "SUSPENDING",
+              "SUSPENDED",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "caseId",
+          "run",
+          "version",
+          "state",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "StartAuthorization": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "start"
+                ]
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "node": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "initiator": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "service",
+                          "schedule"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "subject"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "approval": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "policy": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "caseId",
+                  "revision",
+                  "node",
+                  "generation",
+                  "item",
+                  "initiator",
+                  "approval",
+                  "policy"
+                ],
+                "additionalProperties": false
+              },
+              "request": {
+                "type": "object",
+                "properties": {
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "release": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  },
+                  "inputs": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "caseId",
+                  "release",
+                  "inputs"
+                ],
+                "additionalProperties": false
+              },
+              "issuer": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "audience": {
+                "type": "string",
+                "enum": [
+                  "kernel-bridge"
+                ]
+              },
+              "issued": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "nonce": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "service",
+              "operation",
+              "origin",
+              "request",
+              "issuer",
+              "audience",
+              "issued",
+              "expires",
+              "nonce",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "jws": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]{86}$"
+          }
+        },
+        "required": [
+          "payload",
+          "jws"
+        ],
+        "additionalProperties": false
+      },
+      "StartReply": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "run": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "ACTIVE",
+              "WAITING",
+              "SUSPENDING",
+              "SUSPENDED",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "caseId",
+          "run",
+          "version",
+          "state",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "ReadAuthorization": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "read"
+                ]
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "node": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "initiator": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "service",
+                          "schedule"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "subject"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "approval": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "policy": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "caseId",
+                  "revision",
+                  "node",
+                  "generation",
+                  "item",
+                  "initiator",
+                  "approval",
+                  "policy"
+                ],
+                "additionalProperties": false
+              },
+              "request": {
+                "type": "object",
+                "properties": {
+                  "run": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  }
+                },
+                "required": [
+                  "run"
+                ],
+                "additionalProperties": false
+              },
+              "issuer": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "audience": {
+                "type": "string",
+                "enum": [
+                  "kernel-bridge"
+                ]
+              },
+              "issued": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "nonce": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "service",
+              "operation",
+              "origin",
+              "request",
+              "issuer",
+              "audience",
+              "issued",
+              "expires",
+              "nonce",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "jws": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]{86}$"
+          }
+        },
+        "required": [
+          "payload",
+          "jws"
+        ],
+        "additionalProperties": false
+      },
+      "ReadReply": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "run": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "ACTIVE",
+              "WAITING",
+              "SUSPENDING",
+              "SUSPENDED",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "view": {
+            "type": "object",
+            "properties": {
+              "run": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "caseId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "ACTIVE",
+                  "WAITING",
+                  "SUSPENDING",
+                  "SUSPENDED",
+                  "COMPLETED",
+                  "FAILED",
+                  "CANCELLED"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "outputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "mediaType": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    },
+                    "classification": {
+                      "type": "string",
+                      "enum": [
+                        "internal",
+                        "confidential",
+                        "restricted"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "revision",
+                    "digest",
+                    "size",
+                    "mediaType",
+                    "classification"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 10000,
+                "uniqueItems": true
+              },
+              "outcome": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "SUCCEEDED",
+                  "REJECTED",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "run",
+              "caseId",
+              "state",
+              "version",
+              "outputs",
+              "outcome"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "state": {
+                      "const": "COMPLETED"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "outcome": {
+                      "type": "string",
+                      "enum": [
+                        "SUCCEEDED",
+                        "REJECTED"
+                      ]
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "outcome": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "caseId",
+          "run",
+          "version",
+          "state",
+          "key",
+          "view"
+        ],
+        "additionalProperties": false
+      },
+      "SuspendAuthorization": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "suspend"
+                ]
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "node": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "initiator": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "service",
+                          "schedule"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "subject"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "approval": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "policy": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "caseId",
+                  "revision",
+                  "node",
+                  "generation",
+                  "item",
+                  "initiator",
+                  "approval",
+                  "policy"
+                ],
+                "additionalProperties": false
+              },
+              "request": {
+                "type": "object",
+                "properties": {
+                  "run": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "run",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              },
+              "issuer": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "audience": {
+                "type": "string",
+                "enum": [
+                  "kernel-bridge"
+                ]
+              },
+              "issued": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "nonce": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "service",
+              "operation",
+              "origin",
+              "request",
+              "issuer",
+              "audience",
+              "issued",
+              "expires",
+              "nonce",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "jws": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]{86}$"
+          }
+        },
+        "required": [
+          "payload",
+          "jws"
+        ],
+        "additionalProperties": false
+      },
+      "SuspendReply": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "run": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "ACTIVE",
+              "WAITING",
+              "SUSPENDING",
+              "SUSPENDED",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "caseId",
+          "run",
+          "version",
+          "state",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "ResumeAuthorization": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "resume"
+                ]
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "node": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "initiator": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "service",
+                          "schedule"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "subject"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "approval": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "policy": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "caseId",
+                  "revision",
+                  "node",
+                  "generation",
+                  "item",
+                  "initiator",
+                  "approval",
+                  "policy"
+                ],
+                "additionalProperties": false
+              },
+              "request": {
+                "type": "object",
+                "properties": {
+                  "run": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "run",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              },
+              "issuer": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "audience": {
+                "type": "string",
+                "enum": [
+                  "kernel-bridge"
+                ]
+              },
+              "issued": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "nonce": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "service",
+              "operation",
+              "origin",
+              "request",
+              "issuer",
+              "audience",
+              "issued",
+              "expires",
+              "nonce",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "jws": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]{86}$"
+          }
+        },
+        "required": [
+          "payload",
+          "jws"
+        ],
+        "additionalProperties": false
+      },
+      "ResumeReply": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "run": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "ACTIVE",
+              "WAITING",
+              "SUSPENDING",
+              "SUSPENDED",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "caseId",
+          "run",
+          "version",
+          "state",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "CancelAuthorization": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "namespace": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "cancel"
+                ]
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "caseId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "node": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "item": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "initiator": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "human",
+                          "service",
+                          "schedule"
+                        ]
+                      },
+                      "subject": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "subject"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "approval": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^sha256:[0-9a-f]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "policy": {
+                    "type": "string",
+                    "pattern": "^sha256:[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "caseId",
+                  "revision",
+                  "node",
+                  "generation",
+                  "item",
+                  "initiator",
+                  "approval",
+                  "policy"
+                ],
+                "additionalProperties": false
+              },
+              "request": {
+                "type": "object",
+                "properties": {
+                  "run": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "run",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              },
+              "issuer": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "audience": {
+                "type": "string",
+                "enum": [
+                  "kernel-bridge"
+                ]
+              },
+              "issued": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "expires": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "Z$"
+              },
+              "nonce": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              "key": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "tenant",
+              "namespace",
+              "service",
+              "operation",
+              "origin",
+              "request",
+              "issuer",
+              "audience",
+              "issued",
+              "expires",
+              "nonce",
+              "key"
+            ],
+            "additionalProperties": false
+          },
+          "jws": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]{86}$"
+          }
+        },
+        "required": [
+          "payload",
+          "jws"
+        ],
+        "additionalProperties": false
+      },
+      "CancelReply": {
+        "type": "object",
+        "properties": {
+          "caseId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "run": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CREATED",
+              "ACTIVE",
+              "WAITING",
+              "SUSPENDING",
+              "SUSPENDED",
+              "COMPLETED",
+              "FAILED",
+              "CANCELLED"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "caseId",
+          "run",
+          "version",
+          "state",
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "Artifact": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "mediaType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "confidential",
+              "restricted"
+            ]
+          }
+        },
+        "required": [
+          "ref",
+          "revision",
+          "digest",
+          "size",
+          "mediaType",
+          "classification"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "identity": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "peer": {
+        "type": "mutualTLS"
+      }
+    }
+  }
+}

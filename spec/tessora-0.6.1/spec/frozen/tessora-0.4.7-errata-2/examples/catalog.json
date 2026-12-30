@@ -1,0 +1,94 @@
+{
+  "count@1.0.0": {
+    "uses": "count@1.0.0",
+    "inputs": {
+      "text": "Text"
+    },
+    "outputs": {
+      "count": "Count"
+    },
+    "pool": "count",
+    "region": "tw",
+    "trust": "internal",
+    "repository": "example.invalid/count",
+    "image": "sha256:cc3ec73cd71163b2b0ee5faeb2a908226ac15c35c7207d9a626e63ccc47f0ffa",
+    "signer": "publisher",
+    "sbom": "sha256:86a07ebfc770e4565d321185cbe57b047539f50e489075729425c03c1f0ae8bd",
+    "policy": "sha256:4bae13aa626773f947662c410941a06bdff380f50acd222005cd907704a06e32",
+    "permissions": [
+      "count.execute"
+    ],
+    "resources": {
+      "cpuMilli": 250,
+      "memoryBytes": 134217728,
+      "gpu": 0,
+      "slots": 1
+    },
+    "effect": "pure",
+    "approval": false,
+    "reconcile": false,
+    "replay": "recorded"
+  },
+  "echo@1.0.0": {
+    "uses": "echo@1.0.0",
+    "inputs": {
+      "text": "Text"
+    },
+    "outputs": {
+      "text": "Text"
+    },
+    "pool": "echo",
+    "region": "tw",
+    "trust": "internal",
+    "repository": "example.invalid/echo",
+    "image": "sha256:2cce4a684da298d953ede42c2ef22466c79e4da41233c3698511e994db021d4e",
+    "signer": "publisher",
+    "sbom": "sha256:86a07ebfc770e4565d321185cbe57b047539f50e489075729425c03c1f0ae8bd",
+    "policy": "sha256:4bae13aa626773f947662c410941a06bdff380f50acd222005cd907704a06e32",
+    "permissions": [
+      "echo.execute"
+    ],
+    "resources": {
+      "cpuMilli": 250,
+      "memoryBytes": 134217728,
+      "gpu": 0,
+      "slots": 1
+    },
+    "effect": "pure",
+    "approval": false,
+    "reconcile": false,
+    "replay": "recorded"
+  },
+  "publish@1.0.0": {
+    "uses": "publish@1.0.0",
+    "inputs": {
+      "payload": "PublishInput"
+    },
+    "outputs": {
+      "publication": "Token"
+    },
+    "pool": "publish",
+    "region": "tw",
+    "trust": "internal",
+    "repository": "example.invalid/publish",
+    "image": "sha256:96235cd11ae0f29bb97a6c8b18a61a05e7aed0855644ba5271cc98e85cd6e8e2",
+    "signer": "publisher",
+    "sbom": "sha256:35c747f7e96ce9f90ba55e08f401a29d27efa2a91fba293f41f5848671a53d8c",
+    "policy": "sha256:4bae13aa626773f947662c410941a06bdff380f50acd222005cd907704a06e32",
+    "permissions": [
+      "content.publish"
+    ],
+    "resources": {
+      "cpuMilli": 250,
+      "memoryBytes": 134217728,
+      "gpu": 0,
+      "slots": 1
+    },
+    "effect": "protected",
+    "approval": true,
+    "reconcile": true,
+    "replay": "forbidden",
+    "action": "content.publish",
+    "authority": "studio"
+  }
+}

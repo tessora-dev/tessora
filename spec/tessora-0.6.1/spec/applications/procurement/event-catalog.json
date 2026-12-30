@@ -1,0 +1,25 @@
+{
+  "profile": "procurement",
+  "revision": 1,
+  "kinds": [
+    "AssessmentRecorded",
+    "BidRecorded",
+    "BidsFrozen",
+    "CaseBlocked",
+    "CaseClosed",
+    "ComparisonRecorded",
+    "DecisionEvaluated",
+    "DeliveryRecorded",
+    "HumanApproved",
+    "MatchAccepted",
+    "MatchDisputed",
+    "OrderConfirmed",
+    "RequestSubmitted",
+    "ReviewRecorded",
+    "RevisionOpened",
+    "RevisionReturned",
+    "SettlementConfirmed",
+    "SettlementUnknown",
+    "SourcingOpened"
+  ]
+}

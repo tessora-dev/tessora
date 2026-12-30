@@ -1,0 +1,34 @@
+[
+  {
+    "id": "publish",
+    "path": "acceptance/publish.json",
+    "digest": "sha256:dca78019d703afe75be5183e0afba1cdef779aa23e1b60aa76939dad98ad40bf",
+    "tail": "sha256:1aaebbf4f75101eaa7772e22820534fa7e2145fa7eee7c62832df2f9c7462588",
+    "rows": 3,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "isolation",
+    "path": "acceptance/isolation.json",
+    "digest": "sha256:54b759ef3f6a730878a1ad1bcb02a48eb5191764f5e71c51a67f1c0fb9473d45",
+    "tail": "sha256:3da9b999d72116328b620e564a64ac6fa21cc1c42a1701603e2b9cbac31fe0b0",
+    "rows": 2,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "drift",
+    "path": "acceptance/drift.json",
+    "digest": "sha256:3c5d055030198ccaf8d4bb3433a36719bd5196ac314657b9af55c516b672da1a",
+    "tail": "sha256:84897ae5d8128bed792e16f5c7b5e7cdb98f5c6f8fa6cc83aa69c2c88d4ec450",
+    "rows": 3,
+    "evidence": "NOT_RUN"
+  },
+  {
+    "id": "ranking",
+    "path": "acceptance/ranking.json",
+    "digest": "sha256:c8eaf0c835aafb095530d2af88918b45f4433edaaa04c85002d3ed7b6dcf913b",
+    "tail": "sha256:1631de8f0973e1f5ea5e546750df63463cf98d98ff9552fe5a7fc114646d6669",
+    "rows": 2,
+    "evidence": "NOT_RUN"
+  }
+]

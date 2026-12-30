@@ -1,0 +1,43 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "coordinator",
+    "action": "evaluate",
+    "subject": "route",
+    "args": {
+      "table": "sha256:d2fae9e285b1c91a8a4a7a0a3f408112ffcaa24aec96ed5ea2ae56a6b8f920cc",
+      "input": "sha256:e1be3cca4db5f5c80d90154ae91a22748aad6380c431bcf7095015236c8b016c",
+      "matches": [
+        "high"
+      ],
+      "outputs": [
+        "enhanced"
+      ],
+      "engine": "interval-1"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:02Z",
+    "actor": "coordinator",
+    "action": "choose",
+    "subject": "branch",
+    "args": {
+      "target": "long"
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 3,
+    "at": "2026-12-19T00:00:07Z",
+    "actor": "clock",
+    "action": "fire",
+    "subject": "long",
+    "args": {
+      "seconds": 5
+    },
+    "expected": "ok"
+  }
+]

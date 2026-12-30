@@ -1,0 +1,6 @@
+{
+  "schedule": "hourly",
+  "generation": 1,
+  "due": "2026-12-19T01:00:00Z",
+  "mandate": "sha256:9322d5050c5678d92d34a9ff7c62067d2db4a4ff69dc4c9f18599f5c181379bd"
+}

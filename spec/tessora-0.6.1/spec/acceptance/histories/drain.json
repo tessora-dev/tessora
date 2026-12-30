@@ -1,0 +1,45 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 1,
+    "at": "2026-12-19T00:00:01Z",
+    "kind": "ScopeDraining",
+    "actor": "pat",
+    "subject": "demo",
+    "body": {
+      "generation": 2
+    },
+    "previous": null
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 2,
+    "at": "2026-12-19T00:00:03Z",
+    "kind": "RecoveryFired",
+    "actor": "worker",
+    "subject": "demo",
+    "body": {
+      "timer": "due1",
+      "generation": 2
+    },
+    "previous": "sha256:717c6bb48fc574cfbe60cd08bdea8bd6117bdc08dfd2e45da3e9613898f5706a"
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "caseId": "case1",
+    "seq": 3,
+    "at": "2026-12-19T00:00:05Z",
+    "kind": "ScopeDisabled",
+    "actor": "pat",
+    "subject": "demo",
+    "body": {
+      "generation": 3
+    },
+    "previous": "sha256:40153f7c916d300fbecfc194812e5a3e0a4ba9fe8f168f4ae2b2de95c31400bb"
+  }
+]

@@ -1,0 +1,52 @@
+{
+  "language": "dataflow-1",
+  "plan": {
+    "tenant": "company",
+    "namespace": "demo",
+    "id": "flow",
+    "author": "assistant",
+    "owner": "bob",
+    "mode": "restricted",
+    "version": 1,
+    "parent": null,
+    "goal": "sha256:bfc4b96fd21888fcc9f8d6024bb0f69283d5297f8de16390d329901aa92e7f6c",
+    "source": "agent",
+    "skill": null,
+    "nodes": [
+      {
+        "id": "first",
+        "needs": [],
+        "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+        "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+        "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+        "input": "sha256:c77ca4d1033bae64a17968defe06c48f53bada1a422fb80da1b1a9b906c70054",
+        "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+        "effect": "read"
+      },
+      {
+        "id": "second",
+        "needs": [
+          "first"
+        ],
+        "bundle": "sha256:eba306ccd5e65ceb12a532fbbefb1fea644720b703379d78866be2f27f389a63",
+        "capability": "sha256:02432c0bf336442c939566680c165b9a78fef799fe9447b23a6e95b7d384f4bf",
+        "binding": "sha256:37296a6bb356f42a8456074b01495d193b6584c53e5ea7a7e31fed450f7e17f4",
+        "input": "sha256:ab8c07f03e5803190c1ff6d104051f9f9d8d425593323f2cf2bf18200dca8b5d",
+        "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+        "effect": "read"
+      }
+    ],
+    "requestedBoundary": "sha256:9fddf3bf08ee59bdd4e5a18bbcfde60665419705cddffcb7f76feab5304b5d25"
+  },
+  "edges": [
+    {
+      "consumer": "second",
+      "reference": {
+        "producer": "first",
+        "pointer": "/status",
+        "shape": "sha256:bdb921bb755396b23a935379a7a6a8b7ca4a4c8ce44376a236094c903f9b92ac",
+        "field": "record"
+      }
+    }
+  ]
+}

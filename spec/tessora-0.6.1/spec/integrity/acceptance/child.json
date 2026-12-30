@@ -1,0 +1,95 @@
+{
+  "id": "child",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "delegate",
+      "expected": "authorized"
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "accept",
+      "expected": "edge_stored"
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "admit",
+      "expected": "admitted"
+    },
+    {
+      "order": 4,
+      "at": "2026-12-19T00:00:04Z",
+      "action": "retry",
+      "expected": "replay"
+    },
+    {
+      "order": 5,
+      "at": "2026-12-19T00:00:05Z",
+      "action": "revoke",
+      "expected": "ancestor_revoked"
+    },
+    {
+      "order": 6,
+      "at": "2026-12-19T00:00:06Z",
+      "action": "send",
+      "expected": "denied"
+    },
+    {
+      "order": 7,
+      "at": "2026-12-19T00:00:07Z",
+      "action": "fence",
+      "expected": "fenced"
+    }
+  ],
+  "history": [
+    {
+      "subject": "run2",
+      "seq": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "authorized",
+      "previous": null
+    },
+    {
+      "subject": "run2",
+      "seq": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "edge_stored",
+      "previous": "sha256:831a1ef9d02af166cb17cd719067e3a72ff94f4f9a96556cffde73a23a4c14b5"
+    },
+    {
+      "subject": "run2",
+      "seq": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "admitted",
+      "previous": "sha256:1f00d4a2f95c5f41618238b6e493a2de873588a2cfdade216b0ff71713380aa1"
+    },
+    {
+      "subject": "run2",
+      "seq": 4,
+      "at": "2026-12-19T00:00:05Z",
+      "kind": "ancestor_revoked",
+      "previous": "sha256:89cc5ebbde1a740cb9f6250babb55fb679715c4a34d391ae37694ab72df6670d"
+    },
+    {
+      "subject": "run2",
+      "seq": 5,
+      "at": "2026-12-19T00:00:06Z",
+      "kind": "denied",
+      "previous": "sha256:57b7da65f10bf225e91e4504a84989663f1efbea0049d4c68c8494ebcb43ddac"
+    },
+    {
+      "subject": "run2",
+      "seq": 6,
+      "at": "2026-12-19T00:00:07Z",
+      "kind": "fenced",
+      "previous": "sha256:11ec789a3dbbc9ee6cc1eec338832e39aa11fb95d8c05e004006d9b6bb0b1d64"
+    }
+  ],
+  "state": "FENCED",
+  "providerCalls": 0,
+  "usedMicroUSD": 0,
+  "heldMicroUSD": 0
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "script": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "network": {
+      "type": "string",
+      "enum": [
+        "none"
+      ]
+    },
+    "rootFs": {
+      "type": "string",
+      "enum": [
+        "readonly"
+      ]
+    },
+    "cpuMilli": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "memoryMiB": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 512
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60
+    }
+  },
+  "required": [
+    "image",
+    "script",
+    "network",
+    "rootFs",
+    "cpuMilli",
+    "memoryMiB",
+    "timeoutSeconds"
+  ],
+  "additionalProperties": false
+}

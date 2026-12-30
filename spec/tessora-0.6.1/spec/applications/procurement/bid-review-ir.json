@@ -1,0 +1,24 @@
+{
+  "source": "sha256:e12d5508f615152c67f3125432e25a7fa419be89239b9c34b4d945592094f4bb",
+  "levels": [
+    [
+      "entry"
+    ],
+    [
+      "assess",
+      "buyer"
+    ],
+    [
+      "both"
+    ],
+    [
+      "end"
+    ]
+  ],
+  "interpreter": "case-1",
+  "bindings": {
+    "inspector": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+    "child": "sha256:a85db15ef86318f44add498ec50e843c9c7289d01e3230ccc4fc45d7912f73a6",
+    "buyer": "sha256:d86f79a5b9824671656626f66d995fa5661014f3614c5deea98ba391f4cbd812"
+  }
+}

@@ -1,0 +1,594 @@
+[
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted1",
+    "seq": 1,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunStarted",
+      "body": {
+        "release": "sha256:86f5fa6a180bc8ee410317f00928d3b365dd0e52c5ab0b9ca0795a667c8bbd28",
+        "input": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted2",
+    "seq": 2,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "count",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted3",
+    "seq": 3,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "entry",
+        "target": "echo",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted4",
+    "seq": 4,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "count",
+        "node": "count",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted5",
+    "seq": 5,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskReady",
+      "body": {
+        "task": "echo",
+        "node": "echo",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted6",
+    "seq": 6,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "count",
+        "dispatch": "dcount",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted7",
+    "seq": 7,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "echo",
+        "dispatch": "decho",
+        "deadline": "2026-12-19T00:05:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted8",
+    "seq": 8,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "count",
+        "dispatch": "dcount",
+        "epoch": 1,
+        "session": "scount",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted9",
+    "seq": 9,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "echo",
+        "dispatch": "decho",
+        "epoch": 1,
+        "session": "secho",
+        "leaseUntil": "2026-12-19T00:01:00Z",
+        "deadline": "2026-12-19T00:10:00Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted10",
+    "seq": 10,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "echo",
+        "epoch": 1,
+        "message": "msgecho",
+        "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted11",
+    "seq": 11,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TaskSucceeded",
+      "body": {
+        "task": "echo",
+        "epoch": 1,
+        "output": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted12",
+    "seq": 12,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TokenEmitted",
+      "body": {
+        "source": "echo",
+        "target": "join",
+        "generation": 1,
+        "content": "sha256:96265b73de7279880c89dcfb59cec4999ccab8794f7aa53806baa7fd47ad5de0"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted13",
+    "seq": 13,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "count",
+        "epoch": 1,
+        "message": "reply1",
+        "content": "sha256:aa5771af9458911f61c8b6d44bad230a2532370dbfecb681584cc731f42a1b1a"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted14",
+    "seq": 14,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RetryScheduled",
+      "body": {
+        "task": "count",
+        "epoch": 1,
+        "due": "2026-12-19T00:00:01Z",
+        "reason": "transient"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted15",
+    "seq": 15,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "TimerArmed",
+      "body": {
+        "owner": "count",
+        "timer": "retry",
+        "generation": 1,
+        "due": "2026-12-19T00:00:01Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted16",
+    "seq": 16,
+    "revision": 3,
+    "at": "2026-12-19T00:00:00Z",
+    "event": {
+      "kind": "RunWaiting",
+      "body": {
+        "reason": "timer"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted17",
+    "seq": 17,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "RunAwakened",
+      "body": {
+        "reason": "timer"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted18",
+    "seq": 18,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "TimerFired",
+      "body": {
+        "owner": "count",
+        "timer": "retry",
+        "generation": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted19",
+    "seq": 19,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "RetryDue",
+      "body": {
+        "task": "count",
+        "epoch": 1
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted20",
+    "seq": 20,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "count",
+        "dispatch": "again1",
+        "deadline": "2026-12-19T00:05:01Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted21",
+    "seq": 21,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "count",
+        "epoch": 2,
+        "dispatch": "again1",
+        "session": "replacement",
+        "deadline": "2026-12-19T00:10:01Z",
+        "leaseUntil": "2026-12-19T00:01:01Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted22",
+    "seq": 22,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "count",
+        "epoch": 2,
+        "message": "reply2",
+        "content": "sha256:00801cf7acd6ccec0c61bd46f46eab6209598e3d63ad24affe188334b0177a83"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted23",
+    "seq": 23,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "RetryScheduled",
+      "body": {
+        "task": "count",
+        "epoch": 2,
+        "due": "2026-12-19T00:00:03Z",
+        "reason": "transient"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted24",
+    "seq": 24,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "TimerArmed",
+      "body": {
+        "owner": "count",
+        "timer": "retry",
+        "generation": 2,
+        "due": "2026-12-19T00:00:03Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted25",
+    "seq": 25,
+    "revision": 3,
+    "at": "2026-12-19T00:00:01Z",
+    "event": {
+      "kind": "RunWaiting",
+      "body": {
+        "reason": "timer"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted26",
+    "seq": 26,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "RunAwakened",
+      "body": {
+        "reason": "timer"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted27",
+    "seq": 27,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "TimerFired",
+      "body": {
+        "owner": "count",
+        "timer": "retry",
+        "generation": 2
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted28",
+    "seq": 28,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "RetryDue",
+      "body": {
+        "task": "count",
+        "epoch": 2
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted29",
+    "seq": 29,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "TaskQueued",
+      "body": {
+        "task": "count",
+        "dispatch": "again2",
+        "deadline": "2026-12-19T00:05:03Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted30",
+    "seq": 30,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "AttemptClaimed",
+      "body": {
+        "task": "count",
+        "epoch": 3,
+        "dispatch": "again2",
+        "session": "replacement",
+        "deadline": "2026-12-19T00:10:03Z",
+        "leaseUntil": "2026-12-19T00:01:03Z"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted31",
+    "seq": 31,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "ResultAccepted",
+      "body": {
+        "task": "count",
+        "epoch": 3,
+        "message": "reply3",
+        "content": "sha256:b84283f3ef40bef69876fb9c6825500365a036cb792d65e4baf2ee68dea2a8a6"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted32",
+    "seq": 32,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "TaskBlocked",
+      "body": {
+        "task": "count",
+        "reason": "retry_exhausted"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted33",
+    "seq": 33,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "IncidentOpened",
+      "body": {
+        "tenant": "company",
+        "namespace": "demo",
+        "run": "runexhausted",
+        "incident": "incexhausted",
+        "task": "count",
+        "version": 1,
+        "state": "OPEN",
+        "reason": "retry_exhausted"
+      }
+    }
+  },
+  {
+    "tenant": "company",
+    "namespace": "demo",
+    "run": "runexhausted",
+    "eventId": "exhausted34",
+    "seq": 34,
+    "revision": 3,
+    "at": "2026-12-19T00:00:03Z",
+    "event": {
+      "kind": "RunWaiting",
+      "body": {
+        "reason": "incident"
+      }
+    }
+  }
+]

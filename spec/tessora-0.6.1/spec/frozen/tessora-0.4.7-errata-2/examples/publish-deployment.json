@@ -1,0 +1,13 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "revision": 1,
+  "network": "isolated",
+  "enabled": true,
+  "region": "tw",
+  "trust": "internal",
+  "implementation": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+  "image": "sha256:96235cd11ae0f29bb97a6c8b18a61a05e7aed0855644ba5271cc98e85cd6e8e2",
+  "pool": "publish",
+  "executionClass": "cpu"
+}

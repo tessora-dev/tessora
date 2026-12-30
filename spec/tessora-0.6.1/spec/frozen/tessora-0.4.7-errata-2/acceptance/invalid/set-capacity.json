@@ -1,0 +1,15 @@
+{
+  "tenant": "company",
+  "namespace": "demo",
+  "worker": "worker",
+  "apiVersion": "runtime.tessora.io/v1alpha2",
+  "kind": "WorkerSet",
+  "revision": 1,
+  "manifest": "sha256:750fe4dd1e2adf02b298800dda16c71b7e6ab86933d9e1553d26e58e7f884281",
+  "minInstances": 0,
+  "maxInstances": 3,
+  "slotsPerInstance": 2,
+  "maxTotalConcurrency": 7,
+  "maxSurge": 1,
+  "maxUnavailable": 0
+}

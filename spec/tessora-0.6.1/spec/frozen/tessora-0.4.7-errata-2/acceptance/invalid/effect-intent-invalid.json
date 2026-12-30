@@ -1,0 +1,9 @@
+{
+  "authority": "studio",
+  "subject": "article1",
+  "action": "content.publish",
+  "unit": "edition3",
+  "extension": "sha256:1e5c6d20ec199c543f00098b09ef217f919091c9d5bafa6d321a302de993eb9d",
+  "argumentsDigest": "sha256:33cd69dd7d583611107b2e024ecbbe10ab7eaa8d5658fb565f6ec1922819c919",
+  "precondition": null
+}

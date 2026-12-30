@@ -1,0 +1,141 @@
+{
+  "clock": "virtual",
+  "origin": "2026-12-19T00:00:00Z",
+  "steps": [
+    {
+      "atMs": 0,
+      "actor": "client",
+      "action": "start",
+      "payloadRef": "#/payloads/p1",
+      "order": 1
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p2",
+      "order": 2
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p3",
+      "order": 3
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p4",
+      "order": 4
+    },
+    {
+      "atMs": 0,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p5",
+      "order": 5
+    },
+    {
+      "atMs": 1000,
+      "actor": "clock",
+      "action": "fireDue",
+      "payloadRef": "#/payloads/p6",
+      "order": 6
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "claim",
+      "payloadRef": "#/payloads/p7",
+      "order": 7
+    },
+    {
+      "atMs": 1000,
+      "actor": "runtime",
+      "action": "submit",
+      "payloadRef": "#/payloads/p8",
+      "order": 8
+    }
+  ],
+  "payloads": {
+    "p1": {
+      "run": "runtransient",
+      "release": "examples/fork-release.json",
+      "input": "examples/inputs.json#/fork",
+      "policy": "examples/manual-policy.json"
+    },
+    "p2": {
+      "task": "count",
+      "dispatch": "dcount",
+      "session": "scount",
+      "epoch": 1
+    },
+    "p3": {
+      "task": "echo",
+      "dispatch": "decho",
+      "session": "secho",
+      "epoch": 1
+    },
+    "p4": {
+      "task": "echo",
+      "epoch": 1,
+      "message": "msgecho",
+      "content": "sha256:de825305a818bdf2b99d30708ae8deb1404f72576e0fdb4fec92272164687778",
+      "outcome": "success"
+    },
+    "p5": {
+      "task": "count",
+      "epoch": 1,
+      "message": "reply1",
+      "content": "sha256:bb79be7a4eb9699b7ee01284e6e6b365d911e3c5ca6ae4f8ea1e71f477d59e9a",
+      "outcome": "transient"
+    },
+    "p6": {
+      "cause": "timer"
+    },
+    "p7": {
+      "task": "count",
+      "dispatch": "again1",
+      "session": "replacement",
+      "epoch": 2
+    },
+    "p8": {
+      "task": "count",
+      "epoch": 2,
+      "message": "reply2",
+      "content": "sha256:394fcf6df0c65f052c23885f7a7b930dbf8b1523b9c242ab064682b1ed247536",
+      "outcome": "success"
+    }
+  },
+  "eventIds": [
+    "transient1",
+    "transient2",
+    "transient3",
+    "transient4",
+    "transient5",
+    "transient6",
+    "transient7",
+    "transient8",
+    "transient9",
+    "transient10",
+    "transient11",
+    "transient12",
+    "transient13",
+    "transient14",
+    "transient15",
+    "transient16",
+    "transient17",
+    "transient18",
+    "transient19",
+    "transient20",
+    "transient21",
+    "transient22",
+    "transient23",
+    "transient24",
+    "transient25",
+    "transient26",
+    "transient27"
+  ]
+}

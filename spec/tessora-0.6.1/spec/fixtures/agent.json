@@ -1,0 +1,17 @@
+{
+  "id": "inspector@1.0.0",
+  "model": "model@1.0.0",
+  "modelDigest": "sha256:db153c9f36e76f3d8806a95aef22c994ae3d201712a75bd2b05c9f5ae08b15f3",
+  "tokenizer": "sha256:c1988d7c41b0a97c462923e70e4b3924c48012fa1c057f1bf4a4d97e0d38e78d",
+  "prompt": "sha256:9520ae421fd810e1773fa3a1724b36723fc2e106e30901e517d277dd645b5618",
+  "tools": {
+    "inspect": "sha256:f6c75aed55f0e989fee564ed8509c0c16f1e026d2acef47a5f65bca30f10daad"
+  },
+  "price": "sha256:4b48713c11aad3817d987ecf9c21a5615143393dbf0288d0b5a5c761808923c1",
+  "policy": "sha256:a6bb615dd9e0061f2ab6ef517f41a789d7b914d17df305f537249f0635d71bb4",
+  "maxTurns": 50,
+  "inputCap": 80,
+  "outputCap": 20,
+  "memory": "session",
+  "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863"
+}

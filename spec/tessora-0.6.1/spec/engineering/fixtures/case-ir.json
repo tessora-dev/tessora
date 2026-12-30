@@ -1,0 +1,26 @@
+{
+  "source": "sha256:7701f0b30af19b234fe07c184b3caefd821c6a79bef12853a43ec0636b267255",
+  "levels": [
+    [
+      "entry"
+    ],
+    [
+      "combine"
+    ],
+    [
+      "approve"
+    ],
+    [
+      "send"
+    ],
+    [
+      "end"
+    ]
+  ],
+  "interpreter": "case-1",
+  "bindings": {
+    "combine": "sha256:a3fdfb5eb0ba4e338a7a84a70a0b287a58f8e0bb75db213756019b76d9002102",
+    "reviewers": "sha256:60cf595b3eb0ae125b23b6156a489e80dbb67bda876ebf0c0d82e77b7d16bccf",
+    "deliver": "sha256:0206bb26eff82798adf77d897be9c0bf22004bae039431ef64be372ce21b4566"
+  }
+}

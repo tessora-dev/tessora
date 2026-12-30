@@ -1,0 +1,60 @@
+{
+  "id": "expired",
+  "schedule": [
+    {
+      "order": 1,
+      "at": "2026-12-19T00:00:01Z",
+      "action": "prepare",
+      "expected": "prepared",
+      "input": {
+        "activation": "sha256:12edc91917be2271e20f7ea1fc7070479aa484852ee0eb6065cd1aeba5605902",
+        "owner": "bob",
+        "host": "sha256:ea37e696487cf6fd852d176fb34adb126de0765e7d00410206f40baa28b0ba7a",
+        "state": "PREPARED",
+        "created": "2026-12-19T00:00:00Z",
+        "expires": "2026-12-19T00:05:00Z"
+      }
+    },
+    {
+      "order": 2,
+      "at": "2026-12-19T00:00:02Z",
+      "action": "advance",
+      "expected": "expired",
+      "input": {
+        "now": "2026-12-19T00:05:00Z"
+      }
+    },
+    {
+      "order": 3,
+      "at": "2026-12-19T00:00:03Z",
+      "action": "admit",
+      "expected": "denied",
+      "input": {
+        "activation": "sha256:12edc91917be2271e20f7ea1fc7070479aa484852ee0eb6065cd1aeba5605902"
+      }
+    }
+  ],
+  "history": [
+    {
+      "seq": 1,
+      "previous": null,
+      "at": "2026-12-19T00:00:01Z",
+      "kind": "prepared",
+      "input": "sha256:40e39a59ba6759c638e97c6dbebfdb9b07361b8ca922a165259426c8f321e4f3"
+    },
+    {
+      "seq": 2,
+      "previous": "sha256:9ab018377c31a10ccc5ca9de070c452b34b75c5b1c2f988cb4b09f655927b134",
+      "at": "2026-12-19T00:00:02Z",
+      "kind": "expired",
+      "input": "sha256:ece600de8de54a9bab413b0d8dd617760ad4babe4e70358af2b06c40fd22e9ab"
+    },
+    {
+      "seq": 3,
+      "previous": "sha256:81c0fb8410620c0348507137aa01999516864935bfe0d3a0b4f946998caa3a8a",
+      "at": "2026-12-19T00:00:03Z",
+      "kind": "denied",
+      "input": "sha256:8261aae066e857dbd32c97e12ef7990c876b71419e62352169215f7c1d84c6f5"
+    }
+  ]
+}

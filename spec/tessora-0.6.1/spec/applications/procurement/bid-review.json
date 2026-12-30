@@ -1,0 +1,47 @@
+{
+  "apiVersion": "business.tessora.io/v1alpha1",
+  "name": "bidreview@1.0.1",
+  "corrections": 3,
+  "nodes": [
+    {
+      "id": "entry",
+      "kind": "start",
+      "needs": []
+    },
+    {
+      "id": "assess",
+      "kind": "agent",
+      "needs": [
+        "entry"
+      ],
+      "agent": "inspector",
+      "budget": "child",
+      "input": "input"
+    },
+    {
+      "id": "buyer",
+      "kind": "human",
+      "needs": [
+        "entry"
+      ],
+      "policy": "buyer",
+      "target": "input",
+      "returnTo": null
+    },
+    {
+      "id": "both",
+      "kind": "join",
+      "needs": [
+        "assess",
+        "buyer"
+      ]
+    },
+    {
+      "id": "end",
+      "kind": "end",
+      "needs": [
+        "both"
+      ]
+    }
+  ]
+}

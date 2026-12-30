@@ -1,0 +1,7 @@
+{
+  "resource": "article1",
+  "revision": 0,
+  "binding": "sha256:3ea72e1b8fa04e8d25a8d9cb619e443c057d6b28451caa3dd9b3bc6947aefa58",
+  "requiredState": "ENABLED",
+  "validation": "at_execution"
+}

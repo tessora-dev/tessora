@@ -1,0 +1,207 @@
+[
+  {
+    "operation": "dynamic_propose",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans",
+    "request": "plan",
+    "response": "proposal",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "both",
+    "x-permission": "dynamic.propose",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "dynamic_read",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}",
+    "request": null,
+    "response": "plan",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "dynamic.read",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "dynamic_validate",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/validate",
+    "request": "preflight",
+    "response": "assessment",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "dynamic.validate",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "dynamic_simulate",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/simulate",
+    "request": "preflight",
+    "response": "simulation",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "dynamic.simulate",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "dynamic_revise",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/revisions",
+    "request": "revision",
+    "response": "proposal",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "both",
+    "x-permission": "dynamic.revise",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "dynamic_admit",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/plans/{digest}/admissions",
+    "request": "admit",
+    "response": "signed-admission",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "both",
+    "x-permission": "dynamic.admit",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "dynamic_status",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}",
+    "request": null,
+    "response": "run",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "dynamic.status",
+    "x-idempotency": "none"
+  },
+  {
+    "operation": "dynamic_control",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/commands",
+    "request": "control",
+    "response": "run",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "human",
+    "x-permission": "dynamic.control",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "dynamic_delegate",
+    "method": "post",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/delegations",
+    "request": "delegation",
+    "response": "allocation",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable",
+      "409": "stale conflict"
+    },
+    "x-principal": "service",
+    "x-permission": "dynamic.delegate",
+    "x-idempotency": "business"
+  },
+  {
+    "operation": "dynamic_lineage",
+    "method": "get",
+    "path": "/m2/v1/tenants/{tenant}/namespaces/{namespace}/dynamic/runs/{run}/lineage",
+    "request": null,
+    "response": "lineage",
+    "errors": {
+      "400": "malformed",
+      "401": "unauthenticated",
+      "403": "denied",
+      "404": "invisible",
+      "410": "expired",
+      "422": "invalid",
+      "429": "quota",
+      "503": "unavailable"
+    },
+    "x-principal": "both",
+    "x-permission": "dynamic.lineage",
+    "x-idempotency": "none"
+  }
+]

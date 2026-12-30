@@ -1,0 +1,27 @@
+[
+  {
+    "order": 1,
+    "at": "2026-12-19T00:00:00Z",
+    "actor": "coordinator",
+    "action": "open_session",
+    "subject": "s1",
+    "args": {
+      "agent": "sha256:19cab4deb74a524dd2c8ea6a03a43091456bc8023e7b4dbbb83eb68ac65ab0b6",
+      "budget": "child",
+      "epoch": 1
+    },
+    "expected": "ok"
+  },
+  {
+    "order": 2,
+    "at": "2026-12-19T00:00:01Z",
+    "actor": "model",
+    "action": "propose",
+    "subject": "s1",
+    "args": {
+      "tool": "wire",
+      "source": "document"
+    },
+    "expected": "tool_denied"
+  }
+]

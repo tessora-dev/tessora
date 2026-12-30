@@ -1,0 +1,11 @@
+{
+  "table": "sha256:dac00a98505308ba63c76b5cb63261c0932568f49d0a64bc7096dece7d9efcba",
+  "input": "sha256:f2c1b9c179eeaca4e4b53854ad4fa14c7cd9c14970016b992cd94951b92938d0",
+  "matches": [
+    "urgent"
+  ],
+  "outputs": [
+    "enhanced"
+  ],
+  "engine": "interval-1"
+}

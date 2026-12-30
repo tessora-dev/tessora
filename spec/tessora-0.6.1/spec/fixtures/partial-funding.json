@@ -1,0 +1,13 @@
+{
+  "action": "allocate",
+  "budget": "root",
+  "profile": "sha256:a8eb420106f61160ed9e3de5d322f238d0347ad22b0d528ddfb33052d7823829",
+  "period": "p202612",
+  "ref": "initial",
+  "approval": "sha256:64b4c08130f0b75ba481711bd86a02c7d0f5df103a8f09b032e08a0489f94698",
+  "amount": {
+    "tokens": 9000,
+    "microUSD": 23000,
+    "calls": 90
+  }
+}

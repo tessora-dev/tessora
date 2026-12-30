@@ -1,0 +1,15 @@
+{
+  "tenant": "company",
+  "namespace": "procurement",
+  "kind": "invoice",
+  "document": "inv-1",
+  "revision": 1,
+  "installment": "part-01",
+  "beneficiary": "vendor-a",
+  "money": {
+    "amount": "2850000",
+    "currency": "TWD",
+    "scale": 0
+  },
+  "sourceDigest": "sha256:3ca703c28ab31b2f8ce07205fdac7487be707de721fb5c64d97a5560b7b8ac31"
+}

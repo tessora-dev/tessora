@@ -1,0 +1,46 @@
+# Design records
+
+Everything here records what was designed for, built on or measured against this
+repository. None of it overrides the [specification](../spec/README.md). See the
+[documentation map](../docs/README.md) for the order of authority. Files keep their
+original paths because tests and checksum manifests refer to them.
+
+| Path | Contents | Line |
+|---|---|---|
+| [`backlog.md`](backlog.md) | Chronological evidence log, K01 onward. An evidence record, no longer a work queue (see [AGENTS.md](../AGENTS.md)) | both |
+| [`protocol.md`](protocol.md), [`extensions.md`](extensions.md), [`kernel.sql`](kernel.sql) | Defaults and contracts of the `wf/v1` line, and the M1 schema | `wf/v1` |
+| [`b01-access.md`](b01-access.md) to [`b05-agents.md`](b05-agents.md), [`domain-packs.md`](domain-packs.md) | Setup and checks for the B01 to B05 fixtures and Domain Packs | `wf/v1` |
+| [`r01-studio.md`](r01-studio.md), [`r02-assistant.md`](r02-assistant.md), [`r03-operations.md`](r03-operations.md) | Studio, assistant and staging operations | `wf/v1` |
+| [`studio/`](studio/README.md) | Studio visual design handoffs v0.3 to v0.9 | `wf/v1` |
+| [`stabilization/`](stabilization/README.md) | One record per product release, 0.6.4 to 0.48.0 | `wf/v1` |
+| [`phase1/`](phase1/Gap-Analysis.md) to [`phase6/`](phase6/Operations.md) | Evidence for the v0.6.1 plan, Phases 1 to 6, built in isolation from the server | specification |
+| [`release-gates/`](release-gates/Verification.md) | Edition verification, ADR 001 to 004, issuer procedures for the 0.6.2 and 0.6.3 candidates | specification |
+
+## Phase reports
+
+| Phase | Report | Scope |
+|---|---|---|
+| 1 | [Gap analysis](phase1/Gap-Analysis.md), [offline verification](phase1/Verification.md) | 18-workstream plan, route parity, offline verifier |
+| 2 | [W09 foundation](phase2/W09.md), [applications](phase2/Applications.md) | Frozen reader, pure fork, example separation |
+| 3 | [Execution](phase3/Execution.md) | Signed NATS RPC, broker recovery, local handler, in tests only |
+| 4 | [Integrity](phase4/Integrity.md) | Bridge gates, isolated M2 store |
+| 5 | [Authoring](phase5/Authoring.md) | Typed dataflow, Host preparation, model recovery |
+| 6 | [Operations](phase6/Operations.md) | Audit, workload recovery, fenced rollback, seven-suite verifier |
+
+The phase assignment that produced these reports is retired. They remain the evidence
+for the isolated specification line described in
+[implementation status](../docs/implementation-status.md).
+
+## Decisions recorded here
+
+| ADR | Decision |
+|---|---|
+| [ADR 001](release-gates/ADR-001-confirm-before-claim.md) | Confirm before claim in one tied history schedule |
+| [ADR 002](release-gates/ADR-002-legacy-api.md) | Version the supported legacy API |
+| [ADR 003](release-gates/ADR-003-candidate-edition.md) | Specification 0.6.2 candidate |
+| [ADR 004](release-gates/ADR-004-fixture-reissue.md) | Reissue the test corpus for 0.6.3 |
+| [ADR 005](release-gates/ADR-005-worker-runtime-modes.md) | Sidecar and embedded Runtime modes, worker calls the sidecar over REST. Revises 0.6.1. Contracts not written |
+
+These numbers are local to `design/release-gates`. They are unrelated to ADR-01 to
+ADR-10 of the removed 0.1 design kit and to ADR 042,
+045 and 047 in the specification.

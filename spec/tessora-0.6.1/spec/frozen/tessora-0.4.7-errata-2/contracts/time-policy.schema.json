@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "rpcLifetime": {
+      "const": 15
+    },
+    "futureSkew": {
+      "const": 2
+    },
+    "replyTimeout": {
+      "const": 2
+    },
+    "lease": {
+      "const": 60
+    },
+    "renew": {
+      "const": 20
+    },
+    "advertise": {
+      "const": 15
+    },
+    "session": {
+      "const": 45
+    },
+    "cancelGrace": {
+      "const": 60
+    }
+  },
+  "required": [
+    "rpcLifetime",
+    "futureSkew",
+    "replyTimeout",
+    "lease",
+    "renew",
+    "advertise",
+    "session",
+    "cancelGrace"
+  ],
+  "additionalProperties": false
+}

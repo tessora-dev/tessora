@@ -1,0 +1,19 @@
+{
+  "payload": {
+    "tenant": "company",
+    "namespace": "demo",
+    "task": "publish",
+    "dispatch": "dp",
+    "pool": "publish",
+    "capability": "sha256:0da52e951bc209b6a9ce3f9b3b5a094f75bceb2044134c1ac39331f6e234f914",
+    "release": "sha256:91dfb2a8dbdd6d253a39c25033525b6594b0d766bbff55456346287670e8098f",
+    "worker": "publisher1",
+    "issuer": "kernel",
+    "epoch": 1,
+    "artifacts": [],
+    "expires": "2026-12-19T00:10:00Z",
+    "instance": "podp",
+    "session": "sp"
+  },
+  "jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InRlc3QtdGFzay1ncmFudCIsInR5cCI6InRhc2stZ3JhbnQifQ..ZBDbGcB2e9RclEAkp1EZ6IlkuAtcYqbRTRz-QIaAiUnUTGk_sCuqxzI9gyZRddtNsFfrtEQDJMKQMXm6mYNMBw"
+}

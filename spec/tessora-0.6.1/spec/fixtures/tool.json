@@ -1,0 +1,10 @@
+{
+  "id": "inspect@1.0.0",
+  "capability": "inspect@1.0.0",
+  "effect": "read",
+  "permission": "records.read",
+  "inputSchema": "sha256:012267fb1537260617059ea86590efb0217c26d509858024dce0667697337510",
+  "outputSchema": "sha256:949f7f269dcd0fe28a09706b2f14d3d0ebeac02a57959002927eaa809fa57863",
+  "timeoutSeconds": 15,
+  "maxCalls": 50
+}

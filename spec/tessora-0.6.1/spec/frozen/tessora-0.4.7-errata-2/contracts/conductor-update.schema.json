@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "workflowInstanceId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "COMPLETED"
+          ]
+        },
+        "outputData": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "taskId",
+        "workflowInstanceId",
+        "status",
+        "outputData"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "workflowInstanceId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "FAILED"
+          ]
+        },
+        "reasonForIncompletion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        }
+      },
+      "required": [
+        "taskId",
+        "workflowInstanceId",
+        "status",
+        "reasonForIncompletion"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "properties": {
+      "order": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "at": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "Z$"
+      },
+      "actor": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "action": {
+        "enum": [
+          "accept",
+          "assign",
+          "close",
+          "disable",
+          "dispatch",
+          "drain",
+          "finish",
+          "observe",
+          "reduce",
+          "report",
+          "request",
+          "review",
+          "revoke",
+          "tick"
+        ]
+      },
+      "subject": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      },
+      "args": {
+        "type": "object"
+      },
+      "expected": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+      }
+    },
+    "required": [
+      "order",
+      "at",
+      "actor",
+      "action",
+      "subject",
+      "args",
+      "expected"
+    ],
+    "additionalProperties": false,
+    "oneOf": [
+      {
+        "properties": {
+          "action": {
+            "const": "drain"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "expectedGeneration": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "expectedGeneration"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "tick"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "generation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "timer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "generation",
+              "timer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "disable"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "expectedGeneration": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "expectedGeneration"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "report"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "tokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "tokens",
+              "cost"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "review"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "accept"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "close"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "request"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "generation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "generation"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "finish"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "epoch": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "epoch"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "observe"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "caseId"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "reduce"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "seq": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "seq"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "revoke"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "dispatch"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      {
+        "properties": {
+          "action": {
+            "const": "assign"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "to": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    ]
+  }
+}

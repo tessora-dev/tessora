@@ -1,0 +1,8 @@
+{
+  "kid": "admission-test-55",
+  "typ": "tessora-admission-v1",
+  "alg": "EdDSA",
+  "kty": "OKP",
+  "crv": "Ed25519",
+  "x": "XXFurDin7FAVfvIhjKtwg3QLKUFkbbkzl8Xyg4rJ0jI"
+}

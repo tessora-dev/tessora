@@ -1,0 +1,11 @@
+{
+  "reports": [
+    "sha256:561ddddb6ad96e0145e30cb64e5cea2012948df8ff949ec135f6577798c7e9cf",
+    "sha256:9709a9280983fff9c704bc2fcfd876f777dddd1def986dd23a936ab02b3b7e85",
+    "sha256:5548b2428196f578780342f6b080739ebf63232143fd80101be1f86df6d9808a"
+  ],
+  "recipients": [
+    "bob"
+  ],
+  "revision": 2
+}

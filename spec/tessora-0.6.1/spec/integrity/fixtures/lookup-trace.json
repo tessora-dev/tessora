@@ -1,0 +1,50 @@
+{
+  "run": "run1",
+  "caseId": "host1case",
+  "businessKey": "dyn-8002fd9f7101b48c00575c0d10c96f1585e96fdbc9493ce568139bb94ea46b64",
+  "admission": "sha256:8dce3cf046545b25bce8f800609dca5df9c20a4db5feb9e60bb3c89ec43628cf",
+  "host": "sha256:a918daa88700201ff8232cb7e8cb13072fbeb301a2c0384825c189eab5bdb530",
+  "activation": "sha256:ef8e28b423898f8758e892c7560dc60a48fb1448a15a289325379db35d27231e",
+  "op": "sha256:5fafe8af28cd3f1adb33d0a3d9f8fd9e015d9027a6b3f73ac787b0b502cf7376",
+  "bridge": "bridge1",
+  "kernelRun": "kr1",
+  "providerReceipt": "sha256:478c0fe25e6267b3a22172701ce0c30f2078e873505aecab8863f3f58dc2e683",
+  "events": [
+    "CaseStarted",
+    "CaseCompleted"
+  ],
+  "postings": [
+    {
+      "budget": "root",
+      "op": "sha256:5fafe8af28cd3f1adb33d0a3d9f8fd9e015d9027a6b3f73ac787b0b502cf7376",
+      "phase": "reserve",
+      "tokens": 100,
+      "microUSD": 145,
+      "calls": 1
+    },
+    {
+      "budget": "host1budget",
+      "op": "sha256:5fafe8af28cd3f1adb33d0a3d9f8fd9e015d9027a6b3f73ac787b0b502cf7376",
+      "phase": "reserve",
+      "tokens": 100,
+      "microUSD": 145,
+      "calls": 1
+    },
+    {
+      "budget": "root",
+      "op": "sha256:5fafe8af28cd3f1adb33d0a3d9f8fd9e015d9027a6b3f73ac787b0b502cf7376",
+      "phase": "settle",
+      "tokens": 70,
+      "microUSD": 95,
+      "calls": 1
+    },
+    {
+      "budget": "host1budget",
+      "op": "sha256:5fafe8af28cd3f1adb33d0a3d9f8fd9e015d9027a6b3f73ac787b0b502cf7376",
+      "phase": "settle",
+      "tokens": 70,
+      "microUSD": 95,
+      "calls": 1
+    }
+  ]
+}

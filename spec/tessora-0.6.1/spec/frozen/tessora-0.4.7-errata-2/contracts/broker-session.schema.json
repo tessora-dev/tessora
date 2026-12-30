@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "session": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "credentialRef": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+    },
+    "consumer": {
+      "type": "string",
+      "pattern": "^k[a-z2-7]{26}$"
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "PROVISIONING",
+        "READY",
+        "FENCED",
+        "RETIRING",
+        "REMOVED"
+      ]
+    },
+    "due": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:[.][0-9]{1,6})?Z$",
+      "format": "date-time",
+      "not": {
+        "pattern": "^0000-"
+      }
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "session",
+    "credentialRef",
+    "consumer",
+    "phase",
+    "due",
+    "version"
+  ],
+  "additionalProperties": false
+}

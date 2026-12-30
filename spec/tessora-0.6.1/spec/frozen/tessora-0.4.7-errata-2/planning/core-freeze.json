@@ -1,0 +1,45 @@
+{
+  "edition": "0.4.7",
+  "status": "FROZEN",
+  "scope": [
+    "M0",
+    "M1"
+  ],
+  "source": "tessora.io/v1alpha3",
+  "interpreter": "0.4.1",
+  "runtime": "1.3",
+  "historyRevision": 3,
+  "eventCatalog": "sha256:95580ef7307aa400a6b57eea8c40823a6d090be4f59b7848c1bf5e341b919f7d",
+  "historySchema": "sha256:8bbd97d9935786692799af144f1fe6223f3ef3501e44dbe6c32d4c6c87dfba3b",
+  "goldenMatrix": "sha256:eabfa239823c6b2abd698c54cb72404688a0d03b4774f7bc3d4255e50c86da5c",
+  "ddl": [
+    "docs/001-reference.sql",
+    "docs/002-runtime.sql",
+    "docs/003-execution.sql",
+    "docs/004-closure.sql",
+    "docs/005-scaling.sql",
+    "docs/006-operations.sql",
+    "docs/007-recovery.sql"
+  ],
+  "exceptions": [
+    "security",
+    "integrity",
+    "implementation_impossible"
+  ],
+  "runtimeEvidence": "NOT_RUN",
+  "authority": "planning/release-047.md",
+  "errata": 1,
+  "baseArchiveSha256": "5a86bc6035be8ef5a464247f1c41dced1362e0a49feb0fe8af45e0a834916078",
+  "componentMap": "sha256:3f663530d010d8612492d7607a9ae322cd6911681dc9b077b72fcb507efab1b3",
+  "errorRegistry": "sha256:24e5b884e6bc43db724f12fcc79d9a9c4aa09227070a7c9ba6b78308040b0d64",
+  "controlApi": "sha256:5c6b6d2c2c10b49584d1c259a0936c53f2ef78b97c90db37d60d89cd731ee0ce",
+  "ddlSha256": {
+    "docs/001-reference.sql": "1897541ab520da1f4b817370e53840d82f2ae9034ee63e0759905fa80555b9a4",
+    "docs/002-runtime.sql": "bb3ef9875c19793b55c93b8197ec5d8d218676f7b426184bee04618126305b6f",
+    "docs/003-execution.sql": "0753f08886686da03d71cafdfbc44b330b970d402e6aa810783ca99aeb06e3c5",
+    "docs/004-closure.sql": "310734318db95a2462c5986614f7edc1ab477aec8ea8b4dce3cc315b2ee2186a",
+    "docs/005-scaling.sql": "e517bc7d12c09d974cff264ddc705e817524c06e065c2f9325574709c89a274c",
+    "docs/006-operations.sql": "484403ac566259fd7dddaae2870f27b4c7ab62a90eff11d185dd9378ec22fc63",
+    "docs/007-recovery.sql": "51178a077cabed4cabcd2a2039ab39139f50c07d283b85c86d0432e4ca90211c"
+  }
+}

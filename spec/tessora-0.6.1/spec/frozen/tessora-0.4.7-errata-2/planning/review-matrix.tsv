@@ -1,0 +1,286 @@
+source	ticket	decision	issue_and_resolution	target	required_evidence	status
+T-A1	F12	Adopt	Bound scope with fail-closed contract profiles and vertical gates	conformance corpus and CI	All C cases have inputs and exact oracles, all six blockers traced	Open
+T-A2	K04	Adapt	Measure run and quota contention before sharding	admission and paged map	T08–T10 plus C12 and fairness report	Open
+T-A3	B02	Adopt	Surface directory outages and relationship loss to operators	case timeline, human decisions, grants	T15–T17 and delegate identity conflict	Open
+T-A4	B05	Adopt	Certify provider behavior separately from agent checkpoints	signed publication and pilot	T22,T23 plus end-to-end T11,T12,T16	Open
+T-A5	R01	Adopt	Rehearse dry-run and rollback on nonempty pinned executions	migration and event reconstruction	T24,T25 against nonempty state	Open
+S-P0-1	F08	Adopt	Bind approval to immutable PaymentIntent and explicit grant	intent schema + ledger service API	Run C01,C02,C03,C04,C11 against expected transaction model	Open
+S-P0-2	F09	Adopt	Require verified issuer and evidence for three-way match	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+S-P0-3	F09	Adapt	Core rejects return until business profile ships	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+S-P0-4	F04	Adopt	Contract claims, mTLS workload and operation permissions	security/principals + threat model	Spoofed worker, cross-scope access and self approval denied	Open
+S-P0-5	F10	Adopt	Revalidate sensitive replay before returning any receipt	error and idempotency registries	Replay matrix distinguishes target, authority and expiry	Open
+S-P0-6	F07	Adopt	Require signed envelopes and verified artifact staging	artifact lifecycle + staging API	Reject wrong digest and stale epoch before promotion	Open
+S-P1-1	F02	Adapt	Use decidable schema subset, reject unsupported assignments	contracts/types + workflow schema	Reject nullable narrowing and wrong child item type	Open
+S-P1-2	F03	Adopt	Infer every node output including join and map child	contracts/IR + compiler diagnostics	Equivalent reordered definitions hash equally, cycles fail	Open
+S-P1-3	F01	Adopt	Restrict tokens, identifiers and versions	contracts/identifiers + strict loader	Reject ambiguous YAML and wildcard subjects with exact diagnostics	Open
+S-P1-4	F05	Adopt	Require reconciliation and no live replay for writes, approval for irreversible	capability schema + release lock	Unsafe manifests and digest substitution rejected	Open
+S-P1-5	F10	Adapt	Add typed errors now and extend each API before its owning ticket	error and idempotency registries	Replay matrix distinguishes target, authority and expiry	Open
+S-P1-6	F11	Adopt	Server-generated opaque ID, unique business key and explicit attach right	001 DDL + later relation plan	Check scoped FKs, receipts and RLS through upgrade and rollback	Open
+S-P1-7	F11	Adopt	Scoped DDL, privileged sweeper selection and event revisions	001 DDL + later relation plan	Check scoped FKs, receipts and RLS through upgrade and rollback	Open
+S-P1-8	K04	Adopt	Specify starvation tests and single-charge reservations	admission and paged map	T08–T10 plus C12 and fairness report	Open
+S-P1-9	F06	Adopt	Reconcile lease, progress and deadline timing	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+S-P1-10	F03	Adopt	Gate advanced nodes by profile and bound child depth	contracts/IR + compiler diagnostics	Equivalent reordered definitions hash equally, cycles fail	Open
+S-P1-11	B04	Adopt	Own compiler, agent schema and tool invocation records together	agent node compiler, sessions and tool contract	T20,T21 plus C14	Open
+S-P1-12	F09	Adopt	Evaluate separation by principal across delegated seats	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+S-P2.01	F03	Adopt	Versioned IR and deterministic semantic digest	contracts/IR + compiler diagnostics	Equivalent reordered definitions hash equally, cycles fail	Open
+S-P2.02	F01	Adopt	Reject ambiguous scalars and unsafe numbers	contracts/identifiers + strict loader	Reject ambiguous YAML and wildcard subjects with exact diagnostics	Open
+S-P2.03	B03	Defer	Keep core paths limited and defer richer expressions to guarded business syntax	business DSL, RFQ, match and decision tables	T18,T19 plus C13 and threshold fixtures	Open
+S-P2.04	F02	Adopt	Bound map expansion, concurrency and nesting	contracts/types + workflow schema	Reject nullable narrowing and wrong child item type	Open
+S-P2.05	F03	Adopt	Test one start, one end, total reachability	contracts/IR + compiler diagnostics	Equivalent reordered definitions hash equally, cycles fail	Open
+S-P2.06	R03	Defer	Version layout separately and ignore it in semantic hash	layout, SDKs and importer	T28,T29 and loss report	Open
+S-P2.07	F05	Adopt	Pin image repository, SBOM, signer and review metadata	capability schema + release lock	Unsafe manifests and digest substitution rejected	Open
+S-P2.08	F10	Adopt	Registry controls failure classes	error and idempotency registries	Replay matrix distinguishes target, authority and expiry	Open
+S-P2.09	F06	Adopt	Validate traceparent, reject sensitive baggage	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+S-P2.10	F09	Adopt	Require rationale only for reject and return, restrict access	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+S-P2.11	F10	Adopt	Task version for decisions and run version for commands	error and idempotency registries	Replay matrix distinguishes target, authority and expiry	Open
+S-P2.12	F06	Adopt	Claim includes deadline, scoped grant and artifact rights	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+S-P2.13	B02	Adopt	Add cursor timeline and authorized filters	case timeline, human decisions, grants	T15–T17 and delegate identity conflict	Open
+S-P2.14	F04	Adopt	Require per-route auth, examples and environment servers	security/principals + threat model	Spoofed worker, cross-scope access and self approval denied	Open
+S-P2.15	K03	Adopt	Specify retention, replicas, consumer limits and ACLs, dedupe in DB	JetStream, lease, timers, staging SDK	T05–T07 plus C05,C06,C07,C10 crash traces	Open
+S-P2.16	F06	Adopt	Use DB time and measure skew against declared deployment tolerance	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+S-P2.17	R01	Adopt	Verify snapshots and upcast versioned events	migration and event reconstruction	T24,T25 against nonempty state	Open
+S-P2.18	F07	Adopt	Define retention, erasure and hold precedence by data class	artifact lifecycle + staging API	Reject wrong digest and stale epoch before promotion	Open
+S-P2.19	F01	Adopt	Opaque routing identifiers, redact sensitive log dimensions	contracts/identifiers + strict loader	Reject ambiguous YAML and wildcard subjects with exact diagnostics	Open
+S-P2.20	F07	Adopt	Define encryption, rotation and historical verification roles	artifact lifecycle + staging API	Reject wrong digest and stale epoch before promotion	Open
+S-P2.21	B03	Adopt	Pin UNIQUE decision table and reject gaps or overlap	business DSL, RFQ, match and decision tables	T18,T19 plus C13 and threshold fixtures	Open
+S-P2.22	B03	Adopt	Authorize vendor submissions and freeze bid revisions at close	business DSL, RFQ, match and decision tables	T18,T19 plus C13 and threshold fixtures	Open
+S-P2.23	F09	Adopt	Define authenticated PO, receipt and invoice match assertion	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+S-P2.24	B03	Adapt	Lock currency scale, reject FX until separate supported policy	business DSL, RFQ, match and decision tables	T18,T19 plus C13 and threshold fixtures	Open
+S-P2.25	B03	Adopt	Bound rework with revision and invalidation evidence	business DSL, RFQ, match and decision tables	T18,T19 plus C13 and threshold fixtures	Open
+S-P2.26	F12	Adapt	Propose lab objectives and ratify before pilot	conformance corpus and CI	All C cases have inputs and exact oracles, all six blockers traced	Open
+S-P2.27	R04	Adopt	Verify skewed restore against ledger before enabling writes	restore, benchmark and certification	T30–T32 and measured gate report	Open
+S-P2.28	B05	Adopt	Pin trust, SBOM policy, vulnerability thresholds and revocation drill	signed publication and pilot	T22,T23 plus end-to-end T11,T12,T16	Open
+S-P2.29	B04	Adopt	Record actual model, pricing and data retention restrictions	agent node compiler, sessions and tool contract	T20,T21 plus C14	Open
+S-P2.30	F04	Adopt	Pull workload auth before K03	security/principals + threat model	Spoofed worker, cross-scope access and self approval denied	Open
+S-P2.31	F05	Adopt	Pin release lock before K02	capability schema + release lock	Unsafe manifests and digest substitution rejected	Open
+S-P2.32	F12	Adopt	Map milestones to owners, tickets and evidence	conformance corpus and CI	All C cases have inputs and exact oracles, all six blockers traced	Open
+S-P2.33	F12	Adopt	Split compound scenarios into explicit positive and forbidden outcomes	conformance corpus and CI	All C cases have inputs and exact oracles, all six blockers traced	Open
+S-P2.34	F04	Adopt	Threats, owner roles and revisit conditions for design decisions	security/principals + threat model	Spoofed worker, cross-scope access and self approval denied	Open
+S-V1	F06	Adopt	Validate signed positive and negative wire fixtures	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+S-V2	F10	Adopt	Assert response semantics, permissions and retryability	error and idempotency registries	Replay matrix distinguishes target, authority and expiry	Open
+S-V3	F03	Adopt	Model human, join and end outputs in IR	contracts/IR + compiler diagnostics	Equivalent reordered definitions hash equally, cycles fail	Open
+S-V4	F02	Adopt	Test typed map inputs from task and signal	contracts/types + workflow schema	Reject nullable narrowing and wrong child item type	Open
+S-V5	F01	Adopt	Strict loader with canonical digest corpus in F03	contracts/identifiers + strict loader	Reject ambiguous YAML and wildcard subjects with exact diagnostics	Open
+S-V6	K01	Adopt	Check by node type and reject orphans	compiler CLI + offline verifier	T01,T02 and negative corpus with diagnostic pointers	Open
+S-V7	K01	Adopt	Parse Markdown link targets including anchors	compiler CLI + offline verifier	T01,T02 and negative corpus with diagnostic pointers	Open
+S-V8	K01	Adopt	Hash-lock fixture dependencies in reproducible CI	compiler CLI + offline verifier	T01,T02 and negative corpus with diagnostic pointers	Open
+E-B1	F08	Adopt	Only effect service can begin and record provider evidence	intent schema + ledger service API	Run C01,C02,C03,C04,C11 against expected transaction model	Open
+E-B2	F08	Adapt	Explicit grant link, same operation key but fresh grant for controlled retry	intent schema + ledger service API	Run C01,C02,C03,C04,C11 against expected transaction model	Open
+E-B3	F07	Adopt	Claim, scoped upload, complete and relinquish contracts with F06	artifact lifecycle + staging API	Reject wrong digest and stale epoch before promotion	Open
+E-B4	F10	Adopt	Match errorClass to authoritative errorCode	error and idempotency registries	Replay matrix distinguishes target, authority and expiry	Open
+E-B5	F11	Adopt	Include target in receipt key and deliver receipts by K02	001 DDL + later relation plan	Check scoped FKs, receipts and RLS through upgrade and rollback	Open
+E-B6	F09	Adopt	Key by node generation and index by name and correlation	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+E-S1	F06	Adapt	Progress separate from renewal, overall budget limits attempts	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+E-S2	B04	Adopt	Agent owned here, timer sweeper K03 and DSL B01	agent node compiler, sessions and tool contract	T20,T21 plus C14	Open
+E-S3	F09	Adopt	Pin sources, correlation and deadline	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+E-S4	F09	Adopt	Reject unsupported return, rejected child yields excluded result	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+E-S5	F08	Adopt	Tenant-wide effect key with one owning namespace	intent schema + ledger service API	Run C01,C02,C03,C04,C11 against expected transaction model	Open
+E-S6	F05	Adopt	Irreversible requires approval and reconciliation, writes forbid live replay	capability schema + release lock	Unsafe manifests and digest substitution rejected	Open
+E-S7	B03	Adopt	Buyer is May, independent supervisor below threshold	business DSL, RFQ, match and decision tables	T18,T19 plus C13 and threshold fixtures	Open
+E-S8	F02	Adapt	Permit typed references in bounded schema subset	contracts/types + workflow schema	Reject nullable narrowing and wrong child item type	Open
+E-S9	K04	Adopt	Immutable paged map inputs and ordered outputs above inline cap	admission and paged map	T08–T10 plus C12 and fairness report	Open
+E-G01	F10	Adopt	Explicit per-route error statuses and retry maps	error and idempotency registries	Replay matrix distinguishes target, authority and expiry	Open
+E-G02	F10	Adopt	Run-state enum and authorized output references	error and idempotency registries	Replay matrix distinguishes target, authority and expiry	Open
+E-G03	F09	Adopt	humanTaskId and conditional comments	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+E-G04	F04	Adopt	Workload mTLS and operation security	security/principals + threat model	Spoofed worker, cross-scope access and self approval denied	Open
+E-G05	F06	Adopt	Detached signature with key rotation and canonical payload	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+E-G06	F06	Adopt	Check UTC date and trace formats with negative vectors	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+E-G07	F01	Adopt	Strict names, exact versions, graph rules in F03	contracts/identifiers + strict loader	Reject ambiguous YAML and wildcard subjects with exact diagnostics	Open
+E-G08	F11	Adopt	Add variables, delegation, reservation and quarantine relations	001 DDL + later relation plan	Check scoped FKs, receipts and RLS through upgrade and rollback	Open
+E-G09	F11	Adopt	Case milestone stream and independent registry audit stream	001 DDL + later relation plan	Check scoped FKs, receipts and RLS through upgrade and rollback	Open
+E-G10	F09	Adopt	Event dedupe wins across new request keys for identical input	decision, assertion and signal contracts	Unauthorized match, ambiguous vote and unsupported return fail	Open
+E-G11	K04	Adapt	Rolling window and capped aging replace boundary bursts	admission and paged map	T08–T10 plus C12 and fairness report	Open
+E-G12	F12	Adopt	Milestone map and durable backoff sweeper at K03	conformance corpus and CI	All C cases have inputs and exact oracles, all six blockers traced	Open
+E-V1	K01	Adopt	Check required coverage rather than fixed totals	compiler CLI + offline verifier	T01,T02 and negative corpus with diagnostic pointers	Open
+E-V2	K01	Adopt	Locate entry and exit by type	compiler CLI + offline verifier	T01,T02 and negative corpus with diagnostic pointers	Open
+E-V3	K01	Adopt	Count discovered schemas, correct prior four-versus-five report	compiler CLI + offline verifier	T01,T02 and negative corpus with diagnostic pointers	Open
+E-V4	K01	Adopt	Assert expected diagnostic, propagate unexpected exceptions	compiler CLI + offline verifier	T01,T02 and negative corpus with diagnostic pointers	Open
+E-V5	F06	Adopt	Work and result positive and negative examples	OpenAPI worker routes + envelope schemas	Forged, expired and mismatched envelopes rejected	Open
+E-V6	K01	Adopt	Validate fixture inputs against declared workflow inputs	compiler CLI + offline verifier	T01,T02 and negative corpus with diagnostic pointers	Open
+E-V7	F01	Adopt	Test duplicate keys, tags and aliases	contracts/identifiers + strict loader	Reject ambiguous YAML and wildcard subjects with exact diagnostics	Open
+E-V8	F03	Adopt	Propagate every node output shape	contracts/IR + compiler diagnostics	Equivalent reordered definitions hash equally, cycles fail	Open
+V3-B1	F11	Adapt	Ownership before insertion and tenant-restricted recovery	docs/storage.md and docs/001-reference.sql	C15 Foreign and absent document lookups yield the same 404. Concurrent owner begins create one operation. Another tenant sees zero rows. Reconciliation is read only.	Design specified / evidence open
+V3-B2	F08	Adopt	Final refusal, versioned evidence and receipt handoff	docs/effects.md and effect-record / effect-view	C16 Definitive rejection at v2 yields FAILED v3 without UNKNOWN. Two v4 recorders race and only one commits v5. A confirmed token matches staged content.	Design specified / evidence open
+V3-B3	F03	Adopt	Unambiguous preimage and one protected consumer	docs/effects.md and examples/vectors.json	C17 Recompute all four hashes. Reject missing, unused, duplicated and cross-item grants before execution.	Design specified / evidence open
+V3-S1	F12	Adapt	Publish declarative corpus and require independent verification later	acceptance/negative.json and examples/vectors.json	C18 Reproduce hashes, verify five detached signatures and compare all rejection codes. Do not close the execution gate on inspection.	Design specified / evidence open
+V3-S2	F10	Adopt	Persist and expose terminal business outcome	run-view schema and runs table	C19 Reject missing or null outcome on COMPLETED and populated outcome on ACTIVE. Query rejected case returns REJECTED.	Design specified / evidence open
+V3-S3	F04	Adopt	Per-operation principal alternatives with identity binding	OpenAPI and docs/security.md	C20 RFQ service with mTLS may signal. Token alone fails. Only a scoped finance reader sees effect status. Workers cannot vote.	Design specified / evidence open
+V3-S4	F05	Adopt	Authenticated, timestamped independent publication	release-lock and signed-release schemas	C21 Reject unknown issuer, changed signed payload, future time and author publishing own work even through delegation.	Design specified / evidence open
+V3-S5	F10	Adopt	Stable reason codes and recovery instructions	error-registry and docs/runtime.md	C22 Return distinct reasons for key reuse, stale effect, expiry and fencing. No automatic retry on 409 or 422.	Design specified / evidence open
+V3-S6	F11	Adopt	Protect intent and transaction timestamps	docs/001-reference.sql	C23 Reject invalid task state and financial field updates. Same transition uses one UTC instant with distinct event sequence.	Design specified / evidence open
+V3-S7	B03	Adopt	Prevent sign-off using the payment-only fixture	acceptance/acceptance.tsv	C24 T18 and T19 stay blocked until the full case covers boundaries, three bids, six reviews and correction limits.	Design specified / evidence open
+V3-S8	F09	Adopt	Constrain trusted assertions to the match profile	assertion schema and docs/runtime.md	C25 Reject unknown trusted assertion kinds and ordinary invoice.matched signals without consuming a wait or grant.	Design specified / evidence open
+V3-S9	F01	Adopt	Calendar-aware UTC validation	work schema and docs/runtime.md	C26 Reject impossible month, day and non-leap February 29. Accept 2028-02-29T00:00:00Z.	Design specified / evidence open
+R-01	F06	Adopt	Signed result capability	OpenAPI worker routes + envelope schemas	C27 Quarantine mismatch against dispatch	Design specified / evidence open
+R-02	F08	Adopt	Reconcile and retry commands	intent schema + ledger service API	C28 One lookup or reservation wins with one version increment	Design specified / evidence open
+R-03	F06	Adopt	Worker authorization header	OpenAPI worker routes + envelope schemas	C29 Original acknowledgement then denial	Design specified / evidence open
+R-04	F03	Adapt	Node-keyed dependency maps	contracts/IR + compiler diagnostics	C30 Distinct exact pins with types digest intact	Design specified / evidence open
+R-05	F11	Adopt	Attempt data integrity	001 DDL + later relation plan	C31 Reject both and preserve original proof in evidence history	Design specified / evidence open
+R-06	F11	Adapt	Owner-scoped issuer reads	001 DDL + later relation plan	C32 Owner reads own binding, foreign scope sees no row	Design specified / evidence open
+R-07	F10	Adopt	Named OpenAPI components	error and idempotency registries	C33 Stable shared types and equivalent schema validation	Design specified / evidence open
+R-08	F11	Adopt	Time and DDL bounds	001 DDL + later relation plan	C34 Reject all and verify partial ready index	Design specified / evidence open
+R-09	F11	Adopt	Role separation and live fencing	001 DDL + later relation plan	C35 Deny stale dispatch, kernel has no direct effects access	Design specified / evidence open
+R-10	F04	Adapt	Provider-neutral identity	security/principals + threat model	C36 Stable actor under reviewed rebinding	Design specified / evidence open
+R-11	F03	Adapt	Generic schema and locked policy	contracts/IR + compiler diagnostics	C37 Compiler rejects protected invocation	Design specified / evidence open
+R-12	F06	Adopt	Standalone signed task grant	OpenAPI worker routes + envelope schemas	C38 Same valid object, forged or wrong holder rejected	Design specified / evidence open
+R-13	F06	Adopt	Trace context	OpenAPI worker routes + envelope schemas	C39 Generate, propagate child, or reject 400 respectively	Design specified / evidence open
+V31-S1	F08	Adopt	Independent manual resolution	intent schema + ledger service API	C40 Only matching unused independent authorization commits	Design specified / evidence open
+V31-S2	F05	Adopt	Canonical policy document	capability schema + release lock	C41 Original pins agree, changed policy fails current lock	Design specified / evidence open
+V31-S3	F11	Adopt	Initial state guard	001 DDL + later relation plan	C42 Both denied, clean pending v1 allowed	Design specified / evidence open
+V31-S4	F12	Adopt	Diagnostic precedence	conformance corpus and CI	C43 Exact reason and source pointer, calendar separated	Design specified / evidence open
+V31-S5	F11	Adopt	Permanent grant history	001 DDL + later relation plan	C44 Third reservation denied, first two consumptions preserved	Design specified / evidence open
+V31-N1	F10	Adopt	Operation-specific errors	error and idempotency registries	C45 Only renewal admits expired lease of these two	Design specified / evidence open
+V32-A21	F12	Adopt	Correct the two flags, phase selection and counts. Verify exact reason and pointer with a repaired control. No silent exception handling.	0.3.3	C46 and F12 exact diagnostic report	Open
+V32-A22	F12	Adopt	Correct the two flags, phase selection and counts. Verify exact reason and pointer with a repaired control. No silent exception handling.	0.3.3	C46 and F12 exact diagnostic report	Open
+V32-B02	F12	Adopt	Correct the two flags, phase selection and counts. Verify exact reason and pointer with a repaired control. No silent exception handling.	0.3.3	C46 and F12 exact diagnostic report	Open
+V32-A11	F06	Adopt	Specify portable patterns and full-string semantics. Include year zero, final newline, all-zero trace IDs and calendar edge cases across supported SDKs. Document fixture key encoding.	0.3.3	C47 and engine parity report	Open
+V32-B15	F06	Adopt	Specify portable patterns and full-string semantics. Include year zero, final newline, all-zero trace IDs and calendar edge cases across supported SDKs. Document fixture key encoding.	0.3.3	C47 and engine parity report	Open
+V32-A18	K01	Stage	Define typed literal versus reference syntax, stable diagnostic ordering and optional descriptive metadata. Keep coordinates outside the semantic digest. Test rename and layout-only changes.	0.4	Compiler ambiguity corpus	Open
+V32-A26	K01	Stage	Define typed literal versus reference syntax, stable diagnostic ordering and optional descriptive metadata. Keep coordinates outside the semantic digest. Test rename and layout-only changes.	0.4	Compiler ambiguity corpus	Open
+V32-A27	K01	Stage	Define typed literal versus reference syntax, stable diagnostic ordering and optional descriptive metadata. Keep coordinates outside the semantic digest. Test rename and layout-only changes.	0.4	Compiler ambiguity corpus	Open
+V32-A01	K01	Stage	Define capability defaults, node tightening, administrative ceilings and resolved policy. Separate mutable placement from behavioral identity without weakening image, trust or residency approval. Reject incompatible overrides.	0.4	Resolved policy and placement fixtures	Open
+V32-A16	K01	Stage	Define capability defaults, node tightening, administrative ceilings and resolved policy. Separate mutable placement from behavioral identity without weakening image, trust or residency approval. Reject incompatible overrides.	0.4	Resolved policy and placement fixtures	Open
+V32-A19	K01	Stage	Define capability defaults, node tightening, administrative ceilings and resolved policy. Separate mutable placement from behavioral identity without weakening image, trust or residency approval. Reject incompatible overrides.	0.4	Resolved policy and placement fixtures	Open
+V32-A05	K02	Stage	Assign kernel-only run history. Give effects their own versioned log and outbox. Specify per-run sequencing, deduplication, cancellation fence and event schemas. Prove concurrent sibling progress cannot duplicate a sequence.	0.3.3 / 0.4	C48 C49 and full transition catalog	Open
+V32-A07	K02	Stage	Assign kernel-only run history. Give effects their own versioned log and outbox. Specify per-run sequencing, deduplication, cancellation fence and event schemas. Prove concurrent sibling progress cannot duplicate a sequence.	0.3.3 / 0.4	C48 C49 and full transition catalog	Open
+V32-B01	K02	Stage	Assign kernel-only run history. Give effects their own versioned log and outbox. Specify per-run sequencing, deduplication, cancellation fence and event schemas. Prove concurrent sibling progress cannot duplicate a sequence.	0.3.3 / 0.4	C48 C49 and full transition catalog	Open
+V32-B09	K02	Stage	Sequence the next DDL contract explicitly. Specify attempts, inbox, outbox, timers and quarantine before their first writer. Absence from the initial migration alone is not a blocker.	0.4	002 upgrade and recovery tests	Open
+V32-A02	K03	Stage	Specify worker registration, renewal, advertisement, drain, broker ACLs, consumer ownership, execution class, ACK cadence, poison messages and recovery. Require equivalent traces from two independent SDK designs.	0.4	C56 plus worker loss and drain	Open
+V32-B04	K03	Stage	Specify worker registration, renewal, advertisement, drain, broker ACLs, consumer ownership, execution class, ACK cadence, poison messages and recovery. Require equivalent traces from two independent SDK designs.	0.4	C56 plus worker loss and drain	Open
+V32-B14	K03	Stage	Specify worker registration, renewal, advertisement, drain, broker ACLs, consumer ownership, execution class, ACK cadence, poison messages and recovery. Require equivalent traces from two independent SDK designs.	0.4	C56 plus worker loss and drain	Open
+V32-A03	K03	Stage	Define scoped artifact read authorization, renewal, immutable version checks and credential/body equality. Reject mismatched task or epoch before side effects. Revoke access on lease loss.	0.4	Expired read grant rejection	Open
+V32-B11	K03	Stage	Define scoped artifact read authorization, renewal, immutable version checks and credential/body equality. Reject mismatched task or epoch before side effects. Revoke access on lease loss.	0.4	Expired read grant rejection	Open
+V32-A04	K04	Stage	Define cross-scope scheduling projections, pool assignments and shared quota ownership. Keep payloads scoped. Compare tenant-bound and shared-pool routing under equal isolation criteria before changing subjects.	0.4	Fairness under saturated pools	Open
+V32-B08	K04	Stage	Define cross-scope scheduling projections, pool assignments and shared quota ownership. Keep payloads scoped. Compare tenant-bound and shared-pool routing under equal isolation criteria before changing subjects.	0.4	Fairness under saturated pools	Open
+V32-A09	K04	Stage	Make child arguments, parent projection, item keys, join ordering, exclusions, failure policy and empty results explicit. Demonstrate a 1,000-item restart with one output per accepted item.	0.4	Empty and failed map fixtures	Open
+V32-B12	K04	Stage	Make child arguments, parent projection, item keys, join ordering, exclusions, failure policy and empty results explicit. Demonstrate a 1,000-item restart with one output per accepted item.	0.4	Empty and failed map fixtures	Open
+V32-A06	K05	Adopt	Define incident ownership, action permissions, deadlines and sweeps. An abandoned EXECUTING operation must become UNKNOWN once, with no automatic second submission.	0.3.3	C52 C54 C55	Open
+V32-A13	K05	Adopt	Define incident ownership, action permissions, deadlines and sweeps. An abandoned EXECUTING operation must become UNKNOWN once, with no automatic second submission.	0.3.3	C52 C54 C55	Open
+V32-A08	K05	Adopt	Specify fixture-only approvals and assertions for M1 or move dependencies earlier. Define a restricted confirmation lookup by operation and task. Verify the receipt independently before output promotion.	0.3.3	C53 C57	Open
+V32-B05	K05	Adopt	Specify fixture-only approvals and assertions for M1 or move dependencies earlier. Define a restricted confirmation lookup by operation and task. Verify the receipt independently before output promotion.	0.3.3	C53 C57	Open
+V32-A12	K05	Adopt	Specify first-create serialization, manual decision binding, provider reference limits and least-privilege recovery visibility. Test concurrent initial begins, stale authorization and unauthorized readback.	0.3.3	C50 C51 C57 and recovery grants	Open
+V32-A24	K05	Adopt	Specify first-create serialization, manual decision binding, provider reference limits and least-privilege recovery visibility. Test concurrent initial begins, stale authorization and unauthorized readback.	0.3.3	C50 C51 C57 and recovery grants	Open
+V32-B10	K05	Adopt	Specify first-create serialization, manual decision binding, provider reference limits and least-privilege recovery visibility. Test concurrent initial begins, stale authorization and unauthorized readback.	0.3.3	C50 C51 C57 and recovery grants	Open
+V32-A10	K05	Stage	Separate common effect identity and lifecycle from payment detail. Demonstrate purchase order and email alongside payment. Unknown provider support must fail closed.	0.4	PO and email adapter certification	Open
+V32-A20	K05	Stage	Separate common effect identity and lifecycle from payment detail. Demonstrate purchase order and email alongside payment. Unknown provider support must fail closed.	0.4	PO and email adapter certification	Open
+V32-B03	K05	Stage	Separate common effect identity and lifecycle from payment detail. Demonstrate purchase order and email alongside payment. Unknown provider support must fail closed.	0.4	PO and email adapter certification	Open
+V32-A17	B05	Stage	Define permitted service starts and publication identities. Require distinct publish permission, artifact provenance and least-privilege release storage.	0.5	Service start and publisher denial	Open
+V32-A23	B05	Stage	Define permitted service starts and publication identities. Require distinct publish permission, artifact provenance and least-privilege release storage.	0.5	Service start and publisher denial	Open
+V32-A14	B04	Stage	Pin agent manifest, model, prompt and pricing. Define durable turn, tool, checkpoint, observation and context selection contracts. Resume tool 41 without replaying 1–40 or silently changing price.	0.5	C14 and priced tool recovery	Open
+V32-B07	B04	Stage	Pin agent manifest, model, prompt and pricing. Define durable turn, tool, checkpoint, observation and context selection contracts. Resume tool 41 without replaying 1–40 or silently changing price.	0.5	C14 and priced tool recovery	Open
+V32-A-E3	B04	Stage	Pin agent manifest, model, prompt and pricing. Define durable turn, tool, checkpoint, observation and context selection contracts. Resume tool 41 without replaying 1–40 or silently changing price.	0.5	C14 and priced tool recovery	Open
+V32-A15	B02	Stage	Define case roles, relative assignments, typed forms, vetoes, delegation and inbox commands. Test manager change and revoked authority mid-case.	0.5	T15–T19 and manager change	Open
+V32-B13	B02	Stage	Define case roles, relative assignments, typed forms, vetoes, delegation and inbox commands. Test manager change and revoked authority mid-case.	0.5	T15–T19 and manager change	Open
+V32-B06	K02	Stage	Define control-flow and merge semantics at K02. Keep disabled grammar rejected until the corresponding implementation profile. Specify choice, business errors, child invocation and bounded return.	0.4	Token truth tables	Open
+V32-A25	K03	Stage	Measure renewal write amplification. Keep JetStream as the baseline. No HTTP polling alternative is planned. Name telemetry fields and cardinality limits.	0.3.3 / 0.4	C56 plus renewal and metric load	Open
+V32-A-E1	K03	Retain NATS	Retain required JetStream transport. Decline replacement by HTTP polling.	0.3.3 / 0.4	C56 plus renewal and metric load	Open
+V32-A-E4	K03	Stage	Measure renewal write amplification. Keep JetStream as the baseline. No HTTP polling alternative is planned. Name telemetry fields and cardinality limits.	0.3.3 / 0.4	C56 plus renewal and metric load	Open
+V32-B16	R01	Stage	Specify migration plan and dry-run outcomes before enabling migration. Model compensation as a separately authorized operation linked to the original. Never silently undo a payment.	0.5 / 0.6	Migration dry run and compensation authorization	Open
+V32-A-E2	R01	Stage	Specify migration plan and dry-run outcomes before enabling migration. Model compensation as a separately authorized operation linked to the original. Never silently undo a payment.	0.5 / 0.6	Migration dry run and compensation authorization	Open
+V40-A01	K02	Adopt	Atomic start	0.4.1	C78	Design specified / evidence open
+V40-A02	K02	Adopt	Failure vocabulary	0.4.1	C79	Design specified / evidence open
+V40-A03	F12	Specify gate	Repeatable verifier contract	0.4.1	C80	Design specified / evidence open
+V40-A04	K04	Adopt	Priority	0.4.1	C81	Design specified / evidence open
+V40-A05	K03	Adopt	Consumer discovery	0.4.1	C82	Design specified / evidence open
+V40-A06	K02	Adopt	Controller authority	0.4.1	C83	Design specified / evidence open
+V40-A07	K04	Adopt	Scope discovery	0.4.1	C84	Design specified / evidence open
+V40-A08	K03	Specify gate	Lease contention gate	0.4.1	C85	Design specified / evidence open
+V40-A09	K05	Adopt	Test-only trust	0.4.1	C86	Design specified / evidence open
+V40-A10	K01	Adopt	Pinned defaults	0.4.1	C87	Design specified / evidence open
+V40-A11	F06	Adopt	Portable header	0.4.1	C88	Design specified / evidence open
+V40-A12	K02	Adopt	Incident CAS	0.4.1	C89	Design specified / evidence open
+V40-A13	K05	Adopt	Incident visibility	0.4.1	C90	Design specified / evidence open
+V40-A14	F12	Adopt	Positive controls	0.4.1	C91	Design specified / evidence open
+V40-A15	K01	Adopt	Diagnostic and layout order	0.4.1	C92	Design specified / evidence open
+V40-B01	K03	Adopt	Scoped maintenance	0.4.1	C93	Design specified / evidence open
+V40-B02	K04	Adopt	Producer origin	0.4.1	C94	Design specified / evidence open
+V40-B03	K03	Adopt	Gateway errors	0.4.1	C95	Design specified / evidence open
+V40-B04	K04	Adopt	Hold lifetime	0.4.1	C96	Design specified / evidence open
+V40-B05	K01	Adopt	Policy source binding	0.4.1	C97	Design specified / evidence open
+V40-B06	K03	Adopt	Dispatch revision	0.4.1	C98	Design specified / evidence open
+V40-B07	K03	Adopt	Session errors	0.4.1	C99	Design specified / evidence open
+V40-B08	K02	Adopt	Namespace event identity	0.4.1	C100	Design specified / evidence open
+V40-B09	K03	Specify gate	Renewal benchmark	0.4.1	C101	Design specified / evidence open
+V40-B10	K01	Adopt	Authoring inputs	0.4.1	C102	Design specified / evidence open
+V40-B11	K04	Adopt	Lock and recovery order	0.4.1	C103	Design specified / evidence open
+V40-B12	K05	Adopt	Lost confirmed reply	0.4.1	C104	Design specified / evidence open
+V40-B13	F12	Adopt	Contract precedence	0.4.1	C105	Design specified / evidence open
+V40-B14	K01	Confirm scope	Scope confirmation	0.4.1	C106	Design specified / evidence open
+V043-H01	F04	Adopt	Identity and token profile (M0-4)	identity-claims	C133	Design specified / evidence open
+V043-H02	F04	Adopt	Identity binding registry (M0-4)	identity-binding	C134	Design specified / evidence open
+V043-H03	X01	Adopt	Enrollment and peers (M0-4,G05)	enrollment	C135	Design specified / evidence open
+V043-H04	X02	Adopt	Trust bundle and key lifecycle (M0-4,G02)	trust-bundle	C136	Design specified / evidence open
+V043-H05	K02	Adopt	Replay matrix (M0-5)	replay-matrix.json	C137	Design specified / evidence open
+V043-H06	K05	Adopt	Retention and duplicates (M0-5)	004-closure.sql	C138	Design specified / evidence open
+V043-H07	K03	Adopt	Artifact transfer (M0-6)	gateway.openapi.json	C139	Design specified / evidence open
+V043-H08	K03	Adopt	Storage quota and lifecycle (M0-6)	upload_sessions	C140	Design specified / evidence open
+V043-H09	B03	Adopt	Assertion binding (M0-2)	assertion	C141	Design specified / evidence open
+V043-H10	B02	Adopt	Signed decision (M0-3,M1-3)	signed-approval	C142	Design specified / evidence open
+V043-H11	K05	Adopt	Money and account (M0-1,M1-1,M1-2)	money, account-record	C143	Design specified / evidence open
+V043-H12	K05	Adopt	Document preimages (M1-4)	document-preimage	C144	Design specified / evidence open
+V043-H13	K01	Adopt	Type registry (M1-5)	type-registry	C145	Design specified / evidence open
+V043-H14	K01	Adopt	Feature profiles (M0-3,M1-6)	feature-profile	C146	Design specified / evidence open
+V043-H15	X02	Adopt	Protocol negotiation (G01)	protocol-offer, protocol-selection	C147	Design specified / evidence open
+V043-H16	F12	Adopt	Authority and conformance (G05,M1-7,M1-8)	authority.md	C148	Design specified / evidence open
+V043-H17	X01	Adopt	Database locks (V42-01)	permission-matrix.tsv	C149	Design specified / evidence open
+V043-H18	X02	Adopt	Distributed time (V42-02)	time-policy	C150	Design specified / evidence open
+V043-H19	X02	Adopt	Adapter state (V42-03)	adapter-call	C151	Design specified / evidence open
+V043-H20	X02	Adopt	Command separation (V42-04)	adapter-call-update, adapter-call-event	C152	Design specified / evidence open
+V043-H21	X03	Adopt	Local errors (V42-05)	local-error	C153	Design specified / evidence open
+V043-H22	X05	Adopt	Conductor profile (V42-06,G04)	conductor-sdk-update	C154	Design specified / evidence open
+V043-H23	X02	Adopt	Cancellation evidence (V42-07)	runtime-cancel	C155	Design specified / evidence open
+V043-H24	X04	Adopt	Minimum delivery (V42-08,G01,G03)	roadmap.tsv	C156	Design specified / evidence open
+V043-H25	F12	Adopt	JWK standardization (V42-09)	verification-jwk	C157	Design specified / evidence open
+V043-H26	F11	Adopt	Database invariants (V42-10,G02,M1-9,M1-10)	004-closure.sql	C158	Design specified / evidence open
+CLAUDE-V42-01	X01	Adopt	Split WorkerSet and instance. Enforce live uniqueness by instance	worker-set,signed-worker-set,enrollment,worker-session,runtime-desired,runtime-apply,signed-task-grant	C159,C160,C161,C162,C163,C164,C166	Open
+CLAUDE-V42-02	X02	Adopt	Retain 004 adapter transition guard and test terminal mutations	adapter-call-update	C171,C151	Open
+CLAUDE-V42-03	X02	Adopt	Add signed clock dispositions to the 15 second profile	runtime-time-error	C169	Open
+CLAUDE-V42-04	X05	Adopt	Keep strict listener and certify optional SDK translation separately	conductor-sdk-update	C171,C154	Open
+CLAUDE-V42-05	F12	Adopt	Replace conflicting worker transport and lifecycle prose	execution.md	C172	Open
+CLAUDE-V42-06	K03	Adopt	Define retryable final loss and add missing history	lease-entry	C168	Open
+CLAUDE-V42-07	F11	Adopt	Enforce generation predecessor in 005	005-scaling.sql	C167	Open
+CLAUDE-V42-08	X02	Adopt	Use 27-character registered names with full hash comparison	nats-topology	C165	Open
+CLAUDE-V42-09	F12	Adopt	Assign purpose-specific keys and reject both substitutions	fixture-keys	C170	Open
+CLAUDE-V42-10	K04	Adopt	Retain deliberate capped aging and FIFO among feasible peers	execution.md	C171	Open
+C44-01	F11	Adopt	Data lifecycle and retention	D01,D02,D12,D14	C173,C174,C184,C186	Open
+C44-02	X02	Adopt	Admission generation	D03	C175	Open
+C44-03	X01	Adopt	Session credential lifecycle	D04,D05,D13	C176,C177,C185	Open
+C44-04	K05	Adopt	Resource guard at external dispatch	D06,D15,D16,D17,D18,D19	C178,C187,C188,C189,C190,C191	Open
+C44-05	K02	Adopt	Hierarchical locking	D07,D14	C179,C186	Open
+C44-06	X01	Adopt	WorkerSet counters	D08	C180	Open
+C44-07	F11	Adopt	Legal and audit hold	D09	C181	Open
+C44-08	K02	Adopt	Execution loss evidence	D10	C182	Open
+C44-09	F12	Adopt	Execution terminology	D11,D20	C183,C192	Open
+C45-01	K01	Adopt	Protected write workflow, Signed fixture chain, Golden history coverage, AI readiness gate	D46-01,D46-02,D46-12,D46-14	C193,C194,C204,C206	Open
+C45-02	F12	Adopt	Digest consistency, Dependency graph, Semantic invariants, Change impact analysis	D46-03,D46-04,D46-05,D46-13	C195,C196,C197,C205	Open
+C45-03	F11	Adopt	Retention permissions	D46-06	C198	Open
+C45-04	F11	Adopt	Targeted holds	D46-07	C199	Open
+C45-05	X01	Adopt	Credential availability, Issuer outage recovery	D46-08,D46-09	C200,C201	Open
+C45-06	F11	Adopt	Partition lifecycle, Maintenance responsibilities	D46-10,D46-11	C202,C203	Open
+D47-01	K05	Adopt	Automatic settlement	contracts/recovery-policy.schema.json	C207	Open
+D47-02	K05	Adopt	System identity	contracts/incident-command.schema.json	C208	Open
+D47-03	K05	Adopt	Independent guards	contracts/event-catalog.json	C209	Open
+D47-04	K05	Adopt	Output adoption	contracts/adoption-command.schema.json	C210	Open
+D47-05	K05	Adopt	Resolution race	docs/recovery.md	C211	Open
+D47-06	K05	Adopt	Lookup bounds	docs/007-recovery.sql	C212	Open
+D47-07	K05	Adopt	Process loss	examples/history-publish-crash.json	C213	Open
+D47-08	F12	Adopt	Scheduled inputs	contracts/intervention-schedule.schema.json	C214	Open
+D47-09	F12	Adopt	Clock ordering	acceptance/golden-matrix.json	C215	Open
+D47-10	F12	Adopt	Independent counts	contracts/observation-log.schema.json	C216	Open
+D47-11	F11	Adopt	Hold referential integrity	contracts/retention-hold.schema.json	C217	Open
+D47-12	F11	Adopt	Hold concurrency	docs/maintenance.md	C218	Open
+C46-01	K05	Adopt	Bounded recovery and separate authority	planning/release-047.md	C207–C213	Open
+C46-02	F12	Adopt	Schedules and independent evidence	planning/release-047.md	C214–C216	Open
+C46-03	F11	Adopt	Scoped hold anchors and cleanup races	planning/release-047.md	C217–C218	Open
+E47-01	F11	Adopt	C47-01 Canonical artifact hold	contracts/openapi.json	C219	Open
+E47-02	F12	Adopt	C47-01 Component equivalence	contracts/component-map.json	C220	Open
+E47-03	F12	Adopt	C47-02 Stable diagnostic names	contracts/error-registry.json	C221	Open
+E47-04	K05	Adopt	Additional review check Evidence phase	acceptance/negative.json	C222	Open
+E47-05	F12	Adopt	C47-02 Diagnostic coverage	acceptance/verifier.md	C223	Open
+E47-06	F11	Adopt	C47-03 Lookup sequence and budget	docs/007-recovery.sql	C224	Open
+E47-07	F11	Adopt	C47-03 Lookup lineage and time	examples/lookup-probe.json	C225	Open
+E47-08	K05	Adopt	Review observation Post-resolution loss	examples/history-publish-post-auto-loss.json	C226	Open
+E47-09	F12	Adopt	Review observation Version governance	planning/core-freeze.json	C227	Open
+C47-01	F12	Adopt	RetentionHold projection	planning/errata-1.md	C219,C220	Open
+C47-02	F12	Adopt	Diagnostic consistency	planning/errata-1.md	C221–C223	Open
+C47-03	F11	Adopt	Lookup slot guards	planning/errata-1.md	C224,C225	Open

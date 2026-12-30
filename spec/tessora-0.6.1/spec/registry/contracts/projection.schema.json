@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "bundle": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "capability": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "binding": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "view": {
+      "type": "string",
+      "enum": [
+        "workflow",
+        "tool",
+        "mcp",
+        "http",
+        "a2a"
+      ]
+    }
+  },
+  "required": [
+    "bundle",
+    "capability",
+    "binding",
+    "view"
+  ],
+  "additionalProperties": false
+}

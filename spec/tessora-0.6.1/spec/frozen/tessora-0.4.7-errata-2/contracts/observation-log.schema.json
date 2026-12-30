@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "scheduleDigest": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "provider",
+          "kernel",
+          "audit"
+        ]
+      },
+      "ordinal": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "atMs": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 86400000
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "write_received",
+          "write_committed",
+          "lookup_received",
+          "exit",
+          "auto_resolved",
+          "adopted",
+          "human_command"
+        ]
+      },
+      "correlation": {
+        "type": "string",
+        "pattern": "^sha256:[0-9a-f]{64}$"
+      }
+    },
+    "required": [
+      "scheduleDigest",
+      "source",
+      "ordinal",
+      "atMs",
+      "kind",
+      "correlation"
+    ],
+    "additionalProperties": false
+  }
+}

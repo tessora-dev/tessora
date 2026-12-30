@@ -1,0 +1,17 @@
+{
+  "version": "0.5.2",
+  "design": "candidate",
+  "coreRoot": "frozen/tessora-0.4.7-errata-2",
+  "baseZipSha256": "aba17975f839074aee9b0f5135d5efb984f8b931c70b69fdf9cf5030e9a04a3f",
+  "members": 571,
+  "frozenRecord": "sha256:1aae0ac419530ff716e700be54626a19565445a8c24b83aabd86be781ed5095d",
+  "coreCatalog": "sha256:95580ef7307aa400a6b57eea8c40823a6d090be4f59b7848c1bf5e341b919f7d",
+  "coreHistory": "sha256:8bbd97d9935786692799af144f1fe6223f3ef3501e44dbe6c32d4c6c87dfba3b",
+  "profileMatrix": "sha256:849351cf094b1ed8700882f88455cf5340658c7c38ec03f0d8690db82e0d5149",
+  "caseCatalog": "sha256:efcfa16d80b334ec57397fcd8a83de54fb552bef270c599013c02e5e080e5428",
+  "runtimeEvidence": "NOT_RUN",
+  "bridgeRelease": "sha256:daf6d3dbf4cbb79229f6aad7424ec1cdfd6deb3b37e6acf91a753bd568b409dd",
+  "bridgeApi": "sha256:16c086b18bb6551519558bed8b6085de7ecf101224002814b2977413d4d8b022",
+  "operationsCatalog": "sha256:be734ddfe2f34b3914c50087810518cf10249be3e7cb844767e8388f2e7fedb2",
+  "parentZipSha256": "27cab78e8b8aebb0b7972c3224f2a5142edad246eb05a2f8f2a47f948e44a3ee"
+}
