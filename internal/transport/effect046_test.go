@@ -173,6 +173,19 @@ func (h *handoff046) escalate() (escalated obj, observe, reconcile obj) {
 }
 
 func TestEffect046Reconcile(t *testing.T) {
+	t.Run("wrong evidence over HTTP", func(t *testing.T) {
+		h := lost046(t)
+		_, observe, reconcile := h.escalate()
+		h.l.call("john", effectPath, observe, 200)
+		h.l.exec("UPDATE wf.reconciliation_record SET evidence_sha256=repeat('0',64) WHERE ns=$1 AND reference='REC-46'")
+		h.l.call("john", effectPath, observe, 403)
+		h.l.call("john", effectPath, reconcile, 403)
+		h.l.count("effect_attestation WHERE ns=$1", 0)
+		h.l.count("effect_event WHERE ns=$1 AND receipt IS NOT NULL", 0)
+		if h.additionalSends() != 0 {
+			t.Fatal("unexpected external send")
+		}
+	})
 	t.Run("handoff", func(t *testing.T) {
 		h := lost046(t)
 		ctx := t.Context()

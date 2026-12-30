@@ -65,17 +65,23 @@ func recover046(t *testing.T, a, b *pilot044, gate *FairGate, restart access044)
 	js := a.broker.JS
 	work, e := js.Consumer(ctx, "WORK", "work-acme-echo")
 	check(t, e)
-	shorten := func(c jetstream.Consumer, stream string) jetstream.Consumer {
+	setWait := func(c jetstream.Consumer, stream string, wait time.Duration) (jetstream.Consumer, time.Duration) {
 		info, e := c.Info(ctx)
 		check(t, e)
 		cfg := info.Config
-		cfg.AckWait = 2 * time.Second
+		cfg.AckWait = wait
 		updated, e := js.UpdateConsumer(ctx, stream, cfg)
 		check(t, e)
-		return updated
+		actual, e := updated.Info(ctx)
+		check(t, e)
+		if actual.Config.AckWait != wait {
+			t.Fatal("consumer AckWait mismatch")
+		}
+		return updated, info.Config.AckWait
 	}
-	work = shorten(work, "WORK")
-	a.consumer = shorten(a.consumer, "RESULTS")
+	work, workWait := setWait(work, "WORK", 2*time.Second)
+	var resultWait time.Duration
+	a.consumer, resultWait = setWait(a.consumer, "RESULTS", 2*time.Second)
 	dispatch := func(p *pilot044) string {
 		lane, e := NewFairLane(p.broker, gate, 4)
 		check(t, e)
@@ -128,11 +134,16 @@ func recover046(t *testing.T, a, b *pilot044, gate *FairGate, restart access044)
 	if !errors.Is(a.broker.Receive(ctx, unacked046{first}), lostAck046) {
 		t.Fatal("missed result ACK boundary")
 	}
-	// Compare the committed child history on both sides of redelivery.
+	// Both relays are stopped. Any extra parent or child event, dispatch,
+	// task, timer or receipt here would be a second application of the result.
 	history := func() string {
 		var h string
-		check(t, a.admin.QueryRow(ctx, `SELECT jsonb_agg(to_jsonb(h) ORDER BY sequence)::text
-        FROM wf.history h WHERE tenant='acme' AND ns='lab' AND run_id=$1`, f.ExecutionID).Scan(&h))
+		check(t, a.admin.QueryRow(ctx, `SELECT jsonb_build_array(
+          (SELECT jsonb_agg(to_jsonb(h) ORDER BY run_id,sequence) FROM wf.history h WHERE tenant=$1 AND ns='lab'),
+          (SELECT count(*) FROM wf.outbox WHERE tenant=$1 AND ns='lab'),
+          (SELECT count(*) FROM wf.tasks WHERE tenant=$1 AND ns='lab'),
+          (SELECT count(*) FROM wf.timers WHERE tenant=$1 AND ns='lab'),
+          (SELECT count(*) FROM wf.inbox WHERE tenant=$1 AND ns='lab'))::text`, a.scope.Tenant).Scan(&h))
 		return h
 	}
 	before := history()
@@ -156,5 +167,7 @@ func recover046(t *testing.T, a, b *pilot044, gate *FairGate, restart access044)
 			t.Fatal("delivery not fully reconciled")
 		}
 	}
+	setWait(work, "WORK", workWait)
+	a.consumer, _ = setWait(a.consumer, "RESULTS", resultWait)
 	t.Log("RECOVERY046 worker_exit=86 peer_outputs=1 work_deliveries=2 result_deliveries=2 attempts=1 outputs=1")
 }

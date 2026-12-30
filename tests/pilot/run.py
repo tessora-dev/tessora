@@ -175,6 +175,9 @@ class Pilot:
                     docker("stop", "-t", "2", cid)
         need(docker("inspect", "-f", "{{.State.Status}}", cid) == "exited", "old process alive")
         need(self.execute("denied") == "denied", "old login accepted after termination")
+        need(self.sql("SELECT NOT rolcanlogin AND NOT pg_has_role(oid,'tessora_runtime','MEMBER') "
+                      "AND NOT has_table_privilege(oid,'wf.runs','UPDATE') "
+                      "FROM pg_roles WHERE rolname='oldreader'") == "t", "old writer still has access")
         self.sql(guard, "migration", failure="other logins can connect")
         self.sql("REVOKE CONNECT ON DATABASE pilot FROM PUBLIC; GRANT CONNECT ON DATABASE pilot TO migration")
         self.sql(guard, "migration")
