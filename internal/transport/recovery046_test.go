@@ -27,7 +27,7 @@ func (exitOnClaim046) RoundTrip(r *http.Request) (*http.Response, error) {
 	return resp, err
 }
 
-func crash046(t *testing.T, access access044) {
+func crash046(t *testing.T, access access044) int {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	defer cancel()
@@ -45,6 +45,7 @@ func crash046(t *testing.T, access access044) {
 	if !errors.As(err, &exit) || exit.ExitCode() != 86 {
 		t.Fatalf("worker missed crash boundary: %v", err)
 	}
+	return exit.ExitCode()
 }
 
 var lostAck046 = errors.New("result ACK withheld")
@@ -98,7 +99,7 @@ func recover046(t *testing.T, a, b *pilot044, gate *FairGate, restart access044)
 		return m
 	}
 	id := dispatch(a)
-	crash046(t, restart)
+	code := crash046(t, restart)
 	info, e := work.Info(ctx)
 	check(t, e)
 	if info.Delivered.Stream != 1 || info.Delivered.Consumer != 1 || info.NumAckPending != 1 || info.AckFloor.Stream != 0 {
@@ -116,7 +117,8 @@ func recover046(t *testing.T, a, b *pilot044, gate *FairGate, restart access044)
 	// Confirm a different tenant can make progress before replacement.
 	dispatch(b)
 	check(t, b.broker.Receive(ctx, next(b)))
-	if b.count044("outputs WHERE tenant=$1 AND ns='lab'") != 1 {
+	peer := b.count044("outputs WHERE tenant=$1 AND ns='lab'")
+	if peer != 1 {
 		t.Fatal("peer stalled during worker loss")
 	}
 	launch044(t, restart)
@@ -157,17 +159,22 @@ func recover046(t *testing.T, a, b *pilot044, gate *FairGate, restart access044)
 		t.Fatal("missing original result replay")
 	}
 	check(t, a.broker.Receive(ctx, replay))
-	if history() != before || a.count044("attempts WHERE tenant=$1 AND ns='lab'") != 1 || a.count044("outputs WHERE tenant=$1 AND ns='lab'") != 1 {
+	attempts := a.count044("attempts WHERE tenant=$1 AND ns='lab'")
+	outputs := a.count044("outputs WHERE tenant=$1 AND ns='lab'")
+	if history() != before || attempts != 1 || outputs != 1 {
 		t.Fatal("duplicate effects after result replay")
 	}
-	for _, c := range []jetstream.Consumer{work, a.consumer} {
+	var deliveries [2]uint64
+	for i, c := range []jetstream.Consumer{work, a.consumer} {
 		ci, e := c.Info(ctx)
 		check(t, e)
+		deliveries[i] = ci.Delivered.Consumer
 		if ci.Delivered.Consumer != 2 || ci.Delivered.Stream != 1 || ci.AckFloor.Stream != 1 || ci.NumAckPending != 0 {
 			t.Fatal("delivery not fully reconciled")
 		}
 	}
 	setWait(work, "WORK", workWait)
 	a.consumer, _ = setWait(a.consumer, "RESULTS", resultWait)
-	t.Log("RECOVERY046 worker_exit=86 peer_outputs=1 work_deliveries=2 result_deliveries=2 attempts=1 outputs=1")
+	t.Logf("RECOVERY046 worker_exit=%d peer_outputs=%d work_deliveries=%d result_deliveries=%d attempts=%d outputs=%d work_wait=%s result_wait=%s",
+		code, peer, deliveries[0], deliveries[1], attempts, outputs, workWait, resultWait)
 }

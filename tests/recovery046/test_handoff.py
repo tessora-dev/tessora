@@ -45,6 +45,9 @@ class HandoffTest(unittest.TestCase):
         }
         for tenant, rows in self.snapshots.items():
             self.data[f"roots.json.{tenant}.json"] = h.encode(rows)
+        for name in ("mixed.txt", "effects.txt"):
+            self.data[name] = f"revision {self.revision}\n".encode() + self.data[name]
+        self.data["mixed.txt"] += b"pilot binary sha256=" + b"c"*64 + b"\n"
         self.write()
 
     def write(self):
@@ -94,3 +97,27 @@ class HandoffTest(unittest.TestCase):
                 self.write()
                 self.assertRaises(ValueError, self.verify)
                 self.data[name] = original
+
+    def test_extra_file(self):
+        (self.path / "unexpected").touch()
+        self.assertRaises(ValueError, self.verify)
+
+    def test_oversized(self):
+        self.data["mixed.txt"] += b"x" * 1_000_001
+        self.write()
+        self.assertRaises(ValueError, self.verify)
+
+    def test_duplicate_pass(self):
+        self.data["mixed.txt"] += b"--- PASS: TestPilot044 (0.01s)\n"
+        self.write()
+        self.assertRaises(ValueError, self.verify)
+
+    def test_mixed_build(self):
+        self.data["effects.txt"] = self.data["effects.txt"].replace(b"a"*40, b"b"*40)
+        self.write()
+        self.assertRaises(ValueError, self.verify)
+
+    def test_missing_binary(self):
+        self.data["mixed.txt"] = self.data["mixed.txt"].replace(b"pilot binary", b"omitted")
+        self.write()
+        self.assertRaises(ValueError, self.verify)

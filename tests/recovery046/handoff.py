@@ -16,7 +16,7 @@ from reconcile044 import parse_json, ReconciliationError
 
 TESTS = ("Effect046Reconcile", "EffectCommitLoss", "ReliabilityReplay", "UnknownOrderNoResend")
 SUBTESTS = ("handoff", "withdrawn_record", "wrong_evidence_over_HTTP")
-PROBE = "RECOVERY046 worker_exit=86 peer_outputs=1 work_deliveries=2 result_deliveries=2 attempts=1 outputs=1"
+PROBE = "RECOVERY046 worker_exit=86 peer_outputs=1 work_deliveries=2 result_deliveries=2 attempts=1 outputs=1 work_wait=1m30s result_wait=1m30s"
 RESTORE = [
     "PASS NOLOGIN alone leaves original session alive, preflight rejects until drain",
     "PASS revoked live writer denied with 42501, terminated login stays blocked",
@@ -84,10 +84,13 @@ def verify(path, revision, pin):
     data = {name: read(name) for name in FILES}
     require(raw == manifest(revision, data), "revision, file set or content mismatch")
     check_restore(data["restore.txt"].decode(), revision)
+    for name in ("mixed.txt", "effects.txt"):
+        require(data[name].startswith(f"revision {revision}\n".encode()), "wrong stage revision")
     check_log(data["effects.txt"].decode(), TESTS)
     mixed = data["mixed.txt"].decode()
     check_log(mixed, ["Pilot044"])
-    require(mixed.count(PROBE) == 1, "missing fault evidence")
+    require(len(re.findall(r"pilot binary sha256=[0-9a-f]{64}$", mixed, re.M)) == 1, "missing binary identity")
+    require(sum(line.endswith(PROBE) for line in mixed.splitlines()) == 1, "missing fault evidence")
     roots = parse_json(data["roots.json"].decode())
     snapshots = {t: parse_json(data[f"roots.json.{t}.json"].decode()) for t in ("acme", "beta")}
     summary = audit(roots, snapshots, 4, 5)
@@ -146,9 +149,11 @@ def run():
                     "-run", "^Test(" + "|".join(TESTS) + ")$"], TESSORA_LOAD="segments")
     check_log(effects, TESTS)
     for name, log in (("mixed", mixed), ("effects", effects)):
-        data[name + ".txt"] = "".join(line for line in log.splitlines(True)
-                                     if line.startswith(("--- PASS: Test", "    --- PASS: TestEffect046Reconcile/")) or PROBE in line or
-                                     "pilot binary sha256=" in line or "consumer exit=76," in line).encode()
+        # Preserve all Go test statuses, including the nested cases.
+        selected = (line for line in log.splitlines(True)
+                    if line.lstrip().startswith("--- ") or "pilot binary sha256=" in line
+                    or PROBE in line or "consumer exit=76," in line)
+        data[name + ".txt"] = (f"revision {revision}\n" + "".join(selected)).encode()
     restore = stage("restore.log", [sys.executable, "-B", "tests/pilot/run.py"])
     check_restore(restore, revision)
     data["restore.txt"] = restore.encode()
