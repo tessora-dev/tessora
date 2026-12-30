@@ -1,6 +1,6 @@
 # Data contracts and expressions
 
-> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [authoring](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/authoring.md), [engineering execution contracts](../spec/tessora-0.6.1/spec/engineering/docs/execution.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [authoring](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/authoring.md), [engineering execution contracts](../spec/tessora-0.6.1/spec/engineering/docs/execution.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 Every capability has versioned JSON Schema 2020-12 object ports. The registry resolves references offline against the release lock. Accept only registered schemas. A wire object is validated both before dispatch and before its output can affect control flow.
 

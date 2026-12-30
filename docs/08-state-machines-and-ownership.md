@@ -1,6 +1,6 @@
 # State machines and ownership
 
-> **Status · Partly superseded · 0.1 baseline for `wf/v1`.** The claim endpoint below is the legacy HTTP binding. `RETRY_WAIT` is specified here and in the frozen catalog, but `main` does not implement it. Target design: [transitions](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transitions.md), [runtime](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime.md), [runtime-wire](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-wire.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Partly superseded · 0.1 baseline for `wf/v1`.** The claim endpoint below is the legacy HTTP binding. `RETRY_WAIT` is specified here and in the frozen catalog, but `main` does not implement it. Target design: [transitions](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transitions.md), [runtime](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime.md), [runtime-wire](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-wire.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 ## Execution state
 |From|Input|To and effect|

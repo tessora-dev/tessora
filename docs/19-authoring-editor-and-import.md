@@ -1,6 +1,6 @@
 # Authoring, editor and import
 
-> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [authoring](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/authoring.md), [Studio handoff](../design/studio/README.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [authoring](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/authoring.md), [Studio handoff](../design/studio/README.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 The graph, typed form and assistant share stable node IDs and one revisioned model. Keep layout, collapsed groups and zoom in a sidecar. Render control edges separately from data dependencies. Never infer execution order from canvas position.
 

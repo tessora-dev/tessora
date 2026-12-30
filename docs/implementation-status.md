@@ -3,6 +3,9 @@
 Reviewed 30 December 2026 at `main` `a18c84d` (release 0.48.0) against the
 [v0.6.1 Consolidated Edition](../spec/README.md).
 
+The specification is the design baseline and is itself under architecture review. A
+"Diverges" verdict states a difference. It does not decide which side is right.
+
 **Method.** Source reading, `go list -deps` on every binary and a comparison with the
 frozen contracts. `go test ./internal/native ./sdk/go` passed. No database, broker or
 integration suite was run for this review, so runtime behaviour is taken from the code,

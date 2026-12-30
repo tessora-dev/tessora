@@ -1,6 +1,6 @@
 # Incident and disaster recovery runbook
 
-> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [recovery](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/recovery.md), [maintenance](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/maintenance.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [recovery](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/recovery.md), [maintenance](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/maintenance.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 ## Contain, diagnose, repair, prove
 |Symptom|Operator procedure and exit condition|

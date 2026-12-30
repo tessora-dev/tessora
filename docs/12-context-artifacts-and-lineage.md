@@ -1,6 +1,6 @@
 # Context, artifacts and lineage
 
-> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [transport, artifact access](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md), [delivery](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/delivery.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [transport, artifact access](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md), [delivery](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/delivery.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 Each task receives a minimal projection and a read grant for named artifacts. Store the normalized input digest and the exact source versions used. A downstream worker cannot enumerate the entire execution. The editor uses the same projection rules as the API.
 

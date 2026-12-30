@@ -1,6 +1,6 @@
 # Capability development and distribution
 
-> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [registry protocol](../spec/tessora-0.6.1/spec/registry/docs/specification.md), [distributed](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/distributed.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [registry protocol](../spec/tessora-0.6.1/spec/registry/docs/specification.md), [distributed](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/distributed.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 The [0.15.0 public Go SDK](../design/stabilization/domain-packs-0.15.0.md)
 supports pure tasks in separate processes with operator-pinned declarations.

@@ -7,23 +7,31 @@ do not always agree. This page says which one to trust for what.
 
 1. **Explicit owner decisions**, and the rules that protect tenant boundaries,
    transaction evidence and payment safety.
-2. **The specification** in [`spec/`](../spec/README.md). Inside its scope the frozen
-   0.4.7 Errata 2 core wins. The 0.6.0 profiles govern everything they add. The 0.6.2
-   and 0.6.3 candidates in [`profiles/`](../profiles) change only what
-   [ADR 003](../design/release-gates/ADR-003-candidate-edition.md) and
+2. **The specification** in [`spec/`](../spec/README.md), the current design baseline.
+   Within it the 0.4.7 Errata 2 core governs its own scope and the 0.6.0 profiles
+   govern what they add. The 0.6.2 and 0.6.3 candidates in [`profiles/`](../profiles)
+   change only what [ADR 003](../design/release-gates/ADR-003-candidate-edition.md) and
    [ADR 004](../design/release-gates/ADR-004-fixture-reissue.md) list.
 3. **Machine contracts of the running `wf/v1` line** in [`contracts/`](../contracts) and
    [`profiles/`](../profiles). They define the wire shapes that existing clients and
    stored runs use today. They do not override the specification as a target.
 4. **The 0.1 baseline chapters** below and [`design/protocol.md`](../design/protocol.md),
    [`design/extensions.md`](../design/extensions.md). They explain the `wf/v1` line. Where
-   a chapter disagrees with the specification, the chapter is out of date.
+   a chapter disagrees with the specification, treat the chapter as the older text.
 5. **Records** under [`design/`](../design/README.md). They say what was built and
    measured. A record never changes a contract.
 
-A deliberate incompatible change still needs a new major profile, a migration path, an
-ADR and tests for old runs. Report a conflict between these sources. Do not resolve it
-by loosening a test or editing a frozen file.
+**The design is under review.** On 30 December 2026 the owner withdrew the earlier
+instruction that the 0.4.7 Errata 2 core and Bridge may never change, and asked for the
+whole architecture to be confirmed again. The specification is therefore the baseline
+to review, not an immutable rule. When code, a chapter and the specification disagree,
+record the difference in [implementation status](implementation-status.md). The owner
+decides whether the design or the code changes. A revision to the design becomes a new
+edition beside the 0.6.1 snapshot.
+
+A deliberate incompatible change to a running contract still needs a new major profile,
+a migration path, an ADR and tests for old runs. Do not resolve a conflict by loosening
+a test.
 
 ## Two code lines
 

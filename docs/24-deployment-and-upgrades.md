@@ -1,6 +1,6 @@
 # Deployment and upgrades
 
-> **Status · Baseline · 0.1 baseline for `wf/v1`.** The Kubernetes composition in `cmd/control` mounts a smaller surface than the lab server. Target design: [execution plane, deployment guide](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution-plane.md), [hardening](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/hardening.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** The Kubernetes composition in `cmd/control` mounts a smaller surface than the lab server. Target design: [execution plane, deployment guide](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution-plane.md), [hardening](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/hardening.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 ## Local topology
 Use Docker Compose for the Go server, two worker replicas, PostgreSQL, NATS with JetStream, an S3-compatible store and OTel Collector. Bind the development issuer and any fixture providers to loopback. Start databases and broker first, apply schema, create streams, register signed fixtures, start the server and workers, then run M1. Refuse development identities on non-loopback listeners.

@@ -1,6 +1,6 @@
 # Implementation defaults and conformance profiles
 
-> **Status · Partly superseded · defaults for the `wf/v1` line.** These are the M1 defaults that `main` runs. The worker binding described under M1 reproducibility is the legacy one. The target is NATS only between a worker Runtime and the control plane: see [execution plane, ADR 042](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution-plane.md) and [Runtime wire](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-wire.md). Where they disagree the specification wins. See [implementation status](../docs/implementation-status.md).
+> **Status · Partly superseded · defaults for the `wf/v1` line.** These are the M1 defaults that `main` runs. The worker binding described under M1 reproducibility is the legacy one. The target is NATS only between a worker Runtime and the control plane: see [execution plane, ADR 042](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution-plane.md) and [Runtime wire](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-wire.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See [implementation status](../docs/implementation-status.md).
 
 ## M1 reproducibility
 

@@ -2,17 +2,20 @@
 
 `tessora-0.6.1/` is the **v0.6.1 Consolidated Edition**, copied byte for byte from
 `Tessora-v0.6.1-Consolidated.zip` as attached to
-[issue #1](https://github.com/tessora-dev/tessora/issues/1). It is the target design
-for this repository. Until this directory was added, the specification lived only in
+[issue #1](https://github.com/tessora-dev/tessora/issues/1). It is the current design
+baseline for this repository. Until this directory was added, the specification lived only in
 that attachment, so repository documents drifted from it. See
 [the documentation map](../docs/README.md) for the order of authority and
 [implementation status](../docs/implementation-status.md) for how far `main` is from it.
 
-## Read-only
+## A snapshot, not a rule that cannot change
 
-Never edit, reformat or add files under `tessora-0.6.1/`. A specification change is a
-new edition with its own descriptor, as [ADR 003](../design/release-gates/ADR-003-candidate-edition.md)
-did for 0.6.2. `.gitattributes` disables end-of-line conversion for the tree.
+The package calls its core "frozen". On 30 December 2026 the owner withdrew the
+instruction that this core may never change and asked for the architecture to be
+confirmed again. The design can be revised. What stays fixed is this directory: it
+records exactly what edition 0.6.1 said, so do not edit, reformat or add files under
+`tessora-0.6.1/`. A revision is a new edition beside it, as
+[ADR 003](../design/release-gates/ADR-003-candidate-edition.md) did for 0.6.2. `.gitattributes` disables end-of-line conversion for the tree.
 `python3 tests/check_docs.py` fails if any member differs from the pins below.
 
 | Object | SHA-256 |
@@ -32,7 +35,7 @@ its own manifest proves nothing about provenance.
 
 | Layer | Path | Role |
 |---|---|---|
-| Frozen core and Bridge, 0.4.7 Errata 2 | `tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/` | Kernel, native Runtime, NATS wire, storage and recovery contracts. Wins inside its scope. |
+| Frozen core and Bridge, 0.4.7 Errata 2 | `tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/` | Kernel, native Runtime, NATS wire, storage and recovery contracts. Governs its own scope within this edition. |
 | 0.6.0 profiles | `tessora-0.6.1/spec/` (`docs`, `registry`, `dynamic`, `integrity`, `engineering`) | Business workflows, registry, dynamic planning, integrity and engineering rules on top of the frozen core. |
 | v0.6.1 handoff | `tessora-0.6.1/*.md`, `*.json` | Review of this repository at `d06cdbb` and the 18-workstream plan. Planning and status, no new contract. |
 | 0.6.2 and 0.6.3 candidates | [`profiles/edition-0.6.2`](../profiles/edition-0.6.2), [`profiles/edition-0.6.3`](../profiles/edition-0.6.3) | Deltas over this ZIP. They change one tied history order, the development client contract and the test signatures. Nothing else. |

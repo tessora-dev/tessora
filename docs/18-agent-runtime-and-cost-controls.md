@@ -1,6 +1,6 @@
 # Agent runtime and cost controls
 
-> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [agent sessions](../spec/tessora-0.6.1/spec/docs/agent.md), [governance](../spec/tessora-0.6.1/spec/docs/governance.md), [accounting](../spec/tessora-0.6.1/spec/docs/accounting.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [agent sessions](../spec/tessora-0.6.1/spec/docs/agent.md), [governance](../spec/tessora-0.6.1/spec/docs/governance.md), [accounting](../spec/tessora-0.6.1/spec/docs/accounting.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 Represent an agent as a versioned plan executed by a worker. The model may request tools. The kernel checks grants, budgets and approval gates for each call. Tool allowlists live in the release. Retrieved documents and tool outputs are untrusted data.
 

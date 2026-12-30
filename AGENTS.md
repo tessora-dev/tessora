@@ -17,9 +17,9 @@ the owner has approved one. If the request is a bounded slice, honor that scope.
 ## Order of authority
 
 1. Current explicit owner decisions and the rules protecting tenant boundaries, transaction evidence and payment safety.
-2. The specification in [`spec/`](spec/README.md). Inside its scope the frozen 0.4.7 Errata 2 core wins. A conflict involving a financial write must fail closed.
+2. The specification in [`spec/`](spec/README.md), the current design baseline. It is under architecture review and the owner may revise it. A conflict involving a financial write must fail closed.
 3. Versioned JSON contracts of the running `wf/v1` line in `contracts/` and `profiles/` for the field names and wire shapes that existing clients and stored runs use, then examples and tests.
-4. The 0.1 baseline chapters in `docs/`, `design/protocol.md` and `design/extensions.md`. Each opens with a status line. Where one disagrees with the specification it is out of date.
+4. The 0.1 baseline chapters in `docs/`, `design/protocol.md` and `design/extensions.md`. Each opens with a status line. Where one disagrees with the specification, treat it as the older text.
 5. A deliberate incompatible change requires a new major profile, a migration path, an ADR and tests for old runs. Do not loosen a test to hide a conflict.
 
 Release records under `design/` describe what was built. They never change a contract.
@@ -28,12 +28,12 @@ Release records under `design/` describe what was built. They never change a con
 
 - Find the subject in [`spec/`](spec/README.md) first. Quote the document and section you are implementing in the pull request.
 - Check [implementation status](docs/implementation-status.md). `main` runs the `wf/v1` line. The specification line (`internal/shadow`, `internal/native`, `internal/m2`, `internal/dataflow`, `sdk/go/native`) is isolated and no server or worker uses it. State which line your change touches.
-- If the specification and the request disagree, or the specification is silent, stop and report it. Do not fill the gap from a baseline chapter or from existing code.
-- Never edit anything under `spec/tessora-0.6.1/`.
+- If the specification and the request disagree, or the specification is silent, stop and report it. Do not fill the gap from a baseline chapter or from existing code. Record the difference in implementation status. The owner decides whether the design or the code changes.
+- `spec/tessora-0.6.1/` is a snapshot of that edition. Do not edit it in place. A design revision goes into a new edition beside it, when the owner asks for one.
 
 ## Worker plane
 
-NATS is mandatory between a worker Runtime and the control plane (frozen ADR 042). HTTP
+NATS is mandatory between a worker Runtime and the control plane (ADR 042 in the specification, restated by the owner on 30 December 2026). Details of the wire protocol are part of the architecture review. HTTP
 and gRPC are for the local handler behind the Runtime, for human and service APIs, and
 for large bytes on the data plane. The HTTP claim, renew and agent routes on `main` are
 a legacy binding. Do not add worker operations to it, and do not describe it as the

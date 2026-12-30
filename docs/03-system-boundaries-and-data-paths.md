@@ -1,6 +1,6 @@
 # System boundaries and data paths
 
-> **Status · Partly superseded · 0.1 baseline for `wf/v1`.** The target adds a Go Runtime between broker and handler, and a Bridge in front of the kernel. Target design: [architecture](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/architecture.md), [target architecture](../spec/tessora-0.6.1/ARCHITECTURE.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Partly superseded · 0.1 baseline for `wf/v1`.** The target adds a Go Runtime between broker and handler, and a Bridge in front of the kernel. Target design: [architecture](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/architecture.md), [target architecture](../spec/tessora-0.6.1/ARCHITECTURE.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 The server owns four entry points. HTTP handles commands and queries. The inbox applies verified results. Timers deliver durable deadlines. The reconciler repairs missed work. All four call the same transition code.
 

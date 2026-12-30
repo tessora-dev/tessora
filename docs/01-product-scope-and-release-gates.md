@@ -1,6 +1,6 @@
 # Product scope and release gates
 
-> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [frozen release](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/README.md), [0.6.0 specification](../spec/tessora-0.6.1/spec/README.md). Where they disagree the specification wins. See the [documentation map](README.md) and [implementation status](implementation-status.md).
+> **Status · Baseline · 0.1 baseline for `wf/v1`.** Target design: [frozen release](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/README.md), [0.6.0 specification](../spec/tessora-0.6.1/spec/README.md). Where they disagree, record it in implementation status. The owner decides whether the design or the code changes. See the [documentation map](README.md) and [implementation status](implementation-status.md).
 
 A caller submits a workflow once. Reviewers can see the exact evidence they are signing. If a worker disappears after an external write, recovery must reconcile the original operation without duplicating it. Payment and other protected writes require current authority and independently verifiable receipts.
 
