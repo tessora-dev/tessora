@@ -1,6 +1,6 @@
 # Work list
 
-**Status: proposed, pending owner approval.** Inventory date 2026-12-30, against
+**Status: approved by the owner on 2026-12-30.** The phase order below is the official order. No dates or staffing are estimated, progress is decided by each phase gate. Phase 1 scope is control-plane configuration, incident review and the basic operator API. Triggers, auto-upgrade, traffic split and fair dispatch stay deferred until after phase 4. Inventory date 2026-12-30, against
 main `a18c84d` (0.48.0). Once approved, this file replaces phase assignments,
 issue handoffs and the "next" lines in [backlog.md](backlog.md) as the source
 of what to do next. The backlog stays as the historical evidence record.
@@ -28,7 +28,7 @@ code and baseline differ, the difference is recorded in
 5. Agents acting as an operator, author or signer do not count as human
    acceptance.
 
-## Open work, in proposed order
+## Open work, in order
 
 | # | Item | Evidence of the gap | Done when |
 |---|---|---|---|
@@ -46,7 +46,7 @@ code and baseline differ, the difference is recorded in
 | 13 | Make the image comparison tests independent of build attestations | `tests/pack_kit.py` and the `tests/developer047/preview.py` sample fail on Docker 29 with the containerd image store because provenance attestations change the image ID. They pass with `BUILDX_NO_DEFAULT_ATTESTATIONS=1` (rerun on `003945f`, 2026-12-30) | Both pass on a default Docker 29 installation |
 | 12 | Make lease length, task time limit and per-pool concurrency configurable | The lease is fixed at 60 seconds, the SDK stops a task at 45 seconds and handles one message at a time, and each pool consumer has `MaxAckPending` 2 | A pool can run a task longer than a minute and more than two at once, by configuration |
 
-## Proposed phases
+## Phases
 
 The development and verification plan of 2026-12-30 groups the items into five
 phases, done one at a time. A phase ends only when its gate is a test that
