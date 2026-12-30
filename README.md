@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Fair tenant scheduling 0.45.0](design/stabilization/fairness-0.45.0.md)
+adds opt-in weighted dispatch, local rate limits, broker backpressure
+and per-slot alerts. Run `sh tests/fair045.sh smoke` for a short service
+check. The sustained comparison takes about two hours.
+
 [Dual-tenant workflow pilot 0.44.0](design/stabilization/pilot-0.44.0.md)
 runs isolated workers through mixed Map, human decision, signal and
 upgrade paths. Use `sh tests/pilot044/run.sh` for a disposable rehearsal

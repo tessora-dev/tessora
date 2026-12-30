@@ -5218,3 +5218,66 @@ Next gate is 0.45 sustained fairness, including slow and noisy tenants.
 Agent rehearsal and scripted approvals leave independent human handoff
 open. No live provider, shared broker stress, physical failover or
 production deployment was attempted.
+
+## 2026-12-30 · K05 / B03 · 0.45.0 fair tenant dispatch
+
+0.44 merged via PR #27 as 3c5e67c with an identical tree to 7ac8fd9.
+Main verification run 52719124902 passed. Branch codex/fair-scheduler-045
+adds an opt-in process-wide gate, per-slot metrics and alerts. See the
+[configuration and test procedure](stabilization/fairness-0.45.0.md).
+No schema, domain behavior, workflow profile or public route changed.
+
+- Claude implemented the virtual-time gate, Agy implemented scheduler
+  metrics and both cross-reviewed the integration. Their review prompted
+  separate saturated service coverage, a cancellation-safe release of
+  unsubmitted work and explicit scope for replica limits. The coordinator
+  added dispatch integration, configuration, pressure tests, controlled
+  traffic, reconciliation, alert rules and CI coverage.
+- An initial census included six release publication receipts. The fixed
+  query joins admission keys, run IDs, attempts and outputs. An early
+  ten-second diagnostic at 12 grants/s measured a 1.3459 light p99 ratio.
+  To bound collision delay, the sustained profile uses 32 grants/s with
+  ceilings of 8 and 28. The p99 gate remains 1.20. These trial lengths
+  and profiles differ, so do not infer a causal speedup.
+- At 0d793b0, `sh tests/fair045.sh sustained` exited zero. The local
+  arm64 run used Go 1.25.3, nats-server 2.14.1, PostgreSQL 16 and the
+  race detector from 09:22:25 to 11:23:54 UTC. Three 30-minute baseline
+  periods produced 5,400 light completions and a pooled p99 of 279.207 ms.
+  In the 30-minute mixed period acme completed 1,800 workflows at one/s
+  (p50 121.778, p95 215.332, p99 245.953 ms), beta 7,200 at four/s
+  (p50 101.835, p95 170.576, p99 195.282 ms). Every measured minute
+  recorded 60 and 240 completions respectively during mixed traffic.
+  Light p99 ratio 0.8809. Maximum observed ready-to-publish delay across
+  all phases including warm-up was 667.204 ms for acme and 413.577 ms
+  for beta. Including warm-up both tenants matched 7,260 roots, admission
+  receipts, attempts and outputs each. No quota deferrals in this run.
+  Original service.log SHA-256
+  `c569348445ec6d5777c9d1521d42e9de9ae4e8527f6eb651695e2b8d5af15510`.
+- Saturation is a separate real-broker test. At 16 grants/s, weights 1
+  and 3 produced 6 and 18 deliveries in the first 24, with 48 durable
+  messages matched to 48 published outbox rows in 3.000 s. Pressure and
+  cancellation probes independently checked lease release. Synthetic
+  weighted and starvation tests are separate from these measurements.
+- At 8e5b7cd run
+  `TESSORA_PILOT_FAIR=1 TESSORA_PILOT_ROUNDS=5 sh tests/pilot044/run.sh`.
+  The independent SQL census matched 44 maps, 10 scripted reviews, six
+  migrations, 54 receipts and 142 outputs. No incident, residual work
+  or unmatched record. Recomputed summary SHA-256
+  `ce40af8607babf935ecd244c653b4141f6cf43860b6fde6d5442653cae6e21f5`.
+  The delta since the sustained run affects only the mixed test and CI.
+
+- On 8e5b7cd, `go vet ./...`, `go test -race ./...`, the offline
+  `python3 tests/verify.py` and `python3 tests/parity.py --profile legacy-supported-v2`
+  passed (43/43 supported routes). Legacy 1.0.0 remains 43/44, with
+  resolveIncident intentionally unmounted. YAML parsing and shell syntax
+  checks passed. `TESSORA_TEST_TMPFS=1 sh tests/integration.sh -timeout 18m -v`
+  returned zero with 476 top-level passes and 73 skips. The repeated
+  saturation test again gave 6 and 18, with 48 total in 3.029 seconds.
+  The ordinary suite skips TestFairLoad045 and TestPilot044, both run
+  separately above. Other opt-in skips are outside this acceptance.
+- Limits are process-local. The long test measured unsaturated latency
+  and the saturated service trial was short. The two trials do not
+  establish distributed quotas or sustained overload capacity. CI adds
+  smoke and service checks, with no hosted 0.45 result claimed.
+  Next exercise failure recovery and operator handoff under backlog.
+  No production deployment or release authorization.
