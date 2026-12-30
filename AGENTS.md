@@ -33,15 +33,13 @@ Release records under `design/` describe what was built. They never change a con
 
 ## Worker plane
 
-The owner's intended shape, drawn and corrected by the owner on 30 December 2026: a
-worker pod holds the worker process, which embeds the SDK, and a Runtime sidecar. The
-SDK has two paths, and both end at NATS: REST to the sidecar inside the pod, which
-connects to NATS, and a direct NATS connection of its own. NATS is the only path
-between the pod and the Controller (ADR 042 in the specification).
+Decided by the owner on 30 December 2026. NATS is the only path between a worker pod and
+the Controller (ADR 042 in the specification). A worker reaches it in one of two ways.
 
-- Nothing in the worker pod calls the Controller over HTTP.
-- On `main` there is no sidecar, and the SDK calls the control plane over HTTP for claim and renew. That HTTP binding is legacy. Do not add worker operations to it, and do not describe it as the design in new documents.
-- Open decisions for the architecture review: which operations go through the sidecar and which go from the SDK straight to NATS, and whether the SDK calls the sidecar, as drawn, or the Runtime calls a local handler, as the specification text says. Do not guess. Ask the owner.
+- **Sidecar mode.** The pod holds the worker process and a Runtime sidecar. The worker calls the sidecar over REST, so a language without an SDK needs only an HTTP client. Only the sidecar holds NATS credentials. The worker gets none. The Controller pauses dispatch, drains and reads status through the sidecar, without help from the worker.
+- **Embedded mode.** The Go SDK embeds the same Runtime code and speaks the same protocol to the Controller over NATS. There is no second protocol for a direct connection.
+- Nothing in a worker pod calls the Controller over HTTP. On `main` the SDK does, for claim and renew, and there is no sidecar and no embedded Runtime. That binding is legacy. Do not add worker operations to it, and do not describe it as the design in new documents.
+- This differs from the 0.6.1 specification in two places: there the Runtime calls a handler that the worker serves, and embedded mode is not allowed. Both need a specification revision, which goes into a new edition and not into the 0.6.1 snapshot. Until it exists, this section governs.
 - HTTP and gRPC remain correct for human and service APIs and for large bytes on the data plane.
 
 ## Engineering loop

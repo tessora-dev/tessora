@@ -54,19 +54,24 @@ Target: [execution plane](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata
 Runtime wire states that in native mode the worker operations are not sent over HTTP and
 that there is no automatic HTTP fallback.
 
-**Owner's intended shape (diagram, corrected by the owner, 30 December 2026).** A worker
-pod holds the worker process with the embedded SDK and a Runtime sidecar. The SDK has
-two paths, and both end at NATS: REST to the sidecar inside the pod, which connects to
-NATS, and a direct NATS connection of its own. NATS is the only path to the Controller.
-Nothing in the pod calls the Controller over HTTP.
+**Owner's decision, 30 December 2026.** NATS is the only path between a worker pod and
+the Controller. A worker reaches it in one of two ways.
 
-Measured against that, `main` has two faults. There is no sidecar. And the SDK calls the
-control plane directly over HTTP to claim and renew. The SDK's own JetStream connection
-is not a fault in itself.
+- Sidecar mode: the worker calls a Runtime sidecar in its pod over REST, and only the
+  sidecar holds NATS credentials. A language without an SDK needs only an HTTP client,
+  and the Controller can pause dispatch, drain and read status through the sidecar
+  without help from the worker.
+- Embedded mode: the Go SDK embeds the same Runtime code and speaks the same protocol
+  over NATS.
 
-Open decisions: which operations go through the sidecar and which go from the SDK
-straight to NATS, and whether the SDK calls the sidecar, as drawn, or the Runtime calls a
-local handler, as the specification describes. The architecture review decides both.
+Measured against that, `main` has neither mode. Its SDK holds a JetStream connection,
+but it speaks the `wf/v1` subjects and not the Runtime protocol, and it calls the control
+plane directly over HTTP to claim and renew.
+
+The decision departs from the 0.6.1 text in two places, so the "Specification" column
+below is not the final target for them: the specification has the Runtime call a handler
+that the worker serves, and it does not allow embedded mode. Both await a specification
+revision in a new edition.
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
