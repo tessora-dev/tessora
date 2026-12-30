@@ -12,6 +12,8 @@ do not always agree. This page says which one to trust for what.
    govern what they add. The 0.6.2 and 0.6.3 candidates in [`profiles/`](../profiles)
    change only what [ADR 003](../design/release-gates/ADR-003-candidate-edition.md) and
    [ADR 004](../design/release-gates/ADR-004-fixture-reissue.md) list.
+   [ADR 005](../design/release-gates/ADR-005-worker-runtime-modes.md) revises the worker
+   Runtime modes and the local worker interface, and governs those points.
 3. **Machine contracts of the running `wf/v1` line** in [`contracts/`](../contracts) and
    [`profiles/`](../profiles). They define the wire shapes that existing clients and
    stored runs use today. They do not override the specification as a target.

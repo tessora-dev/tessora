@@ -70,8 +70,8 @@ plane directly over HTTP to claim and renew.
 
 The decision departs from the 0.6.1 text in two places, so the "Specification" column
 below is not the final target for them: the specification has the Runtime call a handler
-that the worker serves, and it does not allow embedded mode. Both await a specification
-revision in a new edition.
+that the worker serves, and it does not allow embedded mode. [ADR 005](../design/release-gates/ADR-005-worker-runtime-modes.md)
+records the revision. Its contracts are not written yet.
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|

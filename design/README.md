@@ -39,6 +39,7 @@ for the isolated specification line described in
 | [ADR 002](release-gates/ADR-002-legacy-api.md) | Version the supported legacy API |
 | [ADR 003](release-gates/ADR-003-candidate-edition.md) | Specification 0.6.2 candidate |
 | [ADR 004](release-gates/ADR-004-fixture-reissue.md) | Reissue the test corpus for 0.6.3 |
+| [ADR 005](release-gates/ADR-005-worker-runtime-modes.md) | Sidecar and embedded Runtime modes, worker calls the sidecar over REST. Revises 0.6.1. Contracts not written |
 
 These numbers are local to `design/release-gates`. They are unrelated to ADR-01 to
 ADR-10 in [chapter 2](../docs/02-architecture-decisions.md) and to the frozen ADR 042,

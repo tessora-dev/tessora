@@ -21,7 +21,8 @@ MANIFESTS = (
 # Documents kept current. Evidence records pin old commits and are excluded.
 MAINTAINED = ("README.md", "AGENTS.md", "CHANGELOG.md", "internal/AGENTS.md",
               "spec/README.md", "design/README.md", "design/protocol.md",
-              "design/extensions.md", "design/stabilization/README.md", "docs/*.md")
+              "design/extensions.md", "design/stabilization/README.md",
+              "design/release-gates/ADR-005-worker-runtime-modes.md", "docs/*.md")
 LINK = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)\)|!\[[^\]]*\]\(([^)\s]+)\)")
 
 
