@@ -4,9 +4,10 @@ This page is the current design in one place. It is a summary and an index. The 
 lives in the [specification](../spec/README.md) and its revisions, which this page links
 by topic. For what `main` actually does, read [implementation status](implementation-status.md).
 
-The design is the 0.6.1 specification as revised by the owner's decisions. The
-specification is under architecture review, so a link below names the current authority
-for a topic and not a rule that cannot change.
+The design is the 0.6.1 specification as revised and narrowed by the owner's decisions,
+which are recorded in ADR 005 and in [scope decisions](#scope-decisions-of-30-december-2026)
+below. A link below names the current authority for a topic and not a rule that cannot
+change.
 
 ## What Tessora is
 
@@ -137,6 +138,59 @@ These come from the specification and from the non-negotiables in [`AGENTS.md`](
 
 "Revised by" is empty where the snapshot stands unrevised. The 0.6.2 and 0.6.3 candidate
 editions are described in the [specification guide](../spec/README.md#revisions).
+
+## Scope decisions of 30 December 2026
+
+The owner made these decisions after the architecture review. They narrow the
+specification. Code has not changed yet, so each item says what is decided and what
+`main` holds today.
+
+**The running line is the base.** Tessora evolves from the `wf/v1` line that the server
+and workers run. Three packages written from the specification in isolation are to be
+retired. They are still in the tree and no binary links them.
+
+| Package | What it is | Decision |
+|---|---|---|
+| `internal/shadow` | A simulation of the specification's kernel, with the case-to-run Bridge | Retire |
+| `internal/dataflow` | Parser, compiler and editor for the `dataflow-1` source format. It admits and runs nothing. The running line has had its own typed dataflow since 0.24.0 | Retire |
+| `internal/m2` | Case, human, budget, agent and audit services on their own database | Retire the package. Keep its capabilities, split as below |
+
+**Capabilities of `internal/m2`.** All of them are wanted. They are not all plugins.
+
+| Built into the engine, off by default, with replaceable rules | Offered as a plugin: a Domain Pack or a service behind the Runtime |
+|---|---|
+| Strict checks on a human approval | Agent turns and model price quotes |
+| Hierarchical budgets and billing | External operations and their receipts |
+| Responsibility assignment | Audit explanations |
+| | Capacity and health output |
+
+The left column is in the engine because each item must commit in the same database
+transaction as the state transition. Otherwise a run could advance without its budget
+being charged.
+
+**Audit and evidence.** The test is whether the system would compute wrongly or could be
+impersonated without the mechanism.
+
+| Standing | Mechanism |
+|---|---|
+| Required, always on | Append-only history with a hash chain per record |
+| Required, always on | A record of who decided what and when, written in the same transaction as the state change |
+| Required, always on | Signature verification and revocation for Domain Packs |
+| Required, always on | The check that a restored copy and its original cannot both take over |
+| Not built | Witnessing of checkpoints by an outside party |
+| Not built | Signed receipts for a human approval bound to multi-factor verification |
+| Not built | An offline verification tool for auditors |
+| Release pipeline only | Signing of release artifacts, build provenance and image comparison. These run in CI and are not a runtime path |
+
+Two points are open.
+
+- Signed approval receipts with multi-factor binding appear both among the `internal/m2` capabilities that are all wanted and among the audit items that are not built. The owner has been asked which applies.
+- How tightly the hash chain and outside witnessing are coupled in the code has not been examined.
+
+Where a topic in the table above depends on one of the retired packages or on a
+mechanism that is not built, the specification text for it is reference material and
+not a commitment. The owner's work list decides topic by topic what the running line
+adopts.
 
 ## What is not designed yet
 

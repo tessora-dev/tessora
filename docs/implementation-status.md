@@ -33,6 +33,12 @@ On `main`, dispatch and results use JetStream, and claim, renewal and agent work
 | Missing | Not found on either line |
 | Not compared | Not examined in this review |
 
+**Decided 30 December 2026.** The running line is the base. `internal/shadow`,
+`internal/dataflow` and `internal/m2` are to be retired, so an "Isolated only" verdict
+that rests on one of them no longer means the isolated code is the way forward. See
+[scope decisions](architecture.md#scope-decisions-of-30-december-2026). The packages are
+still in the tree at the time of writing.
+
 ## What each binary links
 
 From `go list -deps ./cmd/<name>`.

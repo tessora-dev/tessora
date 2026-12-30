@@ -50,6 +50,7 @@ Later decisions change the snapshot without editing it. Read them newest first.
 | Revision | Where | Changes | State |
 |---|---|---|---|
 | ADR 005, worker Runtime modes | [`design/release-gates/ADR-005-worker-runtime-modes.md`](../design/release-gates/ADR-005-worker-runtime-modes.md) | The worker calls the Runtime over REST. Embedded mode is allowed for the Go SDK. Heartbeat is optional. The Runtime-calls-handler interface is deferred | Accepted by the owner. No contract files, no code |
+| Scope decisions | [`docs/architecture.md`](../docs/architecture.md#scope-decisions-of-30-december-2026) | The running line is the base. The business-workflow capabilities are kept but split between engine and plugin. Outside witnessing, signed approval receipts and offline audit tooling are not built. Release signing is CI only | Decided by the owner. Code unchanged |
 | Edition 0.6.3 candidate | [`profiles/edition-0.6.3`](../profiles/edition-0.6.3), [ADR 004](../design/release-gates/ADR-004-fixture-reissue.md) | Reissues the test corpus and its signatures | Local candidate, not release eligible |
 | Edition 0.6.2 candidate | [`profiles/edition-0.6.2`](../profiles/edition-0.6.2), [ADR 003](../design/release-gates/ADR-003-candidate-edition.md), [ADR 001](../design/release-gates/ADR-001-confirm-before-claim.md), [ADR 002](../design/release-gates/ADR-002-legacy-api.md) | One tied history order, and the development client contract | Local candidate, not release eligible |
 
