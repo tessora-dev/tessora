@@ -21,6 +21,18 @@ must run a server that implements Health, Invoke, Inspect and Cancel
 ([Runtime wire](../../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-wire.md)).
 And the embedded mode is listed as "Reserved, reject", so an SDK may not reach NATS.
 
+## What changes from 0.6.1
+
+| Subject | 0.6.1 | This revision |
+|---|---|---|
+| Direction of the local call | The Runtime calls the worker, which serves Health, Invoke, Inspect and Cancel | The worker calls the Runtime. The worker needs only an HTTP client |
+| Embedded mode | Reserved, reject | Allowed for the Go SDK, which links the same Runtime code |
+| Invoke contract | Required | Deferred. It may return later as a second local profile |
+| Local transport | Private Unix socket | Loopback with a mounted token file by default. A Unix socket is supported |
+
+Everything else in ADR 042 stands. The control plane keeps authority, every grant is
+fenced by epoch, and the operations of `nats-operations.json` are unchanged.
+
 ## Decision
 
 1. **One Runtime, two packagings.** The Runtime is one body of code. It runs as a sidecar
@@ -29,8 +41,8 @@ And the embedded mode is listed as "Reserved, reject", so an SDK may not reach N
 2. **Embedded mode becomes allowed.** This replaces "Reserved, reject" in the execution
    plane's mode table. The embedded Runtime carries the same fencing, lease, desired
    state and observation obligations as the sidecar.
-3. **One path per pod.** In a pod that has a sidecar, the worker container receives no
-   NATS credentials.
+3. **One packaging per pod.** A pod uses the sidecar or the embedded Runtime, never
+   both. In a pod that has a sidecar, the worker container receives no NATS credentials.
 4. **The worker calls the sidecar.** The local interface is REST, with the worker as
    client. A worker needs an HTTP client and no server. The Runtime-calls-handler
    interface of 0.6.1 (Health, Invoke, Inspect, Cancel in `local.openapi.json` and
@@ -58,7 +70,14 @@ change when the contract is written.
 | `POST /v1/tasks/{id}/fail` | Report failure and whether it is retryable | Same as complete |
 
 The worker holds only the local token. The lease, the epoch and the NATS credentials stay
-in the sidecar.
+in the sidecar. The sidecar renews every 20 seconds while the worker is alive, and
+returns a task from `next` only after the Controller accepted the claim.
+
+Proposed details, to be settled with the contract: every request carries the token from
+the mounted file. `next` waits at most 30 seconds and answers `204` when there is no
+work or the Runtime is not active. Repeating complete or fail with the same token and
+body returns the first answer, and a different body under the same token is rejected. An
+unknown, expired or cancelled token gets `409`.
 
 ## Control through the sidecar
 
@@ -66,14 +85,15 @@ The Controller's desired state and the Runtime's observation report are those of
 They work without help from the worker because the sidecar owns pulling, claiming,
 renewing and publishing.
 
-| Controller request | Sidecar action |
-|---|---|
-| Stop dispatch | Stops pulling. `next` returns nothing. Work in progress may finish |
-| Resume | Pulls again |
-| Drain | Stops pulling, waits for work in progress, cancels at the cutoff |
-| Read status | Reports state, tasks in progress, capacity, last worker heartbeat and version on a schedule |
-| Change concurrency | Limits how many tasks it hands out at once |
-| Cancel a task | Stops renewing, discards a late result, tells the worker on its next heartbeat |
+| Controller request | Sidecar | Controller, on its own side |
+|---|---|---|
+| Stop dispatch (paused) | Stops pulling. `next` returns nothing. Work in progress may finish | Refuses new claims from the session |
+| Resume | Pulls again | Accepts claims again |
+| Drain | Stops pulling, waits for work in progress, cancels at the cutoff | Refuses new claims, closes the session afterwards |
+| Disable | Stops, cancels and discards credentials | Fences live grants |
+| Read status | Reports state, tasks in progress, capacity, last worker heartbeat and version on a schedule | Treats a missing report as unknown |
+| Change concurrency | Limits how many tasks it hands out at once | Enforces the cap on claims |
+| Cancel a task | Stops renewing, discards a late result, tells the worker on its next heartbeat | Fences the epoch |
 
 Two limits apply.
 
@@ -96,7 +116,8 @@ Two limits apply.
 
 ## What this record does not yet provide
 
-- A machine-readable contract for the local REST interface.
+- A machine-readable contract for the local REST interface, with exact field names and schemas.
+- The packaging of the Python SDK, and whether the deferred Invoke profile returns.
 - An edition descriptor, acceptance vectors or verifier support for the revision.
 - A revised mode table, admission rule and credential rule as contract files.
 - Any code. On `main` there is no sidecar and no embedded Runtime, and the SDK calls the
