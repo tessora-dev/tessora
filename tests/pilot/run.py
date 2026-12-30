@@ -213,6 +213,12 @@ class Pilot:
         upgrade = r"\i /tmp/deploy/pilot-upgrade.psql"
         self.sql(upgrade, "migration")
         self.sql(upgrade, "migration", failure="expected a verified 013 baseline")
+        need(self.sql("""SELECT count(*) FROM pg_class c JOIN pg_policy p ON p.polrelid=c.oid
+                         WHERE c.relnamespace='wf'::regnamespace
+                         AND c.relname IN ('upgrade_job','upgrade_item','upgrade_log')
+                         AND c.relrowsecurity AND c.relforcerowsecurity
+                         AND p.polname='login_scope' AND NOT p.polpermissive AND p.polcmd='*'""",
+                      "migration") == "3", "upgrade isolation policies")
         need(self.sql("SET wf.tenant='acme'; SET wf.ns='lab'; SELECT count(*) FROM wf.runs",
                       "migration") == "0", "unmapped owner read application data")
         self.sql("SET wf.tenant='acme'; SET wf.ns='lab'; "
@@ -245,7 +251,7 @@ class Pilot:
         need(self.execute("app") == "ok", "app rollout")
         self.counts("pilot", 1, release)
         need(self.sql("SELECT count(*) FROM wf.pack_event") == "1", "pack changed during app rollout")
-        print("PASS 014-032 migration login, scoped reads and writes, old workload excluded, app takeover", flush=True)
+        print("PASS 014-033 migration login, upgrade isolation policies, scoped reads and writes, old workload excluded, app takeover", flush=True)
         need(self.execute("pack") == "ok", "pack rollback")
         self.counts("pilot", 2, release)
         need(self.sql("SELECT string_agg(action,',' ORDER BY revision) FROM wf.pack_event")

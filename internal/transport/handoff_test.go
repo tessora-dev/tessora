@@ -324,6 +324,14 @@ func TestHandoffPolicies(t *testing.T) {
 	x := transfer(t)
 	db := x.create("misconfigured")
 	check(t, db.CheckBinding(x.ctx, x.p, "recovery"))
+	for _, grant := range []string{"UPDATE (source) ON wf.upgrade_job", "DELETE ON wf.upgrade_item", "TRUNCATE ON wf.upgrade_job", "UPDATE (actor) ON wf.upgrade_log"} {
+		x.sql("misconfigured", "GRANT "+grant+" TO recovery")
+		if err := db.CheckBinding(x.ctx, x.p, "recovery"); !errors.Is(err, store.ErrDenied) {
+			t.Fatal(grant, err)
+		}
+		x.sql("misconfigured", "REVOKE "+grant+" FROM recovery")
+		check(t, db.CheckBinding(x.ctx, x.p, "recovery"))
+	}
 	x.sql("misconfigured", "ALTER TABLE wf.restore_target NO FORCE ROW LEVEL SECURITY")
 	if err := db.CheckBinding(x.ctx, x.p, "recovery"); !errors.Is(err, store.ErrDenied) {
 		t.Fatal("target missing forced RLS", err)

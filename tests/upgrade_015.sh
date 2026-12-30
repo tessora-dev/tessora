@@ -124,7 +124,19 @@ DO $$ BEGIN
  VALUES ('a','lab','job','g1','r','new-release','operator','OPS-41','planned');
  INSERT INTO wf.upgrade_item(tenant,ns,job,run_id) VALUES ('a','lab','job','g1');
  INSERT INTO wf.upgrade_log(tenant,ns,job,id,actor,action,result) VALUES ('a','lab','job','entry','operator','planUpgrade','planned');
- IF has_table_privilege('wf.upgrade_log','UPDATE,DELETE,TRUNCATE')
+ UPDATE wf.upgrade_job SET phase='paused' WHERE id='job';
+ BEGIN
+  INSERT INTO wf.upgrade_job(tenant,ns,id,anchor,source,destination,creator,reference,phase)
+  VALUES ('a','lab','competing','g1','r','new-release','operator','OPS-42','draining');
+  RAISE EXCEPTION 'competing drain allowed';
+ EXCEPTION WHEN unique_violation THEN NULL;
+ END;
+ IF has_table_privilege('wf.upgrade_job','DELETE,TRUNCATE')
+ OR has_table_privilege('wf.upgrade_item','DELETE,TRUNCATE')
+ OR has_column_privilege('wf.upgrade_job','source','UPDATE')
+ OR has_column_privilege('wf.upgrade_job','creator','UPDATE')
+ OR has_column_privilege('wf.upgrade_job','reference','UPDATE')
+ OR has_table_privilege('wf.upgrade_log','UPDATE,DELETE,TRUNCATE')
  OR has_column_privilege('wf.upgrade_job','destination','UPDATE')
  OR has_column_privilege('wf.upgrade_item','run_id','UPDATE') THEN RAISE EXCEPTION 'mutable upgrade evidence'; END IF;
  IF NOT (EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.runs'::regclass AND tgname='freeze_closed' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.freeze_closed()')) AND EXISTS(SELECT FROM pg_trigger WHERE tgrelid='wf.history'::regclass AND tgname='check_closed_append' AND tgenabled IN ('O','A') AND tgfoid=to_regprocedure('wf.check_closed_append()'))) OR to_regclass('wf.transition_events') IS NULL THEN RAISE EXCEPTION 'bad 032 upgrade'; END IF;
@@ -376,7 +388,7 @@ BEGIN
 END $$;
 SQL
 echo "PASS scoped evidence registration and permanent revocation"
-echo "PASS migrations 015 to 029, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
+echo "PASS migrations 015 to 033, legacy waiver denied, legacy children, original deadline, runtime grants, lab and staging bindings"
 sql <<'SQL'
 INSERT INTO wf.flow_object
 SELECT tenant,'lab',id,'owner','text/plain','x',encode(sha256('x'::bytea),'hex'),now()-age
