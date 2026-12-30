@@ -10,6 +10,11 @@ See the [internal issuer guide](design/release-gates/internal-issuer.md) for can
 
 ## Platform and applications
 
+[Distributed fair dispatch 0.48.0](design/stabilization/distributed-fairness-0.48.0.md)
+shares dispatch limits across scheduler replicas in one PostgreSQL cell.
+Install tenant isolation and review the mode pin before enabling
+`TESSORA_SCHEDULER_DISTRIBUTED=1`. The default gate remains process-local.
+
 [Domain Pack developer preview 0.47.0](design/stabilization/developer-preview-0.47.0.md)
 adds a standalone project initializer, source review and an operator
 rehearsal for new pure tasks. Export the offline SDK with

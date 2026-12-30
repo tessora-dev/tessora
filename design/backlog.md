@@ -5396,3 +5396,70 @@ Local evidence on darwin/arm64 with Go 1.25.3 and Python 3.14.4:
   Next obtain a fresh handoff from an external human developer and
   separate signers, and complete independent operator acceptance.
   No hosted 0.47 CI, production deployment or public distribution claimed.
+
+## 2026-12-30 · K05 / R01 · 0.48.0 Distributed fair dispatch
+
+Base `003945f`, tested implementation `fdef451`.
+[Rollout and limits](stabilization/distributed-fairness-0.48.0.md).
+The new server option `TESSORA_SCHEDULER_DISTRIBUTED=1` uses the
+existing 0.45 weights with a protected PostgreSQL dispatch gate,
+shared rate clocks and expiring per-slot ownership. Apply
+`deploy/tenant-isolation.sql` before enabling it. Standby and slot
+health are exposed on the existing metrics endpoint. No workflow
+contract, domain behavior or worker credential changes.
+
+Reproduce with local test services, Go 1.25.3 and the verifier environment.
+
+```sh
+export GOPROXY=off
+go vet ./...
+go test -race -count=1 ./...
+python3 -B tests/verify.py
+sh tests/upgrade_015.sh
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -timeout 20m
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -run '^Test(Pressure045|Weighted045|SchedulerHost|DistributedHost048|DistributedProcess048|DistributedFailures048|T38)$'
+TESSORA_TEST_TMPFS=1 sh tests/integration.sh -v -run '^Test(DistributedProcess048|DistributedFailures048)$' -count=3
+python3 -B tests/parity.py --profile legacy-supported-v2
+```
+
+- Claude built and reviewed the two-host service fixture and checked the
+  takeover tests. Agy implemented slot metrics and reviewed the selector.
+  OpenCode implemented the selector and 5,000 seeded comparisons with
+  the 0.45 gate, then checked metrics and startup behavior. Commander
+  integrated the shared gate, outbox checks, failure paths and process
+  harness. The review identified a failed publisher retaining ownership
+  and a weak crash assertion. The revised tests require a live lease
+  after SIGKILL, a different surviving PID at a higher epoch and no
+  displacement by the restarted replica through the end of dispatch.
+- An early run counted 9 of 24 primary grants across a replica join.
+  The original 4–8 acceptance interval now measures the steady backlog
+  before joining. Through join, crash and restart the database observer
+  also checks every weighted charge, eligible tie and clock interval.
+  A sequence retains violations even if a transaction rolls back.
+  A failed probe releases its delivery with the existing 100 ms deferral.
+  A healthy peer must dispatch within one second.
+- All seven focused checks passed. The three-process test used real
+  PostgreSQL and JetStream. With two tenants and weights 1 and 3, the
+  first 24 backlog grants split 6/18. The observed shared and tenant
+  spacings met 62,500 and 125,000/62,500 microseconds respectively.
+  The test recorded 74 committed grants, 55 distinct WORK deliveries,
+  55 attempts and 30 plus 25 completed roots. Joining replicas may
+  rebuild work with the same dispatch ID. The harness submitted each
+  result twice and verified the queues drained. Three additional runs
+  split 6/18, 7/17 and 6/18 with 74, 73 and 74 grants, each completing
+  55 roots. These ratios are observations under contention.
+- Vet, race, offline verification and the 015–035 upgrade exercise passed.
+  Full service integration passed 493 top-level tests and skipped 75
+  with the same runtime, before expanding the process test from 50 to
+  55 roots. The seven focused checks, three repeated process and fault
+  checks, vet and race used the expanded fixture. Skips are unverified.
+  The route inventory matched the historical contract. Both parity
+  commands stop at design/phase2/reviewed.json. Nine scheduler source
+  pins await approval. No pin or historical baseline was changed.
+  Run python3 -B tests/parity.py --known as well as the profile above
+  after review.
+- This was a single-machine, single-writer-database lab. Consumers called
+  Claim and Apply directly. Separate production workers, sustained mixed
+  load, hosted CI and deployment remain unverified. Next exercise two
+  independent Pack scopes, three-replica broker failover and withdrawal
+  of one tenant under load. The shared host still refuses these profiles.

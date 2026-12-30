@@ -21,6 +21,25 @@ CREATE POLICY own_login ON wf_security.binding FOR SELECT USING
 GRANT USAGE ON SCHEMA wf_security TO tessora_runtime;
 GRANT SELECT ON wf_security.binding TO tessora_runtime;
 
+-- One scheduler cohort per database. Only the bound primary scheduler
+-- login coordinates dispatch. This row contains no task IDs or payloads.
+CREATE TABLE IF NOT EXISTS wf_security.dispatch_gate (
+    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+    tenant text NOT NULL,
+    ns text NOT NULL,
+    policy text NOT NULL CHECK (policy='local' OR policy ~ '^[0-9a-f]{64}$'),
+    state jsonb NOT NULL CHECK (jsonb_typeof(state)='object' AND octet_length(state::text)<=65536)
+);
+ALTER TABLE wf_security.dispatch_gate ENABLE ROW LEVEL SECURITY;
+ALTER TABLE wf_security.dispatch_gate FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS coordinator ON wf_security.dispatch_gate;
+CREATE POLICY coordinator ON wf_security.dispatch_gate USING (
+    session_user='scheduler' AND current_user=session_user AND
+    EXISTS (SELECT FROM wf_security.binding b WHERE b.login=session_user
+      AND b.login_oid=session_user::regrole AND b.tenant=dispatch_gate.tenant AND b.ns=dispatch_gate.ns)
+);
+GRANT SELECT,INSERT,UPDATE(state) ON wf_security.dispatch_gate TO tessora_runtime;
+
 -- A planned cell transfer requires exactly one scope across all mapped
 -- logins. Evaluate as the registrar, including rows invisible to the caller.
 CREATE OR REPLACE FUNCTION wf_security.single_cell() RETURNS boolean

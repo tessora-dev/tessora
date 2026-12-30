@@ -12,10 +12,14 @@ import (
 // cannot fall back to an unlimited dispatcher during a rolling restart.
 type dispatchPolicy struct {
 	gate    *transport.FairGate
+	shared  *transport.DistributedGate
 	pending uint64
 }
 
 func (p dispatchPolicy) lane(b transport.Broker) (*transport.TenantScheduler, error) {
+	if p.shared != nil {
+		return transport.NewDistributedLane(b, p.shared, p.pending)
+	}
 	if p.gate == nil {
 		return transport.NewTenantScheduler([]transport.Broker{b})
 	}

@@ -59,16 +59,20 @@ func startScheduling(ctx context.Context, primary transport.Broker, host schedul
 	if err != nil {
 		return err
 	}
-	if len(names) == 0 {
-		startUpgrades(ctx, primary)
-		startSingle(ctx, primary)
-		return nil
-	}
-	if primary.DB.Pack != nil || primary.DB.PackCatalog != nil || primary.StreamReplicas == 3 || host.health == nil || host.credential == nil {
+	if len(names) > 0 && (primary.DB.Pack != nil || primary.DB.PackCatalog != nil || primary.StreamReplicas == 3 || host.health == nil || host.credential == nil) {
 		return store.ErrDenied
 	}
 	if err = primary.DB.CheckBinding(ctx, primary.Service, "scheduler"); err != nil {
 		return err
+	}
+	host.policy.shared, err = transport.OpenDispatchGate(ctx, primary, host.policy.gate, os.Getenv("TESSORA_SCHEDULER_FAIR"), os.Getenv("TESSORA_SCHEDULER_DISTRIBUTED"), append([]string{primary.Service.Tenant}, names...))
+	if err != nil {
+		return err
+	}
+	if len(names) == 0 {
+		startUpgrades(ctx, primary)
+		startSingle(ctx, primary)
+		return nil
 	}
 	host.health.slots = make([]laneStatus, len(names)+1)
 	main, err := host.policy.lane(primary)
@@ -218,6 +222,10 @@ func serveLane(parent context.Context, b transport.Broker, s *transport.TenantSc
 			return
 		}
 		turn := turns[0]
+		status.standby.Store(turn.Standby)
+		if turn.Standby {
+			status.resetStarvation()
+		}
 		status.observeDispatch(turn.Delivery.ID != "", turn.QuotaBlocked, turn.BrokerBlocked, turn.Waited)
 		delay := 100 * time.Millisecond
 		if turn.Err != nil {
@@ -225,7 +233,7 @@ func serveLane(parent context.Context, b transport.Broker, s *transport.TenantSc
 			delay = time.Second
 		} else {
 			status.turn.Store(time.Now().UnixNano())
-			if turn.Delivery.ID != "" || turn.Sweep.Timers > 0 || turn.Sweep.Expired > 0 {
+			if !turn.Standby && (turn.Delivery.ID != "" || turn.Sweep.Timers > 0 || turn.Sweep.Expired > 0) {
 				continue
 			}
 		}

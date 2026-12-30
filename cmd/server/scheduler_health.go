@@ -21,6 +21,7 @@ const (
 // Scrapes only read snapshots and cannot block on a tenant's database.
 type schedulerHealth struct{ slots []laneStatus }
 type laneStatus struct {
+	standby                            atomic.Bool
 	turn, sampled, pending, oldestMS   atomic.Int64
 	failures, collected, cleanupErrors atomic.Int64
 
@@ -120,7 +121,7 @@ func (s *laneStatus) healthy(now time.Time) bool {
 }
 
 func (s *laneStatus) starving(now time.Time) bool {
-	if !s.healthy(now) {
+	if s.standby.Load() || !s.healthy(now) {
 		return false
 	}
 	if s.pending.Load() <= 0 || s.oldestMS.Load() < starvationThreshold.Milliseconds() {
@@ -143,8 +144,14 @@ func (h *schedulerHealth) metricsAt(base http.Handler, clock func() time.Time) h
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		base.ServeHTTP(w, r)
 		now := clock()
+		h.writeHealth048(w, clock)
 		for i := range h.slots {
 			s := &h.slots[i]
+			standby := 0
+			if s.standby.Load() {
+				standby = 1
+			}
+			fmt.Fprintf(w, "tessora_scheduler_standby{slot=\"%d\"} %d\n", i, standby)
 			up := 0
 			pending, oldest, starvation := math.NaN(), math.NaN(), math.NaN()
 			if s.healthy(now) {
