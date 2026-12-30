@@ -497,7 +497,11 @@ func TestWorker044(t *testing.T) {
 }
 
 func launch044(t *testing.T, a access044) {
-	cmd := exec.Command(os.Args[0], "-test.run=^TestWorker044$", "-test.timeout=6m")
+	timeout := "6m"
+	if os.Getenv("TESSORA_LOAD") == "fair045" && os.Getenv("TESSORA_FAIR_SUSTAINED") == "1" {
+		timeout = "140m"
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestWorker044$", "-test.timeout="+timeout)
 	cmd.Env = []string{"TESSORA_PILOT_WORKER=1"}
 	cmd.Dir = t.TempDir()
 	pipe, e := cmd.StdinPipe()

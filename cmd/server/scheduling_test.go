@@ -172,6 +172,7 @@ func TestSchedulerHost(t *testing.T) {
 		must(e)
 	}
 	t.Setenv("TESSORA_SCHEDULER_TENANTS", tenant)
+	t.Setenv("TESSORA_SCHEDULER_FAIR", "64,4,acme:2:48,"+tenant+":1:32")
 	// A wrong secondary database credential, then a wrong broker credential,
 	// must leave the primary usable. Reload the corrected credentials in place.
 	var mode atomic.Int32

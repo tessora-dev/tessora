@@ -41,6 +41,7 @@ func extraTenants(raw, primary string) ([]string, error) {
 }
 
 type schedulerHost struct {
+	policy                     dispatchPolicy
 	ingress                    *tenantIngress
 	postgres, broker, database string
 	credential                 func(string) string
@@ -51,6 +52,10 @@ type schedulerHost struct {
 // pool, broker connection and retry loop. No barrier waits for a stalled peer.
 func startScheduling(ctx context.Context, primary transport.Broker, host schedulerHost) error {
 	names, err := extraTenants(os.Getenv("TESSORA_SCHEDULER_TENANTS"), primary.Service.Tenant)
+	if err != nil {
+		return err
+	}
+	host.policy, err = parseDispatchPolicy(os.Getenv("TESSORA_SCHEDULER_FAIR"), append([]string{primary.Service.Tenant}, names...))
 	if err != nil {
 		return err
 	}
@@ -66,7 +71,7 @@ func startScheduling(ctx context.Context, primary transport.Broker, host schedul
 		return err
 	}
 	host.health.slots = make([]laneStatus, len(names)+1)
-	main, err := transport.NewTenantScheduler([]transport.Broker{primary})
+	main, err := host.policy.lane(primary)
 	if err != nil {
 		return err
 	}
@@ -139,7 +144,7 @@ func (h schedulerHost) secondary(ctx context.Context, name, ns string, status *l
 	if _, err = b.JS.Stream(init, "WORK"); err != nil {
 		return
 	}
-	scheduler, err := transport.NewTenantScheduler([]transport.Broker{b})
+	scheduler, err := h.policy.lane(b)
 	if err != nil || (!*rebuilt && b.DB.Rebuild(init, b.Service) != nil) {
 		return
 	}
@@ -213,6 +218,7 @@ func serveLane(parent context.Context, b transport.Broker, s *transport.TenantSc
 			return
 		}
 		turn := turns[0]
+		status.observeDispatch(turn.Delivery.ID != "", turn.QuotaBlocked, turn.BrokerBlocked, turn.Waited)
 		delay := 100 * time.Millisecond
 		if turn.Err != nil {
 			status.failed()
