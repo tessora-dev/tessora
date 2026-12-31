@@ -1,0 +1,587 @@
+[
+ {
+  "id": "claim-once",
+  "breaks": "A task that is already running cannot be claimed again",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT07ThroughT10",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "AND dispatch_id=$4 AND state='QUEUED' RETURNING epoch",
+    "new": "AND dispatch_id=$4 AND state IN ('QUEUED','RUNNING') RETURNING epoch"
+   }
+  ]
+ },
+ {
+  "id": "stale-dispatch",
+  "breaks": "A replaced dispatch ID cannot claim work",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT07ThroughT10",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "AND id=$3 AND dispatch_id=$4 AND state='QUEUED'",
+    "new": "AND id=$3 AND $4<>'' AND state='QUEUED'"
+   }
+  ]
+ },
+ {
+  "id": "stale-result",
+  "breaks": "A result from a lease that expired or was replaced is refused",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT07ThroughT10",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "\t\tif tag.RowsAffected() != 1 {\n\t\t\treturn false, ErrStale",
+    "new": "\t\tif tag.RowsAffected() > 1 {\n\t\t\treturn false, ErrStale"
+   }
+  ]
+ },
+ {
+  "id": "expired-lease",
+  "breaks": "A lease past its expiry can neither renew nor deliver a result",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT07ThroughT10",
+  "edits": [
+   {
+    "file": "internal/store/grants.go",
+    "old": " AND g.expiry>clock_timestamp() FOR UPDATE OF g",
+    "new": " FOR UPDATE OF g"
+   },
+   {
+    "file": "internal/store/leases.go",
+    "old": " AND a.disposition IS NULL AND a.expires_at>clock_timestamp()`",
+    "new": " AND a.disposition IS NULL`"
+   },
+   {
+    "file": "internal/store/actions.go",
+    "old": "a.disposition IS NULL AND a.expires_at>clock_timestamp() RETURNING",
+    "new": "a.disposition IS NULL RETURNING"
+   }
+  ]
+ },
+ {
+  "id": "revoked-grant",
+  "breaks": "A revoked worker grant stops renewal and results",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestWorkerGrantRevocation",
+  "edits": [
+   {
+    "file": "internal/store/grants.go",
+    "old": "g.policy_revision=1 AND g.revoked_at IS NULL",
+    "new": "g.policy_revision=1"
+   }
+  ]
+ },
+ {
+  "id": "command-receipt",
+  "breaks": "A reused key with a different body is refused",
+  "lane": "lab",
+  "packages": "./internal/store",
+  "tests": "TestT05T06",
+  "edits": [
+   {
+    "file": "internal/store/store.go",
+    "old": "\t\t\tif prior != digest {\n\t\t\t\tdisposition = ErrReused",
+    "new": "\t\t\tif false {\n\t\t\t\tdisposition = ErrReused"
+   }
+  ]
+ },
+ {
+  "id": "outbox-owner",
+  "breaks": "Only the dispatcher that holds the outbox lease marks it published",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestClaimDuringPubAckMarkOutage|TestT07ThroughT10",
+  "edits": [
+   {
+    "file": "internal/store/recovery.go",
+    "old": " WHERE tenant=$1 AND ns=$2 AND id=$3 AND owner_id=$4`, p.Tenant, p.Namespace, d.ID, d.Owner)",
+    "new": " WHERE tenant=$1 AND ns=$2 AND id=$3 AND $4<>''`, p.Tenant, p.Namespace, d.ID, d.Owner)"
+   }
+  ]
+ },
+ {
+  "id": "result-origin",
+  "breaks": "A result must arrive on the subject of its own tenant and pool",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT07ThroughT10",
+  "edits": [
+   {
+    "file": "internal/transport/broker.go",
+    "old": "p.Pool != f.Pool || msg.Subject() != \"evt.v1.\"+p.Tenant+\".\"+p.Pool+\".result\" || msg.Headers()",
+    "new": "p.Pool != f.Pool || msg.Headers()"
+   }
+  ]
+ },
+ {
+  "id": "dispatch-limit",
+  "breaks": "A full subject receives no further dispatch",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT38|TestPressure045|TestWeighted045",
+  "edits": [
+   {
+    "file": "internal/transport/fair.go",
+    "old": ">= d.limit {",
+    "new": ">= d.limit+1000000 {"
+   }
+  ]
+ },
+ {
+  "id": "tenant-isolation",
+  "breaks": "Row security separates tenants and namespaces",
+  "lane": "lab",
+  "packages": "./internal/store ./internal/transport",
+  "tests": "TestT05T06|TestT07ThroughT10|TestRecoveryTenantIsolation|TestUpgrade042Tenants",
+  "edits": [
+   {
+    "file": "design/kernel.sql",
+    "old": "      tenant = current_setting('wf.tenant', true) AND ns = current_setting('wf.ns', true)\n    )$sql$",
+    "new": "      true\n    )$sql$"
+   }
+  ]
+ },
+ {
+  "id": "recovery-fence",
+  "breaks": "A fenced namespace admits no work",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestLateDispatchAfterRecoveryFence|TestT30|TestT31",
+  "edits": [
+   {
+    "file": "internal/store/operations.go",
+    "old": "($3 AND EXISTS(SELECT FROM wf.recovery_fence",
+    "new": "($3 AND false AND EXISTS(SELECT FROM wf.recovery_fence"
+   }
+  ]
+ },
+ {
+  "id": "split-brain",
+  "breaks": "A sealed source cannot keep writing after a planned handoff",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "env": {
+   "TESSORA_LOAD": "checkpoint"
+  },
+  "tests": "TestPureHandoff|TestHandoffWitness",
+  "edits": [
+   {
+    "file": "internal/store/operations.go",
+    "old": "AND ns=$2 AND NOT resumed\n AND NOT EXISTS",
+    "new": "AND ns=$2 AND NOT resumed AND false\n AND NOT EXISTS"
+   }
+  ]
+ },
+ {
+  "id": "single-winner",
+  "breaks": "Only one restored copy can be activated",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "env": {
+   "TESSORA_LOAD": "checkpoint"
+  },
+  "tests": "TestPureHandoff|TestHandoffWitness",
+  "edits": [
+   {
+    "file": "internal/store/witness.go",
+    "old": "WHERE digest=$1 AND destination=$2 AND dbname=$3 AND target::text=$4)",
+    "new": "WHERE digest=$1 AND $2::oid IS NOT NULL AND $3::text IS NOT NULL AND $4::text IS NOT NULL)"
+   }
+  ]
+ },
+ {
+  "id": "history-chain",
+  "breaks": "Each event is bound to the hash of the events before it",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestLiveInvalidation",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "v.Proof = hash(v.Proof + string(b))",
+    "new": "v.Proof = hash(string(b))"
+   }
+  ]
+ },
+ {
+  "id": "history-tamper",
+  "breaks": "A changed history is found before the next write",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestLiveInvalidation",
+  "edits": [
+   {
+    "file": "internal/store/persist.go",
+    "old": "\t\tif count != image.Live.Count || proof != image.Live.Proof {",
+    "new": "\t\tif false {"
+   }
+  ]
+ },
+ {
+  "id": "history-truncate",
+  "breaks": "The history table cannot be truncated",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestDenseTruncateGuard",
+  "edits": [
+   {
+    "file": "migrations/030_dense.sql",
+    "old": "CREATE TRIGGER protect_ledger BEFORE TRUNCATE ON wf.history\n FOR EACH STATEMENT EXECUTE FUNCTION wf.protect_ledger();",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "audit-record",
+  "breaks": "A denied request leaves an audit record",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT13|TestT16",
+  "edits": [
+   {
+    "file": "internal/store/identity.go",
+    "old": "\t\t_, err = tx.Exec(ctx, \"INSERT INTO wf.audit VALUES(",
+    "new": "\t\tif outcome == \"deny\" {\n\t\t\treturn nil\n\t\t}\n\t\t_, err = tx.Exec(ctx, \"INSERT INTO wf.audit VALUES("
+   }
+  ]
+ },
+ {
+  "id": "pack-revocation",
+  "breaks": "A revoked Domain Pack permit stops new work",
+  "lane": "script",
+  "command": "sh tests/signed-pack.sh",
+  "tests": "TestSignedPack",
+  "edits": [
+   {
+    "file": "internal/store/pack_permit.go",
+    "old": "\tif !active {\n\t\treturn ErrDenied\n\t}\n\t// Sample",
+    "new": "\tif false {\n\t\treturn ErrDenied\n\t}\n\t// Sample"
+   }
+  ]
+ },
+ {
+  "id": "pack-permit-window",
+  "breaks": "A Domain Pack permit outside its validity window stops new work",
+  "lane": "script",
+  "command": "sh tests/signed-pack.sh",
+  "tests": "TestSignedPack",
+  "edits": [
+   {
+    "file": "internal/store/pack_permit.go",
+    "old": "\tif !active {\n\t\treturn ErrDenied\n\t}\n\treturn nil",
+    "new": "\tif false {\n\t\treturn ErrDenied\n\t}\n\treturn nil"
+   }
+  ]
+ },
+ {
+  "id": "pack-signature",
+  "breaks": "A Domain Pack release with a wrong signature is refused",
+  "lane": "go",
+  "packages": "./sdk/go/pack",
+  "tests": "TestPackRelease",
+  "edits": [
+   {
+    "file": "sdk/go/pack/release.go",
+    "old": "hex.EncodeToString(sig) != signature || !ed25519.Verify(pub, msg, sig) {",
+    "new": "hex.EncodeToString(sig) != signature {"
+   }
+  ]
+ },
+ {
+  "id": "pack-expiry",
+  "breaks": "An expired Domain Pack release is refused",
+  "lane": "go",
+  "packages": "./sdk/go/pack",
+  "tests": "TestPackRelease",
+  "edits": [
+   {
+    "file": "sdk/go/pack/release.go",
+    "old": "now.Unix() >= r.Expires || ",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "agent-bundle-signature",
+  "breaks": "An agent bundle with a wrong signature is refused",
+  "lane": "go",
+  "packages": "./examples/procurement/pack",
+  "tests": "TestAgentTrust",
+  "edits": [
+   {
+    "file": "internal/registry/agents.go",
+    "old": "!ed25519.Verify(key, b, sig) || ",
+    "new": "len(sig) == 0 || "
+   }
+  ]
+ },
+ {
+  "id": "incident-second-person",
+  "breaks": "The proposer of an incident review cannot approve it",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestIncidentReview|TestIncidentRecheck|TestIncidentRace",
+  "edits": [
+   {
+    "file": "internal/store/reconciliation.go",
+    "old": "\tif stmt.Proposer == i.Actor {",
+    "new": "\tif false {"
+   }
+  ]
+ },
+ {
+  "id": "incident-initiator",
+  "breaks": "The initiator of a run cannot review its incident",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestIncidentReview|TestIncidentStack",
+  "edits": [
+   {
+    "file": "internal/store/incidents.go",
+    "old": "if owner == p.Actor || child",
+    "new": "if child"
+   }
+  ]
+ },
+ {
+  "id": "incident-signature",
+  "breaks": "An incident review needs a valid signed statement",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestIncidentReview|TestIncidentRecheck|TestEffect046Reconcile",
+  "edits": [
+   {
+    "file": "internal/store/reconciliation.go",
+    "old": "return err == nil && hex.EncodeToString(sig) == signature && ed25519.Verify(key, []byte(statement), sig)",
+    "new": "return err == nil && len(sig) > 0"
+   }
+  ]
+ },
+ {
+  "id": "approval-owner",
+  "breaks": "Only the manager or a current delegate can decide a task",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT13|TestT15",
+  "edits": [
+   {
+    "file": "internal/store/human.go",
+    "old": "\tif err != nil || manager == i.Actor {",
+    "new": "\tif err != nil || manager != \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "approval-evidence",
+  "breaks": "An approval is bound to the evidence that was shown",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestLivePolicyAndCards|TestT17",
+  "edits": [
+   {
+    "file": "internal/store/human.go",
+    "old": " || (op != \"claimHumanTask\" && cmd.EvidenceDigest != h.Digest) {",
+    "new": " {"
+   }
+  ]
+ },
+ {
+  "id": "session-revoked",
+  "breaks": "A revoked session is refused",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOIDC|TestDenseCursor|TestLivePolicyAndCards|TestStagingIdentity",
+  "edits": [
+   {
+    "file": "internal/store/identity.go",
+    "old": "AND s.digest=$3 AND s.revoked_at IS NULL AND m.active",
+    "new": "AND s.digest=$3 AND m.active"
+   }
+  ]
+ },
+ {
+  "id": "session-expiry",
+  "breaks": "A session ends at its expiry",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestT16",
+  "edits": [
+   {
+    "file": "internal/store/identity.go",
+    "old": "\tif !db.now().Before(i.expiry) {\n\t\treturn i, ErrUnauthenticated",
+    "new": "\tif false {\n\t\treturn i, ErrUnauthenticated"
+   }
+  ]
+ },
+ {
+  "id": "login-nonce",
+  "breaks": "A login response with another nonce is refused",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOIDC",
+  "edits": [
+   {
+    "file": "internal/transport/oidc.go",
+    "old": "id.Nonce != l.Nonce || ",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "budget-limit",
+  "breaks": "Concurrent reservations cannot exceed the budget",
+  "lane": "lab",
+  "packages": "./internal/store",
+  "tests": "TestBudgetRace|TestT26",
+  "edits": [
+   {
+    "file": "internal/store/budget.go",
+    "old": "\t\tif !fits {",
+    "new": "\t\tif false {"
+   }
+  ]
+ },
+ {
+  "id": "artifact-digest",
+  "breaks": "Stored bytes must match the recorded digest",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestEvidenceIntegrity|TestT17|TestT18",
+  "edits": [
+   {
+    "file": "internal/store/artifacts.go",
+    "old": "!utf8.Valid(data) || fmt.Sprintf(\"%x\", sha256.Sum256(data)) != a.digest {",
+    "new": "!utf8.Valid(data) || fmt.Sprintf(\"%x\", sha256.Sum256(data)) == \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "effect-resend",
+  "breaks": "An effect with an unknown outcome is never sent again",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestEffectSeries|TestEffectObservation|TestEffectCommitLoss|TestEffect046Reconcile",
+  "edits": [
+   {
+    "file": "internal/store/effect_series.go",
+    "old": "\t\tif revision != s.Revision || s.State != \"READY\" {",
+    "new": "\t\tif revision != s.Revision || (s.State != \"READY\" && s.State != \"UNKNOWN_OUTCOME\") {"
+   }
+  ]
+ },
+ {
+  "id": "trigger-once",
+  "breaks": "A repeated trigger event starts one run",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestTriggerWebhook|TestTriggerJetStream|TestTriggerCatchUpLoop",
+  "edits": [
+   {
+    "file": "internal/store/triggers.go",
+    "old": "\tif err == nil && prior == digest {\n\t\tif saved.ID",
+    "new": "\tif false {\n\t\tif saved.ID"
+   }
+  ]
+ },
+ {
+  "id": "migration-recorded",
+  "breaks": "A migration that does not record itself stops the upgrade",
+  "lane": "lab",
+  "packages": "./cmd/control",
+  "tests": "TestUpgrade",
+  "edits": [
+   {
+    "file": "cmd/control/main.go",
+    "old": "\t\tif !done {\n\t\t\treturn fmt.Errorf(\"migration %s did not record itself\"",
+    "new": "\t\tif !done && version < 0 {\n\t\t\treturn fmt.Errorf(\"migration %s did not record itself\""
+   }
+  ]
+ },
+ {
+  "id": "migration-name",
+  "breaks": "A migration number recorded under another name stops the upgrade",
+  "lane": "lab",
+  "packages": "./cmd/control",
+  "tests": "TestUpgrade",
+  "edits": [
+   {
+    "file": "cmd/control/main.go",
+    "old": "\tif err == nil && got != name {",
+    "new": "\tif false {"
+   }
+  ]
+ },
+ {
+  "id": "ci-skip",
+  "breaks": "CI fails when a test is skipped",
+  "lane": "python",
+  "tests": "test_ci_gate.py",
+  "edits": [
+   {
+    "file": "tests/ci_gate.py",
+    "old": "        elif key not in allowed:",
+    "new": "        elif not status and key not in allowed:"
+   }
+  ]
+ },
+ {
+  "id": "ci-unselected",
+  "breaks": "CI fails when a test is selected by no suite",
+  "lane": "python",
+  "tests": "test_ci_gate.py",
+  "edits": [
+   {
+    "file": "tests/ci_gate.py",
+    "old": "    for key in sorted(tests | set(seen)):",
+    "new": "    for key in sorted(seen):"
+   }
+  ]
+ },
+ {
+  "id": "architecture-link",
+  "breaks": "CI fails when an internal package is linked into no binary",
+  "lane": "python",
+  "tests": "test_check_architecture.py",
+  "edits": [
+   {
+    "file": "tests/check_architecture.py",
+    "old": "    errors = compare(\"internal package linked into no binary\", unlinked, set(rules[\"unlinked\"]))",
+    "new": "    errors = []"
+   }
+  ]
+ },
+ {
+  "id": "architecture-examples",
+  "breaks": "CI fails when platform code imports an example",
+  "lane": "python",
+  "tests": "test_check_architecture.py",
+  "edits": [
+   {
+    "file": "tests/check_architecture.py",
+    "old": "    errors += compare(\"platform imports an example\", imports, listed)",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "image-content",
+  "breaks": "Images with different layers do not compare equal",
+  "lane": "python",
+  "tests": "test_pack_kit.py",
+  "edits": [
+   {
+    "file": "tests/pack_kit.py",
+    "old": "    built[\"Layers\"] = info[\"RootFS\"][\"Layers\"]",
+    "new": "    built[\"Layers\"] = len(info[\"RootFS\"][\"Layers\"] or ())"
+   }
+  ]
+ }
+]

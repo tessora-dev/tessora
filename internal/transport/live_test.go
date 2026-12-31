@@ -12,6 +12,7 @@ import (
 
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -38,6 +39,18 @@ func (l *lab) flip(r store.Run, key string) (store.Run, error) {
 		action = "resume"
 	}
 	return l.db.Action(l.t.Context(), l.scope, key, r.ID, action, "control", r.Revision)
+}
+
+// An edit that fires no trigger, as a restore or a replication apply would.
+func (l *lab) quiet(query string) {
+	l.t.Helper()
+	check(l.t, pgx.BeginFunc(l.t.Context(), l.admin, func(tx pgx.Tx) error {
+		if _, e := tx.Exec(l.t.Context(), "SET LOCAL session_replication_role=replica"); e != nil {
+			return e
+		}
+		_, e := tx.Exec(l.t.Context(), query, l.scope.Namespace)
+		return e
+	}))
 }
 func (l *lab) liveSize(id string) int {
 	var n int
@@ -177,7 +190,7 @@ func TestLiveRollback(t *testing.T) {
 // Alter the already consumed prefix. Neither reader nor writer may
 // proceed under a previously verified epoch, even after a pool reset.
 func TestLiveInvalidation(t *testing.T) {
-	for _, mode := range []string{"rewrite", "delete", "orphan", "proof"} {
+	for _, mode := range []string{"rewrite", "delete", "orphan", "proof", "quiet rewrite", "quiet proof"} {
 		t.Run(mode, func(t *testing.T) {
 			l, r := liveFixture(t, 256)
 			r, e := l.flip(r, rand.Text())
@@ -192,6 +205,17 @@ func TestLiveInvalidation(t *testing.T) {
 				l.exec("INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload) VALUES('acme',$1,$2,259,'gap','STEP','kernel','{}')", r.ID)
 			case "proof":
 				l.exec("UPDATE wf.history SET live_prefix=repeat('0',64) WHERE ns=$1 AND sequence=257")
+			case "quiet rewrite":
+				// No trigger fires and the last row is intact. Only a reader
+				// that folds the stored rows from the start can tell.
+				l.quiet("UPDATE wf.history SET payload='{}' WHERE ns=$1 AND sequence=18")
+				l.db.Pool.Reset()
+				if l.page(r.ID, obj{"action": "events", "limit": 32}, 409)["code"] != "MISSING_EVIDENCE" {
+					t.Fatal("missed quiet rewrite")
+				}
+				return
+			case "quiet proof":
+				l.quiet("UPDATE wf.history SET live_prefix=repeat('0',64) WHERE ns=$1 AND sequence=257")
 			}
 			l.db.Pool.Reset()
 			if l.page(r.ID, obj{"action": "events", "limit": 32, "cursor": page["cursor"]}, 409)["code"] != "MISSING_EVIDENCE" {
