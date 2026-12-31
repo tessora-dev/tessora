@@ -73,7 +73,8 @@ Since 2026-12-30 the merge condition is the full suite passing in a container,
 run with `tests/ci_local.py`. Each phase ends with `tests/mutation.py` and
 `tests/phase_end.sh`.
 
-Proposed for phase 3 with item 12, not yet approved by the owner: when the
+Provisionally placed in phase 3 with item 12. The owner has not yet answered,
+so this can still change: when the
 broker refuses a publish because a subject is full, the dispatcher releases
 that task at once instead of pausing for a second and leaving the task until
 its lease expires (`internal/transport/fair.go`). Found while fixing `TestT35`
@@ -101,6 +102,11 @@ audit of main `a18c84d` was checked against the code:
   handing out tasks while accepting results for a configurable drain time.
   An optional probe of the worker is deferred. Dapr itself is not used as the
   sidecar, because it has no lease or epoch fencing and no per-worker pause.
+- Phase 2 verification, approved by the owner on 2026-12-31: one test runs the
+  worker in a different cluster from the Controller, cuts the connection
+  partway through a task and restores it. That workers can run across
+  clusters follows from the sidecar design (the worker side only connects
+  out to NATS). It has not been checked against code or measured.
 - `internal/floweditor` is used only by `examples/research/cmd/editor`. Keeping
   or retiring it is decided after phase 4.
 
