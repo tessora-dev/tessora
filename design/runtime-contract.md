@@ -564,7 +564,8 @@ with `-agent NAME` in place of `-pool`. In this mode it is a relay and nothing m
 - **Repeating.** The request ID is derived from the `Idempotency-Key`, so the same key
   is the same command. The relay sends each command once and does not retry: a claim
   that is repeated after a lost answer would take a second turn. The worker may repeat
-  `complete` under its key.
+  `complete` under its key. The Python SDK does so after a `503` and after a failed
+  connection, three tries in all, and it never repeats a claim.
 - **Only the lab server.** `cmd/server` answers these operations for `agent1` and
   `agent2` when its agent service is on. `cmd/control` has no agent workers.
 

@@ -91,8 +91,11 @@ class Worker:
                 raise TimeoutError("STALE_LEASE")
             try:
                 return self.post("complete", body, job["lease"])["state"]
-            except (OSError, http.client.HTTPException):
-                if attempt == 2:
+            except (OSError, http.client.HTTPException, RuntimeError) as err:
+                # The sidecar answers 503 when the Controller's reply did not
+                # reach it. The lease is the key, so the same completion is
+                # safe to send again. A refusal is final, and so is a claim.
+                if attempt == 2 or isinstance(err, RuntimeError) and str(err) != "AGENT_HTTP_503":
                     raise
 
 
