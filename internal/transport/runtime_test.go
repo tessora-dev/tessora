@@ -795,3 +795,101 @@ func TestPauseWaitsForClaims(t *testing.T) {
 		t.Fatal("claim still waiting after the pause ended")
 	}
 }
+
+// A Runtime instance that restarts takes over the attempt that its previous
+// session claimed, with a new lease term. Nobody else does, and nothing is
+// taken over from a session that is open or from a lease that has ended.
+func TestRuntimeTakeover(t *testing.T) {
+	l := newRuntimeLab(t)
+	b := l.b
+	l.service()
+	l.start()
+	length, echo := l.next("length"), l.next("echo")
+	count := func(query string, args ...any) int {
+		t.Helper()
+		return testSQL(t, b, "SELECT count(*) FROM wf."+query, args...)
+	}
+	register := func(pool, instance string, slots int) runtime.Client {
+		t.Helper()
+		c, _, code := l.client(pool, instance, "embedded", slots)
+		if code != "" {
+			t.Fatal("register: ", code)
+		}
+		return c
+	}
+	first, peer := register("length", "pod-a", 2), register("length", "pod-b", 2)
+	lease, code := l.claim(first, key(), length.TaskID, length.DispatchID)
+	if code != "" || lease.Epoch != 1 {
+		t.Fatal("claim: ", code, lease)
+	}
+	// While its session is open, the attempt is not handed out again: not
+	// to another instance, and not to the same session under another key.
+	for who, c := range map[string]runtime.Client{"another instance": peer, "the open session": first} {
+		if _, code = l.claim(c, key(), length.TaskID, length.DispatchID); code != "STALE_LEASE" {
+			t.Fatal("running task claimed by ", who, ": ", code)
+		}
+	}
+	// The lease has 20 seconds left when the instance restarts.
+	if count("attempts WHERE id=$1 AND epoch=1", lease.Attempt) != 1 ||
+		testSQL(t, b, "WITH cut AS (UPDATE wf.attempts SET expires_at=clock_timestamp()+interval '20 seconds' WHERE id=$1 RETURNING 1) SELECT count(*) FROM cut", lease.Attempt) != 1 {
+		t.Fatal("no attempt to shorten")
+	}
+	second := register("length", "pod-a", 1)
+	if count("runtime_session WHERE id=$1 AND closed_reason='replaced'", first.Address.Session) != 1 {
+		t.Fatal("the restart left the earlier session open")
+	}
+	// Another instance still gets nothing, although the session is closed.
+	if _, code = l.claim(peer, key(), length.TaskID, length.DispatchID); code != "STALE_LEASE" {
+		t.Fatal("another instance took over: ", code)
+	}
+	if _, code = l.claim(second, key(), length.TaskID, "unknown"); code != "STALE_LEASE" {
+		t.Fatal("took over under another dispatch: ", code)
+	}
+	id := key()
+	took, code := l.claim(second, id, length.TaskID, length.DispatchID)
+	if code != "" || took.Attempt != lease.Attempt || took.Epoch != 1 || time.Until(took.Expires) < 50*time.Second || time.Until(took.Expires) > 61*time.Second ||
+		took.Expires.Sub(took.Deadline) != 15*time.Second {
+		t.Fatal("takeover: ", code, took, lease)
+	}
+	again, code := l.claim(second, id, length.TaskID, length.DispatchID)
+	if code != "" || again != took {
+		t.Fatal("repeated takeover: ", code, again)
+	}
+	// One attempt, one hold, and the lease, the grant and the task's due
+	// time agree on the new term.
+	if count("attempts WHERE task_id=$1", length.TaskID) != 1 ||
+		count("runtime_hold WHERE task_id=$1 AND epoch=1 AND session=$2", length.TaskID, second.Address.Session) != 1 || count("runtime_hold WHERE task_id=$1", length.TaskID) != 1 ||
+		count("attempts a JOIN wf.grants g ON g.id=a.grant_id JOIN wf.tasks t ON t.id=a.task_id WHERE a.id=$1 AND g.expiry=a.expires_at AND t.due_at=a.expires_at AND a.expires_at>clock_timestamp()+interval '50 seconds'", lease.Attempt) != 1 {
+		t.Fatal("the takeover left the lease in two minds")
+	}
+	// The new session renews. The earlier one is closed for good.
+	if _, code = l.renew(second, key(), length.TaskID, lease.Attempt, 1); code != "" {
+		t.Fatal("renewal after takeover: ", code)
+	}
+	if _, code = l.renew(first, key(), length.TaskID, lease.Attempt, 1); code != "SESSION_CLOSED" {
+		t.Fatal("the closed session renewed: ", code)
+	}
+	// The attempt counts against the new session's one slot.
+	l.start()
+	more := l.next("length")
+	if _, code = l.claim(second, key(), more.TaskID, more.DispatchID); code != "RUNTIME_FULL" {
+		t.Fatal("claimed past the slots with a task taken over: ", code)
+	}
+
+	// A lease that has ended is not taken over. The kernel dispatches again.
+	old := register("echo", "pod-a", 1)
+	ended, code := l.claim(old, key(), echo.TaskID, echo.DispatchID)
+	if code != "" {
+		t.Fatal("claim: ", code)
+	}
+	if testSQL(t, b, "WITH cut AS (UPDATE wf.attempts SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1 RETURNING 1) SELECT count(*) FROM cut", ended.Attempt) != 1 {
+		t.Fatal("no attempt to end")
+	}
+	restarted := register("echo", "pod-a", 1)
+	if _, code = l.claim(restarted, key(), echo.TaskID, echo.DispatchID); code != "STALE_LEASE" {
+		t.Fatal("took over a lease that had ended: ", code)
+	}
+	if count("runtime_hold WHERE task_id=$1 AND session=$2", echo.TaskID, old.Address.Session) != 1 {
+		t.Fatal("the ended lease changed hands")
+	}
+}

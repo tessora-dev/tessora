@@ -256,3 +256,17 @@ func TestEmbeddedHost(t *testing.T) {
 		t.Fatal("an abandoned task holds a slot")
 	}
 }
+
+// Only a claim that can never succeed finishes its dispatch. A refusal that
+// may pass, or that says nothing certain, leaves it for another delivery.
+func TestClaimDisposition(t *testing.T) {
+	for code, done := range map[string]bool{
+		"STALE_LEASE": true, "KEY_REUSED": true, "HIDDEN_RESOURCE": true,
+		"REVISION_CONFLICT": false, "RUNTIME_PAUSED": false, "RUNTIME_FULL": false, "RUNTIME_UNOBSERVED": false, "RUNTIME_DISABLED": false,
+		"SESSION_CLOSED": false, "ACCESS_DENIED": false, "UNAVAILABLE": false, "REQUEST_EXPIRED": false, "": false,
+	} {
+		if spent(code) != done {
+			t.Fatalf("%q finishes its dispatch: %v", code, !done)
+		}
+	}
+}

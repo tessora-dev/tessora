@@ -250,6 +250,44 @@ func hold(ctx context.Context, tx pgx.Tx, p Principal, s *RuntimeRef, task strin
 	return err
 }
 
+// takeover gives a restarted Runtime instance the attempt that its previous
+// session claimed for this dispatch, with a new lease term. The previous
+// session is closed and can no longer renew, the caller's session was
+// admitted as for any claim, and only one session of an instance is open, so
+// the attempt has one holder before and after. The dispatch, the attempt
+// and its epoch stay as they were, so the task is not counted twice. Anything
+// else is a stale claim.
+func takeover(ctx context.Context, tx pgx.Tx, p Principal, s RuntimeRef, task, dispatch string) (Lease, error) {
+	var l Lease
+	err := tx.QueryRow(ctx, `UPDATE wf.attempts a SET expires_at=clock_timestamp()+$8::interval
+ FROM wf.tasks t, wf.runtime_hold h, wf.runtime_session o
+ WHERE (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
+ AND (h.tenant,h.ns,h.task_id,h.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
+ AND (o.tenant,o.ns,o.id)=(h.tenant,h.ns,h.session)
+ AND a.tenant=$1 AND a.ns=$2 AND a.task_id=$3 AND t.dispatch_id=$4 AND t.pool=$5 AND t.state='RUNNING'
+ AND a.worker_id=$6 AND a.disposition IS NULL AND a.expires_at>clock_timestamp()
+ AND o.pool=$5 AND o.instance=$7 AND o.closed_at IS NOT NULL
+ RETURNING a.id,a.epoch,a.grant_id,a.expires_at`, p.Tenant, p.Namespace, task, dispatch, p.Pool, p.Actor, s.Instance, LeaseTime).Scan(&l.Attempt, &l.Epoch, &l.Grant, &l.Expires)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Lease{}, ErrStale
+	}
+	if err != nil {
+		return Lease{}, err
+	}
+	if err = workerGrant(ctx, tx, p, task, l.Attempt, l.Epoch); err != nil {
+		return Lease{}, err
+	}
+	if _, err = tx.Exec(ctx, "UPDATE wf.grants SET expiry=$4 WHERE tenant=$1 AND ns=$2 AND attempt=$3 AND action='dispatch'", p.Tenant, p.Namespace, l.Attempt, l.Expires); err != nil {
+		return Lease{}, err
+	}
+	if _, err = tx.Exec(ctx, "UPDATE wf.tasks SET due_at=$4 WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, task, l.Expires); err != nil {
+		return Lease{}, err
+	}
+	_, err = tx.Exec(ctx, "UPDATE wf.runtime_hold SET session=$5 WHERE tenant=$1 AND ns=$2 AND task_id=$3 AND epoch=$4", p.Tenant, p.Namespace, task, l.Epoch, s.Session)
+	l.Expires = l.Expires.UTC()
+	return l, err
+}
+
 // RuntimeClaim is Claim for a registered Runtime session.
 func (db Store) RuntimeClaim(ctx context.Context, p Principal, s RuntimeRef, key, id, dispatch string) (Lease, error) {
 	return db.claim(ctx, p, &s, key, id, dispatch)

@@ -773,6 +773,13 @@ func (o Options) accepts(subject, messageID string, data []byte) (d dispatch, ok
 
 // take pulls at most one dispatch and tries to claim it. again is false when
 // the caller should stop and report the state.
+// spent says whether a refused claim finishes its dispatch: the dispatch is
+// no longer current, or was never this pool's to claim. Any other refusal
+// leaves the dispatch for another delivery.
+func spent(code string) bool {
+	return code == "STALE_LEASE" || code == "HIDDEN_RESOURCE" || code == "KEY_REUSED"
+}
+
 func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, again bool) {
 	r.mu.Lock()
 	c := r.consumer
@@ -872,8 +879,7 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 	}
 	switch code := Code(err); {
 	case err == nil:
-	case code == "STALE_LEASE" || code == "HIDDEN_RESOURCE" || code == "KEY_REUSED":
-		// The dispatch is no longer current. It is done with.
+	case spent(code):
 		r.ack(ctx, msg)
 		return nil, true
 	case code == "RUNTIME_FULL":

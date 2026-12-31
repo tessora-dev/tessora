@@ -1003,5 +1003,61 @@
     "new": "\tif false {\n\t\t// A drain or a pause began while the pull waited."
    }
   ]
+ },
+ {
+  "id": "runtime-takeover-instance",
+  "breaks": "Only the instance that claimed an attempt takes it over after a restart",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeTakeover",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "AND o.pool=$5 AND o.instance=$7 AND o.closed_at IS NOT NULL",
+    "new": "AND o.pool=$5 AND (o.instance=$7 OR o.instance<>$7) AND o.closed_at IS NOT NULL"
+   }
+  ]
+ },
+ {
+  "id": "runtime-takeover-open",
+  "breaks": "Nothing is taken over from a session that is still open",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeTakeover",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "AND o.instance=$7 AND o.closed_at IS NOT NULL",
+    "new": "AND o.instance=$7 AND (o.closed_at IS NOT NULL) IS NOT NULL"
+   }
+  ]
+ },
+ {
+  "id": "runtime-takeover-expired",
+  "breaks": "A lease that has ended is not taken over",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeTakeover",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "AND a.worker_id=$6 AND a.disposition IS NULL AND a.expires_at>clock_timestamp()\n AND o.pool=$5",
+    "new": "AND a.worker_id=$6 AND a.disposition IS NULL\n AND o.pool=$5"
+   }
+  ]
+ },
+ {
+  "id": "runtime-takeover-dispatch",
+  "breaks": "A takeover names the dispatch that the attempt was claimed for",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeTakeover",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "AND a.task_id=$3 AND t.dispatch_id=$4 AND t.pool=$5 AND t.state='RUNNING'\n AND a.worker_id=$6",
+    "new": "AND a.task_id=$3 AND (t.dispatch_id=$4 OR t.dispatch_id<>$4) AND t.pool=$5 AND t.state='RUNNING'\n AND a.worker_id=$6"
+   }
+  ]
  }
 ]

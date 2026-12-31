@@ -60,6 +60,15 @@ func serveRuntime(t *testing.T, b Broker) {
 	check(t, err)
 }
 
+// serveRuntimeWhile is serveRuntime for a host that answers only while it
+// is ready, as cmd/server and cmd/control do.
+func serveRuntimeWhile(t *testing.T, b Broker, ready func(context.Context) bool) {
+	t.Helper()
+	go func() {
+		_ = RuntimeService{NC: b.JS.Conn(), DB: b.DB, Service: b.Service, Workers: b.Workers}.Run(t.Context(), ready)
+	}()
+}
+
 func TestRelayProcess(t *testing.T) {
 	if os.Getenv("TESSORA_RELAY_CHILD") != "1" {
 		t.Skip("subprocess only")

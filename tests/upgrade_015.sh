@@ -138,6 +138,18 @@ DO $$ BEGIN
 END $$;
 SQL
 echo "PASS migration 037 records itself, session history closed to deletion"
+apply_as_migration migrations/038_runtime_takeover.sql
+sql <<'SQL'
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT FROM wf_meta.migration WHERE version=38 AND name='runtime_takeover' AND NOT adopted)
+ OR NOT has_column_privilege('tessora_runtime','wf.runtime_hold','session','UPDATE')
+ OR has_column_privilege('tessora_runtime','wf.runtime_hold','task_id','UPDATE')
+ OR has_column_privilege('tessora_runtime','wf.runtime_hold','epoch','UPDATE')
+ OR has_table_privilege('tessora_runtime','wf.runtime_hold','UPDATE,DELETE,TRUNCATE')
+ THEN RAISE EXCEPTION 'bad 038 upgrade'; END IF;
+END $$;
+SQL
+echo "PASS migration 038 lets the runtime role move a hold to another session and nothing else"
 sql <<'SQL'
 BEGIN;
 INSERT INTO wf.releases VALUES ('a','lab','new-release','new-digest','{}','{}');
