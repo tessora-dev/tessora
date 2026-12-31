@@ -48,6 +48,7 @@ From `go list -deps ./cmd/<name>`.
 | `cmd/server` (lab) | `internal/kernel`, `internal/store`, `internal/transport`, `examples/procurement` | none |
 | `cmd/control` (Kubernetes) | `internal/kernel`, `internal/store`, `internal/transport` | none |
 | `cmd/worker`, `cmd/pack-worker` | `sdk/go` | none |
+| `cmd/runtime` (sidecar) | `internal/runtime`, `internal/workload` | none |
 | `cmd/tessora` | compiler and validation | `internal/verify`, `internal/native`, used by `verify` and `check-history-profile` |
 
 ## Worker and control-plane transport
@@ -84,9 +85,13 @@ messages, and lists each difference from protocol 1.3.
 Of that contract, the Controller's side of the six Runtime operations is implemented
 ([`runtime.go`](../internal/transport/runtime.go), [`wire.go`](../internal/runtime/wire.go),
 [store](../internal/store/runtime.go), migration 037) and tested against PostgreSQL and
-NATS. No binary mounts the listener yet, no Runtime process exists, and every worker
-still claims and renews over HTTP. An operator's pause of a pool already refuses claims
-on that HTTP route.
+NATS. The Runtime, its local REST interface and the sidecar binary exist too
+([`runtime.go`](../internal/runtime/runtime.go), [`local.go`](../internal/runtime/local.go),
+[`cmd/runtime`](../cmd/runtime/main.go)) and are tested the same way, including a worker
+that is a shell loop with `curl`, a sidecar cut off from NATS, and a restart with a
+result in hand. No Controller binary mounts the listener yet, so no deployment can run
+a sidecar, and every worker still claims and renews over HTTP. An operator's pause of
+a pool already refuses claims on that HTTP route.
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
@@ -144,7 +149,7 @@ from. Moving `main` to NATS means building the server side against the live stor
 | Subject | `main` | Verdict |
 |---|---|---|
 | Kubernetes composition | `cmd/control` takes its tenant, namespace, worker pools and signed Domain Pack from deployment configuration ([`config.go`](../cmd/control/config.go), [guide](../deploy/kubernetes/README.md)). It mounts execution, claim and renew for workloads ([`http.go`](../internal/transport/http.go)) and, for signed-in members, workflow status, basic recovery and incident review ([`operator.go`](../internal/transport/operator.go)). A Pack declares routes through one generic mechanism ([`routes.go`](../internal/domainpack/routes.go)). `cmd/control` registers no application for them, so a data-only bundle serves none. `tests/staging/deployed.py` runs this on a cluster. Changing the active Pack edition at run time, Studio, webhooks, triggers, object storage and multi-tenant dispatch exist only in the lab server `cmd/server`. This is the `wf/v1` line: incident review is its own mechanism, not the specification's incident API | Partial |
-| Runtime sidecar and standalone modes | No Runtime process exists. The SDK calls the control plane over HTTP where a sidecar or NATS should be | Missing |
+| Runtime sidecar and standalone modes | The sidecar exists ([`cmd/runtime`](../cmd/runtime/main.go)) and passes its tests against a Controller listener that only tests start. `cmd/server` and `cmd/control` do not mount that listener, the broker grants a worker role no Runtime subjects, and the SDK still calls the control plane over HTTP | Partial |
 | Production deployment | No record claims one | Missing |
 
 ## Why the drift happened

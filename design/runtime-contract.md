@@ -7,10 +7,19 @@ between the Runtime and the Controller. It belongs to the running `wf/v1` line. 
 owner's decisions on it are listed [at the end](#owner-decisions). Everything else is
 the reading this draft chose, and it can be changed.
 
-Implemented so far: the Controller's side of the [Runtime protocol](#runtime-protocol-over-nats),
-in [`internal/runtime`](../internal/runtime/wire.go), [`internal/transport/runtime.go`](../internal/transport/runtime.go)
-and [`internal/store/runtime.go`](../internal/store/runtime.go). No binary mounts it yet.
-The Runtime itself, the local REST interface and the operator route are not built.
+Implemented so far:
+
+- The Controller's side of the [Runtime protocol](#runtime-protocol-over-nats), in
+  [`internal/runtime`](../internal/runtime/wire.go), [`internal/transport/runtime.go`](../internal/transport/runtime.go)
+  and [`internal/store/runtime.go`](../internal/store/runtime.go).
+- The Runtime ([`runtime.go`](../internal/runtime/runtime.go)), its
+  [local REST interface](#local-rest-interface) ([`local.go`](../internal/runtime/local.go))
+  and the sidecar binary [`cmd/runtime`](../cmd/runtime/main.go), with the image target
+  `runtime`.
+
+Not built yet: no Controller binary mounts the listener, so a sidecar has a Controller
+to talk to in tests only. No SDK uses the Runtime, and the operator route does not
+exist.
 
 The machine-readable form of the local interface is
 [`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
@@ -200,7 +209,8 @@ Only the sidecar serves it. The worker is the client and needs no server.
 ### Connection
 
 - Default listener `127.0.0.1:7410`. A Unix socket is selected with
-  `--listen unix:/path/runtime.sock`.
+  `--listen unix:/path/runtime.sock`. The sidecar refuses to start on an address that
+  is not loopback: the interface is for the containers of one pod.
 - Every request carries `Authorization: Bearer <token>`. The token is the content of a
   file that both containers mount, by default `/var/run/tessora/token`. The sidecar
   creates the file with a random token when it does not exist, and reads it again when
@@ -223,10 +233,12 @@ Only the sidecar serves it. The worker is the client and needs no server.
 | `POST /v1/drain` | No | | `202` |
 
 **`next`** is a long poll. It answers `204` when no task arrived within `waitSeconds`,
-and at once when the Runtime is paused, draining or disconnected. The header
-`Tessora-Runtime-State` on a `204` says which. The sidecar claims a dispatch only when
-a `next` call is waiting for it, and answers only after the Controller accepted the
-claim. A task:
+and at once when the Runtime does not hand out work. The header `Tessora-Runtime-State`
+on a `204` says why: `active` (nothing arrived), `paused`, `draining`, `disabled`,
+`disconnected` (no connection to NATS) or `starting` (not registered yet). The sidecar
+claims a dispatch only when a `next` call is waiting for it, and answers only after
+the Controller accepted the claim. One `next` call is served at a time, and a second
+one waits its turn. A task:
 
 ```json
 {
@@ -259,13 +271,25 @@ result. The kernel still applies its own checks, so a result whose lease has end
 dropped there, as today.
 
 **`fail`** reports a failure, and is stored and sent like a result. Until work item 3
-(retry) lands, every failure opens an incident, and `retryable` is recorded but has no
-effect.
+(retry) lands, every failure opens an incident. `retryable` and `message` are accepted
+and go no further: a `wf/v1` result has no field for them, and the sidecar does not
+log the message, because it may quote the payload. A `message` over 1024 bytes gets
+`400`.
 
 **`heartbeat`** is optional. A worker that never sends one for a task is renewed until
 `deadline`. Once a worker has sent one, the sidecar stops renewing that task after 15
 seconds without another. The reply `{"cancelled": true, "reason": …}` tells the worker
-to stop: the lease was lost, the task was fenced, or the deadline passed.
+to stop. `reason` is `lease_lost` when the lease ended or the `id` is unknown, and
+`deadline` when the sidecar stopped renewing. `progress` is accepted and not kept.
+
+**Without a connection.** A sidecar that loses NATS hands out no work and reports
+`disconnected`. It keeps what it holds: `heartbeat` still answers from the sidecar's own
+clock, and `complete` stores the result and answers `202`. When the connection returns
+within the lease, the stored result is sent and counts. When it returns later, the
+Controller has given the task to a new attempt, the late result is dropped by the
+kernel, and the work is done again. The sidecar judges a lease by the time at which it
+sent the last granted claim or renewal, so its view never outlasts the Controller's.
+Once that time is over it answers `409 TASK_LOST` and stores nothing.
 
 **Repeating a call.** `complete` or `fail` with the same `id` and the same body returns
 the first answer. A different body under the same `id` gets `409 KEY_REUSED`. An `id`
