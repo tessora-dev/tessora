@@ -239,7 +239,9 @@ These change scope and order, not the direction.
 - The exact permission list for reaching another domain's JetStream through the hub.
   It has to be confirmed entry by entry on a real configuration.
 - That local JetStream keeps working while a leaf is cut off. The statement comes from
-  vendor material. The phase 2 verification checks it.
+  vendor material. The phase 2 verification checks it. Checked since: `TestSiteBehindLeaf`
+  in `internal/transport/site_test.go` completes a run inside a site whose link is cut,
+  and shows that the site's account does not cross the leaf connection.
 - Whether a definition compiled in two sites yields the same release digest. The source
   names its namespace, and the names are the same in every site.
 
