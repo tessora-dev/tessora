@@ -4,6 +4,7 @@ import (
 	"errors"
 	"regexp"
 	"slices"
+	"strings"
 )
 
 // Route is one human operation that a trusted Pack asks its host to mount.
@@ -23,19 +24,49 @@ var (
 )
 
 func (r Route) valid() bool {
-	return (r.Method == "GET" || r.Method == "POST") && len(r.Path) <= 128 && routePath.MatchString(r.Path) && routeOperation.MatchString(r.Operation)
+	return (r.Method == "GET" || r.Method == "POST") && len(r.Path) <= 128 && routePath.MatchString(r.Path) &&
+		strings.Count(r.Path, "{id}") <= 1 && routeOperation.MatchString(r.Operation)
+}
+
+// ambiguous reports two paths that match a common request while neither is
+// the more specific one, such as cases/{id}/note and cases/open/{id}. The
+// host's router refuses to register such a pair.
+func ambiguous(a, b string) bool {
+	x, y := strings.Split(a, "/"), strings.Split(b, "/")
+	if len(x) != len(y) {
+		return false
+	}
+	var narrower, wider bool
+	for i := range x {
+		switch {
+		case x[i] == y[i]:
+		case y[i] == "{id}":
+			narrower = true
+		case x[i] == "{id}":
+			wider = true
+		default:
+			return false
+		}
+	}
+	return narrower && wider
 }
 
 // WithRoutes is called only by the composition root that compiles the
 // Pack's application in. Neither metadata nor a request can add a route.
+// A set the host could not mount is refused here, before any listener starts.
 func (p *Pack) WithRoutes(routes ...Route) (*Pack, error) {
 	if p == nil {
 		return nil, errors.New("invalid domain pack")
 	}
 	seen := map[string]bool{}
-	for _, r := range routes {
+	for i, r := range routes {
 		if !r.valid() || seen[r.Operation] || seen[r.Method+" "+r.Path] {
 			return nil, errors.New("invalid pack route")
+		}
+		for _, earlier := range routes[:i] {
+			if earlier.Method == r.Method && ambiguous(earlier.Path, r.Path) {
+				return nil, errors.New("invalid pack route")
+			}
 		}
 		seen[r.Operation], seen[r.Method+" "+r.Path] = true, true
 	}
