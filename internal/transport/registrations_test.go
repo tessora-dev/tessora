@@ -47,6 +47,10 @@ func TestRouteRegistrations(t *testing.T) {
 		`"POST " + h.def.Address(h.scope).Path()`,
 		// Optional signed ingress has its own versioned SDK contract.
 		`"POST " + h.def.Address(h.scope).Path()`,
+		// The deployed operator listener: sign-in and its one closure for
+		// recovery, incident review and the routes a Pack declares.
+		"/auth/",
+		`method + " /v1/namespaces/{namespace}/" + path`,
 	)
 	var got []string
 	for _, dir := range []string{"../../cmd/control", "../../cmd/server", "../workload", "."} {

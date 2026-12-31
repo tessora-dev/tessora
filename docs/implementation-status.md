@@ -133,7 +133,7 @@ from. Moving `main` to NATS means building the server side against the live stor
 
 | Subject | `main` | Verdict |
 |---|---|---|
-| Kubernetes composition | `cmd/control` mounts execution, claim and renew only ([`http.go`](../internal/transport/http.go)). Studio, OIDC, webhooks, object storage and multi-tenant dispatch exist only in the lab server `cmd/server` | Partial |
+| Kubernetes composition | `cmd/control` takes its tenant, namespace, worker pools and signed Domain Pack from deployment configuration ([`config.go`](../cmd/control/config.go), [guide](../deploy/kubernetes/README.md)). It mounts execution, claim and renew for workloads ([`http.go`](../internal/transport/http.go)) and, for signed-in members, workflow status, basic recovery and incident review ([`operator.go`](../internal/transport/operator.go)). A Pack declares routes through one generic mechanism ([`routes.go`](../internal/domainpack/routes.go)). `cmd/control` registers no application for them, so a data-only bundle serves none. `tests/staging/deployed.py` runs this on a cluster. Changing the active Pack edition at run time, Studio, webhooks, triggers, object storage and multi-tenant dispatch exist only in the lab server `cmd/server`. This is the `wf/v1` line: incident review is its own mechanism, not the specification's incident API | Partial |
 | Runtime sidecar and standalone modes | No Runtime process exists. The SDK calls the control plane over HTTP where a sidecar or NATS should be | Missing |
 | Production deployment | No record claims one | Missing |
 

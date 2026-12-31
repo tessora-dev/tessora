@@ -1,0 +1,99 @@
+# One cell on Kubernetes
+
+This directory deploys the control plane `cmd/control` and its workers for **one tenant
+and one namespace**, called a cell. Nothing in the images names a tenant, a namespace, a
+worker pool or a Domain Pack. The operator supplies all of them here.
+
+The base is a Kustomize directory. Copy it or lay an overlay on it. The end-to-end test
+[`tests/staging/deployed.py`](../../tests/staging/deployed.py) is a complete worked
+example: it deploys a cell `northwind/pilot` with a signed Pack, a worker on the Pack's
+pool and incident review, on a real cluster. Run it with `sh tests/ci_suite.sh deployed`.
+
+This is the `wf/v1` line. See [implementation status](../../docs/implementation-status.md)
+for what the deployed composition does not have.
+
+## Configuration
+
+Every role reads the ConfigMap `cell` once at startup. A missing or invalid required
+value stops the role. Nothing has a default.
+
+| Key | Meaning |
+|---|---|
+| `TESSORA_TENANT`, `TESSORA_NAMESPACE` | Required. The one scope this deployment serves. Lowercase letter first, then at most 30 lowercase letters, digits or underscores |
+| `TESSORA_DOMAIN_PACK` | The exact edition to run, such as `inspection@1.0.0` |
+| `TESSORA_PACK_FILE`, `TESSORA_PACK_SHA256` | The bundle, mounted from the ConfigMap `pack` at `/pack`, and its pin |
+| `TESSORA_PACK_RELEASE`, `TESSORA_PACK_PUBLISHER` | The developer's signed release and public key. An unsigned bundle is refused |
+| `TESSORA_PACK_PROOF`, `TESSORA_PACK_BUILDER` | The builder's attestation and public key. Both or neither. A new approval needs them |
+| `TESSORA_OIDC_ISSUER`, `TESSORA_OIDC_CLIENT_ID`, `TESSORA_OIDC_REDIRECT_URL` | Member sign-in. All three together |
+| `TESSORA_OIDC_SECRET_FILE` | The client secret, mounted from the Secret `oidc` at `/oidc` |
+| `TESSORA_OIDC_CA_FILE` | The only authority trusted for a private issuer. Without it the public roots apply |
+| `TESSORA_WORKFLOW_RECOVERY` | `1` mounts the operator's status and recovery routes. Needs sign-in |
+| `TESSORA_RECONCILIATION_KEY` | The reconciliation authority's public key. Mounts incident review. Needs recovery |
+
+The Compose file of the lab accepts the same keys, so a feature can be tried there first.
+[`tests/test_compose.py`](../../tests/test_compose.py) keeps the two lists equal.
+
+## What the operator provides
+
+1. **Identities.** One Secret `<account>-identity` per ServiceAccount, with `tls.crt`,
+   `tls.key` and `ca.crt`. The certificate carries one URI,
+   `spiffe://tessora.internal/<tenant>/<namespace>/<role>`. A role is trusted only in its
+   own cell.
+2. **The database.** The `migrate` Job applies the migrations. Then, as the deployment
+   owner, run [`tenant-isolation.sql`](../tenant-isolation.sql) and
+   [`staging-binding.sql`](../staging-binding.sql) with `-v tenant=… -v ns=…`. The second
+   binds the three runtime logins to this cell and to no other.
+3. **The broker.** The streams `WORK` and `RESULTS`, one consumer
+   `work-<tenant>-<pool>` per pool and `kernel-<tenant>`, and per-role permissions. No
+   control role or worker can create a stream. `nats_conf` and `fixture streams` in the
+   end-to-end test show the exact set.
+
+## Worker pools
+
+The cell serves the built-in pools `echo` and `length`, and one pool for each task of the
+configured Domain Pack. A Pack's pool name is derived from its signed release, so only
+the approved image can serve it.
+
+A worker for a pool is its own Deployment and ServiceAccount, with the role
+`worker-<pool>` in its certificate. The control plane accepts a claim for a pool only from
+that role. A Go worker calls `cell.Serve` from [`sdk/go/cell`](../../sdk/go/cell/cell.go),
+which reads the cell and its identity from the same mounts as the built-in workers.
+
+## A Domain Pack
+
+Only a release signed by its developer runs here. Follow
+[the provenance procedure](../../design/stabilization/pack-provenance-0.17.0.md): enroll
+the developer and approve the build with [`pack-publisher.sql`](../pack-publisher.sql),
+as a database operator who is not the scheduler. Put `pack.json`, `release.json` and
+`proof.json` in the ConfigMap `pack` and set the keys above. The scheduler adopts the
+edition when it starts. A host whose Pack differs from the adopted one stops serving.
+
+Changing the active edition while the cell runs is not mounted. Replace the
+configuration and restart the roles.
+
+A Pack declares HTTP routes with `domainpack.Route`. The operator listener mounts each
+one at `/v1/namespaces/<namespace>/packs/<pack>/<path>` and hands it to the
+`store.RouteApplication` that the composition registered. No route in the platform
+belongs to a particular Pack. `cmd/control` links no Pack code and registers no
+application, so a bundle, which is data only, serves no route there yet.
+
+## Operators
+
+When sign-in is configured, the `api` role opens a second listener on port 8444. It asks
+for no client certificate, because members hold none. Apart from sign-in itself, every
+route on it needs a member session:
+
+| Route | Needs |
+|---|---|
+| `GET /auth/login`, `GET /auth/callback` | The three sign-in keys |
+| `POST …/registry/runs/{id}/recovery` | `TESSORA_WORKFLOW_RECOVERY=1`. Actions `status`, `tree`, `restart`, `waive` |
+| `POST …/registry/incidents` | `TESSORA_RECONCILIATION_KEY`. List, inspect, prepare, propose, approve, reject |
+
+Incident review also needs the authority's key in `wf.incident_policy`, its evidence in
+`wf.reconciliation_record` and two different operators with the role
+`workflow-operator` in `wf.member`.
+
+The NetworkPolicy `operator` admits port 8444 only from pods labelled
+`operator-gateway: allowed`. Put the gateway that members reach in such a pod. The
+default policy denies all egress, so add a policy that lets `api` reach the identity
+provider.

@@ -64,6 +64,7 @@ jobs:
           - matrix-broker
           - load
           - scale
+          - deployed
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4

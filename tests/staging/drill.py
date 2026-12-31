@@ -16,6 +16,10 @@ PG = "postgres:16-alpine"
 NATS = "nats:2.11-alpine"
 T = "tessora"
 D = "data"
+# The cell's scope and pools. The checked-in cell.yaml and nats.conf use these.
+TENANT = "acme"
+NAMESPACE = "staging"
+POOLS = ["echo", "length"]
 
 
 def run(*args, data=None):
@@ -97,7 +101,11 @@ def isolated():
                 print(run(*K, "delete", "ns", name, "--timeout=90s"), flush=True)
 
 
-def credentials(tmp, roles, *, mount=True, virtual_router=False):
+def credentials(tmp, roles, *, mount=True, virtual_router=False, pools=None):
+    """Issue one identity per account. pools maps an account whose role is
+    not its own name, such as a worker of a Pack's pool, to that role."""
+    pools = pools or {}
+
     def ssl(*args):
         sp.run(
             ["openssl", *args],
@@ -127,11 +135,17 @@ def credentials(tmp, roles, *, mount=True, virtual_router=False):
         "api": "DNS:api.tessora.svc",
         "postgres": "DNS:postgres.data.svc",
         "broker": "DNS:nats.data.svc,DNS:*.peers.data.svc,IP:127.0.0.1,DNS:bridge.data.svc",
+        # The stand-in identity provider of deployed.py.
+        "issuer": "DNS:issuer.tessora.svc",
     }
     if virtual_router:
         sans["broker"] += ",IP:10.0.2.2"
     for role in [*roles, "postgres", "broker", "replica", "bootstrap"]:
-        san = "URI:spiffe://tessora.internal/acme/staging/" + role
+        san = "URI:spiffe://tessora.internal/%s/%s/%s" % (
+            TENANT,
+            NAMESPACE,
+            pools.get(role, role),
+        )
         if role in sans:
             san += "," + sans[role]
         ssl(
@@ -440,10 +454,16 @@ def database(zones=False, remote=None, *, standbys=None):
     )
 
 
-def brokers(zones=False):
+def brokers(zones=False, conf=None):
     service("peers", {"app": "nats"}, 6222, True)
     service("nats", {"app": "nats"}, 4222)
-    k(D, "create", "configmap", "nats", "--from-file=" + str(HERE / "nats.conf"))
+    k(
+        D,
+        "create",
+        "configmap",
+        "nats",
+        "--from-file=nats.conf=" + str(conf or HERE / "nats.conf"),
+    )
     stateful(
         "js",
         "nats",
@@ -498,9 +518,11 @@ def streams(cli, tmp):
             cfg.update(retention="limits", max_age=86400 * 10**9)
         config.write_text(json.dumps(cfg))
         run(*cli, "stream", "add", name, "--config", config, "--defaults")
-        for pool in ["echo", "length"] if name == "WORK" else ["kernel"]:
-            durable = "kernel-acme" if pool == "kernel" else "work-acme-" + pool
-            filt = subject.replace("*", "acme", 1)
+        for pool in POOLS if name == "WORK" else ["kernel"]:
+            durable = (
+                "kernel-" + TENANT if pool == "kernel" else "work-%s-%s" % (TENANT, pool)
+            )
+            filt = subject.replace("*", TENANT, 1)
             if pool != "kernel":
                 filt = filt.replace("*", pool)
             cfg = {
@@ -519,7 +541,7 @@ def streams(cli, tmp):
 
 
 def render(zones=False):
-    docs = list(yaml.safe_load_all(run("kubectl", "kustomize", "deploy/kubernetes")))
+    docs = list(yaml.safe_load_all(run(K[0], "kustomize", "deploy/kubernetes")))
     for doc in docs:
         if doc["kind"] not in ["Deployment", "Job"]:
             continue
@@ -548,6 +570,7 @@ def deploy(docs, primary_sql=sql):
     primary_sql(
         "\\connect tessora\n"
         + Path("deploy/tenant-isolation.sql").read_text()
+        + "\\set tenant %s\n\\set ns %s\n" % (TENANT, NAMESPACE)
         + Path("deploy/staging-binding.sql").read_text()
     )
     print("migration and login binding complete", flush=True)
@@ -616,7 +639,8 @@ def exercise(tmp, job, lose_node=None, remote=None, *, standby_sql=None, prior=(
             primary_sql(
                 "\\connect tessora\nSELECT count(*) FROM wf.tasks t JOIN wf.outbox o "
                 "ON (t.tenant,t.ns,t.dispatch_id)=(o.tenant,o.ns,o.id) "
-                "WHERE t.tenant='acme' AND t.ns='staging' AND t.state='QUEUED' AND o.published_at IS "
+                "WHERE t.tenant='%s' AND t.ns='%s' AND t.state='QUEUED' AND o.published_at IS "
+                % (TENANT, NAMESPACE)
                 + state
             )
             == "2"
@@ -717,7 +741,8 @@ SELECT count(*) FILTER(WHERE event_type='RUN_COMPLETED'),
  count(*) FILTER(WHERE event_type='TASK_SUCCEEDED'),
  count(DISTINCT payload->>'taskId') FILTER(WHERE event_type='TASK_SUCCEEDED'),
  max(id) FILTER(WHERE event_type='RUN_COMPLETED')
- FROM wf.history WHERE tenant='acme' AND ns='staging' AND run_id='"""
+ FROM wf.history WHERE tenant='%s' AND ns='%s' AND run_id='"""
+            % (TENANT, NAMESPACE)
             + rid
             + "'"
         )

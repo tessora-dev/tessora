@@ -18,6 +18,11 @@ objects = list(yaml.safe_load_all(raw))
 resources = {(o["kind"], o["metadata"]["name"]): o for o in objects}
 assert len(objects) == len(resources)
 assert all(o["metadata"]["namespace"] == "tessora" and o["kind"] != "Secret" for o in objects)
+# Tenant and namespace come from one object. No workload carries its own copy.
+cell = resources["ConfigMap", "cell"]["data"]
+assert {"TESSORA_TENANT", "TESSORA_NAMESPACE"} <= set(cell)
+assert all(k.startswith("TESSORA_") and isinstance(v, str) and v for k, v in cell.items())
+optional = {"api": {"pack": "configMap", "oidc": "secret"}, "scheduler": {"pack": "configMap"}, "dispatcher": {"pack": "configMap"}}
 accounts = set()
 for (kind, name), o in resources.items():
     if kind not in {"Job", "Deployment"}:
@@ -30,9 +35,17 @@ for (kind, name), o in resources.items():
     assert resources["ServiceAccount", sa]["automountServiceAccountToken"] is False
     assert spec["automountServiceAccountToken"] is False
     assert spec["securityContext"]["runAsNonRoot"]
-    assert len(spec["volumes"]) == 1
     assert spec["volumes"][0]["secret"]["secretName"] == sa + "-identity"
+    # A Pack release and the OIDC client are optional, and only on control roles.
+    extra = {v["name"]: v for v in spec["volumes"][1:]}
+    assert len(extra) == len(spec["volumes"]) - 1 and set(extra) == set(optional.get(sa, {}))
+    for volume, source in optional.get(sa, {}).items():
+        assert set(extra[volume]) == {"name", source} and extra[volume][source]["optional"] is True
     (container,) = spec["containers"]
+    assert container["envFrom"] == [{"configMapRef": {"name": "cell"}}]
+    assert not any(e["name"].startswith("TESSORA_") for e in container.get("env", []))
+    assert [m["name"] for m in container["volumeMounts"]] == [v["name"] for v in spec["volumes"]]
+    assert all(m["readOnly"] is True for m in container["volumeMounts"])
     assert container["securityContext"]["capabilities"]["drop"] == ["ALL"]
     assert container["securityContext"]["readOnlyRootFilesystem"]
     assert container["securityContext"]["allowPrivilegeEscalation"] is False
@@ -59,6 +72,10 @@ for (kind, name), o in resources.items():
 assert accounts == {"api", "canary", "scheduler", "dispatcher", "migration", "worker-echo", "worker-length"}
 assert resources["NetworkPolicy", "default-deny"]["spec"]["podSelector"] == {}
 assert resources["Service", "api"]["spec"].get("type", "ClusterIP") == "ClusterIP"
+assert {p["name"]: p["port"] for p in resources["Service", "api"]["spec"]["ports"]} == {"https": 8443, "operator": 8444}
+# Workloads reach 8443 with a certificate. Only the gateway reaches the member listener.
+assert resources["NetworkPolicy", "api"]["spec"]["ingress"] == [{"from": [{"podSelector": {"matchLabels": {"api-client": "allowed"}}}], "ports": [{"port": 8443}]}]
+assert resources["NetworkPolicy", "operator"]["spec"]["ingress"] == [{"from": [{"podSelector": {"matchLabels": {"operator-gateway": "allowed"}}}], "ports": [{"port": 8444}]}]
 if len(sys.argv) == 3:
     print(raw, end="")
 else:

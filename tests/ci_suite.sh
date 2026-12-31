@@ -1,7 +1,7 @@
 #!/bin/sh
 # One CI suite. Its output is the log that tests/ci_gate.py reads.
 # Usage: sh tests/ci_suite.sh NAME. Needs Docker, nats-server and, for services,
-# TESSORA_TEST_CHROME.
+# TESSORA_TEST_CHROME. The deployed suite also needs Linux and root or sudo.
 set -eu
 cd "$(dirname "$0")/.."
 transport=example.com/tessora/internal/transport
@@ -51,5 +51,9 @@ case "${1:?suite name}" in
     TESSORA_LIVE_LARGE=1 TESSORA_LOAD=segments lab -timeout 6m -run '^Test(LiveLargeCancel|WideHistory)$'
     TESSORA_DENSE_SCALE=1 TESSORA_CHAIN_SCALE=1 TESSORA_LOAD=segments lab -race -timeout 20m -run '^Test(Dense|Chain)Scale$'
     TESSORA_UPGRADE_SCALE=1 TESSORA_LOAD=segments lab -timeout 22m -run '^TestUpgrade04[12]Capacity$' ;;
+  deployed)
+    # deploy/kubernetes as an operator would configure it, on one real cluster.
+    go test -v -count=1 ./cmd/control ./internal/workload ./internal/domainpack
+    python3 -B tests/staging/deployed.py ;;
   *) echo "unknown suite $1" >&2; exit 2 ;;
 esac

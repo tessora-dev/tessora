@@ -24,6 +24,7 @@ spec:
             capabilities: {drop: [ALL]}
           ports: [{name: metrics, containerPort: 9443}]
           volumeMounts: [{name: identity, mountPath: /identity, readOnly: true}]
+          envFrom: [{configMapRef: {name: cell}}]
           env:
             - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "https://collector.observability.svc:4318"}
             - {name: OTEL_EXPORTER_OTLP_CERTIFICATE, value: /identity/ca.crt}

@@ -583,5 +583,47 @@
     "new": "    built[\"Layers\"] = len(info[\"RootFS\"][\"Layers\"] or ())"
    }
   ]
+ },
+ {
+  "id": "cell-identity",
+  "breaks": "A certificate issued for another tenant or namespace is not trusted in this cell",
+  "lane": "go",
+  "packages": "./internal/workload",
+  "tests": "TestCellTrust",
+  "edits": [
+   {
+    "file": "internal/workload/workload.go",
+    "old": "cert.URIs[0].String() == c.Prefix()+role &&",
+    "new": "strings.HasSuffix(cert.URIs[0].String(), \"/\"+role) &&"
+   }
+  ]
+ },
+ {
+  "id": "operator-recovery-surface",
+  "breaks": "The deployed operator listener offers only the basic recovery actions",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestDeployedOperator",
+  "edits": [
+   {
+    "file": "internal/transport/operator.go",
+    "old": "var basicRecovery = []string{\"status\", \"tree\", \"restart\", \"waive\"}",
+    "new": "var basicRecovery = []string{\"status\", \"tree\", \"restart\", \"waive\", \"events\"}"
+   }
+  ]
+ },
+ {
+  "id": "pack-route-audit",
+  "breaks": "A Pack route is audited under the Pack's own name and cannot take a platform operation's",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPackRoutes",
+  "edits": [
+   {
+    "file": "internal/store/pack_routes.go",
+    "old": "\"pack.\"+db.Pack.ID()+\".\"+r.Operation, id,",
+    "new": "r.Operation, id,"
+   }
+  ]
  }
 ]

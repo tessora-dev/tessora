@@ -36,6 +36,7 @@ type Store struct {
 	Now               func() time.Time
 	Objects           *blob.Bucket
 	Application       EffectApplication
+	Routes            RouteApplication
 	Effects           *EffectRuntime
 }
 

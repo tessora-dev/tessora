@@ -1,0 +1,22 @@
+# The one tenant and namespace this deployment serves, and the features it
+# turns on. Every role reads these once at startup. Replace the values in an
+# overlay. A missing or invalid tenant or namespace stops every role.
+#
+# Optional keys, all read by cmd/control:
+#   TESSORA_DOMAIN_PACK        exact edition, for example inspection@1.0.0
+#   TESSORA_PACK_FILE          /pack/pack.json, from the ConfigMap "pack"
+#   TESSORA_PACK_SHA256        pin of that file
+#   TESSORA_PACK_RELEASE       /pack/release.json, the publisher's signed envelope
+#   TESSORA_PACK_PUBLISHER     the publisher's public key, obtained independently
+#   TESSORA_PACK_PROOF, TESSORA_PACK_BUILDER   build attestation, both or neither
+#   TESSORA_OIDC_ISSUER, TESSORA_OIDC_CLIENT_ID, TESSORA_OIDC_REDIRECT_URL
+#   TESSORA_OIDC_SECRET_FILE   /oidc/client-secret, from the Secret "oidc"
+#   TESSORA_OIDC_CA_FILE       /oidc/ca.crt, for a private issuer
+#   TESSORA_WORKFLOW_RECOVERY  1 mounts operator status and recovery
+#   TESSORA_RECONCILIATION_KEY mounts incident review
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: cell}
+data:
+  TESSORA_TENANT: acme
+  TESSORA_NAMESPACE: staging

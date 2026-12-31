@@ -1,5 +1,6 @@
-// Command control runs one mutually authenticated role in the staging cell.
-// The synthetic cell has no financial adapter or development issuer.
+// Command control runs one mutually authenticated role of a deployed cell.
+// Tenant, namespace, Domain Pack and operator features are deployment
+// configuration. The cell has no financial adapter or development issuer.
 package main
 
 import (
@@ -47,18 +48,30 @@ func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)).With("role", role))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	cfg, err := workload.Identity(role)
+	// The migration job needs only its identity. It mounts no Pack file.
+	d := deployment{}
+	var err error
+	if role == "migration" {
+		d.cell, err = workload.FromEnv()
+	} else {
+		d, err = configure(os.Getenv, time.Now())
+	}
+	if err != nil {
+		slog.Error("deployment configuration rejected")
+		os.Exit(1)
+	}
+	cfg, err := d.cell.Identity(role)
 	if err != nil {
 		slog.Error("identity unavailable")
 		os.Exit(1)
 	}
-	if err = run(ctx, role, cfg); err != nil && ctx.Err() == nil {
+	if err = run(ctx, role, cfg, d); err != nil && ctx.Err() == nil {
 		slog.Error("control role unavailable")
 		os.Exit(1)
 	}
 }
 
-func run(parent context.Context, role string, cfg *tls.Config) error {
+func run(parent context.Context, role string, cfg *tls.Config, d deployment) error {
 	ctx, cancel := context.WithDeadline(parent, cfg.Certificates[0].Leaf.NotAfter)
 	defer cancel()
 	poolCfg, err := writerConfig(role, cfg, os.Getenv("TESSORA_POSTGRES_PEERS"))
@@ -73,10 +86,21 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 	if role == "migration" {
 		return migrate(ctx, pool, "/migrations")
 	}
-	db := store.Store{Pool: pool, ID: rand.Text}
-	service := store.Principal{Tenant: workload.Tenant, Namespace: workload.Namespace, Actor: role}
+	db := d.store(store.Store{Pool: pool, ID: rand.Text})
+	service := store.Principal{Tenant: d.cell.Tenant, Namespace: d.cell.Namespace, Actor: role}
 	if err = db.CheckBinding(ctx, service, role); err != nil {
 		return err
+	}
+	var login http.Handler
+	if role == "api" && d.oidc != nil {
+		oidc, e := d.login()
+		if e != nil {
+			return e
+		}
+		scope := store.Principal{Tenant: d.cell.Tenant, Namespace: d.cell.Namespace, Actor: "identity-service"}
+		if login, err = transport.Login(ctx, db, scope, oidc); err != nil {
+			return err
+		}
 	}
 	q, tp, err := telemetry.Install(ctx, role, 256)
 	if err != nil {
@@ -97,11 +121,21 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		return err
 	}
 	b := transport.Broker{StreamReplicas: 3, JS: js, DB: db, Service: service, Workers: map[string]store.Principal{}}
-	for _, name := range []string{"echo", "length"} {
+	// The built-in pools and the pools of the configured Pack.
+	pools := db.Pack.Pools()
+	for _, name := range pools {
 		b.Workers[name] = store.Principal{Tenant: service.Tenant, Namespace: service.Namespace, Actor: "worker-" + name, Pool: name}
 	}
+	if role == "scheduler" && db.PackCatalog != nil {
+		// A host startup operation, as on the lab server. The first start
+		// records the approved release. A later start must match it, or a
+		// change staged by an operator. Peers wait in readiness below.
+		if err = db.AdoptPack(ctx, service); err != nil {
+			return err
+		}
+	}
 	ready := func(c context.Context) bool {
-		if db.CheckBinding(c, service, role) != nil || !nc.IsConnected() || db.CheckPack(c, service) != nil {
+		if db.CheckBinding(c, service, role) != nil || !nc.IsConnected() || db.CheckPack(c, service) != nil || db.CheckReviewPolicy(c, service) != nil {
 			return false
 		}
 		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence,wf.sweep_retry LIMIT 0"); e != nil {
@@ -109,9 +143,9 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 		}
 		return b.Ready(c)
 	}
-	failed := make(chan error, 3)
+	failed := make(chan error, 4)
 	go func() { failed <- workload.Probes(ctx, cfg, ready) }()
-	go func() { failed <- workload.Serve(ctx, cfg, ":9443", workload.Metrics(metrics(db, service, q))) }()
+	go func() { failed <- workload.Serve(ctx, cfg, ":9443", d.cell.Metrics(metrics(db, service, q))) }()
 	for {
 		c, stop := context.WithTimeout(ctx, 2*time.Second)
 		ok := ready(c)
@@ -131,9 +165,13 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 	switch role {
 	case "api":
 		api := http.NewServeMux()
-		api.Handle("/", telemetry.HTTP(transport.StagingHandler(db)))
+		api.Handle("/", telemetry.HTTP(transport.StagingHandler(db, d.cell)))
 		api.HandleFunc("GET /worker-ready", func(w http.ResponseWriter, r *http.Request) {
-			if !workload.Authorize(r, "worker-echo") && !workload.Authorize(r, "worker-length") && !workload.Authorize(r, "canary") {
+			known := d.cell.Authorize(r, "canary")
+			for _, name := range pools {
+				known = known || d.cell.Authorize(r, "worker-"+name)
+			}
+			if !known {
 				w.WriteHeader(403)
 				return
 			}
@@ -141,14 +179,30 @@ func run(parent context.Context, role string, cfg *tls.Config) error {
 				w.WriteHeader(503)
 			}
 		})
-		stopped := make(chan struct{})
+		stopped := make(chan struct{}, 2)
 		go func() {
-			defer close(stopped)
+			defer func() { stopped <- struct{}{} }()
 			failed <- workload.Serve(ctx, cfg, ":8443", api)
 		}()
+		listeners := 1
+		if login != nil {
+			// Members sign in with OIDC and hold no workload certificate.
+			// This listener proves the server only. Every route on it
+			// requires a member session.
+			scope := store.Principal{Tenant: d.cell.Tenant, Namespace: d.cell.Namespace, Actor: "operator-api"}
+			members := cfg.Clone()
+			members.ClientAuth, members.ClientCAs = tls.NoClientCert, nil
+			listeners = 2
+			go func() {
+				defer func() { stopped <- struct{}{} }()
+				failed <- workload.Serve(ctx, members, ":8444", telemetry.HTTP(transport.OperatorHandler(db, scope, login)))
+			}()
+		}
 		select {
 		case <-ctx.Done():
-			<-stopped
+			for range listeners {
+				<-stopped
+			}
 			return ctx.Err()
 		case e := <-failed:
 			return e
