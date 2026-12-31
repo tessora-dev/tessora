@@ -977,7 +977,7 @@
   ]
  },
  {
-  "id": "runtime-drain-claim",
+  "id": "runtime-drain-claim-under-way",
   "breaks": "A drain waits for a claim that is under way",
   "lane": "lab",
   "packages": "./internal/transport",
