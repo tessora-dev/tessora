@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -19,8 +18,8 @@ import (
 	"example.com/tessora/internal/store"
 )
 
-// AgentDesk hands out agent turns, for the HTTP binding and for the Runtime
-// protocol. It keeps broker and SQL credentials on the scheduler. Workers
+// AgentDesk hands out agent turns over the Runtime protocol. ADR 007 retired
+// the HTTP binding. It keeps broker and SQL credentials on the scheduler. Workers
 // receive only a scoped projection and one expiring command capability.
 type AgentDesk struct {
 	b        Broker
@@ -42,15 +41,6 @@ func (b Broker) AgentDesk(ctx context.Context) (*AgentDesk, error) {
 		return nil, err
 	}
 	return &AgentDesk{b: b, consumer: consumer, digest: digest, subject: subject}, nil
-}
-
-// AgentHandler serves the HTTP binding alone.
-func (b Broker) AgentHandler(ctx context.Context, sessions map[string]string) (http.Handler, error) {
-	d, err := b.AgentDesk(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return d.Handler(sessions), nil
 }
 
 // claim takes the next waiting turn for p. A nil job without an error means
@@ -117,54 +107,4 @@ func (s RuntimeService) agent(ctx context.Context, a runtime.Address, r runtime.
 		job = store.Object{"idle": true}
 	}
 	return job, err
-}
-
-func (d *AgentDesk) Handler(sessions map[string]string) http.Handler {
-	b := d.b
-	mux := new(apiMux)
-	for path, op := range map[string]string{"claim": "claimAgent", "complete": "completeAgent"} {
-		mux.HandleFunc("POST /v1/namespaces/{namespace}/agent/"+path, func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			w.Header().Set("Cache-Control", "no-store")
-			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			actor := sessions[token]
-			if !ok || token == "" || actor == "" {
-				reject(w, 401, "UNAUTHENTICATED")
-				return
-			}
-			p := b.Service
-			p.Actor = actor
-			p.Role = "agent"
-			if p.Namespace != r.PathValue("namespace") {
-				reject(w, 404, "HIDDEN_RESOURCE")
-				return
-			}
-			key := r.Header.Get("Idempotency-Key")
-			var c store.AgentCommand
-			data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<10))
-			if err != nil || key == "" || !registry.Decode(op, data, &c) {
-				reject(w, 422, "INVALID_SCHEMA")
-				return
-			}
-			var out store.Object
-			if op == "completeAgent" {
-				out, err = b.DB.CompleteAgent(r.Context(), p, key, c)
-			} else if out, err = d.claim(r.Context(), p, key, c.Manifest); err == nil && out == nil {
-				out = store.Object{"idle": true}
-			}
-			switch err {
-			case nil:
-				json.NewEncoder(w).Encode(out)
-			case store.ErrStale, store.ErrReused, kernel.ErrConflict:
-				reject(w, 409, err.Error())
-			case kernel.ErrInput:
-				reject(w, 422, err.Error())
-			case store.ErrDenied:
-				reject(w, 403, err.Error())
-			default:
-				reject(w, 503, "UNAVAILABLE")
-			}
-		})
-	}
-	return mux
 }

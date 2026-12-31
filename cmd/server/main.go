@@ -273,7 +273,7 @@ func main() {
 	}
 
 	core := transport.Traffic(db, sessions, transport.FlowObjects(db, sessions, transport.Handler(db, sessions)))
-	var agentRoutes, access http.Handler
+	var access http.Handler
 	// The agent workers of the lab, each by its broker identity.
 	var agentDesk *transport.AgentDesk
 	agentNames := []string{"agent1", "agent2"}
@@ -300,16 +300,14 @@ func main() {
 			if err != nil {
 				log.Fatal("agent startup failed")
 			}
-			sessions := map[string]string{}
 			for _, name := range agentNames {
 				if _, pool := b.Workers[name]; pool {
 					log.Fatal("an agent and a pool share a name")
 				}
-				sessions[secret(name)] = name
 			}
-			// The HTTP route stays until the last step of phase 2. The
-			// Python SDK no longer uses it: it calls its sidecar.
-			agentRoutes, agentDesk = desk.Handler(sessions), desk
+			// ADR 007: an agent has no HTTP binding and no API token. It
+			// calls its sidecar, which asks over the Runtime protocol.
+			agentDesk = desk
 			go func() {
 				ticker := time.NewTicker(time.Second)
 				defer ticker.Stop()
@@ -330,7 +328,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	handler := transport.MountAPI(core, agentRoutes, access, shipment)
+	handler := transport.MountAPI(core, access, shipment)
 	routes := http.NewServeMux()
 	routes.Handle("/tenants/{tenant}/", ingress)
 	routes.Handle("/", telemetry.HTTP(handler))

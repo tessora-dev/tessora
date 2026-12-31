@@ -7,7 +7,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import parity
-from parity import MISSING, PROFILE, compare, inventory, mount_sources, route_calls, sha, supported_api
+from parity import (HISTORICAL, KEYS, MISSING, PROFILE, RETIRED, compare, inventory, mount_sources,
+                    restored, route_calls, sha, supported_api)
 
 
 class Drift(unittest.TestCase):
@@ -48,6 +49,44 @@ class Drift(unittest.TestCase):
             with self.assertRaises(ValueError):
                 compare(declared, actual)
 
+    def test_retired(self):
+        """ADR 007: a retired operation is declared, absent and never registered again."""
+        existing = ("GET", "/one", "one")
+        declared = [existing, MISSING, *RETIRED]
+        compare(declared, [existing], RETIRED)
+        for actual, retired in (
+            ([existing], ()),
+            ([existing], RETIRED[:3]),
+            ([existing, RETIRED[0]], RETIRED),
+            ([existing, MISSING], RETIRED),
+        ):
+            with self.assertRaises(ValueError):
+                compare(declared, actual, retired)
+
+    def test_snapshot(self):
+        """The snapshot differs from the tree by the four retired rows and nothing else."""
+        historical = json.loads((parity.OUT / "routes.json").read_bytes())
+        historical.pop("reviewed")
+        current = inventory()
+        current.pop("reviewed")
+        self.assertNotEqual(current, historical)
+        self.assertEqual(restored(current, historical), historical)
+        old = {tuple(r[k] for k in KEYS): r for r in historical["operations"]}
+        self.assertEqual(sorted(old[r]["group"] for r in RETIRED), ["agent", "agent", "execution", "execution"])
+
+        def changed(key, **change):
+            rows = [dict(r, **change) if tuple(r[k] for k in KEYS) == key else r
+                    for r in current["operations"]]
+            return dict(current, operations=rows)
+
+        # A retired operation that is registered again.
+        for key in RETIRED:
+            with self.assertRaisesRegex(ValueError, "retired operation is registered"):
+                restored(changed(key, group=old[key]["group"], success="200"), historical)
+        # Any other operation that goes away is still drift.
+        other = next(key for key, row in old.items() if row["group"] != "absent" and key not in RETIRED)
+        self.assertNotEqual(restored(changed(other, group="absent", success=""), historical), historical)
+
 
 class SupportedAPI(unittest.TestCase):
     @classmethod
@@ -59,16 +98,19 @@ class SupportedAPI(unittest.TestCase):
     def test_client_document(self):
         profile = self.profile
         document = supported_api(self.source, profile, self.rows)
-        self.assertEqual(sha(document.encode()), "6001c83d12d32caaa4139bc81aa9d4bb16828f7c1412e3568fa471a6fc36f5de")
+        self.assertEqual(sha(document.encode()), "5a0d16eb6ed9f88ee6960d4916feaaf831c8bad12db1fb4187544f17de5a20b2")
         self.assertEqual(parity.CLIENT.read_bytes(), document.encode())
         client = json.loads(document)
         legacy = json.loads(self.source)
-        self.assertEqual(client["info"]["version"], "2.0.0")
+        self.assertEqual(client["info"]["version"], "4.0.0")
         self.assertEqual(legacy["info"]["version"], "1.0.0")
         self.assertEqual(client["security"], legacy["security"])
         self.assertEqual(client["components"], legacy["components"])
-        self.assertEqual(set(legacy["paths"]) - set(client["paths"]), {MISSING[1]})
+        self.assertEqual(set(legacy["paths"]) - set(client["paths"]), {MISSING[1]} | {r[1] for r in RETIRED})
         self.assertEqual(legacy["paths"][MISSING[1]]["post"]["operationId"], MISSING[2])
+        for _, path, operation in RETIRED:
+            self.assertEqual(legacy["paths"][path]["post"]["operationId"], operation)
+        self.assertEqual(sum(len(item) - 1 for item in client["paths"].values()), 39)
         self.assertTrue(Path(profile["decision"]).is_file())
         for path, item in client["paths"].items():
             common = item.pop("parameters")
@@ -77,6 +119,32 @@ class SupportedAPI(unittest.TestCase):
                 params = [p["name"] for p in common + op["parameters"]
                           if p["in"] == "path" and p["required"]]
                 self.assertCountEqual(params, re.findall(r"{([^}]+)}", path))
+
+    def test_historical_document(self):
+        """Version 2 stays as it was. It is proved from the snapshot, not from the tree."""
+        historical = json.loads((parity.OUT / "routes.json").read_bytes())["operations"]
+        document = parity.verified_client(historical, HISTORICAL)
+        self.assertEqual(sha(document), "6001c83d12d32caaa4139bc81aa9d4bb16828f7c1412e3568fa471a6fc36f5de")
+        old = json.loads(document)
+        new = json.loads(parity.CLIENT.read_bytes())
+        self.assertEqual(old["info"]["version"], "2.0.0")
+        self.assertEqual(set(old["paths"]) - set(new["paths"]), {r[1] for r in RETIRED})
+        for path in new["paths"]:
+            self.assertEqual(old["paths"][path], new["paths"][path])
+        # The tree no longer registers what version 2 declares.
+        with self.assertRaisesRegex(ValueError, "supported route"):
+            parity.verified_client(self.rows, HISTORICAL)
+        with self.assertRaisesRegex(ValueError, "supported route"):
+            parity.verified_client(historical)
+
+    def test_retirement_drift(self):
+        for change in ([], self.profile["retired"][:3], self.profile["retired"][::-1]):
+            with self.assertRaises(ValueError):
+                supported_api(self.source, dict(self.profile, retired=change), self.rows)
+        with self.assertRaises(ValueError):
+            supported_api(self.source, dict(self.profile, version="2.0.0"), self.rows)
+        with self.assertRaises(ValueError):
+            parity.verified_client(self.rows, "legacy-supported-v3")
 
     def test_missing_or_changed_client(self):
         document = supported_api(self.source, self.profile, self.rows).encode()

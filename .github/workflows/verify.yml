@@ -42,6 +42,8 @@ jobs:
       - run: go run ./cmd/tessora validate examples/fork.yaml
       # Last, because a source change waits here for review of its pin.
       - run: python tests/parity.py --known
+      - run: python tests/parity.py --profile legacy-supported-v4
+      # History since ADR 007: proved from the route snapshot.
       - run: python tests/parity.py --profile legacy-supported-v2
 
   suite:

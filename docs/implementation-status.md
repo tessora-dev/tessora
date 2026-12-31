@@ -75,7 +75,9 @@ renews through the Runtime over NATS. The sidecar exists and runs in tests, and 
 deployment runs one yet. The Go SDK makes no HTTP call to the control plane: it reads a
 flow object through the Runtime too. An agent worker, which is the Python SDK, calls a
 sidecar that only forwards its two commands. Nothing in a worker pod of the repository
-calls the control plane over HTTP. The routes that the workers used are still mounted.
+calls the control plane over HTTP, and the control API has no route for a worker:
+[ADR 007](../design/release-gates/ADR-007-worker-http-retired.md) retired the four that
+it had, with the new API profile `legacy-supported-v4`.
 
 The decision departs from the 0.6.1 text in two places, so the "Specification" column
 below is not the final target for them: the specification has the Runtime call a handler
@@ -99,22 +101,21 @@ deployment runs a sidecar yet. The Python SDK claims and completes agent turns t
 a relay mode of the sidecar ([`agent.go`](../internal/runtime/agent.go)). The relay does
 not register, so pause and drain do not reach an agent worker. An operator pauses, drains, disables and lists Runtimes through
 `POST .../registry/runtimes` on the operator listener of `cmd/control`
-([`runtimes.go`](../internal/store/runtimes.go)), and a pause of a pool refuses claims
-on the HTTP route too.
+([`runtimes.go`](../internal/store/runtimes.go)).
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
 | Work dispatch | JetStream, `ts.v1.{tenant}.{namespace}.work.{pool}.{class}`, hashed stream and consumer names, MaxAckPending twice the slots | JetStream stream `WORK`, `cmd.v1.{tenant}.{pool}.pure`, no namespace token, MaxAckPending fixed at 2 ([`broker.go`](../internal/transport/broker.go)) | Partial |
 | Result | JetStream, `result.{worker}.{instance}.{session}`, signed result envelope, no age eviction of outstanding messages | JetStream stream `RESULTS`, `evt.v1.{tenant}.{pool}.result`, unsigned JSON, 24-hour MaxAge ([`worker.go`](../sdk/go/worker.go)) | Partial |
-| Claim | Signed NATS RPC | Unsigned NATS RPC `claim`, answered by `cmd/server` and the `api` role of `cmd/control` ([`runtime.go`](../internal/transport/runtime.go)) and used by the Go SDK. The HTTP route `POST /v1/namespaces/{ns}/tasks/{id}/claim` still exists and no Go worker calls it. Both run the same lease rules ([`leases.go`](../internal/store/leases.go)) | Partial. Unsigned, and the HTTP route remains |
-| Renew | Signed NATS RPC with sequenced pulses | Unsigned NATS RPC `renew` every 20 seconds, used by the Go SDK. It lets only the session that claimed an attempt renew it. The HTTP route `POST .../tasks/{id}/renew` still exists and no Go worker calls it | Partial. Unsigned, no pulses, and the HTTP route remains |
+| Claim | Signed NATS RPC | Unsigned NATS RPC `claim`, answered by `cmd/server` and the `api` role of `cmd/control` ([`runtime.go`](../internal/transport/runtime.go)) and used by the Go SDK. The HTTP route `POST /v1/namespaces/{ns}/tasks/{id}/claim` is retired and answers 404 (ADR 007). The lease rules are in [`leases.go`](../internal/store/leases.go) | Partial. Unsigned |
+| Renew | Signed NATS RPC with sequenced pulses | Unsigned NATS RPC `renew` every 20 seconds, used by the Go SDK. It lets only the session that claimed an attempt renew it. The HTTP route `POST .../tasks/{id}/renew` is retired and answers 404 (ADR 007) | Partial. Unsigned, no pulses |
 | Cancellation | JetStream durable per session, `cancel_ack` RPC, `CANCEL_PENDING` until stop is proven | No cancellation message. A worker learns of it when the next renewal is refused | Missing |
 | Progress | Core NATS hint | None | Missing |
 | Desired state | Core NATS generation hint plus `sync` and `observe` RPC | Stored per pool and per Runtime instance with a generation counter, and enforced at claim and renewal on the Controller's side. `register`, `sync`, `observe` and `drain` are answered by both Controller binaries and used by the Go SDK. An operator sets it through `POST .../registry/runtimes` on the operator listener of `cmd/control`. The lab server has no such route | Partial. Unsigned |
 | Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | Unsigned `register`, `observe` every 15 seconds and `drain`. A session that is silent for 45 seconds claims nothing. A worker is identified by its broker identity | Partial |
 | Release, stage, complete, begin, effect_status, artifact_access | Signed NATS RPC | Not compared in detail. No NATS RPC exists for them | Diverges or missing |
 | Adapter call journal | `call_read`, `call_update` | None | Missing. Only the message format is in `internal/native` |
-| Agent workers | Same Runtime boundary | The worker calls its sidecar, which forwards `agent_claim` and `agent_complete` over NATS without a session. The Controller pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`agent.go`](../internal/runtime/agent.go), [`tessora.py`](../sdk/python/tessora.py)). Only the lab server answers them. The HTTP routes `POST .../agent/claim` and `.../agent/complete` still exist and no worker in the repository calls them | Partial. No session, so no pause or drain |
+| Agent workers | Same Runtime boundary | The worker calls its sidecar, which forwards `agent_claim` and `agent_complete` over NATS without a session. The Controller pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`agent.go`](../internal/runtime/agent.go), [`tessora.py`](../sdk/python/tessora.py)). Only the lab server answers them. The HTTP routes `POST .../agent/claim` and `.../agent/complete` are retired and answer 404 (ADR 007) | Partial. No session, so no pause or drain |
 | Broker identity | Per-identity subject ACLs and private reply subjects | Not compared | Not compared |
 | Large bytes | Authenticated data-plane HTTP is allowed | The Runtime operation `input` over NATS, in pieces of 256 KiB, for an object of at most 1 MiB ([`dataflow.go`](../internal/store/dataflow.go), [contract](../design/runtime-contract.md#operations)). A sidecar's worker reads `GET /v1/tasks/{id}/inputs/{port}` on loopback. The control API has no read route. Only the lab server has flow objects | Stricter than the specification allows. No data plane and no tickets. An object over 1 MiB has no path |
 | Local handler | Runtime calls the application over a private UDS with HTTP or gRPC | Handlers are Go functions in the worker process | Diverges. Isolated only in [`sdk/go/native`](../sdk/go/native) |

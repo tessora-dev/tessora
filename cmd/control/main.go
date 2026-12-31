@@ -178,11 +178,8 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 		api := http.NewServeMux()
 		api.Handle("/", telemetry.HTTP(transport.StagingHandler(db, d.cell)))
 		api.HandleFunc("GET /worker-ready", func(w http.ResponseWriter, r *http.Request) {
-			known := d.cell.Authorize(r, "canary")
-			for _, name := range pools {
-				known = known || d.cell.Authorize(r, "worker-"+name)
-			}
-			if !known {
+			// The canary alone. A worker asks its Runtime, not this API.
+			if !d.cell.Authorize(r, "canary") {
 				w.WriteHeader(403)
 				return
 			}

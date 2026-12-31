@@ -25,8 +25,6 @@ import (
 type agentLab struct {
 	*lab
 	broker Broker
-	// url is the HTTP route. No worker uses it any more.
-	url string
 	// relays has the local address of each agent worker's sidecar, and
 	// token is the file with their bearer token.
 	relays  map[string]string
@@ -56,14 +54,12 @@ func agentsAt(t *testing.T, url string) *agentLab {
 	check(t, err)
 	desk, err := b.AgentDesk(t.Context())
 	check(t, err)
-	server := httptest.NewServer(desk.Handler(map[string]string{"worker-one": "one", "worker-two": "two"}))
-	t.Cleanup(server.Close)
 	// The Controller answers the two agents' relays, and each agent has a
 	// sidecar of its own.
 	nc, err := nats.Connect(url)
 	check(t, err)
 	t.Cleanup(nc.Close)
-	out := &agentLab{lab: l, broker: b, url: server.URL, relays: map[string]string{}, token: filepath.Join(t.TempDir(), "token"), nats: url,
+	out := &agentLab{lab: l, broker: b, relays: map[string]string{}, token: filepath.Join(t.TempDir(), "token"), nats: url,
 		service: RuntimeService{NC: nc, DB: l.db, Service: l.scope, Workers: map[string]store.Principal{}, Agents: []string{"one", "two"}, Desk: desk}}
 	_, err = out.service.Start(t.Context())
 	check(t, err)
@@ -289,19 +285,6 @@ func TestAgentRelay(t *testing.T) {
 	}
 	if status, out := l.post(one, "local-token", "claim", key(), claim); status != 200 || out["idle"] != true {
 		t.Fatal("idle: ", status, out)
-	}
-	// The HTTP route gives the same answer until it is removed.
-	req, err := http.NewRequestWithContext(t.Context(), "POST", l.url+"/v1/namespaces/"+l.scope.Namespace+"/agent/claim", strings.NewReader(`{"manifest":"`+digest+`"}`))
-	check(t, err)
-	req.Header.Set("Authorization", "Bearer worker-one")
-	req.Header.Set("Idempotency-Key", key())
-	res, err := http.DefaultClient.Do(req)
-	check(t, err)
-	var idle obj
-	check(t, json.NewDecoder(res.Body).Decode(&idle))
-	res.Body.Close()
-	if res.StatusCode != 200 || idle["idle"] != true {
-		t.Fatal("idle over HTTP: ", res.StatusCode, idle)
 	}
 	status, out := l.post(one, "local-token", "claim", key(), obj{"manifest": strings.Repeat("0", 64)})
 	refused("manifest", 403, "ACCESS_DENIED", status, out)

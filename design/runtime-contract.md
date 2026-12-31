@@ -24,11 +24,11 @@ Implemented so far:
   `TESSORA_SIDECAR_ONLY_POOLS` in both Controller binaries.
 
 - The [relay for agent workers](#agent-workers) ([`agent.go`](../internal/runtime/agent.go)),
-  which the Python SDK calls. It is the reading of
-  [owner decision 4](#owner-decisions), which is open.
+  which the Python SDK calls, as [owner decision 4](#owner-decisions) says.
 
-Not built yet: no deployment runs a sidecar. The two agent routes of the control API
-still exist, and no worker in the repository calls them.
+The control API has no route for a worker.
+[ADR 007](release-gates/ADR-007-worker-http-retired.md) retired the four that it
+had. Not built yet: no deployment runs a sidecar.
 
 The machine-readable form of the local interface is
 [`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
@@ -180,8 +180,7 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   new session, which renews it from then on and counts it against its slots. This
   needs the same pool and instance, a session that is closed, the same dispatch, and a
   lease that has not ended. Otherwise the claim is `409 STALE_LEASE` as before, and the
-  kernel dispatches the task again when the lease ends. The legacy HTTP route did the
-  same for a worker that restarted with its session token. Migration 038 lets the
+  kernel dispatches the task again when the lease ends. Migration 038 lets the
   Controller's database role move a hold.
 - **Full.** A task counts against the session's `slots` until the kernel has taken its
   result from the broker, which is a moment after the worker finished. A Runtime with
@@ -199,10 +198,9 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
 - **Results** are accepted by attempt, epoch and lease, as today, and not by session.
   A result that a restarted sidecar sends for its previous session is accepted while
   that attempt's lease is still valid.
-- **Pause** set by an operator on a pool also refuses claims that arrive over the
-  legacy HTTP route, for as long as that route exists. That route has no code for it
-  and answers `503`, which its SDK takes as "try again later". `DISABLED` refuses its
-  renewals too.
+- **Pause** set by an operator on a pool also refuses a claim that names no session.
+  No route makes such a claim since ADR 007. The store keeps the rule for an attempt
+  that was claimed before that change, and `DISABLED` refuses its renewals too.
 - **Order.** A change of desired state waits for every claim that read the earlier
   state, and a claim that arrives during the change waits for it. Once a pause is
   recorded, no claim that saw `ACTIVE` can still commit.
@@ -551,10 +549,10 @@ with `-agent NAME` in place of `-pool`. In this mode it is a relay and nothing m
   a request that names a session is refused. The Controller therefore cannot pause,
   drain or list an agent worker, and a relay has no slots, spool or renewal. The
   Controller's lease on the turn, 30 seconds, is the only authority, as it was on the
-  HTTP route.
+  HTTP route that ADR 007 retired.
 - **Rules of a turn.** They are unchanged. The Controller pulls the agent queue on the
   worker's behalf, for at most one second, and applies the same claim and completion
-  rules as the HTTP route.
+  rules as the retired HTTP route did.
 - **Local interface.** `POST /v1/agent/claim` and `POST /v1/agent/complete` on the
   sidecar's loopback listener, with the pod's bearer token and an `Idempotency-Key`
   header. The body and the answer are those of the operation. An error is
@@ -582,18 +580,19 @@ with `-agent NAME` in place of `-pool`. In this mode it is a relay and nothing m
    the envelope. Signing as in 0.6.1 needs a key for each Runtime instance and a trust
    store that binds it, which the `wf/v1` line does not have. The difference is
    recorded in implementation status.
-3. **Removing the HTTP routes.** Open. The last step of phase 2 removes
-   `tasks/{id}/claim` and `tasks/{id}/renew` from the control API, and the two agent
-   routes with them. They are part of the pinned `legacy-supported-v2` profile, so the
-   removal is a deliberate incompatible change. It needs a new profile version and a
-   short ADR, and it changes files under review pins. This is raised again with that
-   pull request.
+3. **Removing the HTTP routes.** Decided 31 December 2026: a new major profile, and
+   all four routes removed. `tasks/{id}/claim`, `tasks/{id}/renew`, `agent/claim` and
+   `agent/complete` are in no composition of the control API and answer 404.
+   [ADR 007](release-gates/ADR-007-worker-http-retired.md) has the decision, the new
+   `legacy-supported-v4` profile, the steps for a worker that still calls them and
+   the rule for an attempt that was claimed before the change.
 
-4. **Agent workers.** Open, asked on 31 December 2026. This draft implements the
-   smallest reading: the sidecar only forwards an agent worker's two commands. The
-   alternatives are to register an agent's Runtime, so that pause and drain reach it,
-   which needs a pool-like identity that an agent does not have, or to keep the two
-   HTTP routes as an exception until agents are rebuilt as a Pack plugin.
+4. **Agent workers.** Decided 31 December 2026: the sidecar only forwards an agent
+   worker's two commands. An agent's relay has no Runtime session, so an operator's
+   pause and drain do not reach an agent worker. The alternatives were to register an
+   agent's Runtime, which needs a pool-like identity that an agent does not have, or
+   to keep the two HTTP routes as an exception until agents are rebuilt as a Pack
+   plugin.
 
 These are this draft's readings and not owner decisions. Say so if one should change:
 exec probes with `runtime live` and `runtime ready`; no Kubernetes API watch for

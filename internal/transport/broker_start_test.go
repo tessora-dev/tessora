@@ -4,14 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
-	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
 
 	"example.com/tessora/examples/packs"
 	"example.com/tessora/internal/kernel"
-	"example.com/tessora/internal/store"
 	"github.com/nats-io/nats.go/jetstream"
 )
 
@@ -34,19 +32,16 @@ func TestManagedBrokerStartup(t *testing.T) {
 	check(t, err)
 	b.DB.Pack, err = b.DB.PackCatalog.Load("maintenance@1.0.0")
 	check(t, err)
-	// A worker may still hit a stale API during a rolling upgrade.
-	claim := func(b Broker, want int) {
-		h := Handler(b.DB, map[string]store.Principal{"test-session": b.Workers["echo"]})
-		r := httptest.NewRequest("POST", "/v1/namespaces/lab/tasks/work/claim", strings.NewReader(`{"dispatchId":"dispatch"}`))
-		r.Header.Set("Authorization", "Bearer test-session")
-		r.Header.Set("Idempotency-Key", "test-key")
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, r)
-		if w.Code != want {
-			t.Errorf("claim status %d want %d: %s", w.Code, want, w.Body.String())
+	// A worker may still reach a stale reader during a rolling upgrade. The
+	// claim was an HTTP route until ADR 007. The reader fence is in the store.
+	claim := func(b Broker) {
+		t.Helper()
+		_, err := b.DB.Claim(ctx, b.Workers["echo"], "test-key", "work", "dispatch")
+		if !errors.Is(err, kernel.ErrConflict) {
+			t.Errorf("claim on a reader that has not adopted its Pack: %v", err)
 		}
 	}
-	claim(b, 503)
+	claim(b)
 	c, err := b.SetupHost(ctx)
 	check(t, err)
 	check(t, b.DB.CheckPack(ctx, b.Service))
@@ -72,7 +67,7 @@ func TestManagedBrokerStartup(t *testing.T) {
 	if !errors.Is(err, kernel.ErrConflict) {
 		t.Fatal("unstaged reader admitted", err)
 	}
-	claim(other, 503)
+	claim(other)
 	if _, err = other.NextResult(ctx, c); !errors.Is(err, kernel.ErrConflict) {
 		t.Fatal("fenced reader pulled", err)
 	}

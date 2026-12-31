@@ -39,7 +39,7 @@ func TestShipmentMount(t *testing.T) {
 		if (err != nil) != tc.fail || (h != nil) != tc.mount || reads != 0 && !tc.mount || tc.mount && reads != 1 {
 			t.Fatalf("%+v: err=%v mounted=%v reads=%d", tc, err, h != nil, reads)
 		}
-		api := transport.MountAPI(http.NotFoundHandler(), nil, nil, h)
+		api := transport.MountAPI(http.NotFoundHandler(), nil, h)
 		w := httptest.NewRecorder()
 		api.ServeHTTP(w, httptest.NewRequest("POST", "/v1/namespaces/lab/signals", nil))
 		if tc.mount && w.Code != 401 || !tc.mount && w.Code != 404 {
