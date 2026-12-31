@@ -53,6 +53,23 @@ type Options struct {
 	// registration. Zero keeps the Controller's. A test shortens them.
 	Renew, Observe time.Duration
 	Now            func() time.Time
+
+	// The rest is for an embedded host, which is trusted code in the
+	// worker's own process. A sidecar sets none of it.
+
+	// Accept decides, before the claim, whether this worker can do the
+	// task. A dispatch that it refuses is terminated and never claimed.
+	Accept func(capability string, input map[string]any) bool
+	// Trace reads the trace context that a result carries from the context
+	// of the call that hands it over. Nil keeps the dispatch's own.
+	Trace func(context.Context) (traceparent, tracestate string)
+	// Duplicate sends every result twice. Fault injection for tests of the
+	// kernel's deduplication.
+	Duplicate bool
+	// Claimed runs when the Controller has granted a claim and the Runtime
+	// has not yet acted on it. Returning false leaves the claim unused, as a
+	// worker does that dies at this point. Fault injection for tests.
+	Claimed func(context.Context) bool
 }
 
 // Task is what a worker receives. ID is a local handle of this Runtime for
@@ -105,6 +122,7 @@ type hold struct {
 	id       string
 	d        dispatch
 	trace    string
+	tracing  string // tracestate of the dispatch
 	attempt  string
 	epoch    int
 	claimed  time.Time
@@ -135,6 +153,7 @@ type Runtime struct {
 	session    string
 	bootID     string
 	registered bool
+	silent     bool // the Controller left a claim unanswered or undecided
 	refused    string
 	tried      time.Time
 	desired    Desired
@@ -153,6 +172,11 @@ type Runtime struct {
 	consumer   jetstream.Consumer
 	unacked    []unacked
 	acking     bool
+	// asked holds, by request ID, when a claim was first sent whose outcome
+	// is not known yet. A repeat of that request may be answered with the
+	// lease that an earlier send was granted.
+	asked  map[string]time.Time
+	taking bool // a caller of Next is between its pull and its claim's outcome
 
 	kick chan struct{}
 	pull chan struct{}
@@ -179,7 +203,7 @@ func New(o Options) (*Runtime, error) {
 	if o.Now == nil {
 		o.Now = time.Now
 	}
-	return &Runtime{o: o, holds: map[string]*hold{}, orphans: map[string]*hold{}, changed: make(chan struct{}),
+	return &Runtime{o: o, holds: map[string]*hold{}, orphans: map[string]*hold{}, asked: map[string]time.Time{}, changed: make(chan struct{}),
 		kick: make(chan struct{}, 1), pull: make(chan struct{}, 1),
 		observe: 15 * time.Second, renew: 20 * time.Second, lease: time.Minute}, nil
 }
@@ -206,7 +230,7 @@ func (r *Runtime) client() Client {
 }
 
 // State is the one word that says whether this Runtime hands out work:
-// active, paused, draining, disabled, disconnected or starting.
+// active, paused, draining, disabled, disconnected, unreachable or starting.
 func (r *Runtime) State() string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -221,6 +245,8 @@ func (r *Runtime) state() string {
 		return "disconnected"
 	case !r.registered:
 		return "starting"
+	case r.silent:
+		return "unreachable"
 	case r.desired.State == "DRAINING":
 		return "draining"
 	case r.desired.State == "PAUSED":
@@ -323,7 +349,9 @@ func (r *Runtime) step(ctx context.Context) bool {
 			go r.send(ctx, h)
 		}
 	}
-	return r.draining && (busy == 0 || !now.Before(r.drainUntil))
+	// A claim under way may still become a task in hand. The drain waits
+	// for its outcome as it waits for a task.
+	return r.draining && (busy == 0 && !r.taking || !now.Before(r.drainUntil))
 }
 
 // ack tells the broker that a dispatch is finished with, and waits for the
@@ -403,8 +431,11 @@ func (r *Runtime) renewHold(ctx context.Context, h *hold) {
 		r.mu.Unlock()
 	}()
 	id := newID("n")
+	// A repeat of this request is answered with what its first accepted
+	// send was granted. The Controller counted that lease from no earlier
+	// than the first send, so the first send bounds it from below.
+	sent := r.o.Now()
 	for ctx.Err() == nil {
-		sent := r.o.Now()
 		err := r.client().Call(ctx, "renew", id, map[string]string{"task": h.d.TaskID}, map[string]any{"attemptId": h.attempt, "epoch": h.epoch}, nil)
 		r.mu.Lock()
 		switch {
@@ -477,8 +508,14 @@ func (r *Runtime) send(ctx context.Context, h *hold) {
 	if s.Trace != "" {
 		msg.Header.Set("traceparent", s.Trace)
 	}
+	if s.State != "" {
+		msg.Header.Set("tracestate", s.State)
+	}
 	// The attempt ID is the deduplication ID, as it is on the legacy path.
 	_, err = r.o.JS.PublishMsg(ctx, msg, jetstream.WithMsgID(s.ID))
+	if err == nil && r.o.Duplicate {
+		_, err = r.o.JS.PublishMsg(ctx, msg, jetstream.WithMsgID(s.ID))
+	}
 }
 
 // control registers, syncs and reports, one request at a time.
@@ -499,6 +536,7 @@ func (r *Runtime) control(ctx context.Context) {
 		r.mu.Lock()
 		registered, tried, refused, due := r.registered, r.tried, r.refused, now.Sub(r.observed) >= r.observe
 		drain := r.draining && !r.drainTold
+		kicked = kicked || r.silent
 		r.mu.Unlock()
 		switch {
 		case !registered:
@@ -550,13 +588,15 @@ func (r *Runtime) register(ctx context.Context) {
 		r.refused, r.bootID = "INVALID_REPLY", ""
 		return
 	}
+	// Claims of the older session are repeated under another request ID.
+	clear(r.asked)
 	// A new session cannot renew what an older one claimed.
 	for _, h := range r.holds {
 		if h.state == running {
 			r.lose(h, "lease_lost")
 		}
 	}
-	r.session, r.registered, r.refused, r.bootID = out.Session, true, "", ""
+	r.session, r.registered, r.silent, r.refused, r.bootID = out.Session, true, false, "", ""
 	r.desired, r.observed = out.Desired, r.o.Now()
 	r.observe, r.lease, r.renew = time.Duration(out.Observe)*time.Second, time.Duration(out.Lease)*time.Second, time.Duration(out.Renew)*time.Second
 	if r.o.Renew > 0 && r.o.Renew < r.lease {
@@ -574,8 +614,8 @@ func (r *Runtime) answered(err error, d Desired) {
 	defer r.mu.Unlock()
 	switch {
 	case err == nil:
-		if d != r.desired {
-			r.desired = d
+		if d != r.desired || r.silent {
+			r.desired, r.silent = d, false
 			r.notify()
 		}
 		r.observed = r.o.Now()
@@ -690,7 +730,15 @@ func (r *Runtime) Next(ctx context.Context, wait time.Duration) (*Task, string) 
 			return nil, state
 		}
 		first = false
+		r.mu.Lock()
+		r.taking = true
+		r.mu.Unlock()
 		t, again := r.take(ctx, left)
+		// A claim that was granted is in holds before taking is cleared,
+		// so a drain never sees neither.
+		r.mu.Lock()
+		r.taking = false
+		r.mu.Unlock()
 		<-r.pull
 		if t != nil {
 			return t, "active"
@@ -763,7 +811,7 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 		return nil, left > 0
 	}
 	d, ok := r.o.accepts(msg.Subject(), msg.Headers().Get("Nats-Msg-Id"), msg.Data())
-	if !ok {
+	if !ok || r.o.Accept != nil && !r.o.Accept(d.Capability, d.Input) {
 		_ = msg.Term()
 		return nil, true
 	}
@@ -790,13 +838,37 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 		Expires  time.Time `json:"expiresAt"`
 		Deadline time.Time `json:"deadline"`
 	}
-	sent := r.o.Now()
-	for try := 0; ; try++ {
+	r.mu.Lock()
+	if r.state() != "active" {
+		// A drain or a pause began while the pull waited. Nothing was
+		// asked of the Controller, so the dispatch goes back as it came.
+		r.mu.Unlock()
+		_ = msg.Nak()
+		return nil, false
+	}
+	// The lease counts from the first send of this request, also when the
+	// grant arrives with a later send or after a redelivery: the Controller
+	// answers a repeat with the lease it granted the first time.
+	sent, repeat := r.asked[id]
+	if !repeat {
 		sent = r.o.Now()
+		r.asked[id] = sent
+	}
+	r.mu.Unlock()
+	for try := 0; ; try++ {
 		err = c1.Call(ctx, "claim", id, map[string]string{"task": d.TaskID}, map[string]any{"dispatch": d.DispatchID}, &out)
 		if err == nil || !transient(err) || try == 2 || ctx.Err() != nil {
 			break
 		}
+	}
+	switch Code(err) {
+	case "STALE_LEASE", "HIDDEN_RESOURCE", "KEY_REUSED", "RUNTIME_PAUSED", "RUNTIME_UNOBSERVED", "RUNTIME_FULL", "RUNTIME_DISABLED":
+		// The Controller decided this request and granted nothing: it
+		// answers a repeat of a granted request with the grant, whatever
+		// the state is by then. A later grant counts from its own send.
+		r.mu.Lock()
+		delete(r.asked, id)
+		r.mu.Unlock()
 	}
 	switch code := Code(err); {
 	case err == nil:
@@ -811,14 +883,26 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 	default:
 		// Unknown outcome or a state change. Another delivery repeats it.
 		_ = msg.NakWithDelay(time.Second)
-		if code == "SESSION_CLOSED" || code == "ACCESS_DENIED" {
+		if code == "SESSION_CLOSED" || code == "ACCESS_DENIED" || (code == "" || code == "UNAVAILABLE") && ctx.Err() == nil {
 			r.mu.Lock()
-			r.registered = false
+			if code == "" || code == "UNAVAILABLE" {
+				// No Controller answered, or the one that did cannot
+				// decide: a retired host, for example. Pulling on would
+				// only delay the dispatch for a Runtime whose Controller
+				// does answer, so this one waits for the next good sync.
+				r.silent = true
+			} else {
+				r.registered = false
+			}
 			r.notify()
 			r.mu.Unlock()
 		}
 		r.poke()
 		return nil, code == "RUNTIME_UNOBSERVED" && sleep(ctx, nil, r.o.Tick)
+	}
+	if r.o.Claimed != nil && !r.o.Claimed(ctx) {
+		_ = msg.NakWithDelay(time.Second)
+		return nil, false
 	}
 	// The lease is the authority from here on. A lost lease is dispatched
 	// again by the kernel, so the broker's copy is finished.
@@ -827,7 +911,15 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 	if out.Attempt == "" || out.Epoch < 1 || limit <= 0 || limit > r.lease {
 		return nil, true
 	}
-	h := &hold{id: newID("t"), d: d, trace: msg.Headers().Get("traceparent"), attempt: out.Attempt, epoch: out.Epoch,
+	if !r.o.Now().Before(sent.Add(limit)) {
+		// The grant may be as old as the first send, and by that count
+		// the task's time is over. The kernel dispatches it again.
+		return nil, true
+	}
+	r.mu.Lock()
+	delete(r.asked, id)
+	r.mu.Unlock()
+	h := &hold{id: newID("t"), d: d, trace: msg.Headers().Get("traceparent"), tracing: msg.Headers().Get("tracestate"), attempt: out.Attempt, epoch: out.Epoch,
 		claimed: sent, renewed: sent, expires: sent.Add(r.lease), deadline: sent.Add(limit), sent: make(chan struct{})}
 	r.mu.Lock()
 	r.holds[h.id] = h
@@ -886,7 +978,13 @@ func (r *Runtime) finish(ctx context.Context, id, status string, payload map[str
 			return false, ErrLimit
 		}
 		// Stored before it is sent, so that a restart cannot lose it.
-		if err = r.o.Spool.Put(Stored{ID: h.attempt, Subject: "evt.v1." + d.Tenant + "." + d.Pool + ".result", Data: data, Trace: h.trace, Expires: h.expires}); err != nil {
+		trace, tracing := h.trace, h.tracing
+		if r.o.Trace != nil {
+			if own, state := r.o.Trace(ctx); own != "" {
+				trace, tracing = own, state
+			}
+		}
+		if err = r.o.Spool.Put(Stored{ID: h.attempt, Subject: "evt.v1." + d.Tenant + "." + d.Pool + ".result", Data: data, Trace: trace, State: tracing, Expires: h.expires}); err != nil {
 			r.mu.Unlock()
 			return false, ErrSpool
 		}
@@ -905,6 +1003,35 @@ func (r *Runtime) finish(ctx context.Context, id, status string, payload map[str
 	case <-ctx.Done():
 	}
 	return false, nil
+}
+
+// Held is what an embedded host may know about a task in hand. The local
+// interface of a sidecar does not serve it.
+type Held struct {
+	AttemptID               string
+	Epoch                   int
+	Traceparent, Tracestate string
+}
+
+// Held returns the lease of a task that is still running.
+func (r *Runtime) Held(id string) (Held, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	h := r.holds[id]
+	if h == nil || h.state != running {
+		return Held{}, false
+	}
+	return Held{AttemptID: h.attempt, Epoch: h.epoch, Traceparent: h.trace, Tracestate: h.tracing}, true
+}
+
+// Abandon gives up a running task without a result. The Runtime stops
+// renewing it, and the Controller dispatches it again when the lease ends.
+func (r *Runtime) Abandon(id string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if h := r.holds[id]; h != nil && h.state == running {
+		r.lose(h, "abandoned")
+	}
 }
 
 // Heartbeat records that the worker is alive on a task. cancelled tells the

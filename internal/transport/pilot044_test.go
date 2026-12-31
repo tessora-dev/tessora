@@ -102,6 +102,8 @@ func setupWorker044(t *testing.T, tenant string, split int, launch func(*testing
 	api := httptest.NewServer(mux)
 	t.Cleanup(api.Close)
 	p.endpoint = api.URL + "/v1/namespaces/lab/"
+	_, err := RuntimeService{NC: b.JS.Conn(), DB: l.db, Service: b.Service, Workers: b.Workers}.Start(t.Context())
+	check(t, err)
 	launch(t, access044{tenant, api.URL, token, server.url, server.worker})
 	_, leaf := l.nested039()
 	p.src, p.dst = l.upgradePair(map040(leaf))
@@ -524,7 +526,7 @@ func TestWorker044(t *testing.T) {
 	check(t, e)
 	w := sdk.Worker{JS: js, Tenant: a.Tenant, Namespace: "lab", Pool: "echo", API: a.API, Session: a.Token, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 	if os.Getenv("EXIT_AFTER_CLAIM_046") == "1" {
-		w.Client = &http.Client{Transport: exitOnClaim046{}}
+		w.Claimed = exitOnClaim046
 	}
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()

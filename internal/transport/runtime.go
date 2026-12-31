@@ -43,13 +43,49 @@ func (s RuntimeService) Start(ctx context.Context) (*nats.Subscription, error) {
 			defer func() { <-slots }()
 			c, cancel := context.WithTimeout(ctx, 10*time.Second)
 			defer cancel()
-			s.serve(c, m.Subject, m.Data)
+			s.Serve(c, m.Subject, m.Data)
 		}()
 	})
 	if err != nil {
 		return nil, err
 	}
 	return sub, s.NC.Flush()
+}
+
+// Run listens for as long as ready says that this host may answer, and
+// until ctx ends. A host that is not ready leaves the queue group, so that
+// its share of the requests goes to a peer that is. A Runtime whose claim
+// nobody answers stops pulling work until somebody does.
+func (s RuntimeService) Run(ctx context.Context, ready func(context.Context) bool) error {
+	var sub *nats.Subscription
+	defer func() {
+		if sub != nil {
+			_ = sub.Unsubscribe()
+		}
+	}()
+	for {
+		ok := ready == nil
+		if !ok {
+			c, cancel := context.WithTimeout(ctx, 2*time.Second)
+			ok = ready(c)
+			cancel()
+		}
+		switch {
+		case ok && sub == nil:
+			if started, err := s.Start(ctx); err == nil {
+				sub = started
+			}
+		case !ok && sub != nil:
+			// Requests already taken are still answered.
+			_ = sub.Unsubscribe()
+			sub = nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 // Hint tells every Runtime of a pool that its desired state changed. It is a
@@ -72,9 +108,11 @@ func (s RuntimeService) now() time.Time {
 	return time.Now()
 }
 
-// serve answers on the reply subject computed from the request's own subject
-// and never on a subject that the message names.
-func (s RuntimeService) serve(ctx context.Context, subject string, data []byte) {
+// Serve answers one request on the reply subject computed from the
+// request's own subject, and never on a subject that the message names.
+// Start calls it for every request. A host that routes requests itself
+// calls it directly.
+func (s RuntimeService) Serve(ctx context.Context, subject string, data []byte) {
 	r, a, refusal := runtime.Decode(subject, data, s.now())
 	if !a.Valid() || r.RequestID == "" {
 		return

@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/internal/packrunner"
+	"example.com/tessora/internal/runtime"
 	"example.com/tessora/internal/workload"
 	sdk "example.com/tessora/sdk/go"
 	"example.com/tessora/sdk/go/pack"
@@ -122,9 +124,12 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	w := sdk.Worker{JS: js, Tenant: tenant, Namespace: ns, Session: token, API: api, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 500, MemoryMiB: 64, Slots: 1}}}
-	probeWorker := w
-	active := func(c context.Context) bool {
-		return time.Now().Unix() < v.Permit().Expires && probeWorker.ControlReady(c)
+	// The embedded Runtime is ready while it is registered with a
+	// Controller that answers. It exists once the task is bound.
+	var rt atomic.Pointer[runtime.Runtime]
+	active := func(context.Context) bool {
+		r := rt.Load()
+		return time.Now().Unix() < v.Permit().Expires && r != nil && r.Ready() && r.State() != "unreachable"
 	}
 	fn, err := packrunner.Handler(v, args[1], active)
 	if err != nil {
@@ -134,5 +139,11 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	return w.RunWhenReady(ctx, active)
+	embedded, err := w.NewRuntime()
+	if err != nil {
+		return err
+	}
+	rt.Store(embedded)
+	permitted := func(context.Context) bool { return time.Now().Unix() < v.Permit().Expires }
+	return w.RunOn(ctx, embedded, permitted)
 }

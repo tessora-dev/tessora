@@ -327,23 +327,29 @@ func main() {
 	}
 	routes.Handle("/metrics", health.metrics(queue))
 	routes.HandleFunc("/live", func(http.ResponseWriter, *http.Request) {})
-	routes.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
-		c, cancel := context.WithTimeout(r.Context(), time.Second)
+	ready := func(parent context.Context) bool {
+		c, cancel := context.WithTimeout(parent, time.Second)
 		defer cancel()
-		if _, e := pool.Exec(c, "SELECT h.traceparent,c.generation,t.restart_pending FROM wf.history h,wf.sweep_retry,wf.children c,wf.timers t LIMIT 0"); e != nil || !nc.IsConnected() || db.CheckPack(c, service) != nil {
-			w.WriteHeader(503)
-			return
+		if _, e := pool.Exec(c, "SELECT h.traceparent,c.generation,t.restart_pending FROM wf.history h,wf.sweep_retry,wf.children c,wf.timers t,wf.runtime_desired,wf.runtime_session LIMIT 0"); e != nil || !nc.IsConnected() || db.CheckPack(c, service) != nil {
+			return false
 		}
 		// A secondary outage must not block the primary. Backlogged
 		// workers still need readiness to drain already published work.
 		if os.Getenv("TESSORA_SCHEDULER_DISTRIBUTED") == "1" && (len(health.slots) == 0 || !health.slots[0].healthy(time.Now())) {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
+			return false
 		}
-		if db.CheckBinding(c, service, "scheduler") != nil || db.CheckReviewPolicy(c, service) != nil || !b.Ready(c) {
+		return db.CheckBinding(c, service, "scheduler") == nil && db.CheckReviewPolicy(c, service) == nil && b.Ready(c)
+	}
+	routes.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
+		if !ready(r.Context()) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 		}
 	})
+	// The worker Runtime protocol of ADR 005. A host that is not ready, a
+	// retired one for example, leaves its pools' requests to its peers.
+	go func() {
+		_ = transport.RuntimeService{NC: nc, DB: db, Service: service, Workers: b.Workers}.Run(ctx, ready)
+	}()
 	server := http.Server{Addr: "127.0.0.1:" + port, Handler: routes, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 	log.Printf("lab scheduler listening on %s", server.Addr)
 	log.Fatal(server.ListenAndServe())

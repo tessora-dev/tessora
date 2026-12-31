@@ -7,8 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -17,6 +15,7 @@ import (
 	"time"
 
 	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/runtime"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
 	"example.com/tessora/internal/workload"
@@ -57,7 +56,7 @@ func runWorker() {
 	js := connect(c.Bus, "echo", c.Echo)
 	defer js.Conn().Close()
 	w := sdk.Worker{JS: js, API: c.API, Session: c.Session, Tenant: "acme", Namespace: "lab", Pool: "echo", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}}
-	require(errors.Is(w.RunWhenReady(ctx, w.ControlReady), context.Canceled), "worker stopped unexpectedly")
+	require(errors.Is(w.Run(ctx), context.Canceled), "worker stopped unexpectedly")
 	if strings.Contains(c.Bus, ",") {
 		require(survived(js.Conn()), "worker failed to move")
 		fmt.Fprintf(os.Stderr, "worker pid=%d js3 -> %s reconnects=%d\n", os.Getpid(), js.Conn().ConnectedServerName(), js.Conn().Stats().Reconnects)
@@ -70,7 +69,6 @@ func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64
 func dispatchUntil(ctx context.Context, b transport.Broker, c config, epoch uint64, cut func(int)) error {
 	token := rand.Text()
 	var denied, claims atomic.Int32
-	var firstProbe atomic.Bool
 	current := b.DB
 	if c.Phase == "claim-race" {
 		active, err := b.DB.PackCatalog.Load(next)
@@ -78,43 +76,60 @@ func dispatchUntil(ctx context.Context, b transport.Broker, c config, epoch uint
 			return err
 		}
 		current.Pack = active
-		firstProbe.Store(true)
 	}
-	handler := transport.Handler(b.DB, map[string]store.Principal{token: b.Workers["echo"]})
-	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if c.Phase == "claim-race" && strings.HasSuffix(r.URL.Path, "/claim") {
-			rec := httptest.NewRecorder()
-			handler.ServeHTTP(rec, r)
-			if rec.Code == http.StatusServiceUnavailable && rec.Header().Get("Retry-After") != "" {
-				claims.Add(1)
-			}
-			for k, v := range rec.Header() {
-				w.Header()[k] = v
-			}
-			w.WriteHeader(rec.Code)
-			_, _ = w.Write(rec.Body.Bytes())
-			return
-		}
-		if r.URL.Path != "/ready" {
-			handler.ServeHTTP(w, r)
-			return
-		}
-		// Route one probe to the active reader, then the claim to the retired one.
-		reader := b.DB
-		if firstProbe.Swap(false) {
-			reader = current
-		}
-		if err := reader.CheckPack(r.Context(), b.Service); err != nil {
+	// The worker reaches its host over the Runtime protocol alone. The host
+	// answers while its Pack reader is current, as cmd/server does.
+	probe := func(c context.Context) bool {
+		if err := b.DB.CheckPack(c, b.Service); err != nil {
 			if errors.Is(err, kernel.ErrConflict) {
 				denied.Add(1)
 			}
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
+			return false
 		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer api.Close()
-	body, err := json.Marshal(workerConfig{c.Bus, c.Echo, api.URL, token})
+		return true
+	}
+	retired := transport.RuntimeService{NC: b.JS.Conn(), DB: b.DB, Service: b.Service, Workers: b.Workers}
+	serving, stop := context.WithCancel(ctx)
+	defer stop()
+	if c.Phase == "claim-race" {
+		// Two hosts share the queue group. The active one registers the
+		// worker, and the worker's claim reaches the retired one.
+		active := retired
+		active.DB = current
+		requests, err := b.JS.Conn().Subscribe(runtime.Requests(b.Service.Tenant, b.Service.Namespace), func(m *nats.Msg) {
+			host := active
+			if strings.HasSuffix(m.Subject, ".rpc.claim") {
+				host = retired
+			}
+			go host.Serve(serving, m.Subject, m.Data)
+		})
+		if err != nil {
+			return err
+		}
+		defer requests.Unsubscribe()
+		replies, err := b.JS.Conn().Subscribe(strings.Replace(runtime.Requests(b.Service.Tenant, b.Service.Namespace), ".rpc.", ".reply.", 1), func(m *nats.Msg) {
+			var reply struct {
+				Status int
+				Body   struct{ Code string }
+			}
+			if json.Unmarshal(m.Data, &reply) == nil && reply.Status == 503 && reply.Body.Code == "UNAVAILABLE" {
+				claims.Add(1)
+			}
+		})
+		if err != nil {
+			return err
+		}
+		defer replies.Unsubscribe()
+		go func() {
+			for serving.Err() == nil {
+				probe(serving)
+				time.Sleep(200 * time.Millisecond)
+			}
+		}()
+	} else {
+		go func() { _ = retired.Run(serving, probe) }()
+	}
+	body, err := json.Marshal(workerConfig{c.Bus, c.Echo, "", token})
 	if err != nil {
 		return err
 	}
@@ -159,7 +174,7 @@ func dispatchUntil(ctx context.Context, b transport.Broker, c config, epoch uint
 			status = time.Now()
 		}
 		if c.Phase == "blocked-pull" || c.Phase == "claim-race" {
-			if denied.Load() < 2 {
+			if denied.Load() < 2 || c.Phase == "claim-race" && claims.Load() == 0 {
 				time.Sleep(100 * time.Millisecond)
 				continue
 			}
@@ -172,8 +187,11 @@ func dispatchUntil(ctx context.Context, b transport.Broker, c config, epoch uint
 				return err
 			}
 			if c.Phase == "claim-race" {
-				if claims.Load() != 1 || info.Delivered.Consumer != 2 || info.NumAckPending != 1 || d.State.Msgs != 1 || r.State.Msgs != 1 {
-					return errors.New("expected one retryable 503 and one unacknowledged dispatch")
+				// The Runtime repeats a claim that got 503 up to three
+				// times, then waits for a good sync before it pulls again.
+				// However often it tries, the retired host grants nothing.
+				if info.Delivered.Consumer < 2 || info.NumAckPending+int(info.NumPending) != 1 || d.State.Msgs != 1 || r.State.Msgs != 1 {
+					return errors.New("expected a retryable 503 and one unacknowledged dispatch")
 				}
 				fmt.Println("claim 503 after readiness, dispatch outstanding")
 			} else if info.NumPending != 1 || info.NumAckPending != 0 || info.Delivered.Consumer != 1 {

@@ -138,7 +138,7 @@ func (s *refusing) Put(Stored) error {
 
 // clock is a Runtime without a broker. Nothing in these tests sends.
 func clock(now *time.Time) *Runtime {
-	return &Runtime{o: Options{Now: func() time.Time { return *now }, Spool: &refusing{}, Tick: time.Second}, holds: map[string]*hold{}, orphans: map[string]*hold{},
+	return &Runtime{o: Options{Now: func() time.Time { return *now }, Spool: &refusing{}, Tick: time.Second}, holds: map[string]*hold{}, orphans: map[string]*hold{}, asked: map[string]time.Time{},
 		changed: make(chan struct{}), renew: 20 * time.Second, lease: time.Minute}
 }
 
@@ -225,5 +225,34 @@ func TestLeaseEnds(t *testing.T) {
 	}
 	if cancelled, reason := r.Heartbeat("alive"); !cancelled || reason != "lease_lost" {
 		t.Fatal(cancelled, reason)
+	}
+}
+
+// An embedded host reads the lease of a task in hand, and may give a task up
+// without a result. Neither is served to a sidecar's worker.
+func TestEmbeddedHost(t *testing.T) {
+	now := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
+	r := clock(&now)
+	r.holds["a"] = &hold{id: "a", attempt: "ATTEMPT", epoch: 2, trace: "00-trace", tracing: "vendor=1", d: dispatch{TaskID: "T"},
+		expires: now.Add(time.Minute), deadline: now.Add(45 * time.Second), sent: make(chan struct{})}
+	if h, ok := r.Held("a"); !ok || h != (Held{AttemptID: "ATTEMPT", Epoch: 2, Traceparent: "00-trace", Tracestate: "vendor=1"}) {
+		t.Fatal(h, ok)
+	}
+	if _, ok := r.Held("unknown"); ok {
+		t.Fatal("a lease for an unknown task")
+	}
+	r.Abandon("unknown")
+	r.Abandon("a")
+	if _, ok := r.Held("a"); ok {
+		t.Fatal("an abandoned task still has a lease to show")
+	}
+	if cancelled, reason := r.Heartbeat("a"); !cancelled || reason != "abandoned" {
+		t.Fatal(cancelled, reason)
+	}
+	if _, err := r.Complete(context.Background(), "a", map[string]any{}); !errors.Is(err, ErrTaskLost) {
+		t.Fatal("a result for an abandoned task: ", err)
+	}
+	if r.busy() != 0 {
+		t.Fatal("an abandoned task holds a slot")
 	}
 }

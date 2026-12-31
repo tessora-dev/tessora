@@ -29,7 +29,7 @@ func TestIndependentPack(t *testing.T) {
 	if os.Getenv("TESSORA_TEST_DATABASE") == "" {
 		t.Skip("requires ephemeral PostgreSQL")
 	}
-	l := &lab{t: t, scope: store.Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "kernel"}, sessions: map[string]store.Session{}}
+	l := &lab{t: t, scope: store.Principal{Tenant: "acme", Namespace: "n" + strings.ToLower(rand.Text()), Actor: "kernel"}, sessions: map[string]store.Session{}}
 	var err error
 	l.admin, err = pgxpool.New(t.Context(), os.Getenv("TESSORA_TEST_ADMIN"))
 	check(t, err)
@@ -164,6 +164,7 @@ func TestIndependentPack(t *testing.T) {
 		}
 		api := httptest.NewServer(Handler(db, map[string]store.Principal{token: worker}))
 		defer api.Close()
+		serveRuntime(t, b)
 		check(t, b.Relay(ctx, nil))
 		cmd := exec.CommandContext(ctx, filepath.Join(root, "inspection"), mode)
 		cmd.Dir = root
@@ -257,8 +258,8 @@ func packBroker(t *testing.T, dir, pool, token string) string {
  authorization { users: [
  {user: sched, password: "%[2]s"}
  {user: %[3]s, password: "%[4]s", permissions: {
- publish: ["$JS.API.CONSUMER.INFO.WORK.work-acme-%[3]s","$JS.API.CONSUMER.MSG.NEXT.WORK.work-acme-%[3]s","$JS.ACK.WORK.work-acme-%[3]s.>","evt.v1.acme.%[3]s.result"]
- subscribe: ["_INBOX.%[3]s.>"]
+ publish: ["$JS.API.CONSUMER.INFO.WORK.work-acme-%[3]s","$JS.API.CONSUMER.MSG.NEXT.WORK.work-acme-%[3]s","$JS.ACK.WORK.work-acme-%[3]s.>","evt.v1.acme.%[3]s.result","ts.v1.acme.*.runtime.%[3]s.*.*.rpc.*"]
+ subscribe: ["_INBOX.%[3]s.>","ts.v1.acme.*.runtime.%[3]s.*.*.reply.*","ts.v1.acme.*.runtime.%[3]s.desired"]
  }}
  ]}
  `, addr, secret, pool, token)

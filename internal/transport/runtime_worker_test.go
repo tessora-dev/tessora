@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
@@ -729,5 +730,231 @@ done
 	}
 	if strings.Contains(logged(), "hello") {
 		t.Fatal("the sidecar logged a payload")
+	}
+}
+
+// host answers Runtime requests as a Controller does, and lets a test lose
+// the replies to an operation or hold an operation back.
+type host struct {
+	mu    sync.Mutex
+	lose  map[string]int
+	seen  map[string][]time.Time
+	hold  map[string]chan struct{}
+	done  map[string]int
+	clock func() time.Time
+}
+
+func (l *runtimeLab) host(clock func() time.Time) *host {
+	l.t.Helper()
+	nc, err := nats.Connect(l.url)
+	check(l.t, err)
+	l.t.Cleanup(nc.Close)
+	gone, err := nats.Connect(l.url)
+	check(l.t, err)
+	gone.Close()
+	// The Controller's clock is the Runtime's, as the protocol requires.
+	// Leases are counted by the database, whose clock no test moves.
+	answers := RuntimeService{NC: nc, DB: l.b.DB, Service: l.b.Service, Workers: l.b.Workers, Now: clock}
+	// The same Controller on a connection that is gone: it decides and
+	// records, and its reply never arrives.
+	silent := answers
+	silent.NC = gone
+	h := &host{lose: map[string]int{}, seen: map[string][]time.Time{}, hold: map[string]chan struct{}{}, done: map[string]int{}, clock: clock}
+	sub, err := nc.Subscribe(runtime.Requests(l.b.Service.Tenant, "lab"), func(m *nats.Msg) {
+		op := m.Subject[strings.LastIndex(m.Subject, ".")+1:]
+		h.mu.Lock()
+		h.seen[op] = append(h.seen[op], h.clock())
+		s, wait := answers, h.hold[op]
+		if h.lose[op] > 0 {
+			h.lose[op]--
+			s = silent
+		}
+		h.mu.Unlock()
+		go func() {
+			if wait != nil {
+				select {
+				case <-wait:
+				case <-l.ctx.Done():
+				}
+			}
+			s.Serve(l.ctx, m.Subject, m.Data)
+			h.mu.Lock()
+			h.done[op]++
+			h.mu.Unlock()
+		}()
+	})
+	check(l.t, err)
+	l.t.Cleanup(func() { _ = sub.Unsubscribe() })
+	return h
+}
+
+func (h *host) set(change func()) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	change()
+}
+
+func (h *host) count(of map[string]int, op string) int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return of[op]
+}
+
+// The Controller answers a repeated request with what it granted the first
+// time. A Runtime that lost the first reply counts the lease from its first
+// send, so that it never believes in a lease the Controller has ended.
+func TestRuntimeRepeatKeepsLeaseBoundary(t *testing.T) {
+	l := newRuntimeLab(t)
+	b := l.b
+	var mu sync.Mutex
+	var ahead time.Duration
+	clock := func() time.Time {
+		mu.Lock()
+		defer mu.Unlock()
+		return time.Now().Add(ahead)
+	}
+	h := l.host(clock)
+	l.results()
+	// No renewal comes due by itself. The test moves the Runtime's clock.
+	rt := l.runtime("length", "pod-a", l.url, func(o *runtime.Options) { o.Now, o.Renew = clock, 20*time.Second })
+	l.active(rt)
+
+	// Claim. The Controller grants the first send and all three replies of
+	// the first delivery are lost. The dispatch comes again, and the repeat
+	// reads the lease that is seconds old by then.
+	h.set(func() { h.lose["claim"] = 3 })
+	l.start()
+	var task *runtime.Task
+	// With no answer the Runtime stops pulling until a sync succeeds.
+	l.until("the repeated claim", func() bool {
+		task, _ = rt.Next(l.ctx, time.Second)
+		return task != nil
+	})
+	h.mu.Lock()
+	sends := len(h.seen["claim"])
+	h.mu.Unlock()
+	if sends != 4 {
+		t.Fatal("sends of the claim: ", sends)
+	}
+	lease := func() (expires time.Time) {
+		check(t, pgx.BeginFunc(l.ctx, b.DB.Pool, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(l.ctx, "SELECT set_config('wf.tenant',$1,true),set_config('wf.ns','lab',true)", b.Service.Tenant); err != nil {
+				return err
+			}
+			return tx.QueryRow(l.ctx, "SELECT expires_at FROM wf.attempts WHERE task_id=$1 AND epoch=1", task.Context.TaskID).Scan(&expires)
+		}))
+		return expires
+	}
+	expires := lease()
+	// The Controller stops a silent task 15 seconds before its lease ends.
+	if limit := expires.Add(-15 * time.Second); task.Deadline.After(limit) {
+		t.Fatal("the Runtime's deadline is ", task.Deadline.Sub(limit), " past the Controller's")
+	}
+	if m := rt.Metadata(); len(m.Tasks) != 1 || m.Tasks[0].ClaimedAt.After(expires.Add(-store.LeaseTime)) {
+		t.Fatal("the claim counts from a later send than the first: ", m.Tasks)
+	}
+
+	// Renew. Two replies are lost, each after the Controller renewed.
+	h.set(func() { h.lose["renew"] = 2 })
+	mu.Lock()
+	ahead = 25 * time.Second
+	mu.Unlock()
+	l.until("the renewal's third send", func() bool { return h.count(h.done, "renew") == 3 })
+	h.mu.Lock()
+	first := h.seen["renew"][0]
+	h.mu.Unlock()
+	time.Sleep(300 * time.Millisecond)
+	if cancelled, reason := rt.Heartbeat(task.ID); cancelled || !lease().After(expires) {
+		t.Fatal("the renewal was not granted: ", cancelled, reason)
+	}
+	// One second past the lease that the first send was granted. Counted
+	// from the third send it would have four more seconds.
+	mu.Lock()
+	ahead = time.Until(first.Add(store.LeaseTime + time.Second))
+	mu.Unlock()
+	lost := false
+	for end := time.Now().Add(2 * time.Second); !lost && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		lost, _ = rt.Heartbeat(task.ID)
+	}
+	if !lost {
+		t.Fatal("the Runtime kept a lease past the one its first send was granted")
+	}
+}
+
+// A drain that begins while a claim is under way waits for the claim's
+// outcome, and a dispatch that arrives after the drain began is not claimed.
+func TestRuntimeDrainCoversClaim(t *testing.T) {
+	l := newRuntimeLab(t)
+	h := l.host(time.Now)
+	l.results()
+	long := func(o *runtime.Options) { o.DrainTime = 20 * time.Second }
+	rt := l.runtime("length", "pod-a", l.url, long)
+	l.active(rt)
+	release, claimed := make(chan struct{}), make(chan struct{})
+	// The claim is held back, and the drain's own request behind it, so
+	// that the Controller grants the claim before it hears of the drain.
+	h.set(func() { h.hold["claim"], h.hold["drain"] = release, claimed })
+	run := l.start()
+	got := make(chan *runtime.Task, 1)
+	go func() {
+		task, _ := rt.Next(l.ctx, 15*time.Second)
+		got <- task
+	}()
+	l.until("the claim", func() bool { h.mu.Lock(); defer h.mu.Unlock(); return len(h.seen["claim"]) == 1 })
+	rt.Drain()
+	select {
+	case err := <-rt.done:
+		t.Fatal("the drain ended while a claim was under way: ", err)
+	case <-time.After(500 * time.Millisecond):
+	}
+	close(release)
+	task := <-got
+	if task == nil {
+		t.Fatal("the granted claim was not handed out")
+	}
+	l.until("the claim's reply", func() bool { return h.count(h.done, "claim") == 1 })
+	close(claimed)
+	select {
+	case err := <-rt.done:
+		t.Fatal("the drain ended with a task in hand: ", err)
+	case <-time.After(300 * time.Millisecond):
+	}
+	if delivered, err := rt.Complete(l.ctx, task.ID, map[string]any{"length": 5}); err != nil || !delivered {
+		t.Fatal(delivered, err)
+	}
+	select {
+	case err := <-rt.done:
+		check(t, err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the drain did not end with nothing in hand")
+	}
+	l.until("the result", l.count("outputs WHERE task_id=$1 AND epoch=1", task.Context.TaskID))
+
+	// A Runtime that waits for work when the drain begins claims nothing
+	// that arrives afterwards. The dispatch stays for another Runtime.
+	h.set(func() { h.hold = map[string]chan struct{}{} })
+	spare := l.runtime("echo", "pod-b", l.url, nil)
+	l.active(spare)
+	other := l.take(spare)
+	if delivered, err := spare.Complete(l.ctx, other.ID, map[string]any{"text": "hello"}); err != nil || !delivered {
+		t.Fatal(delivered, err)
+	}
+	l.until("the first run to complete", l.count("runs WHERE id=$1 AND state='COMPLETED'", run.ID))
+	echo := l.runtime("echo", "pod-a", l.url, long)
+	l.active(echo)
+	go func() {
+		task, _ := echo.Next(l.ctx, 15*time.Second)
+		got <- task
+	}()
+	time.Sleep(200 * time.Millisecond)
+	echo.Drain()
+	before := h.count(h.done, "claim")
+	run = l.start()
+	if task = <-got; task != nil {
+		t.Fatal("a draining Runtime handed out new work: ", task)
+	}
+	other = l.take(spare)
+	if n := h.count(h.done, "claim") - before; other.Context.ExecutionID != run.ID || other.Context.Attempt != 1 || n != 1 {
+		t.Fatal("the dispatch was claimed before it reached the other Runtime: ", other.Context, n)
 	}
 }

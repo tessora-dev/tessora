@@ -123,8 +123,8 @@ authorization {{
  users: [
   {{user: "control", password: "{control}"}},
   {{user: "echo", password: "{echo}", permissions: {{
-    publish: ["$JS.API.CONSUMER.INFO.WORK.work-acme-echo","$JS.API.CONSUMER.MSG.NEXT.WORK.work-acme-echo","$JS.ACK.WORK.work-acme-echo.>","evt.v1.acme.echo.result"]
-    subscribe: ["_INBOX.echo.>"]
+    publish: ["$JS.API.CONSUMER.INFO.WORK.work-acme-echo","$JS.API.CONSUMER.MSG.NEXT.WORK.work-acme-echo","$JS.ACK.WORK.work-acme-echo.>","evt.v1.acme.echo.result","ts.v1.acme.lab.runtime.echo.*.*.rpc.*"]
+    subscribe: ["_INBOX.echo.>","ts.v1.acme.lab.runtime.echo.*.*.reply.*","ts.v1.acme.lab.runtime.echo.desired"]
   }}}}
  ]
 }}

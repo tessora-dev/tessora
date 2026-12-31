@@ -52,6 +52,14 @@ func testBroker(t *testing.T, tenant, url string) Broker {
 	return b
 }
 
+// serveRuntime answers the worker Runtime protocol for b's tenant, as a
+// Controller does. An SDK worker reaches its Controller over NATS alone.
+func serveRuntime(t *testing.T, b Broker) {
+	t.Helper()
+	_, err := RuntimeService{NC: b.JS.Conn(), DB: b.DB, Service: b.Service, Workers: b.Workers}.Start(t.Context())
+	check(t, err)
+}
+
 func TestRelayProcess(t *testing.T) {
 	if os.Getenv("TESSORA_RELAY_CHILD") != "1" {
 		t.Skip("subprocess only")

@@ -2,6 +2,7 @@ package transport
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"example.com/tessora/internal/store"
@@ -21,24 +22,24 @@ import (
 )
 
 // The kill point is after a real committed HTTP claim, before computation.
+// holdClaim runs when the Controller has granted a claim. With active it
+// reports the claim and lets the worker go on. Without, it records the claim
+// and holds it until the worker stops, and the claim is never used.
 type holdClaim struct {
 	path   string
 	active func()
 }
 
-func (x holdClaim) RoundTrip(r *http.Request) (*http.Response, error) {
-	res, e := http.DefaultTransport.RoundTrip(r)
-	if e == nil && res.StatusCode == 200 && strings.HasSuffix(r.URL.Path, "/claim") {
-		if x.active != nil {
-			x.active()
-			return res, e
-		}
-		if e = os.WriteFile(x.path, []byte("claimed"), 0600); e != nil {
-			return nil, e
-		}
-		<-r.Context().Done()
+func (x holdClaim) claimed(ctx context.Context) bool {
+	if x.active != nil {
+		x.active()
+		return true
 	}
-	return res, e
+	if os.WriteFile(x.path, []byte("claimed"), 0600) != nil {
+		os.Exit(75)
+	}
+	<-ctx.Done()
+	return false
 }
 
 func TestDistributedProcess(t *testing.T) {
@@ -62,6 +63,7 @@ func TestDistributedProcess(t *testing.T) {
 		b := testBroker(t, tenant, url)
 		mux := http.NewServeMux()
 		mux.Handle("/", Handler(b.DB, map[string]store.Principal{token: b.Workers["echo"]}))
+		serveRuntime(t, b)
 		check(t, b.MountTriggers(ctx, mux, []store.Trigger{{ID: "load", Version: 1, Release: os.Getenv("T21_RELEASE"), Kind: "webhook", Limit: 64, Quota: 64}}, eventKey))
 		server := httptest.NewServer(mux)
 		defer server.Close()
@@ -96,9 +98,9 @@ func TestDistributedProcess(t *testing.T) {
 		check(t, e)
 		w := sdk.Worker{JS: js, Tenant: tenant, Namespace: "lab", Pool: "echo", API: os.Getenv("T21_API"), Session: token, Duplicate: true, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 		if role == "hold" {
-			w.Client = &http.Client{Transport: holdClaim{path: file}}
+			w.Claimed = holdClaim{path: file}.claimed
 		} else {
-			w.Client = &http.Client{Transport: holdClaim{active: worked}}
+			w.Claimed = holdClaim{active: worked}.claimed
 			announce("up")
 		}
 		check(t, w.Run(ctx))

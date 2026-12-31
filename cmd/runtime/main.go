@@ -58,21 +58,6 @@ func probe(path string) bool {
 	return r.StatusCode == 200
 }
 
-// instanceName makes one subject token of a host name.
-func instanceName(host string) string {
-	var b strings.Builder
-	for _, c := range strings.ToLower(host) {
-		switch {
-		case b.Len() == 63:
-		case c >= 'a' && c <= 'z' || c >= '0' && c <= '9':
-			b.WriteRune(c)
-		case b.Len() > 0:
-			b.WriteByte('-')
-		}
-	}
-	return b.String()
-}
-
 // loopback says whether a TCP listener address is reachable from this pod
 // alone. The local interface and the probes are for the containers of one
 // pod, which share its loopback device.
@@ -145,7 +130,7 @@ func run() error {
 	}
 	host, _ := os.Hostname()
 	pool := flag.String("pool", os.Getenv("TESSORA_POOL"), "worker pool that this sidecar serves")
-	instance := flag.String("instance", env("TESSORA_INSTANCE", instanceName(host)), "name of this Runtime instance, by default the host name")
+	instance := flag.String("instance", env("TESSORA_INSTANCE", runtime.InstanceName(host)), "name of this Runtime instance, by default the host name")
 	listen := flag.String("listen", "127.0.0.1:7410", "local REST listener: host:port, or unix:/path")
 	probes := flag.String("probe", env("TESSORA_RUNTIME_PROBE", probeAddress), "loopback listener of the live and ready probes")
 	tokenPath := flag.String("token", "/var/run/tessora/token", "bearer token file shared with the worker")

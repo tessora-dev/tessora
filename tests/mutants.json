@@ -947,5 +947,61 @@
     "new": "subtle.ConstantTimeCompare([]byte(token), []byte(want)) > 1 {"
    }
   ]
+ },
+ {
+  "id": "runtime-repeat-claim-lease",
+  "breaks": "A claim granted to an earlier send counts its lease from the first send",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeRepeatKeepsLeaseBoundary",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\tsent, repeat := r.asked[id]\n\tif !repeat {",
+    "new": "\tsent, repeat := r.asked[id]\n\tif sent = r.o.Now(); !repeat {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-repeat-renew-lease",
+  "breaks": "A renewal granted to an earlier send counts its lease from the first send",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeRepeatKeepsLeaseBoundary",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\tsent := r.o.Now()\n\tfor ctx.Err() == nil {\n\t\terr := r.client().Call(ctx, \"renew\"",
+    "new": "\tfor ctx.Err() == nil {\n\t\tsent := r.o.Now()\n\t\terr := r.client().Call(ctx, \"renew\""
+   }
+  ]
+ },
+ {
+  "id": "runtime-drain-claim",
+  "breaks": "A drain waits for a claim that is under way",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeDrainCoversClaim",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "(busy == 0 && !r.taking || !now.Before(r.drainUntil))",
+    "new": "(busy == 0 || !now.Before(r.drainUntil))"
+   }
+  ]
+ },
+ {
+  "id": "runtime-drain-new-claim",
+  "breaks": "A draining Runtime claims no dispatch that arrives after the drain began",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeDrainCoversClaim",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\tif r.state() != \"active\" {\n\t\t// A drain or a pause began while the pull waited.",
+    "new": "\tif false {\n\t\t// A drain or a pause began while the pull waited."
+   }
+  ]
  }
 ]

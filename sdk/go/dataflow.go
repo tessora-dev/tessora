@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"example.com/tessora/internal/runtime"
 )
 
 type inputReaderKey struct{}
@@ -27,10 +29,10 @@ func ReadInput(ctx context.Context, port string) ([]byte, error) {
 	return read(ctx, port)
 }
 
-func (w Worker) inputContext(ctx context.Context, d dispatch, l lease) context.Context {
+func (w Worker) inputContext(ctx context.Context, task string, input Object, l runtime.Held) context.Context {
 	// Capture only the expected immutable descriptors before calling user code.
 	expected := map[string]string{}
-	for k, v := range d.Input {
+	for k, v := range input {
 		if m, ok := v.(Object); ok {
 			if digest, ok := m["sha256"].(string); ok {
 				expected[k] = digest
@@ -46,7 +48,7 @@ func (w Worker) inputContext(ctx context.Context, d dispatch, l lease) context.C
 		}
 		call, cancel := context.WithTimeout(call, 5*time.Second)
 		defer cancel()
-		endpoint := w.API + "/v1/namespaces/" + url.PathEscape(w.Namespace) + "/tasks/" + url.PathEscape(d.TaskID) + "/inputs/" + url.PathEscape(port)
+		endpoint := w.API + "/v1/namespaces/" + url.PathEscape(w.Namespace) + "/tasks/" + url.PathEscape(task) + "/inputs/" + url.PathEscape(port)
 		req, e := http.NewRequestWithContext(call, http.MethodGet, endpoint, nil)
 		if e != nil {
 			return nil, errRead

@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+
+	"example.com/tessora/internal/runtime"
 )
 
 func TestDataflowIntegrity(t *testing.T) {
@@ -24,7 +26,7 @@ func TestDataflowIntegrity(t *testing.T) {
 	defer srv.Close()
 	worker := Worker{API: srv.URL, Namespace: "lab"}
 	meta := Object{"sha256": fmt.Sprintf("%x", sha256.Sum256([]byte("original")))}
-	ctx := worker.inputContext(t.Context(), dispatch{TaskID: "task", Input: Object{"file": meta}}, lease{AttemptID: "a", Epoch: 1})
+	ctx := worker.inputContext(t.Context(), "task", Object{"file": meta}, runtime.Held{AttemptID: "a", Epoch: 1})
 	meta["sha256"] = fmt.Sprintf("%x", sha256.Sum256([]byte("changed")))
 	for _, port := range []string{"missing", "file", "file"} {
 		if b, err := ReadInput(ctx, port); err == nil || b != nil {

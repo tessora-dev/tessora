@@ -45,9 +45,11 @@ authorization {
 	for _, name := range pack.Pools() {
 		token := get(name)
 		write("/"+name+"/session", token)
+		// The last entry of each list is the Runtime protocol of ADR 005: a
+		// pool sends requests under its own name and reads its own replies.
 		config += fmt.Sprintf(` {user: %[1]s, password: "%[2]s", permissions: {
- publish: ["$JS.API.CONSUMER.INFO.WORK.work-acme-%[1]s", "$JS.API.CONSUMER.MSG.NEXT.WORK.work-acme-%[1]s", "$JS.ACK.WORK.work-acme-%[1]s.>", "evt.v1.acme.%[1]s.result"]
- subscribe: ["_INBOX.%[1]s.>"]
+ publish: ["$JS.API.CONSUMER.INFO.WORK.work-acme-%[1]s", "$JS.API.CONSUMER.MSG.NEXT.WORK.work-acme-%[1]s", "$JS.ACK.WORK.work-acme-%[1]s.>", "evt.v1.acme.%[1]s.result", "ts.v1.acme.lab.runtime.%[1]s.*.*.rpc.*"]
+ subscribe: ["_INBOX.%[1]s.>", "ts.v1.acme.lab.runtime.%[1]s.*.*.reply.*", "ts.v1.acme.lab.runtime.%[1]s.desired"]
  }}
 `, name, token)
 	}

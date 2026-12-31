@@ -73,6 +73,7 @@ func TestT35(t *testing.T) {
 	}
 	token := rand.Text()
 	api := httptest.NewServer(telemetry.HTTP(Handler(b.DB, map[string]store.Principal{token: b.Workers["echo"]})))
+	serveRuntime(t, b)
 	defer api.Close()
 	var version string
 	check(t, admin.QueryRow(ctx, "SHOW server_version").Scan(&version))
