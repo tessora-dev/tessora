@@ -1,15 +1,20 @@
 # Worker Runtime contract · draft 1
 
-**Draft, 31 December 2026. Proposed to the owner. Not yet implemented.** This is the
-contract that [ADR 005](release-gates/ADR-005-worker-runtime-modes.md) left to be
-written. It covers the local REST interface between a worker and the Runtime, and the
-NATS protocol between the Runtime and the Controller. It belongs to the running `wf/v1`
-line. The points the owner still has to decide are listed [at the end](#open-for-the-owner).
-Everything else is the reading this draft chose, and it can be changed.
+**Draft, 31 December 2026. Partly implemented.** This is the contract that
+[ADR 005](release-gates/ADR-005-worker-runtime-modes.md) left to be written. It covers
+the local REST interface between a worker and the Runtime, and the NATS protocol
+between the Runtime and the Controller. It belongs to the running `wf/v1` line. The
+owner's decisions on it are listed [at the end](#owner-decisions). Everything else is
+the reading this draft chose, and it can be changed.
+
+Implemented so far: the Controller's side of the [Runtime protocol](#runtime-protocol-over-nats),
+in [`internal/runtime`](../internal/runtime/wire.go), [`internal/transport/runtime.go`](../internal/transport/runtime.go)
+and [`internal/store/runtime.go`](../internal/store/runtime.go). No binary mounts it yet.
+The Runtime itself, the local REST interface and the operator route are not built.
 
 The machine-readable form of the local interface is
 [`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
-schemas of the NATS messages land with the code that implements them. Each pull request
+NATS envelope is defined by the tables below and by [`wire.go`](../internal/runtime/wire.go), which rejects unknown properties. Each pull request
 of phase 2 updates this document, and [implementation status](../docs/implementation-status.md)
 says which parts run.
 
@@ -30,7 +35,7 @@ A Runtime is addressed by five tokens. Each is one NATS subject token.
 
 | Token | Value | Pattern |
 |---|---|---|
-| `tenant`, `namespace` | The cell | As today, `^[a-z][a-z0-9_]{0,30}$` |
+| `tenant`, `namespace` | The cell | `^[a-z0-9][a-z0-9_-]{0,95}$`, which holds every tenant the `wf/v1` line accepts today |
 | `worker` | The pool name. On the `wf/v1` line a worker identity is its pool: the broker user and certificate role are `worker-<pool>` | `^[a-z][a-z0-9_-]{0,95}$` |
 | `instance` | One Runtime process. In Kubernetes the pod name, with every character outside `a-z0-9_-` replaced by `-` | `^[a-z0-9][a-z0-9_-]{0,62}$` |
 | `session` | Issued by the Controller at registration. A restarted Runtime gets a new one. The literal `boot` is reserved for registration | `^[a-z][a-z0-9]{0,62}$`, never `boot` |
@@ -52,6 +57,13 @@ only `P.runtime.<pool>.*.*.rpc.*` and subscribe only `P.runtime.<pool>.*.*.reply
 Only the Controller may publish on the reply and desired subjects. The Controller takes
 the caller's pool from the subject and never from the message body. This is the rule
 the result subject already follows.
+
+Every Runtime of a pool has the same broker identity, as every worker of a pool has
+today. The broker therefore separates pools and not the instances of one pool: an
+instance could subscribe to the reply subject of another. The Controller's own rules
+below bind a session to its instance and a renewal to the session that claimed, but
+they cannot stop a process that holds the pool's credentials from reading. An identity
+for each instance needs the signed manifests that this contract leaves out.
 
 ## Runtime protocol over NATS
 
@@ -98,8 +110,10 @@ first disposition, and answers the same `requestId` with a different body with
 | 408 | `REQUEST_EXPIRED`, `REQUEST_NOT_YET_VALID` | Outside the time window |
 | 409 | `STALE_LEASE` | The dispatch, attempt or epoch is no longer current |
 | 409 | `KEY_REUSED` | Same `requestId`, different content |
-| 409 | `RUNTIME_PAUSED` | The pool or the instance is not `ACTIVE`. Claim only |
-| 409 | `SESSION_CLOSED` | The session is fenced, drained past its cutoff, disabled, replaced, or silent for more than 45 seconds |
+| 409 | `RUNTIME_PAUSED` | The pool or the instance is not `ACTIVE`, or the session is draining. Claim only. Nothing was recorded, so the same `requestId` may be sent again |
+| 409 | `RUNTIME_UNOBSERVED` | The session has been silent for more than 45 seconds. Claim only. `sync`, then send the request again |
+| 409 | `RUNTIME_FULL` | The session already holds as many tasks as its `slots`. Claim only |
+| 409 | `SESSION_CLOSED` | The session is unknown, replaced, drained past its cutoff, or its pool or instance is `DISABLED`. Register again |
 | 409 | `SIDECAR_ONLY` | The pool accepts sidecar sessions only. Register only |
 | 422 | `INVALID_SCHEMA` | The envelope or body is malformed |
 | 503 | `UNAVAILABLE` | Try again with the same `requestId` |
@@ -138,7 +152,9 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   that sends no heartbeat. It is `claim time + 45 seconds` until work item 12 makes the
   per-pool limit configurable.
 - **Renew.** Allowed while the session is open, also when it is `PAUSED` or `DRAINING`.
-  Refused once the session is closed. The attempt and epoch checks are unchanged.
+  Refused once the session is closed or the pool or instance is `DISABLED`. Only the
+  session that claimed an attempt renews it. Another session gets `409 STALE_LEASE`.
+  The attempt and epoch checks are unchanged.
 - **Drain.** The session becomes `DRAINING` with a cutoff 60 seconds later. After the
   cutoff the session is closed, renewals are refused, and what is still in hand is
   dispatched again when its lease ends.
@@ -146,7 +162,14 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   A result that a restarted sidecar sends for its previous session is accepted while
   that attempt's lease is still valid.
 - **Pause** set by an operator on a pool also refuses claims that arrive over the
-  legacy HTTP route, for as long as that route exists.
+  legacy HTTP route, for as long as that route exists. That route has no code for it
+  and answers `503`, which its SDK takes as "try again later". `DISABLED` refuses its
+  renewals too.
+- **Order.** A change of desired state waits for every claim that read the earlier
+  state, and a claim that arrives during the change waits for it. Once a pause is
+  recorded, no claim that saw `ACTIVE` can still commit.
+- **Malformed requests.** A request whose `requestId` cannot be read, or which is over
+  the size limit, gets no answer, because the reply subject is computed from that ID.
 
 The Runtime renews every 20 seconds, reports every 15 seconds, and syncs after a
 reconnect and after a desired-state hint.
@@ -223,7 +246,7 @@ claim. A task:
 `{id}` of the other calls. The response also carries it in the header
 `Tessora-Task-Id`, so that a shell worker can read it without a JSON parser. `deadline`
 is when the sidecar stops renewing if the worker sends no heartbeat. `context` is
-read-only information. See [open point 1](#open-for-the-owner).
+read-only information. See [owner decision 1](#owner-decisions).
 
 **`complete`** hands over the output. The sidecar writes the result to its scratch
 volume, publishes it to JetStream, and answers `200 {"delivered": true}` once the
@@ -361,21 +384,21 @@ registration, desired state and reports go through the Runtime over NATS, with t
 same subjects, checks and limits as the sidecar. The SDK no longer needs the URL or the
 credentials of the control API.
 
-## Open for the owner
+## Owner decisions
 
-1. **Context in `next`.** Proposed: `next` always returns the read-only `context`
+1. **Context in `next`.** Decided 31 December 2026: `next` always returns the read-only `context`
    object shown above, with the execution ID, task ID, attempt number, capability and
    trace context. `deadline` is a top-level field. Metadata that the workflow author
    defines is left out for now, because a `wf/v1` workflow has no place to declare
    it. Adding one changes the workflow contract and would be a separate work item. The
    alternatives are no `context` at all, as the ADR's smallest reading, or doing the
    workflow change in phase 2.
-2. **Unsigned envelopes.** Proposed: phase 2 authenticates a Runtime by its broker
+2. **Unsigned envelopes.** Decided 31 December 2026: phase 2 authenticates a Runtime by its broker
    identity and subject permissions, as the result path does today, and does not sign
    the envelope. Signing as in 0.6.1 needs a key for each Runtime instance and a trust
    store that binds it, which the `wf/v1` line does not have. The difference is
    recorded in implementation status.
-3. **Removing the HTTP routes.** The last step of phase 2 removes
+3. **Removing the HTTP routes.** Open. The last step of phase 2 removes
    `tasks/{id}/claim` and `tasks/{id}/renew` from the control API, and the two agent
    routes with them. They are part of the pinned `legacy-supported-v2` profile, so the
    removal is a deliberate incompatible change. It needs a new profile version and a

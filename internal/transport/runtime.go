@@ -1,0 +1,233 @@
+package transport
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"time"
+
+	"github.com/nats-io/nats.go"
+
+	"example.com/tessora/internal/kernel"
+	"example.com/tessora/internal/runtime"
+	"example.com/tessora/internal/store"
+	"example.com/tessora/internal/telemetry"
+)
+
+// RuntimeService is the Controller's side of the worker Runtime protocol in
+// design/runtime-contract.md. It answers the requests of one namespace.
+type RuntimeService struct {
+	NC      *nats.Conn
+	DB      store.Store
+	Service store.Principal
+	Workers map[string]store.Principal
+	// SidecarOnly names the pools that refuse an embedded Runtime.
+	SidecarOnly []string
+	Now         func() time.Time
+}
+
+// Start subscribes in a queue group, so that each request reaches one
+// replica. A request that reaches two is answered once by its request ID.
+func (s RuntimeService) Start(ctx context.Context) (*nats.Subscription, error) {
+	slots := make(chan struct{}, 32)
+	sub, err := s.NC.QueueSubscribe(runtime.Requests(s.Service.Tenant, s.Service.Namespace), "runtime-controller", func(m *nats.Msg) {
+		select {
+		case slots <- struct{}{}:
+		case <-ctx.Done():
+			return
+		}
+		go func() {
+			defer func() { <-slots }()
+			c, cancel := context.WithTimeout(ctx, 10*time.Second)
+			defer cancel()
+			s.serve(c, m.Subject, m.Data)
+		}()
+	})
+	if err != nil {
+		return nil, err
+	}
+	return sub, s.NC.Flush()
+}
+
+// Hint tells every Runtime of a pool that its desired state changed. It is a
+// hint only. A Runtime that misses it learns the state at its next report.
+func (s RuntimeService) Hint(pool string, generation int64) error {
+	if _, ok := s.Workers[pool]; !ok {
+		return store.ErrDenied
+	}
+	data, err := json.Marshal(store.Object{"generation": generation})
+	if err != nil {
+		return err
+	}
+	return s.NC.Publish(runtime.Hint(s.Service.Tenant, s.Service.Namespace, pool), data)
+}
+
+func (s RuntimeService) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
+// serve answers on the reply subject computed from the request's own subject
+// and never on a subject that the message names.
+func (s RuntimeService) serve(ctx context.Context, subject string, data []byte) {
+	r, a, refusal := runtime.Decode(subject, data, s.now())
+	if !a.Valid() || r.RequestID == "" {
+		return
+	}
+	var body any
+	if refusal == nil {
+		h := http.Header{}
+		h.Set("traceparent", r.Traceparent)
+		c, span := telemetry.Receive(ctx, h, "runtime."+r.Operation)
+		var err error
+		if body, err = s.call(c, a, r); err != nil {
+			refusal = refused(err)
+		}
+		span.End()
+	}
+	out, err := runtime.Answer(data, r.RequestID, s.now(), body, refusal)
+	if err == nil {
+		_ = s.NC.Publish(a.Reply(r.RequestID), out)
+	}
+}
+
+func strict(raw []byte, v any) bool {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	return d.Decode(v) == nil && !d.More()
+}
+
+func (s RuntimeService) call(ctx context.Context, a runtime.Address, r runtime.Request) (any, error) {
+	// The pool is the subject's worker token, which the broker lets only that
+	// pool's identity publish. Nothing in the body selects it.
+	p, ok := s.Workers[a.Worker]
+	if !ok || p.Tenant != a.Tenant || p.Namespace != a.Namespace || p.Pool != a.Worker || p.Tenant != s.Service.Tenant || p.Namespace != s.Service.Namespace {
+		return nil, store.ErrDenied
+	}
+	ref := store.RuntimeRef{Instance: a.Instance, Session: a.Session}
+	task := r.Path["task"]
+	switch r.Operation {
+	case "claim", "renew":
+		if len(r.Path) != 1 || task == "" {
+			return nil, kernel.ErrInput
+		}
+	default:
+		if len(r.Path) != 0 {
+			return nil, kernel.ErrInput
+		}
+	}
+	if (r.Operation == "register") != (a.Session == "") {
+		return nil, store.ErrDenied
+	}
+	switch r.Operation {
+	case "register":
+		var in struct {
+			Mode    string `json:"mode"`
+			Version string `json:"version"`
+			Slots   int    `json:"slots"`
+		}
+		if !strict(r.Body, &in) {
+			return nil, kernel.ErrInput
+		}
+		out, err := s.DB.RegisterRuntime(ctx, p, r.RequestID, store.RuntimeRegistration{Instance: a.Instance, Mode: in.Mode, Version: in.Version, Slots: in.Slots}, slices.Contains(s.SidecarOnly, p.Pool))
+		if err != nil {
+			return nil, err
+		}
+		return store.Object{"session": out.Session, "desired": out.Desired, "observeSeconds": 15,
+			"leaseSeconds": int(store.LeaseTime / time.Second), "renewSeconds": 20}, nil
+	case "sync":
+		var in struct{}
+		if !strict(r.Body, &in) {
+			return nil, kernel.ErrInput
+		}
+		d, err := s.DB.SyncRuntime(ctx, p, ref)
+		return store.Object{"desired": d}, err
+	case "observe":
+		var in struct {
+			Sequence          int64          `json:"sequence"`
+			State             string         `json:"state"`
+			Slots             int            `json:"slots"`
+			Tasks             []store.Object `json:"tasks"`
+			WorkerHeartbeatAt *time.Time     `json:"workerHeartbeatAt,omitempty"`
+			ObservedAt        time.Time      `json:"observedAt"`
+			Version           string         `json:"version"`
+		}
+		var report store.Object
+		if !strict(r.Body, &in) || json.Unmarshal(r.Body, &report) != nil || in.Slots < 0 || in.Tasks == nil || in.ObservedAt.IsZero() ||
+			!slices.Contains([]string{"STARTING", "READY", "PAUSED", "DRAINING", "STOPPED"}, in.State) {
+			return nil, kernel.ErrInput
+		}
+		d, err := s.DB.ObserveRuntime(ctx, p, ref, in.Sequence, report)
+		return store.Object{"desired": d}, err
+	case "claim":
+		var in struct {
+			Dispatch string `json:"dispatch"`
+		}
+		if !strict(r.Body, &in) || in.Dispatch == "" {
+			return nil, kernel.ErrInput
+		}
+		l, err := s.DB.RuntimeClaim(ctx, p, ref, r.RequestID, task, in.Dispatch)
+		if err != nil {
+			return nil, err
+		}
+		// The lease starts at the claim. A repeated request reads the same
+		// lease, so the deadline does not move.
+		return store.Object{"attemptId": l.Attempt, "epoch": l.Epoch, "expiresAt": l.Expires,
+			"deadline": l.Expires.Add(store.TaskLimit - store.LeaseTime)}, nil
+	case "renew":
+		var in struct {
+			Attempt string `json:"attemptId"`
+			Epoch   int    `json:"epoch"`
+		}
+		if !strict(r.Body, &in) || in.Attempt == "" || in.Epoch < 1 {
+			return nil, kernel.ErrInput
+		}
+		until, err := s.DB.RuntimeRenew(ctx, p, ref, r.RequestID, task, in.Attempt, in.Epoch)
+		return store.Object{"expiresAt": until}, err
+	case "drain":
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if !strict(r.Body, &in) || len(in.Reason) > 256 {
+			return nil, kernel.ErrInput
+		}
+		cutoff, err := s.DB.DrainRuntime(ctx, p, ref)
+		return store.Object{"cutoff": cutoff}, err
+	}
+	return nil, kernel.ErrInput
+}
+
+// refused maps a store error to the status table of the contract. Anything
+// else is 503 and proves nothing about what was committed.
+func refused(err error) *runtime.Error {
+	status := 503
+	switch {
+	case errors.Is(err, store.ErrDenied):
+		status = 403
+	case errors.Is(err, store.ErrHidden):
+		// A task of another pool, tenant or namespace reads as absent.
+		status = 404
+	case errors.Is(err, store.ErrStale), errors.Is(err, store.ErrReused), errors.Is(err, store.ErrPaused), errors.Is(err, store.ErrSession),
+		errors.Is(err, store.ErrUnobserved), errors.Is(err, store.ErrFull), errors.Is(err, store.ErrSidecarOnly):
+		status = 409
+	case errors.Is(err, kernel.ErrInput), errors.Is(err, store.ErrLimit):
+		status = 422
+	}
+	if status == 503 {
+		return &runtime.Error{Status: 503, Code: "UNAVAILABLE", Message: http.StatusText(503)}
+	}
+	code := err.Error()
+	for _, known := range []error{store.ErrDenied, store.ErrHidden, store.ErrStale, store.ErrReused, store.ErrPaused, store.ErrSession, store.ErrUnobserved,
+		store.ErrFull, store.ErrSidecarOnly, kernel.ErrInput, store.ErrLimit} {
+		if errors.Is(err, known) {
+			code = known.Error()
+			break
+		}
+	}
+	return &runtime.Error{Status: status, Code: code, Message: http.StatusText(status)}
+}

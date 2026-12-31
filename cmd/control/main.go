@@ -138,7 +138,7 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 		if db.CheckBinding(c, service, role) != nil || !nc.IsConnected() || db.CheckPack(c, service) != nil || db.CheckReviewPolicy(c, service) != nil {
 			return false
 		}
-		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence,wf.sweep_retry LIMIT 0"); e != nil {
+		if _, e := pool.Exec(c, "SELECT h.traceparent,o.tracestate FROM wf.history h,wf.outbox o,wf.retirement,wf.recovery_fence,wf.sweep_retry,wf.runtime_desired,wf.runtime_session LIMIT 0"); e != nil {
 			return false
 		}
 		return b.Ready(c)

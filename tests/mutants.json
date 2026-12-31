@@ -625,5 +625,243 @@
     "new": "r.Operation, id,"
    }
   ]
+ },
+ {
+  "id": "runtime-legacy-pause",
+  "breaks": "An operator's pause of a pool also refuses claims on the legacy HTTP route",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestLeaseFence",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\t\tif err == nil && d.State != \"ACTIVE\" {\n\t\t\terr = ErrPaused",
+    "new": "\t\tif err == nil && d.State == \"\" {\n\t\t\terr = ErrPaused"
+   }
+  ]
+ },
+ {
+  "id": "runtime-pause",
+  "breaks": "A session claims nothing while its pool or its instance is not ACTIVE",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestLeaseFence|TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif d.State != \"ACTIVE\" || row.draining {\n\t\treturn ErrPaused",
+    "new": "\tif row.draining {\n\t\treturn ErrPaused"
+   }
+  ]
+ },
+ {
+  "id": "runtime-drain-claim",
+  "breaks": "A draining session claims nothing",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif d.State != \"ACTIVE\" || row.draining {\n\t\treturn ErrPaused",
+    "new": "\tif d.State != \"ACTIVE\" {\n\t\treturn ErrPaused"
+   }
+  ]
+ },
+ {
+  "id": "runtime-session-closed",
+  "breaks": "A closed or replaced session, or one past its drain cutoff, is refused",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif closed {\n\t\treturn r, ErrSession",
+    "new": "\tif closed && pool == \"\" {\n\t\treturn r, ErrSession"
+   }
+  ]
+ },
+ {
+  "id": "runtime-session-pool",
+  "breaks": "A session cannot be used by another pool",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif pool != p.Pool || r.instance != s.Instance {",
+    "new": "\tif r.instance != s.Instance {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-session-instance",
+  "breaks": "A session cannot be used by another instance of its pool",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif pool != p.Pool || r.instance != s.Instance {",
+    "new": "\tif pool != p.Pool {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-renew-holder",
+  "breaks": "Only the session that claimed an attempt renews it",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif err == nil && !found {\n\t\terr = ErrStale",
+    "new": "\tif err == nil && !found && task == \"\" {\n\t\terr = ErrStale"
+   }
+  ]
+ },
+ {
+  "id": "runtime-slots",
+  "breaks": "A session holds no more tasks than its slots",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif held >= slots {",
+    "new": "\tif held >= slots+1024 {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-unobserved",
+  "breaks": "A session that has been silent for 45 seconds claims nothing",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif !row.fresh {\n\t\treturn ErrUnobserved",
+    "new": "\tif !row.fresh && row.slots == 0 {\n\t\treturn ErrUnobserved"
+   }
+  ]
+ },
+ {
+  "id": "runtime-disabled-renew",
+  "breaks": "A disabled pool renews nothing",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif d.State == \"DISABLED\" {\n\t\treturn ErrSession\n\t}\n\treturn nil\n}",
+    "new": "\tif d.State == \"REMOVED\" {\n\t\treturn ErrSession\n\t}\n\treturn nil\n}"
+   }
+  ]
+ },
+ {
+  "id": "runtime-sidecar-only",
+  "breaks": "A sidecar-only pool refuses an embedded Runtime",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestSidecarOnlyPool",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif sidecarOnly && r.Mode != \"sidecar\" {",
+    "new": "\tif sidecarOnly && r.Mode == \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-operator-role",
+  "breaks": "Only the operator role changes desired state",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif !p.Valid() || p.Pool != \"\" || p.Role != \"workflow-operator\" {",
+    "new": "\tif !p.Valid() || p.Pool != \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-pause-waits",
+  "breaks": "A pause waits for the claims that read the earlier state",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPauseWaitsForClaims",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\t\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, true); err != nil {",
+    "new": "\t\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, false); err != nil {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-claim-waits",
+  "breaks": "A claim reads desired state under the pool's lock",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPauseWaitsForClaims",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "\tif err := lockOps(ctx, tx, p, \"runtime/\"+p.Pool, false); err != nil {",
+    "new": "\tif err := lockOps(ctx, tx, p, \"runtime-off/\"+p.Pool, false); err != nil {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-boot-subject",
+  "breaks": "Only the boot subject registers, and it does nothing else",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSessions",
+  "edits": [
+   {
+    "file": "internal/transport/runtime.go",
+    "old": "\tif (r.Operation == \"register\") != (a.Session == \"\") {",
+    "new": "\tif r.Operation != \"register\" && a.Session == \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-subject-identity",
+  "breaks": "A request body cannot name another worker than its subject",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestDecode",
+  "edits": [
+   {
+    "file": "internal/runtime/wire.go",
+    "old": "\tif r.Tenant != a.Tenant || r.Namespace != a.Namespace || r.Worker != a.Worker || r.Instance != a.Instance ||",
+    "new": "\tif r.Tenant != a.Tenant || r.Namespace != a.Namespace || r.Instance != a.Instance ||"
+   }
+  ]
+ },
+ {
+  "id": "runtime-request-expiry",
+  "breaks": "An expired Runtime request is refused",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestDecode",
+  "edits": [
+   {
+    "file": "internal/runtime/wire.go",
+    "old": "\tif !now.Add(-Skew).Before(r.Expires) {",
+    "new": "\tif r.Expires.IsZero() {"
+   }
+  ]
  }
 ]

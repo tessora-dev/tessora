@@ -126,6 +126,18 @@ DO $$ BEGIN
 END $$;
 SQL
 echo "PASS migration 036, ledger adopts 001 to 035, closed to the runtime role"
+apply_as_migration migrations/037_runtime_sessions.sql
+sql <<'SQL'
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT FROM wf_meta.migration WHERE version=37 AND name='runtime_sessions' AND NOT adopted)
+ OR has_table_privilege('tessora_runtime','wf.runtime_change','UPDATE,DELETE,TRUNCATE')
+ OR has_table_privilege('tessora_runtime','wf.runtime_hold','UPDATE,DELETE,TRUNCATE')
+ OR has_table_privilege('tessora_runtime','wf.runtime_session','DELETE,TRUNCATE')
+ OR has_table_privilege('tessora_runtime','wf.runtime_desired','DELETE,TRUNCATE')
+ THEN RAISE EXCEPTION 'bad 037 upgrade'; END IF;
+END $$;
+SQL
+echo "PASS migration 037 records itself, session history closed to deletion"
 sql <<'SQL'
 BEGIN;
 INSERT INTO wf.releases VALUES ('a','lab','new-release','new-digest','{}','{}');

@@ -20,10 +20,23 @@ type Lease struct {
 }
 
 func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string) (Lease, error) {
+	return db.claim(ctx, p, nil, key, id, dispatch)
+}
+
+// claim serves the legacy HTTP binding, which has no session, and the Runtime
+// protocol, which names one. The Runtime rules are in runtime.go.
+func (db Store) claim(ctx context.Context, p Principal, session *RuntimeRef, key, id, dispatch string) (Lease, error) {
 	if p.Pool == "" || !slices.Contains(db.Pack.Pools(), p.Pool) {
 		return Lease{}, ErrDenied
 	}
-	return command(ctx, db, p, "claim", id, key, dispatch, func(tx pgx.Tx) (Lease, error) {
+	var body any = dispatch
+	if session != nil {
+		body = []string{dispatch, session.Instance, session.Session}
+	}
+	return command(ctx, db, p, "claim", id, key, body, func(tx pgx.Tx) (Lease, error) {
+		if err := admitClaim(ctx, tx, p, session); err != nil {
+			return Lease{}, err
+		}
 		if p.Pool == "echo" || p.Pool == "length" {
 			if err := requireText(ctx, tx, p, true, true); err != nil {
 				return Lease{}, err
@@ -44,7 +57,7 @@ func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string
 		if err = db.checkWindow(ctx, tx, p, run); err != nil {
 			return Lease{}, err
 		}
-		l := Lease{Attempt: db.ID(), Grant: db.ID(), Expires: r.now.UTC().Add(time.Minute)}
+		l := Lease{Attempt: db.ID(), Grant: db.ID(), Expires: r.now.UTC().Add(LeaseTime)}
 		err = tx.QueryRow(ctx, `UPDATE wf.tasks SET state='RUNNING',epoch=epoch+1,due_at=$5
  WHERE tenant=$1 AND ns=$2 AND id=$3 AND dispatch_id=$4 AND state='QUEUED' RETURNING epoch`, p.Tenant, p.Namespace, id, dispatch, l.Expires).Scan(&l.Epoch)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -60,6 +73,9 @@ func (db Store) Claim(ctx context.Context, p Principal, key, id, dispatch string
 		_, err = tx.Exec(ctx, `INSERT INTO wf.grants(tenant,ns,id,audience,resource,action,attempt,epoch,expiry,policy_revision)
  VALUES($1,$2,$3,$4,$5,'dispatch',$6,$7,$8,1)`, p.Tenant, p.Namespace, l.Grant, p.Actor, id, l.Attempt, l.Epoch, l.Expires)
 		if err != nil {
+			return Lease{}, err
+		}
+		if err = hold(ctx, tx, p, session, id, l.Epoch); err != nil {
 			return Lease{}, err
 		}
 		s := r.state
