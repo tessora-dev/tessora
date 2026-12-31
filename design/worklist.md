@@ -107,6 +107,12 @@ audit of main `a18c84d` was checked against the code:
   partway through a task and restores it. That workers can run across
   clusters follows from the sidecar design (the worker side only connects
   out to NATS). It has not been checked against code or measured.
+  The scope of this item will follow the multi-site design, which is still a
+  draft. The owner's stated case (2026-12-31) is a company with several
+  sites, each with its own cluster and database, joined by a global NATS
+  arrangement, so that a site keeps working when it is cut off. The item may
+  gain a second check: while a site is cut off, work inside that site still
+  completes.
 - `internal/floweditor` is used only by `examples/research/cmd/editor`. Keeping
   or retiring it is decided after phase 4.
 
