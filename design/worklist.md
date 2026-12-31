@@ -51,6 +51,7 @@ code and baseline differ, the difference is recorded in
 | 17 | Catalog and provisioning comparison | `internal/m2/catalog.go`, `prepare.go`, `provision.go` against `internal/domainpack` bundles and `pack_lifecycle.go` | Each M2 check is either present on the mainline, added, or recorded as dropped |
 | 18 | Explain endpoint and per-scope health as optional read-only services | `internal/m2/explain.go`, `health.go`. No mainline health forecast was found | The services can be left out of a deployment with no effect on runs. Metric labels carry no identifiers |
 | 19 | Hash chain for every run | D9 requires a per-event hash chain. The mainline starts it only after a root run passes 256 events (`liveThreshold` in `internal/store/live.go`). Shorter runs, child runs and service runs have none. Found by the phase 0 work | Every run, of any length and kind, has a verifiable chain from its first event. Phase 3, decided by the owner on 2026-12-30, so that it is complete before the first release |
+| 20 | To evaluate, no code change now (owner's choice, 2026-12-31): a write does not detect a rewrite of early history | If a database administrator bypasses the triggers and rewrites an early event, a reader that starts from the first event returns `MISSING_EVIDENCE`, but a single write compares only the last sequence and hash and still succeeds. Reproduced by the quiet rewrite mode of `TestLiveInvalidation` in `internal/transport/live_test.go`. Found by the phase 0 mutation check | The owner decides whether writes must detect it. Re-reading the whole history on every write would cost time that grows with history length |
 
 ## Phases
 
@@ -60,13 +61,17 @@ passes in hosted CI against the deployed composition.
 
 | Phase | Items | Gate |
 |---|---|---|
-| 0 Clear the ground | 1, 4, 5, 13, and a migration ledger | The CI summary has no UNVERIFIED entry. No new internal package is unlinked from every binary, and each existing exception is listed with its reason in `tests/architecture.json` (today `internal/dataflow`, `internal/floweditor` and `internal/rollout`) |
+| 0 Clear the ground. **Complete 2026-12-31**, main then at `649cf69`. All passed in a container, because GitHub Actions jobs do not start on this account. The runs were on the commits just before it: full suite of 540 tests with none skipped on `c1de015` (same content as `649cf69`), 41 of 41 mutants caught, 30-minute mixed load, write traces and fairness on `be19f4b`, and the 30-minute load at 78.9 tasks per second on `9af5840`. Between those commits only documents, tests and tools changed, not product code | 1, 4, 5, 13, and a migration ledger | The CI summary has no UNVERIFIED entry. No new internal package is unlinked from every binary, and each existing exception is listed with its reason in `tests/architecture.json` (today `internal/dataflow`, `internal/floweditor` and `internal/rollout`) |
 | 1 Deployable control plane | 6 | A worker on a custom pool completes a run on Kubernetes, and a failed task's incident is reviewed there |
 | 2 Runtime | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
 | 3 Execution semantics | 3, 12, 19 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
 | 4 Human acceptance and first release | 7 | An operator and a developer outside development finish without help, and the first tag is cut |
 
-Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3.
+Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3. Item 20 has no phase and waits for evaluation.
+
+Since 2026-12-30 the merge condition is the full suite passing in a container,
+run with `tests/ci_local.py`. Each phase ends with `tests/mutation.py` and
+`tests/phase_end.sh`.
 
 Proposed for phase 3 with item 12, not yet approved by the owner: when the
 broker refuses a publish because a subject is full, the dispatcher releases
