@@ -1,7 +1,7 @@
 # ADR 006 · Several sites joined by a global NATS
 
-**Proposed. Written at the owner's request of 31 December 2026 and waiting for the
-owner's review. Not implemented. Nothing in it has been tested.** The premises below
+**Accepted by the owner, 31 December 2026. Not implemented. Nothing in it has been
+tested.** It was written at the owner's request on that day, and the premises below
 were confirmed by the owner on that day. The 0.6.1 specification has no design for more
 than one site, so this record adds one. It does not edit the
 [0.6.1 snapshot](../../spec/README.md) and it changes no contract of the running line.
@@ -174,7 +174,8 @@ cut, needs no new code. Cross-site work comes after the first release.
 | Phase 4 | The first release is for one site. The deployment guide gains a section on several independent sites: leaf and domain configuration, one certificate authority per site, and distribution of a Pack by deployment |
 | After phase 4 | The proposals below |
 
-Proposed, in order of dependency. None of them is on the work list.
+Proposed, in order of dependency. Accepting this record did not schedule them. None of
+them is on the work list, and each needs the owner's approval before work starts.
 
 | | Item | Done when |
 |---|---|---|

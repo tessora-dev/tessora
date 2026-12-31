@@ -118,8 +118,8 @@ audit of main `a18c84d` was checked against the code:
   starts and completes. A local work subject published in site A does not
   arrive in site B, which shows that the account Tessora uses inside a site
   does not cross the leaf connection. The design is ADR 006
-  (`design/release-gates/ADR-006-multi-site-deployment.md`, in review as
-  PR #47). Its items M1 to M7 for after phase 4 are proposed there and not
+  (`design/release-gates/ADR-006-multi-site-deployment.md`, accepted by the
+  owner on 2026-12-31). Its items M1 to M7 for after phase 4 are proposed there and not
   approved by the owner, so they are not on this list.
 - `internal/floweditor` is used only by `examples/research/cmd/editor`. Keeping
   or retiring it is decided after phase 4.

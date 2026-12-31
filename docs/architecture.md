@@ -100,8 +100,8 @@ flowchart LR
 
 ## Several sites
 
-Proposed in [ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md) and waiting
-for the owner's review. Nothing of it is built.
+Accepted in [ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md) on
+31 December 2026. Nothing of it is built.
 
 - Each site runs one complete Tessora: control plane, PostgreSQL, NATS and workers. Work inside a site depends on nothing outside it, so a site keeps working when it is cut off.
 - A run belongs to the site that started it. No run state, database or stream is stretched across sites.
@@ -133,7 +133,7 @@ These come from the specification and from the non-negotiables in [`AGENTS.md`](
 | Kernel, tokens, joins, state machines | [runtime](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime.md), [transitions](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transitions.md), [execution](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution.md) |  |
 | Persistence and storage | [persistence](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/persistence.md), [storage](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/storage.md), [profile persistence](../spec/tessora-0.6.1/spec/docs/persistence.md) |  |
 | Worker plane: Runtime, NATS, local interface | [execution plane](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/execution-plane.md), [Runtime wire](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-wire.md), [transport](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md), [NATS topology](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/contracts/nats-topology.json), [NATS operations](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/contracts/nats-operations.json) | [ADR 005](../design/release-gates/ADR-005-worker-runtime-modes.md) replaces the mode table and the local interface |
-| Several sites | None. The snapshot has no multi-site design | [ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md) adds one. Proposed |
+| Several sites | None. The snapshot has no multi-site design | [ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md) adds one. Accepted, not built |
 | Scheduling, capacity, fairness, Runtime controls | [transport](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md), [Runtime controls](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-controls.md), [distributed](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/distributed.md) |  |
 | External effects and recovery | [effects](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/effects.md), [recovery](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/recovery.md), [conformance](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/conformance.md) |  |
 | Artifacts and delivery | [transport](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md), [delivery](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/delivery.md) |  |
