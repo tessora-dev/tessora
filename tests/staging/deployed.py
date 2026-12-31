@@ -5,7 +5,14 @@ Kubernetes, and a failed task's incident is reviewed there. This test
 deploys deploy/kubernetes as an operator would: its own tenant and
 namespace, a publisher-signed Domain Pack release, a permit, member login
 and a reconciliation key. Nothing in the control plane images knows these
-values. Run from the repository root, on Linux, with Docker and Go:
+values.
+
+Phase 2 is done when a worker that has only curl completes a task through
+the Runtime sidecar, an operator's pause holds against that worker without
+its help, and the control API has no route for a worker. The second half
+of the test replaces the custom pool's worker with such a pod.
+
+Run from the repository root, on Linux, with Docker and Go:
 
     sh tests/ci_suite.sh deployed
 
@@ -39,6 +46,24 @@ REDIRECT = "https://api.tessora.svc:8444/auth/callback"
 # Not the values of the checked-in cell.yaml, and not a default anywhere.
 TENANT, NAMESPACE = "northwind", "pilot"
 WORKER = "worker-inspection"
+RUNTIME = "tessora-staging-runtime:drill"
+# The whole worker of the phase 2 gate. The tag is fixed so that a run is
+# repeatable; the image has a shell, curl, sed and nothing of Tessora.
+CURL = "curlimages/curl:8.11.1"
+# It knows the sidecar's loopback address and the token file, and keeps
+# asking for work whatever the pool's state is.
+LOOP = r"""api=http://127.0.0.1:7410/v1/tasks
+while :; do
+  token=$(cat /var/run/tessora/token 2>/dev/null)
+  id=$(curl -s -m 20 -X POST -H "Authorization: Bearer $token" -D - -o /work/task \
+         --data '{"waitSeconds":5}' "$api/next" | tr -d '\r' | sed -n 's/^[Tt]essora-[Tt]ask-[Ii]d: //p')
+  if [ -z "$id" ]; then sleep 1; continue; fi
+  asset=$(sed -n 's/.*"asset":"\([^"]*\)".*/\1/p' /work/task)
+  printf '{"output":{"asset":"%s","hold":true}}' "$asset" > /work/out
+  curl -s -f -m 20 -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+       --data-binary @/work/out "$api/$id/complete" > /dev/null && echo "completed a task"
+done
+"""
 
 
 def cluster(*args):
@@ -55,7 +80,7 @@ def images(tmp):
     assert host in ("host", "dockerfile")
     commands = ["./tests/deployed/fixture"]
     if host == "host":
-        commands += ["./cmd/control", "./cmd/demo", "./cmd/worker"]
+        commands += ["./cmd/control", "./cmd/demo", "./cmd/worker", "./cmd/runtime"]
     sp.run(
         ["go", "build", "-trimpath", "-ldflags=-s -w", "-o", str(out) + "/", *commands],
         check=True,
@@ -101,19 +126,20 @@ def images(tmp):
             'COPY worker /worker-bin\nENTRYPOINT ["/worker-bin"]\n',
             {"worker": out / "worker"},
         )
+        assemble(RUNTIME, 'COPY runtime /runtime\nENTRYPOINT ["/runtime"]\n', {"runtime": out / "runtime"})
     else:
-        for target in ["control", "worker"]:
+        for target in ["control", "worker", "runtime"]:
             sp.run(
                 ["docker", "build", "-q", "--target", target, "-t",
                  "tessora-staging-%s:drill" % target, str(ROOT)],
                 check=True,
                 timeout=1200,
             )
-    for image in [d.PG, d.NATS]:
+    for image in [d.PG, d.NATS, CURL]:
         sp.run(["docker", "pull", "-q", image], check=True, timeout=600)
     cluster(
-        "import", d.PG, d.NATS, FIXTURE,
-        "tessora-staging-control:drill", "tessora-staging-worker:drill",
+        "import", d.PG, d.NATS, CURL, FIXTURE,
+        "tessora-staging-control:drill", "tessora-staging-worker:drill", RUNTIME,
     )
     return out / "fixture", d.run("docker", "image", "inspect", "--format", "{{.Id}}", FIXTURE)
 
@@ -291,7 +317,45 @@ def workload(docs, release, files):
         return job("review", fixture("review", {}, ["review", run, reference, evidence], volumes),
                    {"app": "review", "operator-gateway": "allowed"})
 
-    return objects, worker, flow, review
+    def runtimes(name, action, pool):
+        # One operator at the same gateway as the review.
+        volumes = [{"name": "authority", "configMap": {"name": "authority"}}]
+        return job(name, fixture(name, {}, ["runtimes", action, pool], volumes),
+                   {"app": "review", "operator-gateway": "allowed"})
+
+    return objects, worker, flow, review, runtimes
+
+
+def sidecar(worker, pool):
+    """The custom pool's pod again, as a Runtime sidecar beside a worker
+    that has only curl. The sidecar has the pod's certificate and so the
+    broker. The worker container has the token file and nothing else."""
+    doc = json.loads(json.dumps(worker))
+    pod = doc["spec"]["template"]["spec"]
+    main = pod["containers"][0]
+    pod["volumes"] = [v for v in pod["volumes"] if v["name"] != "pack"] + [
+        {"name": "token", "emptyDir": {"medium": "Memory"}},
+        {"name": "spool", "emptyDir": {}},
+        {"name": "work", "emptyDir": {}},
+    ]
+    runtime = dict(main, name="runtime", image=RUNTIME, args=["-pool", pool])
+    runtime["volumeMounts"] = [m for m in main["volumeMounts"] if m["name"] != "pack"] + [
+        {"name": "token", "mountPath": "/var/run/tessora"},
+        {"name": "spool", "mountPath": "/var/lib/tessora/spool"},
+    ]
+    for probe, action in [("readinessProbe", "ready"), ("livenessProbe", "live")]:
+        runtime[probe] = dict(main[probe], exec={"command": ["/runtime", action]})
+    curl = {
+        "name": "worker", "image": CURL, "imagePullPolicy": "Never",
+        "command": ["sh", "-c", LOOP],
+        "volumeMounts": [{"name": "token", "mountPath": "/var/run/tessora", "readOnly": True},
+                         {"name": "work", "mountPath": "/work"}],
+        "securityContext": main["securityContext"],
+        "resources": {"requests": {"cpu": "50m", "memory": "32Mi"},
+                      "limits": {"cpu": "500m", "memory": "64Mi"}},
+    }
+    pod["containers"] = [runtime, curl]
+    return doc
 
 
 def finish(name):
@@ -363,7 +427,7 @@ def exercise(tmp):
               tmp + "/bootstrap.crt", tmp + "/bootstrap.key", TENANT, *d.POOLS)
     print("streams ready", flush=True)
 
-    objects, worker, flow, review = workload(docs, release, tmp)
+    objects, worker, flow, review, runtimes = workload(docs, release, tmp)
     deployments = [x for x in docs if x["kind"] == "Deployment"] + [worker]
     for doc in docs + objects:
         suspended = doc["kind"] == "Job" and doc["spec"].get("suspend")
@@ -437,6 +501,65 @@ def exercise(tmp):
         got = query(stmt)
         assert got == want, (stmt, got, want)
     print("PASS: a custom-pool worker completed", done, "and operators closed the incident of", failed, flush=True)
+
+    # Phase 2. The pool's worker is now a container that has only curl,
+    # beside a Runtime sidecar. Its pod replaces the Go worker's.
+    d.k(d.T, "delete", "deployment/" + WORKER, "--wait=true", "--timeout=120s")
+    d.wait("the Go worker's pod is gone",
+           lambda: d.k(d.T, "get", "pods", "-l", "app=" + WORKER, "-oname") == "", 120)
+    d.create(d.T, sidecar(worker, pool))
+    d.k(d.T, "rollout", "status", "deployment/" + WORKER, "--timeout=240s")
+    # The worker container has no certificate and no broker address.
+    spec = json.loads(d.k(d.T, "get", "deployment/" + WORKER, "-ojson"))["spec"]["template"]["spec"]
+    curl = [c for c in spec["containers"] if c["name"] == "worker"]
+    assert len(curl) == 1 and [m["name"] for m in curl[0]["volumeMounts"]] == ["token", "work"], curl
+    assert "env" not in curl[0] and "envFrom" not in curl[0], curl
+    absent = sp.run([*d.K, "-n", d.T, "exec", "deployment/" + WORKER, "-c", "worker", "--", "ls", "/identity"],
+                    capture_output=True, timeout=60)
+    assert absent.returncode != 0, absent
+
+    def listed(name):
+        d.create(d.T, runtimes(name, "list", pool))
+        word, action, answer = finish(name)
+        assert (word, action) == ("runtimes", "list"), (word, action)
+        return [r for r in json.loads(answer)["runtimes"] if r["mode"] == "sidecar"]
+
+    d.create(d.T, flow("flow-sidecar", "pump-9"))
+    _, through, state, claimed, output = finish("flow-sidecar")
+    assert state == "COMPLETED" and claimed == "worker-" + pool, (state, claimed)
+    assert json.loads(output) == {"asset": "pump-9", "hold": True}
+    cell = "t.tenant='%s' AND t.ns='%s'" % (TENANT, NAMESPACE)
+    held = "SELECT s.mode FROM wf.tasks t JOIN wf.runtime_hold h ON (h.tenant,h.ns,h.task_id)=(t.tenant,t.ns,t.id) " \
+           "JOIN wf.runtime_session s ON (s.tenant,s.ns,s.id)=(h.tenant,h.ns,h.session) WHERE %s AND t.run_id='%s'"
+    assert query(held % (cell, through)) == "sidecar"
+    active = listed("runtimes-active")
+    assert len(active) == 1 and active[0]["desired"]["state"] == "ACTIVE", active
+
+    # An operator pauses the pool. The worker is told nothing and keeps
+    # asking: the Controller refuses the claim and the sidecar hands out
+    # no task.
+    d.create(d.T, runtimes("runtimes-pause", "pause", pool))
+    assert finish("runtimes-pause")[:2] == ["runtimes", "pause"]
+    d.create(d.T, flow("flow-paused", "pump-10"))
+    waiting = "SELECT count(*) FROM wf.tasks t JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(t.tenant,t.ns,t.run_id) " \
+              "WHERE %s AND r.input->>'asset'='pump-10' AND t.state='QUEUED' AND t.epoch=0" % cell
+    d.wait("the task of the paused pool is queued", lambda: query(waiting) == "1", 120)
+    # Longer than the 15 seconds between two reports of a sidecar.
+    time.sleep(20)
+    assert query(waiting) == "1", "a paused pool took work"
+    paused = listed("runtimes-paused")
+    assert [(r["desired"]["state"], r["observed"], r["inHand"]) for r in paused] == [("PAUSED", "PAUSED", 0)], paused
+    log = d.k(d.T, "logs", "deployment/" + WORKER, "-c", "worker", "--tail=5")
+    assert log.split("\n") == ["completed a task"], log
+    d.create(d.T, runtimes("runtimes-resume", "resume", pool))
+    assert finish("runtimes-resume")[:2] == ["runtimes", "resume"]
+    _, resumed, state, claimed, output = finish("flow-paused")
+    assert state == "COMPLETED" and claimed == "worker-" + pool, (state, claimed)
+    assert json.loads(output) == {"asset": "pump-10", "hold": True}
+    assert query(held % (cell, resumed)) == "sidecar"
+    assert query("SELECT count(*) FROM wf.outbox WHERE published_at IS NULL") == "0"
+    print("PASS: a worker with only curl completed", through, "through the sidecar, and a pause held",
+          resumed, "until an operator resumed the pool", flush=True)
 
 
 if __name__ == "__main__":

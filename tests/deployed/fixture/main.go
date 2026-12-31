@@ -48,6 +48,8 @@ func main() {
 		flow(os.Args[2:])
 	case "review":
 		review(os.Args[2:])
+	case "runtimes":
+		runtimes(os.Args[2:])
 	default:
 		os.Exit(2)
 	}

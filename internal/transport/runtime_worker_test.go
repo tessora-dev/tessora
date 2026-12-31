@@ -768,9 +768,10 @@ func TestRuntimeLocalInterface(t *testing.T) {
 	}
 }
 
-// The phase 2 gate: a worker that has only curl completes tasks through the
-// sidecar binary, holds no broker credential, and is paused without being
-// asked.
+// The phase 2 gate without a cluster: a worker that has only curl completes
+// tasks through the sidecar binary, holds no broker credential, and is
+// paused without being asked. tests/staging/deployed.py runs the same on
+// the deployed composition.
 func TestSidecarWithCurlWorker(t *testing.T) {
 	l := newRuntimeLab(t)
 	b := l.b

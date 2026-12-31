@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"example.com/tessora/internal/domainpack"
@@ -92,6 +93,15 @@ func flow(args []string) {
 		time.Sleep(2 * time.Second)
 	}
 	must(err, "publish")
+	// The control API has no route for a worker (ADR 007). The canary is
+	// admitted, so the answer is the listener's and not a refusal.
+	for _, retired := range []string{"claim", "renew"} {
+		var none map[string]any
+		err = call("tasks/"+rand.Text()+"/"+retired, rand.Text(), map[string]any{}, &none)
+		if err == nil || !strings.HasPrefix(err.Error(), "404 ") {
+			must(fmt.Errorf("%v", err), "a worker route answers: "+retired)
+		}
+	}
 	key := rand.Text()
 	must(call("executions", key, map[string]any{"releaseId": release.ID, "businessKey": key, "input": map[string]any{"asset": args[0], "defect": true}}, &run), "start")
 	for range 120 {

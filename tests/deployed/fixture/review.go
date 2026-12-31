@@ -5,8 +5,6 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/tls"
-	"crypto/x509"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -95,29 +93,13 @@ func review(args []string) {
 	}
 	run, reference, evidence := args[0], args[1], args[2]
 	ns := os.Getenv("TESSORA_NAMESPACE")
-	pem, err := os.ReadFile("/authority/ca.crt")
-	must(err, "authority")
-	roots := x509.NewCertPool()
-	roots.AppendCertsFromPEM(pem)
-	client := &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, RootCAs: roots}}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := gateway()
 	seed, err := os.ReadFile("/reconciliation/key")
 	must(err, "reconciliation key")
 	raw, err := hex.DecodeString(strings.TrimSpace(string(seed)))
 	must(err, "reconciliation key")
 	authority := ed25519.NewKeyFromSeed(raw)
 
-	// A new pod can start before its route to the service has converged.
-	for attempt := 0; ; attempt++ {
-		res, err := client.Get(operators + "/readyz")
-		if err == nil {
-			res.Body.Close()
-			break
-		}
-		if attempt == 30 {
-			must(err, "operator listener")
-		}
-		time.Sleep(time.Second)
-	}
 	// No session, no route. A workload route is not on this listener.
 	anonymous := member{"nobody", &http.Cookie{Name: "__Host-tessora", Value: "forged"}, "forged", client, ns}
 	anonymous.post("registry/incidents", map[string]any{"action": "list"}, 401)
