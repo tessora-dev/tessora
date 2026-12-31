@@ -317,6 +317,16 @@ answers a repeated request with the lease it granted the first time. This holds 
 claim that is repeated after the broker delivered its dispatch again. Once that time
 is over the sidecar answers `409 TASK_LOST` and stores nothing.
 
+**In another cluster.** The same holds for a Runtime whose own NATS server stays up
+while the link to the Controller's cluster is cut, which is form C of
+[ADR 006](release-gates/ADR-006-multi-site-deployment.md). The Runtime stays
+`connected`, the result waits in the spool because the stream does not acknowledge it,
+and the two outcomes above follow from the lease in the same way. This is tested with a
+site that joins the Controller's cluster as a leaf node. A leaf connection does not
+carry the plain JetStream API, so such a Runtime must ask for the streams under the
+JetStream domain of the Controller's cluster. No binary has a setting for that domain
+yet.
+
 **Repeating a call.** `complete` or `fail` with the same `id` and the same body returns
 the first answer. A different body under the same `id` gets `409 KEY_REUSED`. An `id`
 that is unknown, expired or cancelled gets `409 TASK_LOST` on `complete` and `fail`.

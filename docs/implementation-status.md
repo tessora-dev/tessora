@@ -89,8 +89,10 @@ Of that contract, the Controller's side of the six Runtime operations is impleme
 NATS. The Runtime, its local REST interface and the sidecar binary exist too
 ([`runtime.go`](../internal/runtime/runtime.go), [`local.go`](../internal/runtime/local.go),
 [`cmd/runtime`](../cmd/runtime/main.go)) and are tested the same way, including a worker
-that is a shell loop with `curl`, a sidecar cut off from NATS, and a restart with a
-result in hand. Both Controller binaries answer the protocol and the Go SDK uses it. No
+that is a shell loop with `curl`, a sidecar cut off from NATS, a Runtime whose site
+reaches the Controller's cluster through a leaf node that is cut in the middle of a
+task, and a restart with a result in hand. The leaf node case needs the Controller's
+JetStream domain, and no binary has a setting for it: only the test sets it. Both Controller binaries answer the protocol and the Go SDK uses it. No
 deployment runs a sidecar yet, and the Python SDK and agent workers still claim over
 HTTP. An operator pauses, drains, disables and lists Runtimes through
 `POST .../registry/runtimes` on the operator listener of `cmd/control`
@@ -153,8 +155,8 @@ from. Moving `main` to NATS means building the server side against the live stor
 | Subject | `main` | Verdict |
 |---|---|---|
 | Kubernetes composition | `cmd/control` takes its tenant, namespace, worker pools and signed Domain Pack from deployment configuration ([`config.go`](../cmd/control/config.go), [guide](../deploy/kubernetes/README.md)). It mounts execution, claim and renew for workloads ([`http.go`](../internal/transport/http.go)) and, for signed-in members, workflow status, basic recovery and incident review ([`operator.go`](../internal/transport/operator.go)). A Pack declares routes through one generic mechanism ([`routes.go`](../internal/domainpack/routes.go)). `cmd/control` registers no application for them, so a data-only bundle serves none. `tests/staging/deployed.py` runs this on a cluster. Changing the active Pack edition at run time, Studio, webhooks, triggers, object storage and multi-tenant dispatch exist only in the lab server `cmd/server`. This is the `wf/v1` line: incident review is its own mechanism, not the specification's incident API | Partial |
-| Runtime sidecar and standalone modes | The sidecar exists ([`cmd/runtime`](../cmd/runtime/main.go)) and passes its tests against a Controller listener that only tests start. `cmd/server` and `cmd/control` do not mount that listener, the broker grants a worker role no Runtime subjects, and the SDK still calls the control plane over HTTP | Partial |
-| Several sites ([ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md), accepted) | A cell is self-contained, so one site can run without another. There is no site identifier, no cross-site exchange, no remote call and no global status view. The workload trust domain is fixed and carries no site ([`workload.go`](../internal/workload/workload.go)). No test attaches a site's NATS as a leaf node | Missing |
+| Runtime sidecar and standalone modes | The sidecar exists ([`cmd/runtime`](../cmd/runtime/main.go)) and passes its tests against the Runtime listener that `cmd/server` and the `api` role of `cmd/control` mount. The broker grants a pool's identity its Runtime subjects, and the Go SDK embeds the same Runtime. No deployment manifest runs a sidecar yet, and its image has been built only as a binary in tests. No code names a standalone mode | Partial |
+| Several sites ([ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md), accepted) | A cell is self-contained, so one site can run without another. There is no site identifier, no cross-site exchange, no remote call and no global status view. The workload trust domain is fixed and carries no site ([`workload.go`](../internal/workload/workload.go)). One test attaches a worker site's NATS without JetStream as a leaf node, which is form C. No test attaches a site with its own JetStream domain | Missing |
 | Production deployment | No record claims one | Missing |
 
 ## Why the drift happened
