@@ -73,8 +73,9 @@ the Controller. A worker reaches it in one of two ways.
 Measured against that, `main` has embedded mode for Go workers: the Go SDK claims and
 renews through the Runtime over NATS. The sidecar exists and runs in tests, and no
 deployment runs one yet. The Go SDK makes no HTTP call to the control plane: it reads a
-flow object through the Runtime too. Two things in a worker pod still call the control
-plane over HTTP: the Python SDK and agent workers.
+flow object through the Runtime too. An agent worker, which is the Python SDK, calls a
+sidecar that only forwards its two commands. Nothing in a worker pod of the repository
+calls the control plane over HTTP. The routes that the workers used are still mounted.
 
 The decision departs from the 0.6.1 text in two places, so the "Specification" column
 below is not the final target for them: the specification has the Runtime call a handler
@@ -94,8 +95,9 @@ that is a shell loop with `curl`, a sidecar cut off from NATS, a Runtime whose s
 reaches the Controller's cluster through a leaf node that is cut in the middle of a
 task, and a restart with a result in hand. The leaf node case needs the Controller's
 JetStream domain, and no binary has a setting for it: only the test sets it. Both Controller binaries answer the protocol and the Go SDK uses it. No
-deployment runs a sidecar yet, and the Python SDK and agent workers still claim over
-HTTP. An operator pauses, drains, disables and lists Runtimes through
+deployment runs a sidecar yet. The Python SDK claims and completes agent turns through
+a relay mode of the sidecar ([`agent.go`](../internal/runtime/agent.go)). The relay does
+not register, so pause and drain do not reach an agent worker. An operator pauses, drains, disables and lists Runtimes through
 `POST .../registry/runtimes` on the operator listener of `cmd/control`
 ([`runtimes.go`](../internal/store/runtimes.go)), and a pause of a pool refuses claims
 on the HTTP route too.
@@ -112,7 +114,7 @@ on the HTTP route too.
 | Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | Unsigned `register`, `observe` every 15 seconds and `drain`. A session that is silent for 45 seconds claims nothing. A worker is identified by its broker identity | Partial |
 | Release, stage, complete, begin, effect_status, artifact_access | Signed NATS RPC | Not compared in detail. No NATS RPC exists for them | Diverges or missing |
 | Adapter call journal | `call_read`, `call_update` | None | Missing. Only the message format is in `internal/native` |
-| Agent workers | Same Runtime boundary | HTTP `POST .../agent/claim` and `.../agent/complete`. The server pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`tessora.py`](../sdk/python/tessora.py)) | Diverges |
+| Agent workers | Same Runtime boundary | The worker calls its sidecar, which forwards `agent_claim` and `agent_complete` over NATS without a session. The Controller pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`agent.go`](../internal/runtime/agent.go), [`tessora.py`](../sdk/python/tessora.py)). Only the lab server answers them. The HTTP routes `POST .../agent/claim` and `.../agent/complete` still exist and no worker in the repository calls them | Partial. No session, so no pause or drain |
 | Broker identity | Per-identity subject ACLs and private reply subjects | Not compared | Not compared |
 | Large bytes | Authenticated data-plane HTTP is allowed | The Runtime operation `input` over NATS, in pieces of 256 KiB, for an object of at most 1 MiB ([`dataflow.go`](../internal/store/dataflow.go), [contract](../design/runtime-contract.md#operations)). A sidecar's worker reads `GET /v1/tasks/{id}/inputs/{port}` on loopback. The control API has no read route. Only the lab server has flow objects | Stricter than the specification allows. No data plane and no tickets. An object over 1 MiB has no path |
 | Local handler | Runtime calls the application over a private UDS with HTTP or gRPC | Handlers are Go functions in the worker process | Diverges. Isolated only in [`sdk/go/native`](../sdk/go/native) |

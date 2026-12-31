@@ -1246,5 +1246,61 @@
     "new": "ctx.Err() != nil || fmt.Sprintf(\"%x\", sha256.Sum256(b)) != expected[port] && false {"
    }
   ]
+ },
+ {
+  "id": "agent-relay-unknown-name",
+  "breaks": "A name that the Controller was not given takes no agent turn",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestAgentRelay",
+  "edits": [
+   {
+    "file": "internal/transport/agents.go",
+    "old": "pool || !slices.Contains(s.Agents, a.Worker) || a.Session",
+    "new": "pool || false && !slices.Contains(s.Agents, a.Worker) || a.Session"
+   }
+  ]
+ },
+ {
+  "id": "agent-relay-pool-identity",
+  "breaks": "A pool's Runtime takes no agent turn",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestAgentRelay",
+  "edits": [
+   {
+    "file": "internal/transport/agents.go",
+    "old": "s.Desk == nil || pool ||",
+    "new": "s.Desk == nil || pool && false ||"
+   }
+  ]
+ },
+ {
+  "id": "agent-relay-session",
+  "breaks": "An agent command that names a session is refused",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestAgentRelay",
+  "edits": [
+   {
+    "file": "internal/transport/agents.go",
+    "old": "a.Session != \"\" || a.Tenant != s.Service.Tenant",
+    "new": "false || a.Tenant != s.Service.Tenant"
+   }
+  ]
+ },
+ {
+  "id": "agent-relay-actor",
+  "breaks": "The agent of a turn is the broker identity of the sidecar that claimed it",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestAgentRelay",
+  "edits": [
+   {
+    "file": "internal/transport/agents.go",
+    "old": "p.Actor, p.Role, p.Pool = a.Worker, \"agent\", \"\"",
+    "new": "p.Actor, p.Role, p.Pool = a.Instance, \"agent\", \"\""
+   }
+  ]
  }
 ]

@@ -1,6 +1,6 @@
 import unittest
 
-from tessora import catalog, simulate, validate
+from tessora import Worker, catalog, simulate, validate
 
 
 class ContractTest(unittest.TestCase):
@@ -29,3 +29,10 @@ class ContractTest(unittest.TestCase):
         data["bids"][0]["amount"] = "01"
         with self.assertRaises(ValueError):
             validate(catalog()[key]["inputs"], data)
+
+    def test_only_the_local_sidecar(self):
+        # The worker calls nothing outside its pod.
+        for bad in ("https://127.0.0.1:7410", "http://controller:8443", "http://localhost:7410", "http://127.0.0.1:7410/v1"):
+            with self.assertRaises(ValueError):
+                Worker(bad, "lab", "/var/run/tessora/token")
+        Worker("http://127.0.0.1:7410", "lab", "/var/run/tessora/token")

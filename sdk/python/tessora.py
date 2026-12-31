@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import re
 import time
-from urllib.parse import urlsplit, quote
+from urllib.parse import urlsplit
 import uuid
 
 LOCK = "8c2d4d8f436c50ddeec111011eb98278bba8ff915ad5eec59381451e5eadac71"
@@ -42,21 +42,24 @@ def validate(schema, value):
 
 
 class Worker:
-    def __init__(self, api, namespace, session):
-        self.api = urlsplit(api)
-        if self.api.scheme != "https" and not (self.api.scheme == "http" and self.api.hostname == "127.0.0.1"):
+    """Talks only to the Runtime sidecar in its own pod, which forwards the
+    two commands to the Controller over NATS. The worker holds no broker
+    credential and no Controller address."""
+
+    def __init__(self, runtime, namespace, token):
+        self.api = urlsplit(runtime)
+        if self.api.scheme != "http" or self.api.hostname != "127.0.0.1" or self.api.path not in ("", "/"):
             raise ValueError("INSECURE_ENDPOINT")
         self.namespace = namespace
-        self.session = session
+        # The sidecar writes a new token file each time it starts.
+        self.token = Path(token)
         self.catalog = catalog()
 
     def post(self, action, body, key):
-        conn = http.client.HTTPSConnection if self.api.scheme == "https" else http.client.HTTPConnection
-        client = conn(self.api.hostname, self.api.port, timeout=5)
+        client = http.client.HTTPConnection(self.api.hostname, self.api.port, timeout=5)
         try:
-            path = "/v1/namespaces/" + quote(self.namespace, safe="") + "/agent/" + action
-            client.request("POST", path, json.dumps(body), {
-                "Content-Type": "application/json", "Authorization": "Bearer " + self.session,
+            client.request("POST", "/v1/agent/" + action, json.dumps(body), {
+                "Content-Type": "application/json", "Authorization": "Bearer " + self.token.read_text().strip(),
                 "Idempotency-Key": key})
             res = client.getresponse()
             if res.status != 200:
@@ -102,8 +105,8 @@ def simulate(capability, projection, namespace):
 
 
 if __name__ == "__main__":
-    worker = Worker(os.environ["TESSORA_API"], os.environ["TESSORA_NAMESPACE"],
-                    os.environ.pop("TESSORA_AGENT_SESSION"))
+    worker = Worker(os.environ.get("TESSORA_RUNTIME", "http://127.0.0.1:7410"), os.environ["TESSORA_NAMESPACE"],
+                    os.environ.get("TESSORA_RUNTIME_TOKEN", "/var/run/tessora/token"))
     while True:
         print(worker.step(simulate), flush=True)
         if os.environ.get("TESSORA_ONCE"):

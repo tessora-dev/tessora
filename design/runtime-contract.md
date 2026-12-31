@@ -23,8 +23,12 @@ Implemented so far:
   `cmd/control` ([`runtimes.go`](../internal/store/runtimes.go)), and the setting
   `TESSORA_SIDECAR_ONLY_POOLS` in both Controller binaries.
 
-Not built yet: no deployment runs a sidecar, and the Python SDK and the agent routes
-still use HTTP.
+- The [relay for agent workers](#agent-workers) ([`agent.go`](../internal/runtime/agent.go)),
+  which the Python SDK calls. It is the reading of
+  [owner decision 4](#owner-decisions), which is open.
+
+Not built yet: no deployment runs a sidecar. The two agent routes of the control API
+still exist, and no worker in the repository calls them.
 
 The machine-readable form of the local interface is
 [`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
@@ -524,6 +528,46 @@ it while it is not ready, for example when its Pack reader is retired. A claim t
 still reaches such a Controller gets `503`, and the Runtime that sent it stops pulling
 until a `sync` succeeds.
 
+## Agent workers
+
+An agent worker of the lab takes a turn and reports its result with two commands. Its
+sidecar forwards them to the Controller over NATS, so that the worker holds no broker
+credential and calls nothing outside its pod. The sidecar is the same binary, started
+with `-agent NAME` in place of `-pool`. In this mode it is a relay and nothing more.
+
+| Operation | Session | `path` | Request `body` | Response `body` |
+|---|---|---|---|---|
+| `agent_claim` | `boot` | none | `manifest` | The turn: `id`, `stage`, `lease`, `manifest`, `callId`, `capability`, `input`. Or `{"idle": true}` when no turn waits |
+| `agent_complete` | `boot` | none | `id`, `lease`, `output` | `state` |
+
+- **Identity.** The agent is the `worker` token of the subject, which the broker lets
+  only that agent's identity publish. The Controller answers only the names it was
+  started with, and never a name that is also a pool. No field of a request selects
+  the agent. The identity may publish
+  `ts.v1.{tenant}.{namespace}.runtime.{agent}.*.boot.rpc.agent_claim` and
+  `….rpc.agent_complete`, subscribe to `….boot.reply.*`, and nothing else: it reads
+  no stream.
+- **No session.** A relay does not register. The session token is always `boot`, and
+  a request that names a session is refused. The Controller therefore cannot pause,
+  drain or list an agent worker, and a relay has no slots, spool or renewal. The
+  Controller's lease on the turn, 30 seconds, is the only authority, as it was on the
+  HTTP route.
+- **Rules of a turn.** They are unchanged. The Controller pulls the agent queue on the
+  worker's behalf, for at most one second, and applies the same claim and completion
+  rules as the HTTP route.
+- **Local interface.** `POST /v1/agent/claim` and `POST /v1/agent/complete` on the
+  sidecar's loopback listener, with the pod's bearer token and an `Idempotency-Key`
+  header. The body and the answer are those of the operation. An error is
+  `{"code", "message"}` with the Controller's status, or `503 UNAVAILABLE` when no
+  answer came. `GET /v1/health` and the two probes exist as for a pool's sidecar. The
+  relay is ready while it reaches the broker.
+- **Repeating.** The request ID is derived from the `Idempotency-Key`, so the same key
+  is the same command. The relay sends each command once and does not retry: a claim
+  that is repeated after a lost answer would take a second turn. The worker may repeat
+  `complete` under its key.
+- **Only the lab server.** `cmd/server` answers these operations for `agent1` and
+  `agent2` when its agent service is on. `cmd/control` has no agent workers.
+
 ## Owner decisions
 
 1. **Context in `next`.** Decided 31 December 2026: `next` always returns the read-only `context`
@@ -544,6 +588,12 @@ until a `sync` succeeds.
    removal is a deliberate incompatible change. It needs a new profile version and a
    short ADR, and it changes files under review pins. This is raised again with that
    pull request.
+
+4. **Agent workers.** Open, asked on 31 December 2026. This draft implements the
+   smallest reading: the sidecar only forwards an agent worker's two commands. The
+   alternatives are to register an agent's Runtime, so that pause and drain reach it,
+   which needs a pool-like identity that an agent does not have, or to keep the two
+   HTTP routes as an exception until agents are rebuilt as a Pack plugin.
 
 These are this draft's readings and not owner decisions. Say so if one should change:
 exec probes with `runtime live` and `runtime ready`; no Kubernetes API watch for
