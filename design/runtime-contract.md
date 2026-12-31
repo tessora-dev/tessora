@@ -185,9 +185,11 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
 - **Full.** A task counts against the session's `slots` until the kernel has taken its
   result from the broker, which is a moment after the worker finished. A Runtime with
   one slot and work waiting therefore meets `409 RUNTIME_FULL` on most claims. It keeps
-  the dispatch and asks again after 20 milliseconds, then 40, and so on while the wait is
-  shorter than its tick of 500 milliseconds: five more tries in about 0.6 seconds. Only
-  then does it give the dispatch back to the broker.
+  the dispatch and asks again after 2 milliseconds, then 4, and so on while the wait is
+  shorter than its tick of 500 milliseconds: eight more tries in about half a second. Only
+  then does it give the dispatch back to the broker. The Controller counts the tasks in
+  hand from the pool's running tasks, so the cost of a claim does not grow with the
+  number of tasks that a session has finished.
 - **Renew.** Allowed while the session is open, also when it is `PAUSED` or `DRAINING`.
   Refused once the session is closed, or while the pool or instance is `DISABLED`. Only the
   session that claimed an attempt renews it. Another session gets `409 STALE_LEASE`.

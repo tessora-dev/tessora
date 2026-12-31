@@ -189,11 +189,16 @@ func admitClaim(ctx context.Context, tx pgx.Tx, p Principal, s *RuntimeRef) erro
 		slots = d.Slots
 	}
 	var held int
-	err = tx.QueryRow(ctx, `SELECT count(*) FROM wf.runtime_hold h
- JOIN wf.attempts a ON (a.tenant,a.ns,a.task_id,a.epoch)=(h.tenant,h.ns,h.task_id,h.epoch)
- JOIN wf.tasks t ON (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
- WHERE h.tenant=$1 AND h.ns=$2 AND h.session=$3 AND a.disposition IS NULL
- AND a.expires_at>clock_timestamp() AND t.state='RUNNING'`, p.Tenant, p.Namespace, s.Session).Scan(&held)
+	// The count starts from the pool's running tasks, which are as many as
+	// the work in hand. A session's holds are as many as the tasks that it
+	// ever claimed: a count that starts there grows with the session's age,
+	// and every claim pays for it.
+	err = tx.QueryRow(ctx, `WITH running AS MATERIALIZED (SELECT id,epoch FROM wf.tasks
+ WHERE tenant=$1 AND ns=$2 AND state='RUNNING' AND pool=$4)
+ SELECT count(*) FROM running t
+ JOIN wf.runtime_hold h ON h.tenant=$1 AND h.ns=$2 AND h.task_id=t.id AND h.epoch=t.epoch
+ JOIN wf.attempts a ON a.tenant=$1 AND a.ns=$2 AND a.task_id=t.id AND a.epoch=t.epoch
+ WHERE h.session=$3 AND a.disposition IS NULL AND a.expires_at>clock_timestamp()`, p.Tenant, p.Namespace, s.Session, p.Pool).Scan(&held)
 	if err != nil {
 		return err
 	}

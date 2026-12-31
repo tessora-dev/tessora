@@ -112,8 +112,10 @@ var (
 const HeartbeatSilence = 15 * time.Second
 
 // fullWait is the first wait before a claim that was refused as full is
-// asked again. Each further wait is twice as long, up to the tick.
-const fullWait = 20 * time.Millisecond
+// asked again. Each further wait is twice as long, up to the tick. The
+// refused request itself takes about as long as the kernel needs to take a
+// result, so the first wait is short.
+const fullWait = 2 * time.Millisecond
 
 const (
 	running = iota
