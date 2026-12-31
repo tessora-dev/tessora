@@ -1,0 +1,796 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tessora Runtime local interface",
+    "version": "1.0.0-draft.1",
+    "description": "The calls a worker makes to the Runtime sidecar in its pod. Draft. See design/runtime-contract.md."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:7410"
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "paths": {
+    "/v1/tasks/next": {
+      "post": {
+        "operationId": "nextTask",
+        "summary": "Long-poll for the next task",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NextRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A claimed task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            },
+            "headers": {
+              "Tessora-Task-Id": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No task within the wait, or the Runtime hands out none",
+            "headers": {
+              "Tessora-Runtime-State": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "paused",
+                    "draining",
+                    "disabled",
+                    "disconnected",
+                    "starting"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or result over 64 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}/complete": {
+      "post": {
+        "operationId": "completeTask",
+        "summary": "Hand over the output",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The broker acknowledged the result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Delivery"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Stored, still being sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Delivery"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TASK_LOST or KEY_REUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or result over 64 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The scratch volume cannot be written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}/fail": {
+      "post": {
+        "operationId": "failTask",
+        "summary": "Report a failure",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FailRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The broker acknowledged the result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Delivery"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Stored, still being sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Delivery"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TASK_LOST or KEY_REUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or result over 64 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The scratch volume cannot be written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}/heartbeat": {
+      "post": {
+        "operationId": "heartbeatTask",
+        "summary": "Report liveness and learn of cancellation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]{8,64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeartbeatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether the task is still held",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Heartbeat"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "TASK_LOST or KEY_REUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request or result over 64 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Liveness and broker connection, separately",
+        "responses": {
+          "200": {
+            "description": "The sidecar serves requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/metadata": {
+      "get": {
+        "operationId": "getMetadata",
+        "summary": "Pool, desired state and tasks in hand",
+        "responses": {
+          "200": {
+            "description": "Current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Metadata"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/drain": {
+      "post": {
+        "operationId": "drain",
+        "summary": "Start the shutdown drain",
+        "responses": {
+          "202": {
+            "description": "Draining",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Drain"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "The content of the mounted token file"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "NextRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "waitSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "default": 30
+          }
+        }
+      },
+      "Task": {
+        "type": "object",
+        "required": [
+          "id",
+          "input",
+          "deadline",
+          "context"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Local handle, valid on this sidecar for this attempt"
+          },
+          "input": {
+            "type": "object"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "context": {
+            "$ref": "#/components/schemas/Context"
+          }
+        }
+      },
+      "Context": {
+        "type": "object",
+        "description": "Read-only. Proposed, open point 1 of the contract.",
+        "required": [
+          "executionId",
+          "taskId",
+          "attempt",
+          "capability"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "executionId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "capability": {
+            "type": "string"
+          },
+          "traceparent": {
+            "type": "string"
+          }
+        }
+      },
+      "CompleteRequest": {
+        "type": "object",
+        "required": [
+          "output"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "output": {
+            "type": "object"
+          }
+        }
+      },
+      "FailRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "retryable": {
+            "type": "boolean",
+            "default": false
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        }
+      },
+      "HeartbeatRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "progress": {}
+        }
+      },
+      "Delivery": {
+        "type": "object",
+        "required": [
+          "delivered"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "delivered": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Heartbeat": {
+        "type": "object",
+        "required": [
+          "cancelled"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "cancelled": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "lease_lost",
+              "deadline",
+              "draining"
+            ]
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "live",
+          "broker",
+          "registered",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "live": {
+            "const": true
+          },
+          "broker": {
+            "type": "string",
+            "enum": [
+              "connected",
+              "disconnected"
+            ]
+          },
+          "registered": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "starting",
+              "active",
+              "paused",
+              "draining",
+              "disabled"
+            ]
+          }
+        }
+      },
+      "Desired": {
+        "type": "object",
+        "required": [
+          "state",
+          "generation",
+          "slots"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "PAUSED",
+              "DRAINING",
+              "DISABLED"
+            ]
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "slots": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Metadata": {
+        "type": "object",
+        "required": [
+          "tenant",
+          "namespace",
+          "pool",
+          "instance",
+          "session",
+          "mode",
+          "version",
+          "desired",
+          "tasks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tenant": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "pool": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "session": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mode": {
+            "const": "sidecar"
+          },
+          "version": {
+            "type": "string"
+          },
+          "desired": {
+            "$ref": "#/components/schemas/Desired"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "taskId",
+                "executionId",
+                "attempt",
+                "claimedAt",
+                "deadline",
+                "heartbeatAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "taskId": {
+                  "type": "string"
+                },
+                "executionId": {
+                  "type": "string"
+                },
+                "attempt": {
+                  "type": "integer"
+                },
+                "claimedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "deadline": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "heartbeatAt": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "Drain": {
+        "type": "object",
+        "required": [
+          "cutoff"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "cutoff": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

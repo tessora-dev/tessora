@@ -1,0 +1,389 @@
+# Worker Runtime contract · draft 1
+
+**Draft, 31 December 2026. Proposed to the owner. Not yet implemented.** This is the
+contract that [ADR 005](release-gates/ADR-005-worker-runtime-modes.md) left to be
+written. It covers the local REST interface between a worker and the Runtime, and the
+NATS protocol between the Runtime and the Controller. It belongs to the running `wf/v1`
+line. The points the owner still has to decide are listed [at the end](#open-for-the-owner).
+Everything else is the reading this draft chose, and it can be changed.
+
+The machine-readable form of the local interface is
+[`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
+schemas of the NATS messages land with the code that implements them. Each pull request
+of phase 2 updates this document, and [implementation status](../docs/implementation-status.md)
+says which parts run.
+
+## Terms
+
+| Term | Meaning |
+|---|---|
+| Runtime | One body of code. It pulls dispatches, claims, renews, stores and publishes results, follows the Controller's desired state and reports what it observes |
+| Sidecar | The Runtime as its own container in the worker pod, `cmd/runtime`. The worker reaches it over local REST |
+| Embedded | The same Runtime code linked into the Go SDK. No local REST. The same NATS protocol |
+| Worker | The application code that does the work |
+| Controller | The control plane: `cmd/control`, and `cmd/server` in the lab |
+| Pool | The worker pool of the `wf/v1` line: `echo`, `length`, or one pool for each task of the configured Domain Pack |
+
+## Identity and addressing
+
+A Runtime is addressed by five tokens. Each is one NATS subject token.
+
+| Token | Value | Pattern |
+|---|---|---|
+| `tenant`, `namespace` | The cell | As today, `^[a-z][a-z0-9_]{0,30}$` |
+| `worker` | The pool name. On the `wf/v1` line a worker identity is its pool: the broker user and certificate role are `worker-<pool>` | `^[a-z][a-z0-9_-]{0,95}$` |
+| `instance` | One Runtime process. In Kubernetes the pod name, with every character outside `a-z0-9_-` replaced by `-` | `^[a-z0-9][a-z0-9_-]{0,62}$` |
+| `session` | Issued by the Controller at registration. A restarted Runtime gets a new one. The literal `boot` is reserved for registration | `^[a-z][a-z0-9]{0,62}$`, never `boot` |
+
+`P` below is `ts.v1.{tenant}.{namespace}`, as in the 0.6.1
+[topology](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/contracts/nats-topology.json).
+
+| Subject | Transport | Use |
+|---|---|---|
+| `P.runtime.{worker}.{instance}.{sessionOrBoot}.rpc.{operation}` | Core request | Runtime to Controller. The Controller listens in one queue group |
+| `P.runtime.{worker}.{instance}.{sessionOrBoot}.reply.{requestId}` | Core | The reply to exactly one request. The Controller answers on this subject and on no other, whatever reply subject the message names |
+| `P.runtime.{worker}.desired` | Core | A hint that the desired state of the pool changed. It carries a generation number and no authority. Losing it is harmless |
+| `cmd.v1.{tenant}.{pool}.pure`, stream `WORK` | JetStream | Dispatch, unchanged |
+| `evt.v1.{tenant}.{pool}.result`, stream `RESULTS` | JetStream | Results, unchanged |
+
+Broker permissions carry the identity. The user of role `worker-<pool>` may publish
+only `P.runtime.<pool>.*.*.rpc.*` and subscribe only `P.runtime.<pool>.*.*.reply.*` and
+`P.runtime.<pool>.desired`, next to the dispatch and result permissions it has today.
+Only the Controller may publish on the reply and desired subjects. The Controller takes
+the caller's pool from the subject and never from the message body. This is the rule
+the result subject already follows.
+
+## Runtime protocol over NATS
+
+Version `1` of the Runtime protocol of the `wf/v1` line. It takes its addressing,
+operation names, envelope fields and desired and observed states from protocol 1.3 of
+the 0.6.1 [Runtime wire](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/runtime-wire.md).
+[What differs from 0.6.1](#what-differs-from-061) lists what it leaves out.
+
+### Request and reply
+
+A request is one UTF-8 JSON object of at most 64 KiB. Unknown properties are rejected.
+
+| Field | Meaning |
+|---|---|
+| `protocol` | `1` |
+| `requestId` | Idempotency key of the operation, `^[a-z][a-z0-9]{0,62}$`. A retry repeats it |
+| `tenant`, `namespace`, `worker`, `instance`, `session` | Must equal the tokens of the subject. `session` is `null` for `register` |
+| `operation` | Must equal the last subject token |
+| `issuedAt`, `expires` | RFC 3339 UTC. `0 < expires − issuedAt ≤ 15 s`. The Controller allows two seconds of clock difference and rejects an expired request with `408` |
+| `traceparent` | Optional W3C trace context |
+| `path` | Object of string parameters, exactly those the operation lists |
+| `body` | Object, the operation's request |
+
+A reply is one JSON object.
+
+| Field | Meaning |
+|---|---|
+| `requestId` | Echo |
+| `requestDigest` | `sha256:` over the RFC 8785 canonical form of the request. The Runtime rejects a reply whose digest differs |
+| `status` | `200`, or an error status |
+| `body` | The operation's response, or `{"code": …, "message": …}` for an error |
+| `serverTime` | The Controller's time, RFC 3339 UTC |
+
+The Runtime waits at most two seconds for a reply. No reply means the outcome is
+unknown. It retries with the same `requestId` and body and fresh `issuedAt` and
+`expires`, within the lease. The Controller answers a repeated `requestId` with the
+first disposition, and answers the same `requestId` with a different body with
+`409 KEY_REUSED`. A `503` does not prove that nothing was committed.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 403 | `ACCESS_DENIED` | The pool is unknown, or the session does not belong to this pool and instance |
+| 404 | `HIDDEN_RESOURCE` | The task is not visible to this pool |
+| 408 | `REQUEST_EXPIRED`, `REQUEST_NOT_YET_VALID` | Outside the time window |
+| 409 | `STALE_LEASE` | The dispatch, attempt or epoch is no longer current |
+| 409 | `KEY_REUSED` | Same `requestId`, different content |
+| 409 | `RUNTIME_PAUSED` | The pool or the instance is not `ACTIVE`. Claim only |
+| 409 | `SESSION_CLOSED` | The session is fenced, drained past its cutoff, disabled, replaced, or silent for more than 45 seconds |
+| 409 | `SIDECAR_ONLY` | The pool accepts sidecar sessions only. Register only |
+| 422 | `INVALID_SCHEMA` | The envelope or body is malformed |
+| 503 | `UNAVAILABLE` | Try again with the same `requestId` |
+
+### Operations
+
+| Operation | Session | `path` | Request `body` | Response `body` |
+|---|---|---|---|---|
+| `register` | `boot` | none | `mode` (`sidecar` or `embedded`), `version`, `slots` | `session`, `desired`, `observeSeconds` (15), `leaseSeconds` (60), `renewSeconds` (20) |
+| `sync` | current | none | empty | `desired` |
+| `observe` | current | none | `sequence`, `state`, `slots`, `tasks`, `workerHeartbeatAt`, `observedAt`, `version` | `desired` |
+| `claim` | current | `task` | `dispatch` | `attemptId`, `epoch`, `expiresAt`, `deadline` |
+| `renew` | current | `task` | `attemptId`, `epoch` | `expiresAt` |
+| `drain` | current | none | `reason` | `cutoff` |
+
+`desired` is `{"state", "generation", "slots"}`. `state` is `ACTIVE`, `PAUSED`,
+`DRAINING` or `DISABLED`. It is the stricter of the pool's state and the instance's
+state. `slots` is the most tasks this session may hold at once.
+
+`observe` reports `state` as `STARTING`, `READY`, `PAUSED`, `DRAINING` or `STOPPED`,
+and one entry in `tasks` for each task in hand: `task`, `attemptId`, `epoch`,
+`claimedAt`, and `heartbeatAt` when the worker has sent a heartbeat. `sequence` rises
+by one with each report, and the Controller ignores a report that is not newer than
+the last one.
+
+Rules the Controller enforces on its own side, whatever the Runtime does:
+
+- **Register.** The pool must exist in the cell. A pool set to sidecar only refuses
+  `mode: embedded`. Registering an instance closes every older session of the same
+  instance. A closed session never opens again.
+- **Claim.** The session must be open, its last `register`, `sync` or `observe` at most
+  45 seconds old, the pool and the instance `ACTIVE`, and the session below its
+  `slots`. Then the existing claim rules of the `wf/v1` line apply unchanged: the
+  dispatch must be current, the task queued, the run running. The reply is the
+  existing lease. `deadline` is the time at which the Runtime stops renewing a task
+  that sends no heartbeat. It is `claim time + 45 seconds` until work item 12 makes the
+  per-pool limit configurable.
+- **Renew.** Allowed while the session is open, also when it is `PAUSED` or `DRAINING`.
+  Refused once the session is closed. The attempt and epoch checks are unchanged.
+- **Drain.** The session becomes `DRAINING` with a cutoff 60 seconds later. After the
+  cutoff the session is closed, renewals are refused, and what is still in hand is
+  dispatched again when its lease ends.
+- **Results** are accepted by attempt, epoch and lease, as today, and not by session.
+  A result that a restarted sidecar sends for its previous session is accepted while
+  that attempt's lease is still valid.
+- **Pause** set by an operator on a pool also refuses claims that arrive over the
+  legacy HTTP route, for as long as that route exists.
+
+The Runtime renews every 20 seconds, reports every 15 seconds, and syncs after a
+reconnect and after a desired-state hint.
+
+### What differs from 0.6.1
+
+Protocol 1.3 was specified for the specification line, which has signed Runtime
+manifests, a registry and its own database schema. The `wf/v1` line has none of them.
+This contract takes what the running line can enforce today.
+
+| Subject | 0.6.1 protocol 1.3 | This contract |
+|---|---|---|
+| Subject templates for RPC, reply and desired hint | As above | Same |
+| Request authentication | Broker identity and a detached JWS over the envelope, with a key bound to worker, instance and manifest | Broker identity and subject permissions only. The envelope is not signed |
+| Task grant | A signed grant carried in every task operation | The `wf/v1` lease: attempt ID and epoch |
+| Runtime manifest and registry | Required before registration | None. A pool exists because the deployment configuration or the Domain Pack names it |
+| Dispatch and result subjects and message shapes | `P.work.{pool}.{class}`, `P.result.{worker}.{instance}.{session}`, signed result | The existing `cmd.v1` and `evt.v1` subjects and unsigned `message.schema.json` |
+| Cancellation | JetStream command per session, `cancel_ack` | The Runtime learns of a cancelled or fenced task when a renewal is refused |
+| Operations | 16 | 6: `register`, `sync`, `observe`, `claim`, `renew`, `drain`. `advertise` is folded into `observe`. `complete` stays a JetStream result. The rest are not built |
+| Adapter call journal | `call_read`, `call_update` | Not built |
+| Local interface | Runtime calls the worker | The worker calls the Runtime, by ADR 005 |
+
+## Local REST interface
+
+Only the sidecar serves it. The worker is the client and needs no server.
+
+### Connection
+
+- Default listener `127.0.0.1:7410`. A Unix socket is selected with
+  `--listen unix:/path/runtime.sock`.
+- Every request carries `Authorization: Bearer <token>`. The token is the content of a
+  file that both containers mount, by default `/var/run/tessora/token`. The sidecar
+  creates the file with a random token when it does not exist, and reads it again when
+  it changes, so a rotation needs no restart. A wrong or missing token gets `401`.
+- Requests and responses are JSON. A request body may be empty where every field is
+  optional. A body over 64 KiB gets `413`.
+- The worker holds this token and nothing else. Lease, epoch, attempt ID and broker
+  credentials never leave the sidecar.
+
+### Calls
+
+| Call | Required | Request | Success |
+|---|---|---|---|
+| `POST /v1/tasks/next` | Yes | `{"waitSeconds": 30}`, optional, 0 to 30 | `200` with a task, or `204` |
+| `POST /v1/tasks/{id}/complete` | Yes | `{"output": {…}}` | `200`, or `202` |
+| `POST /v1/tasks/{id}/fail` | No | `{"retryable": false, "message": "…"}` | `200`, or `202` |
+| `POST /v1/tasks/{id}/heartbeat` | No | `{"progress": …}`, optional | `200` `{"cancelled": false}` |
+| `GET /v1/health` | No | | `200` |
+| `GET /v1/metadata` | No | | `200` |
+| `POST /v1/drain` | No | | `202` |
+
+**`next`** is a long poll. It answers `204` when no task arrived within `waitSeconds`,
+and at once when the Runtime is paused, draining or disconnected. The header
+`Tessora-Runtime-State` on a `204` says which. The sidecar claims a dispatch only when
+a `next` call is waiting for it, and answers only after the Controller accepted the
+claim. A task:
+
+```json
+{
+  "id": "k7c2r0p3v9m4x1q8",
+  "input": {"text": "Tessora"},
+  "deadline": "2026-12-31T08:00:45Z",
+  "context": {
+    "executionId": "…",
+    "taskId": "…",
+    "attempt": 1,
+    "capability": "text.length@1.0.0",
+    "traceparent": "00-…"
+  }
+}
+```
+
+`id` is a local handle. It is valid on this sidecar, for this attempt, and it is the
+`{id}` of the other calls. The response also carries it in the header
+`Tessora-Task-Id`, so that a shell worker can read it without a JSON parser. `deadline`
+is when the sidecar stops renewing if the worker sends no heartbeat. `context` is
+read-only information. See [open point 1](#open-for-the-owner).
+
+**`complete`** hands over the output. The sidecar writes the result to its scratch
+volume, publishes it to JetStream, and answers `200 {"delivered": true}` once the
+broker acknowledged it. When the broker does not acknowledge within 10 seconds it
+answers `202 {"delivered": false}`: the result is stored and the sidecar keeps sending
+it, also after a restart. Either answer means the worker may go on. An output that
+makes the result larger than 64 KiB gets `413`. Delivered means the broker has the
+result. The kernel still applies its own checks, so a result whose lease has ended is
+dropped there, as today.
+
+**`fail`** reports a failure, and is stored and sent like a result. Until work item 3
+(retry) lands, every failure opens an incident, and `retryable` is recorded but has no
+effect.
+
+**`heartbeat`** is optional. A worker that never sends one for a task is renewed until
+`deadline`. Once a worker has sent one, the sidecar stops renewing that task after 15
+seconds without another. The reply `{"cancelled": true, "reason": …}` tells the worker
+to stop: the lease was lost, the task was fenced, or the deadline passed.
+
+**Repeating a call.** `complete` or `fail` with the same `id` and the same body returns
+the first answer. A different body under the same `id` gets `409 KEY_REUSED`. An `id`
+that is unknown, expired or cancelled gets `409 TASK_LOST` on `complete` and `fail`.
+
+**`health`** answers `200` whenever the sidecar process serves requests:
+
+```json
+{"live": true, "broker": "connected", "registered": true, "state": "active"}
+```
+
+`broker` is `connected` or `disconnected`. The two facts of ADR 005 decision 14 are two
+fields of one call.
+
+**`metadata`** reports the pool, the state the Controller asks for and the tasks in
+hand:
+
+```json
+{
+  "tenant": "northwind", "namespace": "pilot", "pool": "length",
+  "instance": "length-7d9f-abcde", "session": "s4k2…", "mode": "sidecar",
+  "version": "0.49.0",
+  "desired": {"state": "ACTIVE", "generation": 3, "slots": 1},
+  "tasks": [{"id": "k7c2…", "taskId": "…", "executionId": "…", "attempt": 1,
+             "claimedAt": "…", "deadline": "…", "heartbeatAt": null}]
+}
+```
+
+**`drain`** starts the shutdown drain of ADR 005 decision 15. The sidecar stops handing
+out tasks, tells the Controller, keeps accepting `complete`, `fail` and `heartbeat`
+for the drain time, and exits when the time is up or no task is left. The drain time
+is `--drain-seconds`, default 30, at most 60.
+
+### Errors
+
+An error is `{"code": "…", "message": "…"}`.
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | Malformed JSON or an unknown field |
+| 401 | `UNAUTHENTICATED` | Missing or wrong token |
+| 409 | `TASK_LOST` | The `id` is unknown, expired or cancelled |
+| 409 | `KEY_REUSED` | A repeated `complete` or `fail` with another body |
+| 413 | `LIMIT_EXCEEDED` | Request or result over 64 KiB |
+| 503 | `UNAVAILABLE` | The scratch volume cannot be written. Nothing was stored |
+
+### The smallest worker
+
+```sh
+token=$(cat /var/run/tessora/token)
+api=http://127.0.0.1:7410/v1/tasks
+while :; do
+  id=$(curl -s -X POST -H "Authorization: Bearer $token" -D - -o /tmp/task "$api/next" |
+       tr -d '\r' | sed -n 's/^[Tt]essora-[Tt]ask-[Ii]d: //p')
+  [ -n "$id" ] || continue
+  # Do the work on /tmp/task, write the output object to /tmp/out.
+  curl -s -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+       --data-binary @/tmp/out "$api/$id/complete"
+done
+```
+
+`/tmp/out` holds `{"output": {…}}`.
+
+## In Kubernetes
+
+- The sidecar is a native sidecar container: an init container with
+  `restartPolicy: Always`. It starts before the worker and restarts on its own.
+- **Probes.** Kubernetes cannot read the token file. The sidecar binary therefore has
+  two commands, as `cmd/control` has: `runtime live` succeeds when the process serves
+  requests, and `runtime ready` succeeds when it is registered and connected to NATS.
+  They are `exec` probes. They call a second loopback listener, `127.0.0.1:7411`, that
+  serves only these two answers and needs no token. The sidecar's startup probe is
+  `runtime ready`, so the worker container starts after registration.
+- **Scratch volume.** An `emptyDir` on disk, mounted only into the sidecar, holds
+  results that are stored and not yet acknowledged. It survives a restart of the
+  sidecar container and is lost with the pod.
+- **Token volume.** An `emptyDir` in memory, mounted into the sidecar and the worker.
+- **Credentials.** The identity Secret of role `worker-<pool>` is mounted into the
+  sidecar only. The worker container mounts no Tessora identity.
+- **Shutdown.** Kubernetes signals a native sidecar only after the worker container
+  has exited. The sidecar learns of the shutdown in one of three ways: the worker, or
+  a `preStop` hook in the worker container, calls `POST /v1/drain`. Or an operator
+  drains the instance through the Controller before deleting the pod. Or the sidecar
+  receives `SIGTERM` itself, which is what happens in Compose and when it is not a
+  native sidecar. The sidecar does not watch the Kubernetes API. Set
+  `terminationGracePeriodSeconds` to at least 90.
+
+## Controlling a Runtime
+
+An operator changes the desired state of a pool, or of one instance of it. The
+Controller stores the change with a new generation and the operator's identity,
+publishes the hint, and enforces it on claims from that moment. The Runtime follows it
+at its next sync, at most 15 seconds later.
+
+| Operator request | Scope | Effect |
+|---|---|---|
+| `pause`, `resume` | Pool or instance | Claims refused or accepted. Work in hand finishes |
+| `drain` | Instance | As `pause`, and the session closes 60 seconds later |
+| `disable` | Pool or instance | Claims and renewals refused at once |
+| `slots` | Pool | The most tasks one session may hold |
+| `list` | Pool | Sessions with mode, desired and observed state, tasks in hand, last report. A session silent for more than 45 seconds is `unknown` |
+
+The route is one command route on the operator listener,
+`POST /v1/namespaces/{namespace}/registry/runtimes`, for a member with the role
+`workflow-operator`, as recovery and incident review are. Every change is audited.
+
+A pool is set to sidecar only in the deployment configuration, with the key
+`TESSORA_SIDECAR_ONLY_POOLS`. The Controller then refuses to register an embedded
+session for it. This catches a misconfigured worker. It does not stop a party that
+holds the pool's broker credentials, because both modes use the same credentials. In a
+sidecar-only pool the operator mounts those credentials into sidecar containers only.
+
+## Embedded mode
+
+The Go SDK links the Runtime. `sdk.Worker` keeps its handler interface. Claim, renew,
+registration, desired state and reports go through the Runtime over NATS, with the
+same subjects, checks and limits as the sidecar. The SDK no longer needs the URL or the
+credentials of the control API.
+
+## Open for the owner
+
+1. **Context in `next`.** Proposed: `next` always returns the read-only `context`
+   object shown above, with the execution ID, task ID, attempt number, capability and
+   trace context. `deadline` is a top-level field. Metadata that the workflow author
+   defines is left out for now, because a `wf/v1` workflow has no place to declare
+   it. Adding one changes the workflow contract and would be a separate work item. The
+   alternatives are no `context` at all, as the ADR's smallest reading, or doing the
+   workflow change in phase 2.
+2. **Unsigned envelopes.** Proposed: phase 2 authenticates a Runtime by its broker
+   identity and subject permissions, as the result path does today, and does not sign
+   the envelope. Signing as in 0.6.1 needs a key for each Runtime instance and a trust
+   store that binds it, which the `wf/v1` line does not have. The difference is
+   recorded in implementation status.
+3. **Removing the HTTP routes.** The last step of phase 2 removes
+   `tasks/{id}/claim` and `tasks/{id}/renew` from the control API, and the two agent
+   routes with them. They are part of the pinned `legacy-supported-v2` profile, so the
+   removal is a deliberate incompatible change. It needs a new profile version and a
+   short ADR, and it changes files under review pins. This is raised again with that
+   pull request.
+
+These are this draft's readings and not owner decisions. Say so if one should change:
+exec probes with `runtime live` and `runtime ready`; no Kubernetes API watch for
+shutdown; drain time default 30 seconds; the token file created by the sidecar;
+sidecar-only pools set in deployment configuration; one operator route for pause,
+drain and status; the task ID repeated in a response header.

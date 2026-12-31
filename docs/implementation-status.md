@@ -76,7 +76,10 @@ plane directly over HTTP to claim and renew.
 The decision departs from the 0.6.1 text in two places, so the "Specification" column
 below is not the final target for them: the specification has the Runtime call a handler
 that the worker serves, and it does not allow embedded mode. [ADR 005](../design/release-gates/ADR-005-worker-runtime-modes.md)
-records the revision. Its contracts are not written yet.
+records the revision. Its contract is [a draft](../design/runtime-contract.md), proposed to
+the owner on 31 December 2026 and not implemented. The draft keeps the `wf/v1` dispatch
+and result messages and does not sign the RPC envelope, and lists each difference from
+protocol 1.3.
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
