@@ -158,6 +158,22 @@ func (l Local) Handler() http.Handler {
 		}
 		answer(w, 200, out)
 	})
+	route("GET /v1/tasks/{id}/inputs/{port}", func(w http.ResponseWriter, r *http.Request) {
+		data, err := rt.Input(r.Context(), r.PathValue("id"), r.PathValue("port"))
+		switch {
+		case errors.Is(err, ErrTaskLost):
+			refuse(w, 409, err.Error())
+		case errors.Is(err, ErrNoObject):
+			refuse(w, 404, err.Error())
+		case err != nil:
+			refuse(w, 503, "UNAVAILABLE")
+		default:
+			w.Header().Set("Content-Type", "application/octet-stream")
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("Cache-Control", "no-store")
+			w.Write(data)
+		}
+	})
 	route("GET /v1/health", func(w http.ResponseWriter, r *http.Request) { answer(w, 200, rt.Health()) })
 	route("GET /v1/metadata", func(w http.ResponseWriter, r *http.Request) { answer(w, 200, rt.Metadata()) })
 	route("POST /v1/drain", func(w http.ResponseWriter, r *http.Request) {

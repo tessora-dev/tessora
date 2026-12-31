@@ -27,9 +27,9 @@ func TestRouteRegistrations(t *testing.T) {
 		"pattern", "pattern",
 		// Opt-in traffic admission and fallback.
 		"POST /v1/namespaces/{namespace}/traffic/{job}/executions", "/",
-		// Dataflow v1 upload, lease-bound read and fallback.
-		"POST /v1/namespaces/{namespace}/flow-objects",
-		"GET /v1/namespaces/{namespace}/tasks/{id}/inputs/{port}", "/",
+		// Dataflow v1 upload and fallback. The lease-bound read is an
+		// operation of the Runtime protocol.
+		"POST /v1/namespaces/{namespace}/flow-objects", "/",
 		// Forwarding mounts in control, server and AccessWithAdapter.
 		"/", "/", "/", "/", "/", "/auth/", "/auth/",
 		"/v1/namespaces/{namespace}/agent/",

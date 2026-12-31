@@ -72,8 +72,9 @@ the Controller. A worker reaches it in one of two ways.
 
 Measured against that, `main` has embedded mode for Go workers: the Go SDK claims and
 renews through the Runtime over NATS. The sidecar exists and runs in tests, and no
-deployment runs one yet. Three things in a worker pod still call the control plane over
-HTTP: the Go SDK when it reads a flow object, the Python SDK, and agent workers.
+deployment runs one yet. The Go SDK makes no HTTP call to the control plane: it reads a
+flow object through the Runtime too. Two things in a worker pod still call the control
+plane over HTTP: the Python SDK and agent workers.
 
 The decision departs from the 0.6.1 text in two places, so the "Specification" column
 below is not the final target for them: the specification has the Runtime call a handler
@@ -113,7 +114,7 @@ on the HTTP route too.
 | Adapter call journal | `call_read`, `call_update` | None | Missing. Only the message format is in `internal/native` |
 | Agent workers | Same Runtime boundary | HTTP `POST .../agent/claim` and `.../agent/complete`. The server pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`tessora.py`](../sdk/python/tessora.py)) | Diverges |
 | Broker identity | Per-identity subject ACLs and private reply subjects | Not compared | Not compared |
-| Large bytes | Authenticated data-plane HTTP is allowed | HTTP `GET .../tasks/{id}/inputs/{port}` ([`dataflow.go`](../sdk/go/dataflow.go)) | Allowed in principle. Ticket rules not compared |
+| Large bytes | Authenticated data-plane HTTP is allowed | The Runtime operation `input` over NATS, in pieces of 256 KiB, for an object of at most 1 MiB ([`dataflow.go`](../internal/store/dataflow.go), [contract](../design/runtime-contract.md#operations)). A sidecar's worker reads `GET /v1/tasks/{id}/inputs/{port}` on loopback. The control API has no read route. Only the lab server has flow objects | Stricter than the specification allows. No data plane and no tickets. An object over 1 MiB has no path |
 | Local handler | Runtime calls the application over a private UDS with HTTP or gRPC | Handlers are Go functions in the worker process | Diverges. Isolated only in [`sdk/go/native`](../sdk/go/native) |
 
 Of the 16 operations in

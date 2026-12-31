@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"unicode/utf8"
@@ -66,16 +67,29 @@ func pinInputs(ctx context.Context, tx pgx.Tx, p Principal, plan *compiler.Plan,
 	return nil
 }
 
-// ReadFlowObject resolves one named task port, never an arbitrary object ID.
-// Check the current grant under the same run lock as completion and renewal.
-func (db Store) ReadFlowObject(ctx context.Context, p Principal, task, attempt string, epoch int, port string) ([]byte, error) {
+// RuntimeInput resolves one named task port, never an arbitrary object ID,
+// for a Runtime session. Check the current grant under the same run lock as
+// completion and renewal. The session must be open and must be the one that
+// claimed the attempt: every Runtime of a pool has the same broker identity.
+// A paused pool or a draining session still reads, as it still renews, and a
+// disabled pool does not. The whole object is returned. offset is where the
+// caller's piece starts: a read that starts outside the object is refused
+// and is not recorded as a read.
+func (db Store) RuntimeInput(ctx context.Context, p Principal, session RuntimeRef, task, attempt string, epoch int, port string, offset int) ([]byte, error) {
 	if p.Pool == "" || port == "" || attempt == "" || epoch <= 0 {
 		return nil, ErrDenied
 	}
 	var data []byte
 	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
+		if err := admitRenew(ctx, tx, p, &session); err != nil {
+			return err
+		}
 		var run string
 		if err := tx.QueryRow(ctx, "SELECT run_id FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND id=$3 AND pool=$4", p.Tenant, p.Namespace, task, p.Pool).Scan(&run); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				// A task of another pool reads as absent.
+				return ErrHidden
+			}
 			return err
 		}
 		r, err := lockRun(ctx, tx, p, run)
@@ -97,6 +111,9 @@ func (db Store) ReadFlowObject(ctx context.Context, p Principal, task, attempt s
 		if field == "" || db.Pack.Pool(t.Uses) != p.Pool {
 			return ErrDenied
 		}
+		if err = held(ctx, tx, p, &session, task, epoch); err != nil {
+			return err
+		}
 		if err = workerGrant(ctx, tx, p, task, attempt, epoch); err != nil {
 			return err
 		}
@@ -107,12 +124,19 @@ func (db Store) ReadFlowObject(ctx context.Context, p Principal, task, attempt s
  WHERE f.tenant=$1 AND f.ns=$2 AND f.run_id=$3 AND f.field=$4
  AND t.id=$5 AND t.visit_id=$6 AND t.state='RUNNING' AND t.epoch=$7 AND t.due_at>clock_timestamp()`,
 			p.Tenant, p.Namespace, run, field, task, t.Visit, epoch).Scan(&id, &media, &digest, &data)
+		if errors.Is(err, pgx.ErrNoRows) {
+			// The lease ended between the grant and the read.
+			return ErrStale
+		}
 		if err != nil {
 			return err
 		}
 		meta := descriptor(id, media, data)
 		if meta["sha256"] != digest || !reflect.DeepEqual(meta, r.state.Visits[t.Visit].Input[port]) || !reflect.DeepEqual(meta, r.state.Input[field]) {
 			return ErrEvidence
+		}
+		if offset < 0 || offset >= len(data) {
+			return kernel.ErrInput
 		}
 		event := db.ID()
 		_, err = tx.Exec(ctx, "INSERT INTO wf.audit VALUES($1,$2,$3,$4,'readFlowObject',$5,$6,'allow','workflow/task-input',$3,$7,$8)", p.Tenant, p.Namespace, event, p.Actor, hash(task), digest, db.now(), id)

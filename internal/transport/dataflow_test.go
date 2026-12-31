@@ -6,6 +6,8 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +16,7 @@ import (
 	"time"
 
 	"example.com/tessora/internal/domainpack"
+	"example.com/tessora/internal/runtime"
 	"example.com/tessora/internal/store"
 	sdk "example.com/tessora/sdk/go"
 	"example.com/tessora/sdk/go/pack"
@@ -98,16 +101,20 @@ func TestDataflowLease(t *testing.T) {
 	w := l.scope
 	w.Pool = task.Pool()
 	w.Actor = "reader"
+	// The read belongs to the Runtime session that claimed the attempt.
+	opened, e := l.db.RegisterRuntime(ctx, w, rand.Text(), store.RuntimeRegistration{Instance: "pod-a", Mode: "sidecar", Version: "1.0.0", Slots: 1}, false)
+	check(t, e)
+	session := store.RuntimeRef{Instance: "pod-a", Session: opened.Session}
 	claim := func() (string, string, store.Lease) {
 		var id, d string
 		check(t, l.admin.QueryRow(ctx, "SELECT id,dispatch_id FROM wf.tasks WHERE ns=$1 AND state='QUEUED'", w.Namespace).Scan(&id, &d))
-		lease, e := l.db.Claim(ctx, w, rand.Text(), id, d)
+		lease, e := l.db.RuntimeClaim(ctx, w, session, rand.Text(), id, d)
 		check(t, e)
 		return id, d, lease
 	}
 	id, d, lease := claim()
 	read := func(p store.Principal, port string, epoch int) error {
-		got, e := l.db.ReadFlowObject(ctx, p, id, lease.Attempt, epoch, port)
+		got, e := l.db.RuntimeInput(ctx, p, session, id, lease.Attempt, epoch, port, 0)
 		if e == nil && !bytes.Equal(got, payload) {
 			t.Fatal("wrong payload")
 		}
@@ -152,7 +159,7 @@ func TestDataflowLease(t *testing.T) {
 		t.Fatal(next)
 	}
 	id, _, lease = claim()
-	if _, err := l.db.ReadFlowObject(ctx, w, id, oldAttempt, lease.Epoch, "file"); !errors.Is(err, store.ErrStale) {
+	if _, err := l.db.RuntimeInput(ctx, w, session, id, oldAttempt, lease.Epoch, "file", 0); !errors.Is(err, store.ErrStale) {
 		t.Fatal("attempt", err)
 	}
 	check(t, read(w, "file", lease.Epoch))
@@ -297,4 +304,215 @@ nodes:
 	l.chainTrace(r.ID, 200)
 	l.count("runs WHERE ns=$1 AND state='CONTINUED'", 2)
 	l.count("runs WHERE ns=$1 AND state='COMPLETED' AND snapshot->'Summary'->>'saved'='sample' AND snapshot->'Summary'->'file'=snapshot->'Input'->'file'", 1)
+}
+
+// A worker reads the object of an input port through its Runtime. The
+// Controller answers over NATS, in pieces, and only to the session that holds
+// the attempt. Nothing here calls the control API.
+func TestRuntimeInput(t *testing.T) {
+	l, task := dataLab(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Second)
+	defer cancel()
+	p := l.scope
+	pool := task.Pool()
+	token := rand.Text()
+	worker := store.Principal{Tenant: p.Tenant, Namespace: p.Namespace, Actor: "reader", Pool: pool}
+	// Three pieces, and no piece is like another.
+	payload := make([]byte, 600<<10)
+	for i := range payload {
+		payload[i] = byte(i ^ i>>8 ^ i>>16)
+	}
+	meta, e := l.db.PutFlowObject(ctx, p, rand.Text(), "application/octet-stream", payload)
+	check(t, e)
+	rel := l.dataRelease("1.0.0", dataNodes)
+	url := packBroker(t, t.TempDir(), pool, token)
+	b := testBroker(t, p.Tenant, url)
+	b.DB = l.db
+	b.Service = p
+	b.Workers = map[string]store.Principal{pool: worker}
+	_, e = b.Setup(ctx)
+	check(t, e)
+	serveRuntime(t, b)
+	connect := func() *nats.Conn {
+		nc, e := nats.Connect("nats://"+strings.Split(url, "@")[1], nats.UserInfo(pool, token), nats.CustomInboxPrefix("_INBOX."+pool))
+		check(t, e)
+		t.Cleanup(nc.Close)
+		return nc
+	}
+	reads := func() int {
+		var n int
+		check(t, l.admin.QueryRow(ctx, "SELECT count(*) FROM wf.audit a WHERE a.ns=$1 AND a::text LIKE '%readFlowObject%'", p.Namespace).Scan(&n))
+		return n
+	}
+
+	// A sidecar's worker reads the object from the local interface.
+	_, e = l.db.Start(ctx, p, rand.Text(), rel.ID, "input", dataInput(meta))
+	check(t, e)
+	check(t, b.Relay(ctx, nil))
+	nc := connect()
+	js, e := jetstream.New(nc)
+	check(t, e)
+	rt, e := runtime.New(runtime.Options{NC: nc, JS: js, Tenant: p.Tenant, Namespace: p.Namespace, Pool: pool, Instance: "pod-a", Mode: "sidecar", Version: "1.0.0",
+		Slots: 1, Tick: 50 * time.Millisecond, Deliver: 5 * time.Second})
+	check(t, e)
+	running, stop := context.WithCancel(ctx)
+	stopped := make(chan error, 1)
+	go func() { stopped <- rt.Run(running) }()
+	local := httptest.NewServer(runtime.Local{Runtime: rt, Token: func() string { return "local" }}.Handler())
+	defer local.Close()
+	get := func(path, bearer string) (int, []byte) {
+		t.Helper()
+		req, e := http.NewRequestWithContext(ctx, "GET", local.URL+path, nil)
+		check(t, e)
+		req.Header.Set("Authorization", "Bearer "+bearer)
+		res, e := http.DefaultClient.Do(req)
+		check(t, e)
+		defer res.Body.Close()
+		raw, e := io.ReadAll(res.Body)
+		check(t, e)
+		return res.StatusCode, raw
+	}
+	for rt.State() != "active" && ctx.Err() == nil {
+		time.Sleep(20 * time.Millisecond)
+	}
+	held, state := rt.Next(ctx, 20*time.Second)
+	if held == nil {
+		t.Fatal("no task, state ", state)
+	}
+	if d, _ := held.Input["file"].(map[string]any); d["sha256"] != meta["sha256"] || d["size"] != float64(len(payload)) || len(d) != 4 {
+		t.Fatal("the task carries the descriptor and no bytes: ", held.Input["file"])
+	}
+	if status, _ := get("/v1/tasks/"+held.ID+"/inputs/file", "wrong"); status != 401 {
+		t.Fatal("a read without the pod's token: ", status)
+	}
+	if status, got := get("/v1/tasks/"+held.ID+"/inputs/file", "local"); status != 200 || !bytes.Equal(got, payload) {
+		t.Fatal("the object through the sidecar: ", status, len(got))
+	}
+	if reads() != 3 {
+		t.Fatal("every piece is an audited read: ", reads())
+	}
+	for path, want := range map[string]string{"/v1/tasks/" + held.ID + "/inputs/user": "404 NO_OBJECT", "/v1/tasks/" + held.ID + "/inputs/absent": "404 NO_OBJECT", "/v1/tasks/unknown/inputs/file": "409 TASK_LOST"} {
+		status, raw := get(path, "local")
+		var out struct{ Code string }
+		if json.Unmarshal(raw, &out) != nil || fmt.Sprint(status, " ", out.Code) != want {
+			t.Fatal(path, ": ", status, string(raw))
+		}
+	}
+	if _, e = rt.Complete(ctx, held.ID, map[string]any{"record": map[string]any{"label": "sample", "bytes": len(payload)}}); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = rt.Input(ctx, held.ID, "file"); !errors.Is(e, runtime.ErrTaskLost) {
+		t.Fatal("a read after the result: ", e)
+	}
+	stop()
+	<-stopped
+
+	// The protocol itself, with two sessions of the pool. Both have the
+	// pool's one broker identity.
+	_, e = l.db.Start(ctx, p, rand.Text(), rel.ID, "input", dataInput(meta))
+	check(t, e)
+	var id, dispatch string
+	check(t, l.admin.QueryRow(ctx, "SELECT id,dispatch_id FROM wf.tasks WHERE ns=$1 AND state='QUEUED'", p.Namespace).Scan(&id, &dispatch))
+	call := func(c runtime.Client, op string, path map[string]string, body, out any) string {
+		t.Helper()
+		request := key()
+		for range 10 {
+			err := c.Call(ctx, op, request, path, body, out)
+			if errors.Is(err, runtime.ErrNoReply) {
+				continue
+			}
+			if code := runtime.Code(err); err == nil || code != "" {
+				return code
+			}
+			t.Fatal(op, ": ", err)
+		}
+		t.Fatal(op, ": no reply")
+		return ""
+	}
+	session := func(instance string) runtime.Client {
+		c := runtime.Client{NC: connect(), Address: runtime.Address{Tenant: p.Tenant, Namespace: p.Namespace, Worker: pool, Instance: instance}}
+		var out registered
+		if code := call(c, "register", nil, store.Object{"mode": "sidecar", "version": "1.0.0", "slots": 1}, &out); code != "" {
+			t.Fatal("register: ", code)
+		}
+		c.Address.Session = out.Session
+		return c
+	}
+	holder, other := session("pod-b"), session("pod-c")
+	var lease claimed
+	if code := call(holder, "claim", map[string]string{"task": id}, store.Object{"dispatch": dispatch}, &lease); code != "" {
+		t.Fatal("claim: ", code)
+	}
+	type piece struct {
+		Size, Offset int
+		Data         []byte
+	}
+	read := func(c runtime.Client, path map[string]string, body store.Object) (piece, string) {
+		t.Helper()
+		var out piece
+		code := call(c, "input", path, body, &out)
+		return out, code
+	}
+	port := map[string]string{"task": id, "port": "file"}
+	at := func(offset int) store.Object {
+		return store.Object{"attemptId": lease.Attempt, "epoch": lease.Epoch, "offset": offset}
+	}
+	var got []byte
+	for len(got) < len(payload) {
+		out, code := read(holder, port, at(len(got)))
+		if code != "" || out.Size != len(payload) || out.Offset != len(got) || len(out.Data) == 0 || len(out.Data) > runtime.InputPiece {
+			t.Fatal("piece at ", len(got), ": ", code, out.Size, out.Offset, len(out.Data))
+		}
+		got = append(got, out.Data...)
+	}
+	if !bytes.Equal(got, payload) || reads() != 6 {
+		t.Fatal("the object in pieces: ", len(got), reads())
+	}
+	for name, v := range map[string]struct {
+		c    runtime.Client
+		path map[string]string
+		body store.Object
+		code string
+	}{
+		"another session of the pool": {other, port, at(0), "STALE_LEASE"},
+		"another attempt":             {holder, port, store.Object{"attemptId": "other", "epoch": lease.Epoch, "offset": 0}, "STALE_LEASE"},
+		"another epoch":               {holder, port, store.Object{"attemptId": lease.Attempt, "epoch": lease.Epoch + 1, "offset": 0}, "STALE_LEASE"},
+		"a port that is no object":    {holder, map[string]string{"task": id, "port": "user"}, at(0), "ACCESS_DENIED"},
+		"an unknown port":             {holder, map[string]string{"task": id, "port": "absent"}, at(0), "ACCESS_DENIED"},
+		"an unknown task":             {holder, map[string]string{"task": "absent", "port": "file"}, at(0), "HIDDEN_RESOURCE"},
+		"past the end":                {holder, port, at(len(payload)), "INVALID_SCHEMA"},
+		"before the start":            {holder, port, at(-1), "INVALID_SCHEMA"},
+		"no offset":                   {holder, port, store.Object{"attemptId": lease.Attempt, "epoch": lease.Epoch}, "INVALID_SCHEMA"},
+		"an object ID":                {holder, port, store.Object{"attemptId": lease.Attempt, "epoch": lease.Epoch, "offset": 0, "id": meta["id"]}, "INVALID_SCHEMA"},
+		"no port":                     {holder, map[string]string{"task": id}, at(0), "INVALID_SCHEMA"},
+		"one parameter too many":      {holder, map[string]string{"task": id, "port": "file", "object": "x"}, at(0), "INVALID_SCHEMA"},
+	} {
+		if out, code := read(v.c, v.path, v.body); code != v.code || out.Data != nil {
+			t.Fatal(name, ": ", code)
+		}
+	}
+	if reads() != 6 {
+		t.Fatal("a refused read is not an allowed one: ", reads())
+	}
+	// Work in hand goes on while the pool is paused, and stops when the
+	// pool is disabled.
+	operator := store.Principal{Tenant: p.Tenant, Namespace: p.Namespace, Actor: "operator", Role: "workflow-operator"}
+	for state, want := range map[string]string{"PAUSED": "", "DISABLED": "RUNTIME_DISABLED"} {
+		_, e = l.db.SetRuntime(ctx, operator, rand.Text(), store.RuntimeChange{Pool: pool, State: state, Reason: "test"})
+		check(t, e)
+		if _, code := read(holder, port, at(0)); code != want {
+			t.Fatal(state, ": ", code)
+		}
+	}
+	// A session that was replaced reads nothing, though the attempt it
+	// claimed is still the current one.
+	_, e = l.db.SetRuntime(ctx, operator, rand.Text(), store.RuntimeChange{Pool: pool, State: "ACTIVE", Reason: "test"})
+	check(t, e)
+	if _, code := read(holder, port, at(0)); code != "" {
+		t.Fatal("an active pool again: ", code)
+	}
+	session("pod-b")
+	if _, code := read(holder, port, at(0)); code != "SESSION_CLOSED" {
+		t.Fatal("a replaced session: ", code)
+	}
 }

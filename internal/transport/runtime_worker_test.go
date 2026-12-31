@@ -657,7 +657,7 @@ func TestRuntimeLocalInterface(t *testing.T) {
 		}
 		return res, out
 	}
-	for _, path := range []string{"POST /v1/tasks/next", "POST /v1/tasks/x/complete", "POST /v1/tasks/x/fail", "POST /v1/tasks/x/heartbeat", "GET /v1/health", "GET /v1/metadata", "POST /v1/drain"} {
+	for _, path := range []string{"POST /v1/tasks/next", "POST /v1/tasks/x/complete", "POST /v1/tasks/x/fail", "POST /v1/tasks/x/heartbeat", "GET /v1/tasks/x/inputs/file", "GET /v1/health", "GET /v1/metadata", "POST /v1/drain"} {
 		method, path, _ := strings.Cut(path, " ")
 		for _, bearer := range []string{"", "wrong", token + "x"} {
 			if res, out := call(method, path, bearer, ""); res.StatusCode != 401 || out["code"] != "UNAUTHENTICATED" {

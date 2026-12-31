@@ -21,8 +21,12 @@ import (
 
 const (
 	Protocol = 1
-	// MaxMessage bounds a request and a reply.
+	// MaxMessage bounds a request and a reply, except the reply to input.
 	MaxMessage = 64 << 10
+	// InputPiece is the most bytes of an object in one reply to input, and
+	// MaxInput the largest object.
+	InputPiece = 256 << 10
+	MaxInput   = 1 << 20
 	// Window is the longest validity a request may claim.
 	Window = 15 * time.Second
 	// Skew is the clock difference the Controller allows.

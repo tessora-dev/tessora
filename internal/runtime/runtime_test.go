@@ -1,7 +1,10 @@
 package runtime
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
@@ -268,5 +271,90 @@ func TestClaimDisposition(t *testing.T) {
 		if spent(code) != done {
 			t.Fatalf("%q finishes its dispatch: %v", code, !done)
 		}
+	}
+}
+
+// The Runtime returns an object only when it is the one that the dispatch
+// names, whatever the answers say.
+func TestInputIntegrity(t *testing.T) {
+	now := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
+	r := clock(&now)
+	object := bytes.Repeat([]byte("0123456789abcdef"), 20000) // 320 000 bytes: two pieces
+	sum := sha256.Sum256(object)
+	descriptor := map[string]any{"id": "o1", "media": "application/octet-stream", "size": float64(len(object)), "sha256": hex.EncodeToString(sum[:])}
+	r.holds["h"] = &hold{id: "h", attempt: "A", epoch: 2, d: dispatch{TaskID: "T", Input: map[string]any{"file": descriptor, "label": "x", "odd": map[string]any{"sha256": "abc"}}},
+		expires: now.Add(time.Minute), deadline: now.Add(time.Minute), sent: make(chan struct{})}
+	served := object
+	var size func() int
+	calls, refuse := 0, error(nil)
+	limit := InputPiece
+	r.ask = func(_ context.Context, op, id string, path map[string]string, body, out any) error {
+		calls++
+		in := body.(map[string]any)
+		if op != "input" || !word.MatchString(id) || len(path) != 2 || path["task"] != "T" || path["port"] != "file" || len(in) != 3 || in["attemptId"] != "A" || in["epoch"] != 2 {
+			t.Fatal("the request: ", op, path, in)
+		}
+		if refuse != nil {
+			return refuse
+		}
+		offset := in["offset"].(int)
+		raw, _ := json.Marshal(map[string]any{"size": size(), "offset": offset, "data": served[offset:min(len(served), offset+limit)]})
+		return json.Unmarshal(raw, out)
+	}
+	size = func() int { return len(served) }
+	ctx := context.Background()
+	if got, err := r.Input(ctx, "h", "file"); err != nil || !bytes.Equal(got, object) || calls != 2 {
+		t.Fatal("the object in two pieces: ", err, len(got), calls)
+	}
+	for _, port := range []string{"label", "odd", "absent"} {
+		if got, err := r.Input(ctx, "h", port); !errors.Is(err, ErrNoObject) || got != nil || calls != 2 {
+			t.Fatal(port, ": ", err)
+		}
+	}
+	if _, err := r.Input(ctx, "other", "file"); !errors.Is(err, ErrTaskLost) || calls != 2 {
+		t.Fatal("a task that is not held: ", err)
+	}
+	// Other bytes of the same length.
+	served = bytes.Repeat([]byte("0123456789abcdeX"), 20000)
+	if got, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrInput) || got != nil {
+		t.Fatal("another object: ", err)
+	}
+	// A longer object, and a size that does not match the dispatch.
+	served = append(bytes.Clone(object), 'x')
+	if got, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrInput) || got != nil {
+		t.Fatal("another size: ", err)
+	}
+	size = func() int { return len(object) }
+	if got, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrInput) || got != nil {
+		t.Fatal("more bytes than the size: ", err)
+	}
+	// A piece over the limit, and an empty one that would never end.
+	served, limit = object, InputPiece+1
+	if got, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrInput) || got != nil {
+		t.Fatal("a piece over the limit: ", err)
+	}
+	limit, calls = 0, 0
+	if got, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrInput) || got != nil || calls != 1 {
+		t.Fatal("an empty piece: ", err, calls)
+	}
+	limit = InputPiece
+	refuse = &Error{Status: 409, Code: "STALE_LEASE"}
+	if _, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrTaskLost) {
+		t.Fatal("a lost lease: ", err)
+	}
+	refuse = ErrNoReply
+	if _, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrInput) {
+		t.Fatal("no answer: ", err)
+	}
+	refuse = nil
+	// An object over the limit is not asked for.
+	descriptor["size"], calls = float64(MaxInput+1), 0
+	if _, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrNoObject) || calls != 0 {
+		t.Fatal("an object over the limit: ", err)
+	}
+	descriptor["size"] = float64(len(object))
+	r.holds["h"].state = stored
+	if _, err := r.Input(ctx, "h", "file"); !errors.Is(err, ErrTaskLost) || calls != 0 {
+		t.Fatal("a task whose result was handed over: ", err)
 	}
 }
