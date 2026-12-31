@@ -2,15 +2,12 @@ package transport
 
 import (
 	"context"
-	"crypto/rand"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
 
-	"example.com/tessora/internal/store"
 	sdk "example.com/tessora/sdk/go"
 )
 
@@ -40,11 +37,8 @@ func brokerRace(t *testing.T, mode string) {
 		return b, c
 	}
 	b, _ := startHost()
-	token := rand.Text()
-	api := httptest.NewServer(Handler(b.DB, map[string]store.Principal{token: b.Workers["echo"]}))
-	defer api.Close()
 	serveRuntime(t, b)
-	worker := sdk.Worker{JS: b.JS, Tenant: l.scope.Tenant, Namespace: l.scope.Namespace, Pool: "echo", API: api.URL, Session: token, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
+	worker := sdk.Worker{JS: b.JS, Tenant: l.scope.Tenant, Namespace: l.scope.Namespace, Pool: "echo", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 	stopCtx, stop := context.WithCancel(ctx)
 	ended := make(chan error, 1)
 	defer func() {

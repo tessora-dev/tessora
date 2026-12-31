@@ -233,7 +233,7 @@ func TestDataflowWorker(t *testing.T) {
 	defer nc.Close()
 	js, e := jetstream.New(nc)
 	check(t, e)
-	w, e := (sdk.Worker{API: api.URL, Session: token, Tenant: p.Tenant, Namespace: p.Namespace, JS: js, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}).WithTask(task, func(c context.Context, v obj) (obj, error) {
+	w, e := (sdk.Worker{Tenant: p.Tenant, Namespace: p.Namespace, JS: js, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}).WithTask(task, func(c context.Context, v obj) (obj, error) {
 		data, err := sdk.ReadInput(c, "file")
 		if err != nil || !bytes.Equal(raw, data) || v["enabled"] != false {
 			return nil, errors.New("invalid workflow input")

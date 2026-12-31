@@ -431,6 +431,11 @@ done
 - **Token volume.** An `emptyDir` in memory, mounted into the sidecar and the worker.
 - **Credentials.** The identity Secret of role `worker-<pool>` is mounted into the
   sidecar only. The worker container mounts no Tessora identity.
+- **Network.** A worker pod reaches the broker and nothing of the Controller. In
+  [`deploy/kubernetes`](../deploy/kubernetes/workloads.yaml) the worker Deployments do
+  not carry the label `api-client: allowed`, so the network policy does not admit them
+  to the API on port 8443, and `tests/kubernetes.py` fails when one does. The Go SDK's
+  `Worker` has no setting for an address or a session of the control API.
 - **Shutdown.** Kubernetes signals a native sidecar only after the worker container
   has exited. The sidecar learns of the shutdown in one of three ways: the worker, or
   a `preStop` hook in the worker container, calls `POST /v1/drain`. Or an operator
@@ -503,7 +508,9 @@ keeps a result in memory until the broker has it.
   the Runtime's `input` operation. The SDK keeps the digests of the descriptors from
   before the task's code runs and checks what it gets against them. The Go SDK makes no
   HTTP call to the control API, and [`tests/architecture.json`](../tests/architecture.json)
-  enforces that.
+  enforces that. `Worker` has no field for the API's address, a session or an HTTP
+  client. `cmd/pack-worker` no longer reads `TESSORA_PACK_API` and does not refuse a
+  deployment that still sets it.
 
 **Broker permissions.** A pool's identity publishes
 `ts.v1.{tenant}.{namespace}.runtime.{pool}.*.*.rpc.*` and subscribes to

@@ -527,7 +527,7 @@ func TestWorker044(t *testing.T) {
 	// The instance name is the pod's, and a process that restarts in the
 	// pod keeps it. That lets the replacement take over the crashed
 	// worker's claim.
-	w := sdk.Worker{JS: js, Tenant: a.Tenant, Namespace: "lab", Pool: "echo", Instance: "pilot-worker", API: a.API, Session: a.Token, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
+	w := sdk.Worker{JS: js, Tenant: a.Tenant, Namespace: "lab", Pool: "echo", Instance: "pilot-worker", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 	if os.Getenv("EXIT_AFTER_CLAIM_046") == "1" {
 		w.Claimed = exitOnClaim046
 	}

@@ -113,8 +113,7 @@ func main() {
 	go func() {
 		log.Fatal(workload.Probes(ctx, cfg, func(context.Context) bool { return nc.IsConnected() && nc.ConnectedServerName() == "js-0" }))
 	}()
-	client := &http.Client{Transport: &http.Transport{TLSClientConfig: cfg.Clone()}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	worker := sdk.Worker{Client: client, JS: gate, Tenant: scope.Tenant, Namespace: scope.Namespace, Pool: pool, API: workload.API, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}}
+	worker := sdk.Worker{JS: gate, Tenant: scope.Tenant, Namespace: scope.Namespace, Pool: pool, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}}
 	if worker.Run(ctx) != nil && ctx.Err() == nil {
 		log.Fatal("worker stopped")
 	}

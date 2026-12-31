@@ -29,7 +29,7 @@ type config struct {
 	DSN, Phase, Bus, Control, Echo, Probe string
 	Guest, KeepWriter                     bool
 }
-type workerConfig struct{ Bus, Echo, API, Session string }
+type workerConfig struct{ Bus, Echo string }
 
 func connect(url, user, password string) jetstream.JetStream {
 	var nc *nats.Conn
@@ -55,7 +55,7 @@ func runWorker() {
 	defer cancel()
 	js := connect(c.Bus, "echo", c.Echo)
 	defer js.Conn().Close()
-	w := sdk.Worker{JS: js, API: c.API, Session: c.Session, Tenant: "acme", Namespace: "lab", Pool: "echo", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}}
+	w := sdk.Worker{JS: js, Tenant: "acme", Namespace: "lab", Pool: "echo", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}}
 	require(errors.Is(w.Run(ctx), context.Canceled), "worker stopped unexpectedly")
 	if strings.Contains(c.Bus, ",") {
 		require(survived(js.Conn()), "worker failed to move")
@@ -67,7 +67,6 @@ func runDispatch(ctx context.Context, b transport.Broker, c config, epoch uint64
 	return dispatchUntil(ctx, b, c, epoch, nil)
 }
 func dispatchUntil(ctx context.Context, b transport.Broker, c config, epoch uint64, cut func(int)) error {
-	token := rand.Text()
 	var denied, claims atomic.Int32
 	current := b.DB
 	if c.Phase == "claim-race" {
@@ -129,7 +128,7 @@ func dispatchUntil(ctx context.Context, b transport.Broker, c config, epoch uint
 	} else {
 		go func() { _ = retired.Run(serving, probe) }()
 	}
-	body, err := json.Marshal(workerConfig{c.Bus, c.Echo, "", token})
+	body, err := json.Marshal(workerConfig{c.Bus, c.Echo})
 	if err != nil {
 		return err
 	}

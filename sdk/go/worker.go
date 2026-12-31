@@ -115,9 +115,10 @@ type Worker struct {
 	uses    string
 	execute func(context.Context, Object) (Object, error)
 
-	Client                                *http.Client
-	JS                                    jetstream.JetStream
-	Tenant, Namespace, Pool, Session, API string
+	// The worker reaches the Controller through its Runtime, over this
+	// connection alone. It has no address of the control API.
+	JS                      jetstream.JetStream
+	Tenant, Namespace, Pool string
 	// Instance names this worker's Runtime to the Controller, which can
 	// pause or drain one instance on its own. A deployed worker uses its
 	// pod name. Empty picks a random name for this run.
