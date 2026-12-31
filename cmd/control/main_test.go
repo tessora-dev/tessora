@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -107,7 +108,21 @@ func TestUpgrade(t *testing.T) {
 		}
 		return
 	}
-	if n, adopted := ledger(); n != ledgerVersion || adopted != ledgerVersion-1 {
+	// Every step before the ledger is adopted. The ledger and every later
+	// step record themselves.
+	steps, err := filepath.Glob(filepath.Join(dir, "[0-9][0-9][0-9]_*.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded := ledgerVersion
+	for _, step := range steps {
+		if version, e := strconv.Atoi(filepath.Base(step)[:3]); e != nil {
+			t.Fatal(e)
+		} else if version > ledgerVersion {
+			recorded++
+		}
+	}
+	if n, adopted := ledger(); n != recorded || adopted != ledgerVersion-1 {
 		t.Fatal("ledger", n, adopted)
 	}
 	// Later steps need only a file. They run once, in order, and must record themselves.
@@ -119,8 +134,8 @@ func TestUpgrade(t *testing.T) {
 		}
 	}
 	write("036_ledger.sql", "SELECT 1/0")
-	write("037_first.sql", "BEGIN;CREATE TABLE wf_meta.first(id int);INSERT INTO wf_meta.migration(version,name) VALUES(37,'first');COMMIT;")
-	write("038_second.sql", "BEGIN;INSERT INTO wf_meta.first VALUES(38);INSERT INTO wf_meta.migration(version,name) VALUES(38,'second');COMMIT;")
+	write("901_first.sql", "BEGIN;CREATE TABLE wf_meta.first(id int);INSERT INTO wf_meta.migration(version,name) VALUES(901,'first');COMMIT;")
+	write("902_second.sql", "BEGIN;INSERT INTO wf_meta.first VALUES(902);INSERT INTO wf_meta.migration(version,name) VALUES(902,'second');COMMIT;")
 	for range 2 {
 		if err = migrate(ctx, job, next); err != nil {
 			t.Fatal(err)
@@ -130,20 +145,20 @@ func TestUpgrade(t *testing.T) {
 	if err = job.QueryRow(ctx, "SELECT count(*) FROM wf_meta.first").Scan(&rows); err != nil || rows != 1 {
 		t.Fatal("step repeated or lost", rows, err)
 	}
-	write("039_silent.sql", "SELECT 1")
+	write("903_silent.sql", "SELECT 1")
 	if err = migrate(ctx, job, next); err == nil || !strings.Contains(err.Error(), "did not record itself") {
 		t.Fatal("unrecorded step accepted", err)
 	}
-	if err = os.Remove(filepath.Join(next, "039_silent.sql")); err != nil {
+	if err = os.Remove(filepath.Join(next, "903_silent.sql")); err != nil {
 		t.Fatal(err)
 	}
-	if err = os.Rename(filepath.Join(next, "038_second.sql"), filepath.Join(next, "038_other.sql")); err != nil {
+	if err = os.Rename(filepath.Join(next, "902_second.sql"), filepath.Join(next, "902_other.sql")); err != nil {
 		t.Fatal(err)
 	}
 	if err = migrate(ctx, job, next); err == nil || !strings.Contains(err.Error(), "is recorded as second") {
 		t.Fatal("diverged history accepted", err)
 	}
-	if n, _ := ledger(); n != 38 {
+	if n, _ := ledger(); n != recorded+2 {
 		t.Fatal("ledger", n)
 	}
 }

@@ -76,17 +76,27 @@ plane directly over HTTP to claim and renew.
 The decision departs from the 0.6.1 text in two places, so the "Specification" column
 below is not the final target for them: the specification has the Runtime call a handler
 that the worker serves, and it does not allow embedded mode. [ADR 005](../design/release-gates/ADR-005-worker-runtime-modes.md)
-records the revision. Its contracts are not written yet.
+records the revision. Its contract is [`design/runtime-contract.md`](../design/runtime-contract.md). The owner
+decided on 31 December 2026 that it does not sign the RPC envelope and that the local
+`next` call carries a read-only context. It keeps the `wf/v1` dispatch and result
+messages, and lists each difference from protocol 1.3.
+
+Of that contract, the Controller's side of the six Runtime operations is implemented
+([`runtime.go`](../internal/transport/runtime.go), [`wire.go`](../internal/runtime/wire.go),
+[store](../internal/store/runtime.go), migration 037) and tested against PostgreSQL and
+NATS. No binary mounts the listener yet, no Runtime process exists, and every worker
+still claims and renews over HTTP. An operator's pause of a pool already refuses claims
+on that HTTP route.
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
 | Work dispatch | JetStream, `ts.v1.{tenant}.{namespace}.work.{pool}.{class}`, hashed stream and consumer names, MaxAckPending twice the slots | JetStream stream `WORK`, `cmd.v1.{tenant}.{pool}.pure`, no namespace token, MaxAckPending fixed at 2 ([`broker.go`](../internal/transport/broker.go)) | Partial |
 | Result | JetStream, `result.{worker}.{instance}.{session}`, signed result envelope, no age eviction of outstanding messages | JetStream stream `RESULTS`, `evt.v1.{tenant}.{pool}.result`, unsigned JSON, 24-hour MaxAge ([`worker.go`](../sdk/go/worker.go)) | Partial |
-| Claim | Signed NATS RPC | HTTP `POST /v1/namespaces/{ns}/tasks/{id}/claim` | Diverges. The NATS version is missing, only its message format is in `internal/native` |
-| Renew | Signed NATS RPC with sequenced pulses | HTTP `POST .../tasks/{id}/renew` every 20 seconds | Diverges. The NATS version is missing, only its message format is in `internal/native` |
+| Claim | Signed NATS RPC | HTTP `POST /v1/namespaces/{ns}/tasks/{id}/claim`. An unsigned NATS RPC `claim` exists on the Controller's side and is not mounted ([`runtime.go`](../internal/transport/runtime.go)). Both run the same lease rules ([`leases.go`](../internal/store/leases.go)) | Diverges. No worker uses the NATS version yet |
+| Renew | Signed NATS RPC with sequenced pulses | HTTP `POST .../tasks/{id}/renew` every 20 seconds. An unsigned NATS RPC `renew` exists on the Controller's side and is not mounted. It lets only the session that claimed an attempt renew it | Diverges. No worker uses the NATS version yet |
 | Cancellation | JetStream durable per session, `cancel_ack` RPC, `CANCEL_PENDING` until stop is proven | No cancellation message. A worker learns of it when the next renewal is refused | Missing |
 | Progress | Core NATS hint | None | Missing |
-| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | None | Missing |
+| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | Stored per pool and per Runtime instance with a generation counter, and enforced at claim and renewal on the Controller's side. `register`, `sync`, `observe` and `drain` exist there and are not mounted. No operator route sets it yet | Partial. Nothing outside tests reaches it |
 | Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | None. Workers present a static session token or a staging certificate | Missing |
 | Release, stage, complete, begin, effect_status, artifact_access | Signed NATS RPC | Not compared in detail. No NATS RPC exists for them | Diverges or missing |
 | Adapter call journal | `call_read`, `call_update` | None | Missing. Only the message format is in `internal/native` |
@@ -113,7 +123,7 @@ from. Moving `main` to NATS means building the server side against the live stor
 | Workflow source | `tessora.io/v1alpha3`, interpreter 0.4.1 | `wf/v1` ([`workflow.schema.json`](../contracts/workflow.schema.json)) | Diverges. No `v1alpha3` reader |
 | History | Revision 3 event catalog (`TaskSucceeded`, `RetryScheduled` and so on) | `wf/v1` events (`TASK_CLAIMED`, `INCIDENT_OPENED` and so on) | Diverges |
 | Retryable failure | `RESULT_PENDING` to `RETRY_WAIT`, durable timer, back to `READY`, incident on exhaustion | A worker-reported failure opens an incident at once ([`reducer.go`](../internal/kernel/reducer.go)). Only lease expiry requeues, up to three epochs ([`recovery.go`](../internal/store/recovery.go)). No `RETRY_WAIT` state | Diverges |
-| Core database | DDL 001 to 007 in one empty-store transaction, seven role groups | `design/kernel.sql` plus migrations 002 to 036 in schema `wf` | Diverges. Frozen DDL used by isolated tests only |
+| Core database | DDL 001 to 007 in one empty-store transaction, seven role groups | `design/kernel.sql` plus migrations 002 to 037 in schema `wf` | Diverges. Frozen DDL used by isolated tests only |
 | Bridge | Six routes, gates BR01 to BR06 | Not mounted | Missing. The isolated version was removed ([Phase 4 record](../design/phase4/Integrity.md)) |
 | Domain neutrality, ADR 045 | No business entities in the kernel | `internal/*` no longer imports `examples/`. `cmd/server` links `examples/procurement`. Fixture pools `echo` and `length` are named in [`leases.go`](../internal/store/leases.go) and the Go SDK | Partial |
 | Scheduling and fairness | Hierarchical weighted deficit round robin, one leader by database session lock | Weighted tenant dispatch from 0.45.0 and 0.48.0 | Not compared |

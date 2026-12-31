@@ -12,10 +12,23 @@ import (
 )
 
 func (db Store) Renew(ctx context.Context, p Principal, key, id, attempt string, epoch int) (time.Time, error) {
+	return db.renew(ctx, p, nil, key, id, attempt, epoch)
+}
+
+// renew serves the legacy HTTP binding and, with a session, the Runtime
+// protocol. The Runtime rules are in runtime.go.
+func (db Store) renew(ctx context.Context, p Principal, session *RuntimeRef, key, id, attempt string, epoch int) (time.Time, error) {
 	if p.Pool == "" || !slices.Contains(db.Pack.Pools(), p.Pool) {
 		return time.Time{}, ErrDenied
 	}
-	return command(ctx, db, p, "renew", id, key, []any{attempt, epoch}, func(tx pgx.Tx) (time.Time, error) {
+	body := []any{attempt, epoch}
+	if session != nil {
+		body = append(body, session.Instance, session.Session)
+	}
+	return command(ctx, db, p, "renew", id, key, body, func(tx pgx.Tx) (time.Time, error) {
+		if err := admitRenew(ctx, tx, p, session); err != nil {
+			return time.Time{}, err
+		}
 		var run string
 		err := tx.QueryRow(ctx, "SELECT run_id FROM wf.tasks WHERE tenant=$1 AND ns=$2 AND id=$3 AND pool=$4", p.Tenant, p.Namespace, id, p.Pool).Scan(&run)
 		if err != nil {
@@ -29,6 +42,9 @@ func (db Store) Renew(ctx context.Context, p Principal, key, id, attempt string,
 			return time.Time{}, ErrStale
 		}
 		if err = db.checkWindow(ctx, tx, p, run); err != nil {
+			return time.Time{}, err
+		}
+		if err := held(ctx, tx, p, session, id, epoch); err != nil {
 			return time.Time{}, err
 		}
 		if err := workerGrant(ctx, tx, p, id, attempt, epoch); err != nil {
