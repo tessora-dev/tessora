@@ -70,7 +70,9 @@ func TestDeployedOperator(t *testing.T) {
 			t.Fatalf("the lab no longer mounts %s, so its absence proves nothing", path)
 		}
 	}
-	// Without the deployment's features there is no operator route at all.
+	// Without the deployment's features there is no recovery or review
+	// route. The route for worker Runtimes needs no feature: a cell with
+	// workers must be able to pause them.
 	plain := l.db
 	plain.WorkflowRecovery = false
 	l.api = OperatorHandler(plain, l.scope, nil, nil)
@@ -82,6 +84,10 @@ func TestDeployedOperator(t *testing.T) {
 			t.Fatal("operator route mounted without recovery", path)
 		}
 	}
+	if got := l.call("ops", "registry/runtimes", obj{"action": "list", "pool": "echo"}, 200); len(got["runtimes"].([]any)) != 0 {
+		t.Fatal(got)
+	}
+	l.call("peter", "registry/runtimes", obj{"action": "list", "pool": "echo"}, 403)
 }
 
 type notes struct {
