@@ -107,12 +107,20 @@ audit of main `a18c84d` was checked against the code:
   partway through a task and restores it. That workers can run across
   clusters follows from the sidecar design (the worker side only connects
   out to NATS). It has not been checked against code or measured.
-  The scope of this item will follow the multi-site design, which is still a
-  draft. The owner's stated case (2026-12-31) is a company with several
-  sites, each with its own cluster and database, joined by a global NATS
-  arrangement, so that a site keeps working when it is cut off. The item may
-  gain a second check: while a site is cut off, work inside that site still
-  completes.
+  This arrangement stays as it is. In the multi-site design it is the
+  exception, not the default.
+- Phase 2 verification, multi-site, approved by the owner on 2026-12-31. The
+  owner's case is a company with several sites, each with its own cluster and
+  database, joined by a global NATS super-cluster to which every site
+  attaches as a leaf node with its own JetStream domain, so that a site keeps
+  working when it is cut off. Two checks, which need configuration only and
+  no product code. While the leaf connection is cut, a run inside the site
+  starts and completes. A local work subject published in site A does not
+  arrive in site B, which shows that the account Tessora uses inside a site
+  does not cross the leaf connection. The design is ADR 006
+  (`design/release-gates/ADR-006-multi-site-deployment.md`, in review as
+  PR #47). Its items M1 to M7 for after phase 4 are proposed there and not
+  approved by the owner, so they are not on this list.
 - `internal/floweditor` is used only by `examples/research/cmd/editor`. Keeping
   or retiring it is decided after phase 4.
 
