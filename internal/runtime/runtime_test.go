@@ -1,0 +1,229 @@
+package runtime
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"testing"
+	"time"
+)
+
+func TestSpool(t *testing.T) {
+	dir := t.TempDir()
+	for name, s := range map[string]Spool{"memory": &Memory{}, "dir": Dir(dir)} {
+		t.Run(name, func(t *testing.T) {
+			expires := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
+			a := Stored{ID: "ATTEMPT-a", Subject: "evt.v1.acme.echo.result", Data: []byte(`{"n":1}`), Trace: "00-trace", Expires: expires}
+			b := Stored{ID: "ATTEMPT-b", Subject: "evt.v1.acme.echo.result", Data: []byte(`{"n":2}`), Expires: expires}
+			for _, v := range []Stored{a, b, a} {
+				if err := s.Put(v); err != nil {
+					t.Fatal(err)
+				}
+			}
+			all := func() []Stored {
+				got, err := s.All()
+				if err != nil {
+					t.Fatal(err)
+				}
+				sort.Slice(got, func(i, j int) bool { return got[i].ID < got[j].ID })
+				return got
+			}
+			if got := all(); !reflect.DeepEqual(got, []Stored{a, b}) {
+				t.Fatal(got)
+			}
+			// Deleting is safe to repeat: a crash may come between the
+			// broker's acknowledgement and the delete.
+			for range 2 {
+				if err := s.Delete(a.ID); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got := all(); !reflect.DeepEqual(got, []Stored{b}) {
+				t.Fatal(got)
+			}
+			if err := s.Delete(b.ID); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+
+	// The directory holds result payloads. Only its owner reads them, a name
+	// cannot leave it, and a file that Put did not write is not a result.
+	d := Dir(dir)
+	for _, id := range []string{"", "../escape", "a/b", "a.b", string(make([]byte, 129))} {
+		if d.Put(Stored{ID: id}) == nil || d.Delete(id) == nil {
+			t.Fatal("accepted the ID ", id)
+		}
+	}
+	if err := d.Put(Stored{ID: "kept", Data: []byte("secret")}); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(filepath.Join(dir, "kept.json"))
+	if err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatal("mode of a stored result: ", info, err)
+	}
+	other, _ := json.Marshal(Stored{ID: "kept"})
+	for name, data := range map[string]string{"broken.json": "{", "renamed.json": string(other), ".put-1": string(other), "note.txt": "x"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := d.All()
+	if err != nil || len(got) != 1 || got[0].ID != "kept" || string(got[0].Data) != "secret" {
+		t.Fatal(got, err)
+	}
+	if _, err = Dir(filepath.Join(dir, "missing")).All(); err != nil {
+		t.Fatal("an empty spool is not an error: ", err)
+	}
+	if Dir(filepath.Join(dir, "missing")).Put(Stored{ID: "x"}) == nil {
+		t.Fatal("stored a result nowhere")
+	}
+}
+
+func TestDispatch(t *testing.T) {
+	o := Options{Tenant: "acme", Namespace: "lab", Pool: "echo"}
+	message := func(change func(map[string]any)) []byte {
+		m := map[string]any{"id": "D1", "version": 1, "kind": "dispatch", "tenant": "acme", "namespace": "lab", "taskId": "T1", "executionId": "R1",
+			"dispatchId": "D1", "pool": "echo", "capability": "text.echo@1.0.0", "input": map[string]any{"text": "hello"}}
+		if change != nil {
+			change(m)
+		}
+		data, err := json.Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	const subject = "cmd.v1.acme.echo.pure"
+	d, ok := o.accepts(subject, "D1", message(nil))
+	if !ok || d.TaskID != "T1" || d.DispatchID != "D1" || d.ExecutionID != "R1" || d.Capability != "text.echo@1.0.0" || d.Input["text"] != "hello" {
+		t.Fatal(d, ok)
+	}
+	for name, data := range map[string][]byte{
+		"another tenant":    message(func(m map[string]any) { m["tenant"] = "other" }),
+		"another namespace": message(func(m map[string]any) { m["namespace"] = "other" }),
+		"another pool":      message(func(m map[string]any) { m["pool"] = "length" }),
+		"a result":          message(func(m map[string]any) { m["kind"] = "result" }),
+		"two identities":    message(func(m map[string]any) { m["dispatchId"] = "D2" }),
+		"an unknown field":  message(func(m map[string]any) { m["actor"] = "admin" }),
+		"no task":           message(func(m map[string]any) { delete(m, "taskId") }),
+		"not JSON":          []byte("dispatch"),
+	} {
+		if _, ok := o.accepts(subject, "D1", data); ok {
+			t.Fatal("accepted a dispatch with ", name)
+		}
+	}
+	for _, at := range [][2]string{{"cmd.v1.other.echo.pure", "D1"}, {"cmd.v1.acme.length.pure", "D1"}, {"cmd.v1.acme.echo.effect", "D1"}, {subject, "D2"}, {subject, ""}} {
+		if _, ok := o.accepts(at[0], at[1], message(nil)); ok {
+			t.Fatal("accepted a dispatch on ", at)
+		}
+	}
+}
+
+// refusing is a spool that counts what it is asked to keep, and keeps none
+// of it, so that nothing is ever sent.
+type refusing struct {
+	Memory
+	puts int
+}
+
+func (s *refusing) Put(Stored) error {
+	s.puts++
+	return errors.New("refused")
+}
+
+// clock is a Runtime without a broker. Nothing in these tests sends.
+func clock(now *time.Time) *Runtime {
+	return &Runtime{o: Options{Now: func() time.Time { return *now }, Spool: &refusing{}, Tick: time.Second}, holds: map[string]*hold{}, orphans: map[string]*hold{},
+		changed: make(chan struct{}), renew: 20 * time.Second, lease: time.Minute}
+}
+
+func TestRenewable(t *testing.T) {
+	now := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
+	r := clock(&now)
+	h := &hold{deadline: now.Add(45 * time.Second)}
+	// A worker that never sends a heartbeat is carried until its deadline.
+	for _, c := range []struct {
+		after time.Duration
+		want  bool
+	}{{0, true}, {44 * time.Second, true}, {45 * time.Second, false}, {5 * time.Minute, false}} {
+		if got := r.renewable(h, now.Add(c.after)); got != c.want {
+			t.Fatal("without a heartbeat after ", c.after, ": ", got)
+		}
+	}
+	// One that does is carried for as long as heartbeats keep coming, and
+	// its silence ends the task before the deadline would.
+	h.beat = now.Add(10 * time.Second)
+	for _, c := range []struct {
+		after time.Duration
+		want  bool
+	}{{10 * time.Second, true}, {25 * time.Second, true}, {26 * time.Second, false}, {5 * time.Minute, false}} {
+		if got := r.renewable(h, now.Add(c.after)); got != c.want {
+			t.Fatal("with a heartbeat after ", c.after, ": ", got)
+		}
+	}
+	h.beat = now.Add(3 * time.Minute)
+	if !r.renewable(h, now.Add(3*time.Minute+HeartbeatSilence)) {
+		t.Fatal("heartbeats carry a task past its first deadline")
+	}
+}
+
+func TestLeaseEnds(t *testing.T) {
+	now := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
+	r := clock(&now)
+	add := func(id string, beat time.Time) *hold {
+		h := &hold{id: id, attempt: "A" + id, epoch: 1, d: dispatch{ID: "D" + id, DispatchID: "D" + id, TaskID: "T" + id, Tenant: "acme", Namespace: "lab", Pool: "echo"},
+			claimed: now, renewed: now, expires: now.Add(time.Minute), deadline: now.Add(45 * time.Second), beat: beat, sent: make(chan struct{})}
+		r.holds[id] = h
+		return h
+	}
+	ctx := context.Background()
+	quiet, alive := add("quiet", time.Time{}), add("alive", now)
+	if r.step(ctx) || quiet.state != running || alive.state != running {
+		t.Fatal("a valid lease ended")
+	}
+	if cancelled, _ := r.Heartbeat("quiet"); cancelled {
+		t.Fatal("cancelled under a valid lease")
+	}
+	if len(r.Metadata().Tasks) != 2 {
+		t.Fatal(r.Metadata().Tasks)
+	}
+
+	// The lease is over by this Runtime's own clock. The Controller may have
+	// given the task away, so the worker's result is not taken.
+	now = now.Add(time.Minute)
+	if _, err := r.Complete(ctx, "quiet", map[string]any{"n": 1}); !errors.Is(err, ErrTaskLost) {
+		t.Fatal("complete after the lease: ", err)
+	}
+	if r.o.Spool.(*refusing).puts != 0 {
+		t.Fatal("a late result went to the spool")
+	}
+	if cancelled, reason := r.Heartbeat("quiet"); !cancelled || reason != "lease_lost" {
+		t.Fatal(cancelled, reason)
+	}
+	// The other one is found by the periodic check. Its heartbeats stopped
+	// long ago, which is why nobody renewed it.
+	r.step(ctx)
+	if cancelled, reason := r.Heartbeat("alive"); !cancelled || reason != "deadline" || alive.state != lost {
+		t.Fatal(cancelled, reason)
+	}
+	if _, err := r.Fail(ctx, "alive"); !errors.Is(err, ErrTaskLost) {
+		t.Fatal("fail after the lease: ", err)
+	}
+	if len(r.Metadata().Tasks) != 0 {
+		t.Fatal("lost tasks are still reported: ", r.Metadata().Tasks)
+	}
+	// What is over is forgotten after the time a worker could still ask.
+	now = now.Add(5*time.Minute + time.Second)
+	r.step(ctx)
+	if len(r.holds) != 0 {
+		t.Fatal("holds are kept for ever")
+	}
+	if cancelled, reason := r.Heartbeat("alive"); !cancelled || reason != "lease_lost" {
+		t.Fatal(cancelled, reason)
+	}
+}

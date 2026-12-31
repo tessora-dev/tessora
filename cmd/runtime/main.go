@@ -1,0 +1,256 @@
+// Command runtime is the Runtime sidecar of a worker pod. The worker beside
+// it calls it over local REST and holds none of Tessora's credentials. The
+// sidecar speaks the Runtime protocol to the Controller over NATS.
+// design/runtime-contract.md is its contract.
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"flag"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+
+	"github.com/nats-io/nats.go"
+	"github.com/nats-io/nats.go/jetstream"
+
+	"example.com/tessora/internal/runtime"
+	"example.com/tessora/internal/workload"
+)
+
+// version is what the sidecar reports at registration.
+var version = "0.1.0"
+
+const probeAddress = "127.0.0.1:7411"
+
+func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "live" || os.Args[1] == "ready") {
+		if !probe(os.Args[1]) {
+			os.Exit(1)
+		}
+		return
+	}
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)).With("role", "runtime"))
+	if err := run(); err != nil {
+		slog.Error("runtime sidecar stopped", "reason", err.Error())
+		os.Exit(1)
+	}
+}
+
+func probe(path string) bool {
+	address := os.Getenv("TESSORA_RUNTIME_PROBE")
+	if address == "" {
+		address = probeAddress
+	}
+	r, err := (&http.Client{Transport: &http.Transport{}, Timeout: 3 * time.Second}).Get("http://" + address + "/" + path)
+	if err != nil {
+		return false
+	}
+	defer r.Body.Close()
+	return r.StatusCode == 200
+}
+
+// instanceName makes one subject token of a host name.
+func instanceName(host string) string {
+	var b strings.Builder
+	for _, c := range strings.ToLower(host) {
+		switch {
+		case b.Len() == 63:
+		case c >= 'a' && c <= 'z' || c >= '0' && c <= '9':
+			b.WriteRune(c)
+		case b.Len() > 0:
+			b.WriteByte('-')
+		}
+	}
+	return b.String()
+}
+
+// loopback says whether a TCP listener address is reachable from this pod
+// alone. The local interface and the probes are for the containers of one
+// pod, which share its loopback device.
+func loopback(address string) bool {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(host)
+	return host == "localhost" || ip != nil && ip.IsLoopback()
+}
+
+// tokenFile is the bearer token that the worker container reads from a
+// volume it shares with the sidecar. The sidecar creates it when it is
+// missing, and reads it again when it changes.
+type tokenFile struct {
+	path string
+	mu   sync.Mutex
+	at   time.Time
+	size int64
+	text string
+}
+
+func (t *tokenFile) create() error {
+	if _, err := os.Stat(t.path); err == nil {
+		return nil
+	}
+	// The worker may run as another user. The volume is shared with it alone.
+	f, err := os.OpenFile(t.path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+	if errors.Is(err, os.ErrExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	_, err = f.WriteString(rand.Text() + rand.Text())
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	return err
+}
+
+func (t *tokenFile) token() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	info, err := os.Stat(t.path)
+	if err != nil {
+		return ""
+	}
+	if !info.ModTime().Equal(t.at) || info.Size() != t.size {
+		data, err := os.ReadFile(t.path)
+		if err != nil || len(data) > 4096 {
+			return ""
+		}
+		t.at, t.size, t.text = info.ModTime(), info.Size(), strings.TrimSpace(string(data))
+	}
+	// A short token is a broken rotation, not a credential.
+	if len(t.text) < 16 {
+		return ""
+	}
+	return t.text
+}
+
+func run() error {
+	env := func(name, fallback string) string {
+		if v := os.Getenv(name); v != "" {
+			return v
+		}
+		return fallback
+	}
+	host, _ := os.Hostname()
+	pool := flag.String("pool", os.Getenv("TESSORA_POOL"), "worker pool that this sidecar serves")
+	instance := flag.String("instance", env("TESSORA_INSTANCE", instanceName(host)), "name of this Runtime instance, by default the host name")
+	listen := flag.String("listen", "127.0.0.1:7410", "local REST listener: host:port, or unix:/path")
+	probes := flag.String("probe", env("TESSORA_RUNTIME_PROBE", probeAddress), "loopback listener of the live and ready probes")
+	tokenPath := flag.String("token", "/var/run/tessora/token", "bearer token file shared with the worker")
+	spool := flag.String("spool", "/var/lib/tessora/spool", "directory for results that the broker has not acknowledged")
+	slots := flag.Int("slots", 1, "most tasks in hand at once")
+	drain := flag.Int("drain-seconds", 30, "time for work in hand to finish at shutdown, at most 60")
+	labBroker := flag.String("lab-broker", "", "lab only: broker URL, with the pool as user and -lab-session as password")
+	labSession := flag.String("lab-session", "", "lab only: file with the pool's broker password")
+	flag.Parse()
+	if flag.NArg() != 0 || *drain < 1 || *drain > 60 {
+		return errors.New("invalid arguments")
+	}
+	scope, err := workload.FromEnv()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var nc *nats.Conn
+	if *labBroker != "" {
+		password, e := os.ReadFile(*labSession)
+		if e != nil || len(password) == 0 {
+			return errors.New("missing lab session")
+		}
+		nc, err = workload.ConnectBroker(*labBroker, nats.UserInfo(*pool, strings.TrimSpace(string(password))), nats.CustomInboxPrefix("_INBOX."+*pool), nats.RetryOnFailedConnect(true))
+	} else {
+		// The certificate names the role worker-<pool>. It is mounted into
+		// the sidecar container only.
+		cfg, e := scope.Identity("worker-" + *pool)
+		if e != nil {
+			return e
+		}
+		var stop context.CancelFunc
+		ctx, stop = context.WithDeadline(ctx, cfg.Certificates[0].Leaf.NotAfter.Add(-time.Minute))
+		defer stop()
+		nc, err = workload.Connect(cfg)
+	}
+	if err != nil {
+		return err
+	}
+	defer nc.Close()
+	js, err := jetstream.New(nc)
+	if err != nil {
+		return err
+	}
+	if err = os.MkdirAll(*spool, 0700); err != nil {
+		return err
+	}
+	rt, err := runtime.New(runtime.Options{NC: nc, JS: js, Tenant: scope.Tenant, Namespace: scope.Namespace, Pool: *pool, Instance: *instance,
+		Mode: "sidecar", Version: version, Slots: *slots, Spool: runtime.Dir(*spool), DrainTime: time.Duration(*drain) * time.Second})
+	if err != nil {
+		return err
+	}
+	token := &tokenFile{path: *tokenPath}
+	if err = token.create(); err != nil {
+		return err
+	}
+	network, address := "tcp", *listen
+	if path, ok := strings.CutPrefix(*listen, "unix:"); ok {
+		network, address = "unix", path
+		_ = os.Remove(path)
+	} else if !loopback(address) {
+		return errors.New("the local listener must be a loopback address or a Unix socket")
+	}
+	if !loopback(*probes) {
+		return errors.New("the probe listener must be a loopback address")
+	}
+	local, err := net.Listen(network, address)
+	if err != nil {
+		return err
+	}
+	health, err := net.Listen("tcp", *probes)
+	if err != nil {
+		return err
+	}
+	// A long poll of next lasts up to 30 seconds, so there is no write limit.
+	api := &http.Server{Handler: runtime.Local{Runtime: rt, Token: token.token}.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	probe := &http.Server{Handler: rt.Probes(), ReadHeaderTimeout: 2 * time.Second}
+	failed := make(chan error, 2)
+	go func() { failed <- api.Serve(local) }()
+	go func() { failed <- probe.Serve(health) }()
+	signals := make(chan os.Signal, 2)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		// The first signal starts the drain. The second ends the wait.
+		<-signals
+		slog.Info("draining")
+		rt.Drain()
+		<-signals
+		cancel()
+	}()
+	done := make(chan error, 1)
+	go func() { done <- rt.Run(ctx) }()
+	slog.Info("runtime sidecar started", "pool", *pool, "instance", *instance)
+	select {
+	case err = <-done:
+	case err = <-failed:
+		cancel()
+	}
+	stop, end := context.WithTimeout(context.Background(), 2*time.Second)
+	defer end()
+	_ = api.Shutdown(stop)
+	_ = probe.Shutdown(stop)
+	if errors.Is(err, context.Canceled) {
+		return nil
+	}
+	return err
+}

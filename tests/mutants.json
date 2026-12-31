@@ -863,5 +863,89 @@
     "new": "\tif r.Expires.IsZero() {"
    }
   ]
+ },
+ {
+  "id": "runtime-dispatch-scope",
+  "breaks": "A Runtime does not claim a dispatch that names another tenant",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestDispatch",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "d.Kind == \"dispatch\" && d.Tenant == o.Tenant && d.Namespace == o.Namespace",
+    "new": "d.Kind == \"dispatch\" && d.Namespace == o.Namespace"
+   }
+  ]
+ },
+ {
+  "id": "runtime-late-result",
+  "breaks": "A Runtime does not take a result after its lease has ended",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestLeaseEnds",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\tif !r.o.Now().Before(h.expires) {\n\t\t\tr.lose(h, \"lease_lost\")",
+    "new": "\t\tif false {\n\t\t\tr.lose(h, \"lease_lost\")"
+   }
+  ]
+ },
+ {
+  "id": "runtime-lease-end",
+  "breaks": "A Runtime tells the worker to stop when the lease has ended",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestLeaseEnds",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\t\tif !now.Before(h.expires) {",
+    "new": "\t\t\tif false {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-deadline",
+  "breaks": "A task without heartbeats is not renewed past its deadline",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestRenewable",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\treturn now.Before(h.deadline)",
+    "new": "\t\treturn true"
+   }
+  ]
+ },
+ {
+  "id": "runtime-heartbeat-silence",
+  "breaks": "A task whose heartbeats stopped is not renewed",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestRenewable",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\treturn now.Sub(h.beat) <= HeartbeatSilence",
+    "new": "\treturn true"
+   }
+  ]
+ },
+ {
+  "id": "runtime-local-token",
+  "breaks": "The sidecar's local interface refuses a call without the pod's token",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeLocalInterface",
+  "edits": [
+   {
+    "file": "internal/runtime/local.go",
+    "old": "subtle.ConstantTimeCompare([]byte(token), []byte(want)) != 1 {",
+    "new": "subtle.ConstantTimeCompare([]byte(token), []byte(want)) > 1 {"
+   }
+  ]
  }
 ]

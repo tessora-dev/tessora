@@ -7,12 +7,21 @@ COPY sdk sdk
 COPY internal internal
 COPY contracts contracts
 COPY examples examples
-RUN --mount=type=tmpfs,target=/tmp GOCACHE=/tmp/go-cache CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /bin/ ./cmd/control ./cmd/demo ./cmd/server ./cmd/worker
+RUN --mount=type=tmpfs,target=/tmp GOCACHE=/tmp/go-cache CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /bin/ ./cmd/control ./cmd/demo ./cmd/runtime ./cmd/server ./cmd/worker
 
 FROM scratch AS worker
 COPY --from=build /bin/worker /worker-bin
 USER 65532
 ENTRYPOINT ["/worker-bin"]
+
+# The Runtime sidecar of a worker pod. The image has no shell, so the pod's
+# probes run the binary itself: `/runtime live` and `/runtime ready`. Mount a
+# directory shared with the worker at /var/run/tessora for the token, and one
+# of the sidecar's own at /var/lib/tessora/spool for results on their way.
+FROM scratch AS runtime
+COPY --from=build /bin/runtime /runtime
+USER 65532
+ENTRYPOINT ["/runtime"]
 
 FROM scratch AS control
 # Public roots, for an OIDC issuer that is not behind a private authority.

@@ -2,8 +2,8 @@
 
 1. Every internal package is linked into at least one binary under cmd/.
 2. Platform code (cmd, internal, sdk, contracts) does not import examples/.
-3. The worker and its SDK do not call the control API over HTTP. Reported only,
-   until phase 2 ends.
+3. The worker, its SDK and the Runtime do not call the control API over HTTP.
+   Reported only, until phase 2 ends.
 
 An exception that no longer applies is an error too, so the list only shrinks.
 Test files are not checked: they may use the example fixtures.
@@ -17,7 +17,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = "example.com/tessora/"
 PLATFORM = ("cmd/", "internal/", "sdk/", "contracts")
-WORKER = ("cmd/worker", "sdk/go")
+WORKER = ("cmd/worker", "cmd/runtime", "internal/runtime", "sdk/go")
 CONTROL_API = re.compile(r"\bAPI\s*\+")
 
 

@@ -49,7 +49,9 @@ func newRuntimeLab(t *testing.T) *runtimeLab {
 	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	t.Cleanup(cancel)
 	url := localNATS(t)
-	b := testBroker(t, strings.ToLower(rand.Text()), url)
+	// The tenant fits a deployed cell's scope name, so that the sidecar
+	// binary accepts it.
+	b := testBroker(t, "t"+strings.ToLower(rand.Text()), url)
 	_, err := b.Setup(ctx)
 	check(t, err)
 	src, err := os.ReadFile("../../examples/fork.yaml")
@@ -61,13 +63,14 @@ func newRuntimeLab(t *testing.T) *runtimeLab {
 	return &runtimeLab{t: t, ctx: ctx, b: b, url: url, release: rel.ID}
 }
 
-// start runs the fork workflow once and publishes its two dispatches.
+// start runs the fork workflow once and publishes its two dispatches, with
+// whatever else waits in the outbox, as the scheduler does.
 func (l *runtimeLab) start() store.Run {
 	l.t.Helper()
 	l.runs++
 	run, err := l.b.DB.Start(l.ctx, l.b.Service, rand.Text(), l.release, "run-"+rand.Text(), store.Object{"text": "hello"})
 	check(l.t, err)
-	for range 2 {
+	for range 6 {
 		check(l.t, l.b.Relay(l.ctx, nil))
 	}
 	return run
