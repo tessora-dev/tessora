@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -105,6 +106,9 @@ func TestDeploymentConfiguration(t *testing.T) {
 		"recovery flag":      change("TESSORA_WORKFLOW_RECOVERY", "yes"),
 		"partial login":      change("TESSORA_OIDC_ISSUER", "https://issuer.example"),
 		"review no recovery": change("TESSORA_RECONCILIATION_KEY", env["TESSORA_PACK_PUBLISHER"]),
+		"sidecar pool name":  change("TESSORA_SIDECAR_ONLY_POOLS", "echo, length"),
+		"sidecar pool empty": change("TESSORA_SIDECAR_ONLY_POOLS", "echo,"),
+		"sidecar pool twice": change("TESSORA_SIDECAR_ONLY_POOLS", "echo,echo"),
 	} {
 		if _, err := load(bad); err == nil {
 			t.Fatal("accepted", name)
@@ -120,6 +124,10 @@ func TestDeploymentConfiguration(t *testing.T) {
 	d, err = load(env)
 	if err != nil || !d.recovery || d.oidc.Issuer != "https://issuer.example" || d.reconciliation != "" {
 		t.Fatal(err)
+	}
+	env["TESSORA_SIDECAR_ONLY_POOLS"] = "echo,length"
+	if d, err = load(env); err != nil || !slices.Equal(d.sidecarOnly, []string{"echo", "length"}) {
+		t.Fatal("sidecar-only pools", d.sidecarOnly, err)
 	}
 	env["TESSORA_RECONCILIATION_KEY"] = "not a key"
 	if _, err = load(env); err == nil {

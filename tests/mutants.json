@@ -803,8 +803,8 @@
   "edits": [
    {
     "file": "internal/store/runtime.go",
-    "old": "\t\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, true); err != nil {",
-    "new": "\t\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, false); err != nil {"
+    "old": "\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, true); err != nil {",
+    "new": "\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, false); err != nil {"
    }
   ]
  },
@@ -1071,6 +1071,62 @@
     "file": "internal/runtime/runtime.go",
     "old": "if Code(err) != \"RUNTIME_FULL\" || wait >= r.o.Tick || !sleep(ctx, nil, wait) {",
     "new": "if Code(err) != \"RUNTIME_FULL\" || true {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-route-role",
+  "breaks": "Only a workflow operator changes or lists worker Runtimes",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOperatorRuntimes",
+  "edits": [
+   {
+    "file": "internal/store/runtimes.go",
+    "old": "if scope.Pool != \"\" || p.Pool != \"\" || i.Role != \"workflow-operator\" {",
+    "new": "if scope.Pool != \"\" || p.Pool != \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-route-key-reuse",
+  "breaks": "An idempotency key of the runtimes route is bound to its first request",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOperatorRuntimes",
+  "edits": [
+   {
+    "file": "internal/store/runtimes.go",
+    "old": "\t\t\tif digest != previous {\n\t\t\t\treturn nil, ErrReused\n\t\t\t}\n\t\t\treturn result, nil",
+    "new": "\t\t\treturn result, nil"
+   }
+  ]
+ },
+ {
+  "id": "runtime-route-silent",
+  "breaks": "A silent session is listed as unknown, not with its last report",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOperatorRuntimes",
+  "edits": [
+   {
+    "file": "internal/store/runtimes.go",
+    "old": "if !fresh || v.Observed == \"\" {",
+    "new": "if v.Observed == \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-route-slots-state",
+  "breaks": "A new slot limit leaves the pool's state as it is",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOperatorRuntimes",
+  "edits": [
+   {
+    "file": "internal/store/runtimes.go",
+    "old": "WHERE tenant=$1 AND ns=$2 AND pool=$3 AND instance=''\", p.Tenant, p.Namespace, cmd.Pool).Scan(&change.State)",
+    "new": "WHERE tenant=$1 AND ns=$2 AND pool=$3 AND instance='-'\", p.Tenant, p.Namespace, cmd.Pool).Scan(&change.State)"
    }
   ]
  }

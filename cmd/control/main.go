@@ -126,6 +126,11 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 	for _, name := range pools {
 		b.Workers[name] = store.Principal{Tenant: service.Tenant, Namespace: service.Namespace, Actor: "worker-" + name, Pool: name}
 	}
+	for _, name := range d.sidecarOnly {
+		if _, ok := b.Workers[name]; !ok {
+			return fmt.Errorf("TESSORA_SIDECAR_ONLY_POOLS names %q, which is not a pool of this cell", name)
+		}
+	}
 	if role == "scheduler" && db.PackCatalog != nil {
 		// A host startup operation, as on the lab server. The first start
 		// records the approved release. A later start must match it, or a
@@ -166,8 +171,9 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 	case "api":
 		// The worker Runtime protocol of ADR 005, served over NATS. A
 		// replica that is not ready leaves the requests to its peers.
+		runtimes := transport.RuntimeService{NC: nc, DB: db, Service: service, Workers: b.Workers, SidecarOnly: d.sidecarOnly}
 		go func() {
-			_ = transport.RuntimeService{NC: nc, DB: db, Service: service, Workers: b.Workers}.Run(ctx, ready)
+			_ = runtimes.Run(ctx, ready)
 		}()
 		api := http.NewServeMux()
 		api.Handle("/", telemetry.HTTP(transport.StagingHandler(db, d.cell)))
@@ -200,7 +206,11 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 			listeners = 2
 			go func() {
 				defer func() { stopped <- struct{}{} }()
-				failed <- workload.Serve(ctx, members, ":8444", telemetry.HTTP(transport.OperatorHandler(db, scope, login)))
+				failed <- workload.Serve(ctx, members, ":8444", telemetry.HTTP(transport.OperatorHandler(db, scope, login, func(pool string, generation int64) {
+					if e := runtimes.Hint(pool, generation); e != nil {
+						slog.Warn("runtime hint not published", "pool", pool, "error", e.Error())
+					}
+				})))
 			}()
 		}
 		select {

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -30,7 +32,11 @@ type deployment struct {
 	oidc           *transport.OIDCConfig
 	oidcSecret     string
 	oidcRoots      string
+	// sidecarOnly names the pools that refuse an embedded Runtime.
+	sidecarOnly []string
 }
+
+var poolName = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,95}$")
 
 var errConfiguration = errors.New("invalid deployment configuration")
 
@@ -85,6 +91,16 @@ func configure(getenv func(string) string, now time.Time) (deployment, error) {
 			return deployment{}, errConfiguration
 		}
 		d.reconciliation = key
+	}
+	if raw := getenv("TESSORA_SIDECAR_ONLY_POOLS"); raw != "" {
+		// A list with a name that cannot be a pool would leave a pool open
+		// that the operator meant to close.
+		for _, name := range strings.Split(raw, ",") {
+			if !poolName.MatchString(name) || slices.Contains(d.sidecarOnly, name) {
+				return deployment{}, errConfiguration
+			}
+			d.sidecarOnly = append(d.sidecarOnly, name)
+		}
 	}
 	return d, nil
 }

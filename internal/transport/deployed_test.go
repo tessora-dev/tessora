@@ -18,7 +18,7 @@ import (
 // procurement route even when a procurement Pack is configured.
 func TestDeployedOperator(t *testing.T) {
 	l, key := incidentLab(t)
-	l.api = OperatorHandler(l.db, l.scope, nil)
+	l.api = OperatorHandler(l.db, l.scope, nil, nil)
 	_, failed := l.failedRun("failure")
 	list := obj{"action": "list"}
 	l.call("peter", reviews, list, 403)
@@ -73,7 +73,7 @@ func TestDeployedOperator(t *testing.T) {
 	// Without the deployment's features there is no operator route at all.
 	plain := l.db
 	plain.WorkflowRecovery = false
-	l.api = OperatorHandler(plain, l.scope, nil)
+	l.api = OperatorHandler(plain, l.scope, nil, nil)
 	for _, path := range []string{reviews, recovery} {
 		r := httptest.NewRequest("POST", "/v1/namespaces/"+l.scope.Namespace+"/"+path, bytes.NewReader([]byte(`{"action":"list"}`)))
 		w := httptest.NewRecorder()
@@ -111,7 +111,7 @@ func TestPackRoutes(t *testing.T) {
 	check(t, err)
 	app := &notes{}
 	l.db.Pack, l.db.Routes = declared, app
-	l.api = OperatorHandler(l.db, l.scope, nil)
+	l.api = OperatorHandler(l.db, l.scope, nil, nil)
 	base := "packs/" + declared.ID() + "/"
 	if got := l.call("ops", base+"cases/c1/note", obj{"text": "checked"}, 200); got["operation"] != "addNote" || got["id"] != "c1" {
 		t.Fatal(got)
@@ -156,7 +156,7 @@ func TestPackRoutes(t *testing.T) {
 	}
 	unbound := l.db
 	unbound.Routes = nil
-	l.api = OperatorHandler(unbound, l.scope, nil)
+	l.api = OperatorHandler(unbound, l.scope, nil, nil)
 	l.call("ops", base+"cases/c1/note", obj{"text": "nobody"}, 404)
 	if len(app.calls) != 2 {
 		t.Fatal(app.calls)

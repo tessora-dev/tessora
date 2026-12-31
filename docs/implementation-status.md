@@ -90,9 +90,12 @@ NATS. The Runtime, its local REST interface and the sidecar binary exist too
 ([`runtime.go`](../internal/runtime/runtime.go), [`local.go`](../internal/runtime/local.go),
 [`cmd/runtime`](../cmd/runtime/main.go)) and are tested the same way, including a worker
 that is a shell loop with `curl`, a sidecar cut off from NATS, and a restart with a
-result in hand. No Controller binary mounts the listener yet, so no deployment can run
-a sidecar, and every worker still claims and renews over HTTP. An operator's pause of
-a pool already refuses claims on that HTTP route.
+result in hand. Both Controller binaries answer the protocol and the Go SDK uses it. No
+deployment runs a sidecar yet, and the Python SDK and agent workers still claim over
+HTTP. An operator pauses, drains, disables and lists Runtimes through
+`POST .../registry/runtimes` on the operator listener of `cmd/control`
+([`runtimes.go`](../internal/store/runtimes.go)), and a pause of a pool refuses claims
+on the HTTP route too.
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
@@ -102,7 +105,7 @@ a pool already refuses claims on that HTTP route.
 | Renew | Signed NATS RPC with sequenced pulses | Unsigned NATS RPC `renew` every 20 seconds, used by the Go SDK. It lets only the session that claimed an attempt renew it. The HTTP route `POST .../tasks/{id}/renew` still exists and no Go worker calls it | Partial. Unsigned, no pulses, and the HTTP route remains |
 | Cancellation | JetStream durable per session, `cancel_ack` RPC, `CANCEL_PENDING` until stop is proven | No cancellation message. A worker learns of it when the next renewal is refused | Missing |
 | Progress | Core NATS hint | None | Missing |
-| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | Stored per pool and per Runtime instance with a generation counter, and enforced at claim and renewal on the Controller's side. `register`, `sync`, `observe` and `drain` are answered by both Controller binaries and used by the Go SDK. No operator route sets the desired state yet | Partial. Only tests set it |
+| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | Stored per pool and per Runtime instance with a generation counter, and enforced at claim and renewal on the Controller's side. `register`, `sync`, `observe` and `drain` are answered by both Controller binaries and used by the Go SDK. An operator sets it through `POST .../registry/runtimes` on the operator listener of `cmd/control`. The lab server has no such route | Partial. Unsigned |
 | Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | Unsigned `register`, `observe` every 15 seconds and `drain`. A session that is silent for 45 seconds claims nothing. A worker is identified by its broker identity | Partial |
 | Release, stage, complete, begin, effect_status, artifact_access | Signed NATS RPC | Not compared in detail. No NATS RPC exists for them | Diverges or missing |
 | Adapter call journal | `call_read`, `call_update` | None | Missing. Only the message format is in `internal/native` |

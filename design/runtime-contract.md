@@ -19,9 +19,12 @@ Implemented so far:
 - [Embedded mode](#embedded-mode) in the Go SDK ([`worker.go`](../sdk/go/worker.go)).
 - The listener in both Controller binaries: `cmd/server`, and the `api` role of
   `cmd/control`. A host answers only while it is ready.
+- The [operator route](#controlling-a-runtime) on the operator listener of
+  `cmd/control` ([`runtimes.go`](../internal/store/runtimes.go)), and the setting
+  `TESSORA_SIDECAR_ONLY_POOLS` in both Controller binaries.
 
-Not built yet: no deployment runs a sidecar, the operator route does not exist, and
-the Python SDK and the agent routes still use HTTP.
+Not built yet: no deployment runs a sidecar, and the Python SDK and the agent routes
+still use HTTP.
 
 The machine-readable form of the local interface is
 [`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
@@ -418,6 +421,26 @@ at its next sync, at most 15 seconds later.
 The route is one command route on the operator listener,
 `POST /v1/namespaces/{namespace}/registry/runtimes`, for a member with the role
 `workflow-operator`, as recovery and incident review are. Every change is audited.
+The lab server does not mount it.
+
+The request is `{"action", "pool"}` with `instance`, `slots` and `reason` where the
+table allows them, and an `Idempotency-Key` header. Its schema is
+[`workflow-runtimes.schema.json`](../contracts/workflow-runtimes.schema.json). A change
+answers `{"action", "pool", "instance", "desired"}`, where `desired` is the state,
+generation and slot limit that now govern that pool or instance. A repeat with the same
+key returns the first answer and stores nothing. The same key with another request is
+`409 KEY_REUSED`. A pool that the cell does not have is `404`.
+
+- `resume` sets `ACTIVE`. It lifts a pause, a disable and the mark of a drain on the
+  row it names. A pool and each of its instances have their own row, and the stricter
+  one governs, so resuming a pool does not resume an instance that was paused by name.
+  An instance that was drained stays `DRAINING` under its name, for a later session
+  too, until it is resumed.
+- `slots` changes the pool's limit and leaves its state as it is.
+- `list` answers `{"pool", "runtimes"}` with at most 1000 open sessions. Each has
+  `instance`, `session`, `mode`, `version`, `desired`, `observed`, `inHand`,
+  `registeredAt`, `seenAt`, `drainCutoff` while it drains, and `report`, the last report
+  as the Runtime sent it. `inHand` is counted from the leases, not from the report.
 
 A pool is set to sidecar only in the deployment configuration, with the key
 `TESSORA_SIDECAR_ONLY_POOLS`. The Controller then refuses to register an embedded

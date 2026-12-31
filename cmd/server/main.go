@@ -347,8 +347,17 @@ func main() {
 	})
 	// The worker Runtime protocol of ADR 005. A host that is not ready, a
 	// retired one for example, leaves its pools' requests to its peers.
+	var sidecarOnly []string
+	if raw := os.Getenv("TESSORA_SIDECAR_ONLY_POOLS"); raw != "" {
+		sidecarOnly = strings.Split(raw, ",")
+		for _, name := range sidecarOnly {
+			if _, ok := b.Workers[name]; !ok {
+				log.Fatalf("TESSORA_SIDECAR_ONLY_POOLS names %q, which is not a pool", name)
+			}
+		}
+	}
 	go func() {
-		_ = transport.RuntimeService{NC: nc, DB: db, Service: service, Workers: b.Workers}.Run(ctx, ready)
+		_ = transport.RuntimeService{NC: nc, DB: db, Service: service, Workers: b.Workers, SidecarOnly: sidecarOnly}.Run(ctx, ready)
 	}()
 	server := http.Server{Addr: "127.0.0.1:" + port, Handler: routes, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 	log.Printf("lab scheduler listening on %s", server.Addr)
