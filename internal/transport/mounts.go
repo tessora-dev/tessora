@@ -18,14 +18,8 @@ func (m *apiMux) HandleFunc(pattern string, h http.HandlerFunc) { m.Handle(patte
 
 // MountAPI composes the optional server layers in the same order for probes
 // and the loopback server. Nil disables a layer.
-func MountAPI(core, workers, access, shipment http.Handler) http.Handler {
+func MountAPI(core, access, shipment http.Handler) http.Handler {
 	handler := core
-	if workers != nil {
-		agents := http.NewServeMux()
-		agents.Handle("/v1/namespaces/{namespace}/agent/", workers)
-		agents.Handle("/", handler)
-		handler = agents
-	}
 	if access != nil {
 		routes := http.NewServeMux()
 		routes.Handle("/auth/", access)

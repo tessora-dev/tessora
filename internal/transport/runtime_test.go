@@ -1,12 +1,10 @@
 package transport
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
-	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -26,8 +24,7 @@ import (
 type leaseRoute struct {
 	claim func(pool, key, task, dispatch string) (store.Lease, string)
 	renew func(pool, key, task, attempt string, epoch int) (time.Time, string)
-	// The legacy route has no code for a pause and answers 503, which its
-	// SDK takes as "try again later".
+	// What a claim on a paused pool answers.
 	paused string
 }
 
@@ -110,37 +107,31 @@ func (l *runtimeLab) set(c store.RuntimeChange) store.Desired {
 	return d
 }
 
-// httpRoute is the legacy binding, as sdk/go/worker.go calls it.
-func (l *runtimeLab) httpRoute() leaseRoute {
-	api := Handler(l.b.DB, map[string]store.Principal{"length": l.b.Workers["length"], "echo": l.b.Workers["echo"]})
-	post := func(pool, key, path string, body store.Object, out any) string {
-		raw, err := json.Marshal(body)
-		check(l.t, err)
-		req := httptest.NewRequest("POST", "/v1/namespaces/lab/tasks/"+path, bytes.NewReader(raw))
-		req.Header.Set("Authorization", "Bearer "+pool)
-		req.Header.Set("Idempotency-Key", key)
-		w := httptest.NewRecorder()
-		api.ServeHTTP(w, req)
-		if w.Code == 200 {
-			check(l.t, json.Unmarshal(w.Body.Bytes(), out))
+// storeRoute is what the retired HTTP binding called: the store's claim and
+// renewal without a Runtime session. ADR 007 removed the routes. These
+// functions remain, because an attempt that was claimed through them before
+// the change must still end by the same rules.
+func (l *runtimeLab) storeRoute() leaseRoute {
+	code := func(err error) string {
+		if err == nil {
 			return ""
 		}
-		var refusal struct{ Code string }
-		check(l.t, json.Unmarshal(w.Body.Bytes(), &refusal))
-		if refusal.Code == "" {
-			l.t.Fatal("refusal without a code: ", w.Body.String())
+		for _, known := range []error{store.ErrHidden, store.ErrDenied, store.ErrStale, store.ErrReused, store.ErrPaused, store.ErrDisabled} {
+			if errors.Is(err, known) {
+				return known.Error()
+			}
 		}
-		return refusal.Code
+		l.t.Fatal("refusal without a code: ", err)
+		return ""
 	}
-	return leaseRoute{paused: "UNAVAILABLE",
-		claim: func(pool, key, task, dispatch string) (lease store.Lease, code string) {
-			code = post(pool, key, task+"/claim", store.Object{"dispatchId": dispatch}, &lease)
-			return
+	return leaseRoute{paused: store.ErrPaused.Error(),
+		claim: func(pool, key, task, dispatch string) (store.Lease, string) {
+			lease, err := l.b.DB.Claim(l.ctx, l.b.Workers[pool], key, task, dispatch)
+			return lease, code(err)
 		},
 		renew: func(pool, key, task, attempt string, epoch int) (time.Time, string) {
-			var out struct{ ExpiresAt time.Time }
-			code := post(pool, key, task+"/renew", store.Object{"attemptId": attempt, "epoch": epoch}, &out)
-			return out.ExpiresAt, code
+			until, err := l.b.DB.Renew(l.ctx, l.b.Workers[pool], key, task, attempt, epoch)
+			return until, code(err)
 		}}
 }
 
@@ -240,14 +231,114 @@ func (l *runtimeLab) natsRoute() leaseRoute {
 		}}
 }
 
-// The lease fence. Claim and renewal move from HTTP to NATS in phase 2, and
-// every rule here holds on both routes.
+// The lease fence. Claim and renewal moved from HTTP to NATS in phase 2, and
+// every rule here holds over the Runtime protocol and in the store alone.
 func TestLeaseFence(t *testing.T) {
-	for name, route := range map[string]func(*runtimeLab) leaseRoute{"http": (*runtimeLab).httpRoute, "nats": (*runtimeLab).natsRoute} {
+	for name, route := range map[string]func(*runtimeLab) leaseRoute{"store": (*runtimeLab).storeRoute, "nats": (*runtimeLab).natsRoute} {
 		t.Run(name, func(t *testing.T) {
 			l := newRuntimeLab(t)
 			leaseFence(l, route(l))
 		})
+	}
+}
+
+// A run in flight across the change of ADR 007. A worker claimed its task
+// over the HTTP binding, so the attempt names no Runtime session. Its lease
+// is a row in the database, and the Controller that no longer has the route
+// ends that attempt by the same rules: the result counts while the lease is
+// valid, a Runtime cannot take the task before the lease ends, and after it
+// ends the next dispatch goes to a Runtime session.
+func TestAttemptClaimedBeforeRetirement(t *testing.T) {
+	l := newRuntimeLab(t)
+	b := l.b
+	run := l.start()
+	length, echo := l.next("length"), l.next("echo")
+	// Before the change: what the two retired routes did in the store.
+	old := map[string]store.Lease{}
+	for pool, f := range map[string]result{"length": length, "echo": echo} {
+		lease, err := b.DB.Claim(l.ctx, b.Workers[pool], key(), f.TaskID, f.DispatchID)
+		check(t, err)
+		if _, err = b.DB.Renew(l.ctx, b.Workers[pool], key(), f.TaskID, lease.Attempt, lease.Epoch); err != nil {
+			t.Fatal("renewal before the change: ", err)
+		}
+		old[pool] = lease
+	}
+	if testSQL(t, b, "SELECT count(*) FROM wf.runtime_hold") != 0 || testSQL(t, b, "SELECT count(*) FROM wf.attempts") != 2 {
+		t.Fatal("an attempt without a session has no hold")
+	}
+
+	// After the change: the Controller answers Runtimes only.
+	l.service()
+	rt := map[string]runtime.Client{}
+	for _, pool := range []string{"length", "echo"} {
+		c, _, code := l.client(pool, "pod-new", "sidecar", 8)
+		if code != "" {
+			t.Fatal("register: ", code)
+		}
+		rt[pool] = c
+	}
+	// A Runtime cannot take or renew a task that the old attempt holds.
+	for pool, f := range map[string]result{"length": length, "echo": echo} {
+		if _, code := l.claim(rt[pool], key(), f.TaskID, f.DispatchID); code != "STALE_LEASE" {
+			t.Fatal("a Runtime took a task under a valid lease: ", code)
+		}
+		if _, code := l.renew(rt[pool], key(), f.TaskID, old[pool].Attempt, old[pool].Epoch); code != "STALE_LEASE" {
+			t.Fatal("a Runtime renewed an attempt that it does not hold: ", code)
+		}
+	}
+	if testSQL(t, b, "SELECT count(*) FROM wf.attempts") != 2 || testSQL(t, b, "SELECT count(*) FROM wf.runtime_hold") != 0 {
+		t.Fatal("a refused claim left an attempt")
+	}
+
+	// The old worker's result arrives over the broker, as it always did,
+	// and counts while its lease is valid.
+	done := store.Result{Run: run.ID, Task: length.TaskID, Dispatch: length.DispatchID, Attempt: old["length"].Attempt, Epoch: old["length"].Epoch, Status: "success", Payload: store.Object{"length": 5}}
+	check(t, b.DB.Apply(l.ctx, b.Workers["length"], rand.Text(), done))
+	if testSQL(t, b, "SELECT count(*) FROM wf.outputs WHERE payload->>'length'='5' AND epoch=1") != 1 {
+		t.Fatal("the result of an attempt from before the change was not recorded")
+	}
+
+	// The other worker never comes back: it can no longer renew. Its lease
+	// ends by its deadline, and its late result is refused.
+	l.expire(echo.TaskID)
+	late := store.Result{Run: run.ID, Task: echo.TaskID, Dispatch: echo.DispatchID, Attempt: old["echo"].Attempt, Epoch: old["echo"].Epoch, Status: "success", Payload: store.Object{"text": "late"}}
+	if err := b.DB.Apply(l.ctx, b.Workers["echo"], rand.Text(), late); !errors.Is(err, store.ErrStale) {
+		t.Fatal("expired lease delivered a result: ", err)
+	}
+	check(t, b.DB.Expire(l.ctx, b.Service))
+	check(t, b.Relay(l.ctx, nil))
+	retry := l.next("echo")
+	if retry.TaskID != echo.TaskID || retry.DispatchID == echo.DispatchID {
+		t.Fatal("retry identity: ", retry)
+	}
+	// The first delivery is gone for a Runtime too. The retry is claimed
+	// by a session, which holds it and renews it.
+	if _, code := l.claim(rt["echo"], key(), echo.TaskID, echo.DispatchID); code != "STALE_LEASE" {
+		t.Fatal("replaced dispatch claimed: ", code)
+	}
+	current, code := l.claim(rt["echo"], key(), retry.TaskID, retry.DispatchID)
+	if code != "" || current.Epoch != 2 || current.Attempt == old["echo"].Attempt {
+		t.Fatal("retry by a Runtime: ", code, current)
+	}
+	if testSQL(t, b, "SELECT count(*) FROM wf.runtime_hold WHERE task_id=$1 AND epoch=2 AND session=$2", echo.TaskID, rt["echo"].Address.Session) != 1 {
+		t.Fatal("the retry is not held by the session")
+	}
+	if _, code = l.renew(rt["echo"], key(), echo.TaskID, current.Attempt, current.Epoch); code != "" {
+		t.Fatal("renewal by the session: ", code)
+	}
+	// The attempt from before the change cannot renew or deliver any more.
+	if _, err := b.DB.Renew(l.ctx, b.Workers["echo"], key(), echo.TaskID, old["echo"].Attempt, old["echo"].Epoch); !errors.Is(err, store.ErrStale) {
+		t.Fatal("first epoch renewed after the retry: ", err)
+	}
+	if err := b.DB.Apply(l.ctx, b.Workers["echo"], rand.Text(), late); !errors.Is(err, store.ErrStale) {
+		t.Fatal("late result accepted: ", err)
+	}
+	late.Dispatch, late.Attempt, late.Epoch, late.Payload = retry.DispatchID, current.Attempt, current.Epoch, store.Object{"text": "hello"}
+	check(t, b.DB.Apply(l.ctx, b.Workers["echo"], rand.Text(), late))
+	if testSQL(t, b, "SELECT count(*) FROM wf.outputs WHERE payload->>'text'='hello' AND epoch=2") != 1 ||
+		testSQL(t, b, "SELECT count(*) FROM wf.outputs WHERE payload->>'text'='late'") != 0 ||
+		testSQL(t, b, "SELECT count(*) FROM wf.runs WHERE id=$1 AND state='COMPLETED'", run.ID) != 1 {
+		t.Fatal("the run did not complete with the winning attempts")
 	}
 }
 

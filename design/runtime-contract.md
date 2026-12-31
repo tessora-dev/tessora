@@ -23,8 +23,12 @@ Implemented so far:
   `cmd/control` ([`runtimes.go`](../internal/store/runtimes.go)), and the setting
   `TESSORA_SIDECAR_ONLY_POOLS` in both Controller binaries.
 
-Not built yet: no deployment runs a sidecar, and the Python SDK and the agent routes
-still use HTTP.
+- The [relay for agent workers](#agent-workers) ([`agent.go`](../internal/runtime/agent.go)),
+  which the Python SDK calls, as [owner decision 4](#owner-decisions) says.
+
+The control API has no route for a worker.
+[ADR 007](release-gates/ADR-007-worker-http-retired.md) retired the four that it
+had. Not built yet: no deployment runs a sidecar.
 
 The machine-readable form of the local interface is
 [`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
@@ -176,15 +180,16 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   new session, which renews it from then on and counts it against its slots. This
   needs the same pool and instance, a session that is closed, the same dispatch, and a
   lease that has not ended. Otherwise the claim is `409 STALE_LEASE` as before, and the
-  kernel dispatches the task again when the lease ends. The legacy HTTP route did the
-  same for a worker that restarted with its session token. Migration 038 lets the
+  kernel dispatches the task again when the lease ends. Migration 038 lets the
   Controller's database role move a hold.
 - **Full.** A task counts against the session's `slots` until the kernel has taken its
   result from the broker, which is a moment after the worker finished. A Runtime with
   one slot and work waiting therefore meets `409 RUNTIME_FULL` on most claims. It keeps
-  the dispatch and asks again after 20 milliseconds, then 40, and so on while the wait is
-  shorter than its tick of 500 milliseconds: five more tries in about 0.6 seconds. Only
-  then does it give the dispatch back to the broker.
+  the dispatch and asks again after 2 milliseconds, then 4, and so on while the wait is
+  shorter than its tick of 500 milliseconds: eight more tries in about half a second. Only
+  then does it give the dispatch back to the broker. The Controller counts the tasks in
+  hand from the pool's running tasks, so the cost of a claim does not grow with the
+  number of tasks that a session has finished.
 - **Renew.** Allowed while the session is open, also when it is `PAUSED` or `DRAINING`.
   Refused once the session is closed, or while the pool or instance is `DISABLED`. Only the
   session that claimed an attempt renews it. Another session gets `409 STALE_LEASE`.
@@ -195,10 +200,9 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
 - **Results** are accepted by attempt, epoch and lease, as today, and not by session.
   A result that a restarted sidecar sends for its previous session is accepted while
   that attempt's lease is still valid.
-- **Pause** set by an operator on a pool also refuses claims that arrive over the
-  legacy HTTP route, for as long as that route exists. That route has no code for it
-  and answers `503`, which its SDK takes as "try again later". `DISABLED` refuses its
-  renewals too.
+- **Pause** set by an operator on a pool also refuses a claim that names no session.
+  No route makes such a claim since ADR 007. The store keeps the rule for an attempt
+  that was claimed before that change, and `DISABLED` refuses its renewals too.
 - **Order.** A change of desired state waits for every claim that read the earlier
   state, and a claim that arrives during the change waits for it. Once a pause is
   recorded, no claim that saw `ACTIVE` can still commit.
@@ -431,6 +435,11 @@ done
 - **Token volume.** An `emptyDir` in memory, mounted into the sidecar and the worker.
 - **Credentials.** The identity Secret of role `worker-<pool>` is mounted into the
   sidecar only. The worker container mounts no Tessora identity.
+- **Network.** A worker pod reaches the broker and nothing of the Controller. In
+  [`deploy/kubernetes`](../deploy/kubernetes/workloads.yaml) the worker Deployments do
+  not carry the label `api-client: allowed`, so the network policy does not admit them
+  to the API on port 8443, and `tests/kubernetes.py` fails when one does. The Go SDK's
+  `Worker` has no setting for an address or a session of the control API.
 - **Shutdown.** Kubernetes signals a native sidecar only after the worker container
   has exited. The sidecar learns of the shutdown in one of three ways: the worker, or
   a `preStop` hook in the worker container, calls `POST /v1/drain`. Or an operator
@@ -503,7 +512,9 @@ keeps a result in memory until the broker has it.
   the Runtime's `input` operation. The SDK keeps the digests of the descriptors from
   before the task's code runs and checks what it gets against them. The Go SDK makes no
   HTTP call to the control API, and [`tests/architecture.json`](../tests/architecture.json)
-  enforces that.
+  enforces that. `Worker` has no field for the API's address, a session or an HTTP
+  client. `cmd/pack-worker` no longer reads `TESSORA_PACK_API` and does not refuse a
+  deployment that still sets it.
 
 **Broker permissions.** A pool's identity publishes
 `ts.v1.{tenant}.{namespace}.runtime.{pool}.*.*.rpc.*` and subscribes to
@@ -516,6 +527,47 @@ subscribes to `ts.v1.{tenant}.{namespace}.runtime.*.*.*.rpc.*` and publishes
 it while it is not ready, for example when its Pack reader is retired. A claim that
 still reaches such a Controller gets `503`, and the Runtime that sent it stops pulling
 until a `sync` succeeds.
+
+## Agent workers
+
+An agent worker of the lab takes a turn and reports its result with two commands. Its
+sidecar forwards them to the Controller over NATS, so that the worker holds no broker
+credential and calls nothing outside its pod. The sidecar is the same binary, started
+with `-agent NAME` in place of `-pool`. In this mode it is a relay and nothing more.
+
+| Operation | Session | `path` | Request `body` | Response `body` |
+|---|---|---|---|---|
+| `agent_claim` | `boot` | none | `manifest` | The turn: `id`, `stage`, `lease`, `manifest`, `callId`, `capability`, `input`. Or `{"idle": true}` when no turn waits |
+| `agent_complete` | `boot` | none | `id`, `lease`, `output` | `state` |
+
+- **Identity.** The agent is the `worker` token of the subject, which the broker lets
+  only that agent's identity publish. The Controller answers only the names it was
+  started with, and never a name that is also a pool. No field of a request selects
+  the agent. The identity may publish
+  `ts.v1.{tenant}.{namespace}.runtime.{agent}.*.boot.rpc.agent_claim` and
+  `….rpc.agent_complete`, subscribe to `….boot.reply.*`, and nothing else: it reads
+  no stream.
+- **No session.** A relay does not register. The session token is always `boot`, and
+  a request that names a session is refused. The Controller therefore cannot pause,
+  drain or list an agent worker, and a relay has no slots, spool or renewal. The
+  Controller's lease on the turn, 30 seconds, is the only authority, as it was on the
+  HTTP route that ADR 007 retired.
+- **Rules of a turn.** They are unchanged. The Controller pulls the agent queue on the
+  worker's behalf, for at most one second, and applies the same claim and completion
+  rules as the retired HTTP route did.
+- **Local interface.** `POST /v1/agent/claim` and `POST /v1/agent/complete` on the
+  sidecar's loopback listener, with the pod's bearer token and an `Idempotency-Key`
+  header. The body and the answer are those of the operation. An error is
+  `{"code", "message"}` with the Controller's status, or `503 UNAVAILABLE` when no
+  answer came. `GET /v1/health` and the two probes exist as for a pool's sidecar. The
+  relay is ready while it reaches the broker.
+- **Repeating.** The request ID is derived from the `Idempotency-Key`, so the same key
+  is the same command. The relay sends each command once and does not retry: a claim
+  that is repeated after a lost answer would take a second turn. The worker may repeat
+  `complete` under its key. The Python SDK does so after a `503` and after a failed
+  connection, three tries in all, and it never repeats a claim.
+- **Only the lab server.** `cmd/server` answers these operations for `agent1` and
+  `agent2` when its agent service is on. `cmd/control` has no agent workers.
 
 ## Owner decisions
 
@@ -531,12 +583,19 @@ until a `sync` succeeds.
    the envelope. Signing as in 0.6.1 needs a key for each Runtime instance and a trust
    store that binds it, which the `wf/v1` line does not have. The difference is
    recorded in implementation status.
-3. **Removing the HTTP routes.** Open. The last step of phase 2 removes
-   `tasks/{id}/claim` and `tasks/{id}/renew` from the control API, and the two agent
-   routes with them. They are part of the pinned `legacy-supported-v2` profile, so the
-   removal is a deliberate incompatible change. It needs a new profile version and a
-   short ADR, and it changes files under review pins. This is raised again with that
-   pull request.
+3. **Removing the HTTP routes.** Decided 31 December 2026: a new major profile, and
+   all four routes removed. `tasks/{id}/claim`, `tasks/{id}/renew`, `agent/claim` and
+   `agent/complete` are in no composition of the control API and answer 404.
+   [ADR 007](release-gates/ADR-007-worker-http-retired.md) has the decision, the new
+   `legacy-supported-v4` profile, the steps for a worker that still calls them and
+   the rule for an attempt that was claimed before the change.
+
+4. **Agent workers.** Decided 31 December 2026: the sidecar only forwards an agent
+   worker's two commands. An agent's relay has no Runtime session, so an operator's
+   pause and drain do not reach an agent worker. The alternatives were to register an
+   agent's Runtime, which needs a pool-like identity that an agent does not have, or
+   to keep the two HTTP routes as an exception until agents are rebuilt as a Pack
+   plugin.
 
 These are this draft's readings and not owner decisions. Say so if one should change:
 exec probes with `runtime live` and `runtime ready`; no Kubernetes API watch for

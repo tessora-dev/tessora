@@ -10,10 +10,21 @@ import subprocess
 BASE = "d06cdbba0b289d38a408caab6b28cdc68ec47cb6"
 OUT = Path("design/phase1")
 PREFIX = "/v1/namespaces/{namespace}/"
-SUPPORTED = "legacy-supported-v2"
+SUPPORTED = "legacy-supported-v4"
+# History since ADR 007. Its document is proved from the route snapshot.
+HISTORICAL = "legacy-supported-v2"
 PROFILE = Path("profiles") / (SUPPORTED + ".json")
 CLIENT = PROFILE.with_suffix(".openapi.json")
 MISSING = ("POST", PREFIX + "incidents/{id}/resolve", "resolveIncident")
+# The worker HTTP binding, retired by ADR 007. These are in the snapshot and
+# in no current registration. Workers reach the Controller through a Runtime.
+RETIRED = (
+    ("POST", PREFIX + "tasks/{id}/claim", "claimWorkerTask"),
+    ("POST", PREFIX + "tasks/{id}/renew", "renewWorkerTask"),
+    ("POST", PREFIX + "agent/claim", "claimAgent"),
+    ("POST", PREFIX + "agent/complete", "completeAgent"),
+)
+KEYS = ("method", "path", "operation")
 
 
 def sha(raw):
@@ -24,14 +35,32 @@ def fingerprint(obj):
     return sha(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode())
 
 
-def compare(declared, actual):
+def compare(declared, actual, retired=()):
     if (
         len(set(declared)) != len(declared)
         or len(set(actual)) != len(actual)
-        or set(declared) - set(actual) != {MISSING}
+        or set(declared) - set(actual) != {MISSING} | set(retired)
         or set(actual) - set(declared)
     ):
         raise ValueError("route drift or stale incident exception")
+
+
+def restored(current, historical):
+    """Put the retired rows back as the snapshot has them.
+
+    A retired operation that is registered again fails here. Every other
+    difference from the snapshot still fails in the caller's comparison.
+    """
+    old = {tuple(r[k] for k in KEYS): r for r in historical["operations"]}
+    rows = []
+    for row in current["operations"]:
+        key = tuple(row[k] for k in KEYS)
+        if key in RETIRED:
+            if row["group"] != "absent" or row["success"] != "" or key not in old:
+                raise ValueError("retired operation is registered: " + key[2])
+            row = dict(row, group=old[key]["group"], success=old[key]["success"])
+        rows.append(row)
+    return dict(current, operations=rows)
 
 
 def mount_sources(root=Path(".")):
@@ -76,12 +105,10 @@ def inventory():
                 status = "201" if '"' + op + '"' in created else "200"
             routes.append((verb, PREFIX + path, op, group, status))
         if group == "agent":
-            for path, op in re.findall(
-                r'"(\w+)": "(\w+)"',
-                re.search(r"for path, op := range map\[string\]string\{(.*?)\}", text)[
-                    1
-                ],
-            ):
+            # ADR 007 retired the agent routes. A handler that comes back is
+            # found here and then fails the comparison below.
+            mounted = re.search(r"for path, op := range map\[string\]string\{(.*?)\}", text)
+            for path, op in re.findall(r'"(\w+)": "(\w+)"', mounted[1] if mounted else ""):
                 routes.append(("POST", PREFIX + "agent/" + path, op, group, "200"))
         if group == "shipment":
             path = re.search(
@@ -156,6 +183,7 @@ def inventory():
     compare(
         [(r["method"], r["path"], r["operation"]) for r in rows],
         [r[:3] for r in routes],
+        RETIRED,
     )
     sources = [
         "design/phase2/routes.json",
@@ -311,24 +339,31 @@ def inventory():
 
 
 def supported_api(source, profile, rows):
-    """Derive a client document without changing the legacy reader or its inputs."""
+    """Derive a client document without changing the legacy reader or its inputs.
+
+    rows are the registrations that the document must match: the current
+    tree for the supported profile, the route snapshot for the historical one.
+    """
+    name = profile.get("profile")
+    version, retired = {SUPPORTED: ("4.0.0", RETIRED), HISTORICAL: ("2.0.0", ())}.get(name, ("", ()))
     if (
-        profile["profile"] != SUPPORTED
-        or profile["version"] != "2.0.0"
+        not version
+        or profile["version"] != version
         or profile["sourceSHA256"] != sha(source)
-        or profile["deprecated"] != [dict(zip(("method", "path", "operation"), MISSING))]
+        or profile["deprecated"] != [dict(zip(KEYS, MISSING))]
+        or profile.get("retired", []) != [dict(zip(KEYS, r)) for r in retired]
     ):
         raise ValueError("unsupported profile or stale deprecation")
 
     api = json.loads(source)
-    method, path, operation = MISSING
-    item = api["paths"][path]
-    if list(item) != [method.lower()] or item[method.lower()]["operationId"] != operation:
-        raise ValueError("stale deprecation")
-    del api["paths"][path]
+    for method, path, operation in (MISSING, *retired):
+        item = api["paths"].get(path, {})
+        if list(item) != [method.lower()] or item[method.lower()]["operationId"] != operation:
+            raise ValueError("stale deprecation")
+        del api["paths"][path]
     api["info"]["version"] = profile["version"]
     api["info"]["title"] += " (supported legacy fixture)"
-    api["x-tessora-profile"] = SUPPORTED
+    api["x-tessora-profile"] = name
     # The legacy document omits the namespace parameter on templated paths.
     # Declare it in the derived document without changing operation bodies.
     declared = []
@@ -351,7 +386,7 @@ def supported_api(source, profile, rows):
         for group in {r["group"] for r in registered}
     }
     if (
-        len(declared) != 43
+        len(declared) != 43 - len(retired)
         or len({op for _, _, op in declared}) != len(declared)
         or sorted(actual) != sorted(declared)
         or groups != profile["groups"]
@@ -360,16 +395,24 @@ def supported_api(source, profile, rows):
     return json.dumps(api, indent=2, sort_keys=True) + "\n"
 
 
-def verified_client(rows):
+def verified_client(rows, name=SUPPORTED):
     source = Path("contracts/openapi.json").read_bytes()
-    profile = json.loads(PROFILE.read_bytes())
+    if name not in (SUPPORTED, HISTORICAL):
+        raise ValueError("unsupported profile or stale deprecation")
+    path, client = PROFILE, CLIENT
+    if name != SUPPORTED:
+        path = Path("profiles") / (name + ".json")
+        client = path.with_suffix(".openapi.json")
+    profile = json.loads(path.read_bytes())
+    if profile.get("profile") != name:
+        raise ValueError("unsupported profile or stale deprecation")
     expected = supported_api(source, profile, rows).encode()
     try:
-        actual = CLIENT.read_bytes()
+        actual = client.read_bytes()
     except FileNotFoundError as exc:
-        raise ValueError(f"missing supported client document: {CLIENT}") from exc
+        raise ValueError(f"missing supported client document: {client}") from exc
     if actual != expected:
-        raise ValueError(f"supported client document drift: {CLIENT}")
+        raise ValueError(f"supported client document drift: {client}")
     return expected
 
 
@@ -377,7 +420,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--known", action="store_true")
-    parser.add_argument("--profile", choices=[SUPPORTED])
+    parser.add_argument("--profile", choices=[SUPPORTED, HISTORICAL])
     parser.add_argument("--export-openapi", type=Path, metavar="NEW_FILE")
     args = parser.parse_args()
     if args.profile and (args.known or args.write):
@@ -396,7 +439,7 @@ def main():
         raise ValueError("historical route snapshot changed")
     historical = json.loads(raw)
     historical.pop("reviewed")
-    if current != historical:
+    if restored(current, historical) != historical:
         raise ValueError("review required: route contract changed")
     pins = Path("design/phase2/reviewed.json")
     content = json.dumps(reviewed, indent=2, sort_keys=True) + "\n"
@@ -420,16 +463,22 @@ def main():
         elif (OUT / name).read_text() != content:
             raise ValueError("review required: " + name)
     if args.profile:
-        document = verified_client(current["operations"])
+        past = args.profile == HISTORICAL
+        document = verified_client((historical if past else current)["operations"], args.profile)
         if args.export_openapi:
             try:
                 with args.export_openapi.open("xb") as out:
                     out.write(document)
             except FileExistsError:
                 parser.error("refusing to overwrite an existing OpenAPI document")
-        print("PASS", SUPPORTED, "43/43 registered in full fixture, OpenAPI SHA-256",
+        if past:
+            print("PASS", HISTORICAL, "43/43 in the historical route snapshot, OpenAPI SHA-256",
+                  sha(document))
+            print("History only. The current tree mounts 39 of these operations. See ADR 007.")
+            return 0
+        print("PASS", SUPPORTED, "39/39 registered in full fixture, OpenAPI SHA-256",
               sha(document))
-        print("Legacy 1.0.0 remains 43/44. resolveIncident deprecated and unmounted.")
+        print("Legacy 1.0.0 remains 39/44. resolveIncident deprecated, four worker operations retired, none mounted.")
         return 0
     print(
         "FAIL resolveIncident absent. See routes.json for security and error exceptions."

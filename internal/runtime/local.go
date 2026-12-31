@@ -60,18 +60,23 @@ func read(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
+// bearer admits a request that carries the current token.
+func bearer(current func() string, serve http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		token, given := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		want := current()
+		if !given || want == "" || subtle.ConstantTimeCompare([]byte(token), []byte(want)) != 1 {
+			refuse(w, 401, "UNAUTHENTICATED")
+			return
+		}
+		serve(w, r)
+	}
+}
+
 func (l Local) Handler() http.Handler {
 	mux := http.NewServeMux()
 	route := func(pattern string, serve func(http.ResponseWriter, *http.Request)) {
-		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-			token, given := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-			want := l.Token()
-			if !given || want == "" || subtle.ConstantTimeCompare([]byte(token), []byte(want)) != 1 {
-				refuse(w, 401, "UNAUTHENTICATED")
-				return
-			}
-			serve(w, r)
-		})
+		mux.HandleFunc(pattern, bearer(l.Token, serve))
 	}
 	rt := l.Runtime
 	route("POST /v1/tasks/next", func(w http.ResponseWriter, r *http.Request) {

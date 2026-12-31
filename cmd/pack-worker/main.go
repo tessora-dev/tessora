@@ -102,12 +102,11 @@ func run(ctx context.Context, args []string) error {
 		fmt.Println("permit", v.Permit().Digest, "publisher", v.Permit().Publisher, "pool", pool, "image", image)
 		return nil
 	}
-	api, broker := get("TESSORA_PACK_API"), get("TESSORA_PACK_BROKER")
-	for scheme, endpoint := range map[string]string{"http": api, "nats": broker} {
-		u, e := url.Parse(endpoint)
-		if e != nil || u.Scheme != scheme || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
-			return invalid
-		}
+	// The worker reaches the Controller over the broker alone. A deployment
+	// that still sets TESSORA_PACK_API is not refused: the value is not read.
+	broker := get("TESSORA_PACK_BROKER")
+	if u, e := url.Parse(broker); e != nil || u.Scheme != "nats" || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return invalid
 	}
 	raw, err := os.ReadFile(get("TESSORA_PACK_SESSION_FILE"))
 	if err != nil || len(raw) == 0 || len(raw) > 4096 {
@@ -123,7 +122,7 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	w := sdk.Worker{JS: js, Tenant: tenant, Namespace: ns, Session: token, API: api, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 500, MemoryMiB: 64, Slots: 1}}}
+	w := sdk.Worker{JS: js, Tenant: tenant, Namespace: ns, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 500, MemoryMiB: 64, Slots: 1}}}
 	// The embedded Runtime is ready while it is registered with a
 	// Controller that answers. It exists once the task is bound.
 	var rt atomic.Pointer[runtime.Runtime]

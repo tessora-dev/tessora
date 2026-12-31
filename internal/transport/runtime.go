@@ -26,7 +26,11 @@ type RuntimeService struct {
 	Workers map[string]store.Principal
 	// SidecarOnly names the pools that refuse an embedded Runtime.
 	SidecarOnly []string
-	Now         func() time.Time
+	// Agents names the agent workers whose relay this host answers, each by
+	// its broker identity. Desk hands out their turns.
+	Agents []string
+	Desk   *AgentDesk
+	Now    func() time.Time
 }
 
 // Start subscribes in a queue group, so that each request reaches one
@@ -141,6 +145,9 @@ func strict(raw []byte, v any) bool {
 }
 
 func (s RuntimeService) call(ctx context.Context, a runtime.Address, r runtime.Request) (any, error) {
+	if r.Operation == "agent_claim" || r.Operation == "agent_complete" {
+		return s.agent(ctx, a, r)
+	}
 	// The pool is the subject's worker token, which the broker lets only that
 	// pool's identity publish. Nothing in the body selects it.
 	p, ok := s.Workers[a.Worker]
@@ -264,6 +271,10 @@ func (s RuntimeService) call(ctx context.Context, a runtime.Address, r runtime.R
 // refused maps a store error to the status table of the contract. Anything
 // else is 503 and proves nothing about what was committed.
 func refused(err error) *runtime.Error {
+	var made *runtime.Error
+	if errors.As(err, &made) {
+		return made
+	}
 	status := 503
 	switch {
 	case errors.Is(err, store.ErrDenied):

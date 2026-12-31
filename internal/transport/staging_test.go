@@ -50,12 +50,16 @@ func TestStagingIdentity(t *testing.T) {
 		life time.Duration
 		want int
 	}{
-		{cell.Prefix() + "worker-echo", time.Hour, 403},
-		{cell.Prefix() + "worker-length", time.Hour, 403},
-		{cell.Prefix() + custom, time.Hour, 403},
-		{cell.Prefix() + "worker-echo", 48 * time.Hour, 401},
-		{"spiffe://tessora.internal/other/pilot/worker-echo", time.Hour, 401},
-		{"spiffe://tessora.internal/acme/staging/worker-echo", time.Hour, 401},
+		// The canary is admitted. The request names another namespace, so
+		// that an admitted caller is told 404 without a database.
+		{cell.Prefix() + "canary", time.Hour, 404},
+		{cell.Prefix() + "canary", 48 * time.Hour, 401},
+		{"spiffe://tessora.internal/other/pilot/canary", time.Hour, 401},
+		{"spiffe://tessora.internal/acme/staging/canary", time.Hour, 401},
+		// ADR 007: a worker's certificate opens nothing on this API.
+		{cell.Prefix() + "worker-echo", time.Hour, 401},
+		{cell.Prefix() + "worker-length", time.Hour, 401},
+		{cell.Prefix() + custom, time.Hour, 401},
 		{cell.Prefix() + "worker-dp_" + strings.Repeat("0", 64), time.Hour, 401},
 		{cell.Prefix() + "lab-user", time.Hour, 401},
 	} {
@@ -69,7 +73,7 @@ func TestStagingIdentity(t *testing.T) {
 		transport := api.Client().Transport.(*http.Transport).Clone()
 		transport.TLSClientConfig.Certificates = []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: priv}}
 		client := &http.Client{Transport: transport, Timeout: 5 * time.Second}
-		req, e := http.NewRequest("GET", api.URL+"/v1/namespaces/pilot/executions/example", nil)
+		req, e := http.NewRequest("GET", api.URL+"/v1/namespaces/elsewhere/executions/example", nil)
 		check(t, e)
 		req.Header.Set("Authorization", "Bearer lab-user")
 		res, e := client.Do(req)

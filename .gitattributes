@@ -34,10 +34,13 @@
 /internal/workload/workload.go text eol=lf
 /profiles/legacy-supported-v2.json text eol=lf
 /profiles/legacy-supported-v2.openapi.json text eol=lf
+/profiles/legacy-supported-v4.json text eol=lf
+/profiles/legacy-supported-v4.openapi.json text eol=lf
 /profiles/edition-0.6.2/** text eol=lf
 contracts/pack-lifecycle.schema.json text eol=lf
 contracts/workflow-versions.schema.json text eol=lf
 /profiles/*-v3.openapi.json text eol=lf
+/profiles/*-v4.openapi.json text eol=lf
 
 # The vendored specification is checked byte for byte against its manifests.
 /spec/tessora-0.6.1/** -text

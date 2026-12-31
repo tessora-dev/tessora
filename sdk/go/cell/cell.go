@@ -6,7 +6,6 @@ package cell
 import (
 	"context"
 	"errors"
-	"net/http"
 	"os"
 	"time"
 
@@ -60,9 +59,7 @@ func Serve(parent context.Context, bind func(sdk.Worker) (sdk.Worker, error)) er
 	if err != nil {
 		return err
 	}
-	client := &http.Client{Transport: &http.Transport{TLSClientConfig: cfg.Clone()}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	defer client.CloseIdleConnections()
-	w.Client, w.JS, w.API = client, js, workload.API
+	w.JS = js
 	if w.Capacity == nil {
 		w.Capacity = &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}
 	}

@@ -114,7 +114,7 @@ func main() {
 	if err != nil || result.Status != "COMPLETED" {
 		log.Fatal("pinned workflow did not complete")
 	}
-	api := transport.MountAPI(http.NotFoundHandler(), nil, transport.AccessHandler(db, p, login), nil)
+	api := transport.MountAPI(http.NotFoundHandler(), transport.AccessHandler(db, p, login), nil)
 	mux := http.NewServeMux()
 	mux.Handle("/", api)
 	mux.HandleFunc("GET /ready", func(w http.ResponseWriter, r *http.Request) {

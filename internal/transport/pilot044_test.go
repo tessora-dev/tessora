@@ -448,10 +448,18 @@ func TestPilot044(t *testing.T) {
 		// Probe real queued work before either relay is allowed to dispatch.
 		var id, dispatch string
 		check(t, p.admin.QueryRow(t.Context(), "SELECT id,dispatch_id FROM wf.tasks WHERE tenant=$1 AND ns='lab' AND state='QUEUED' LIMIT 1", p.scope.Tenant).Scan(&id, &dispatch))
-		claim := "tasks/" + id + "/claim"
-		p.request(claim, p.owner, rand.Text(), obj{"dispatchId": dispatch}, 403)
-		p.request(claim, other.worker, rand.Text(), obj{"dispatchId": dispatch}, 401)
-		other.request(claim, other.worker, rand.Text(), obj{"dispatchId": dispatch}, 404)
+		// ADR 007 retired the claim over HTTP, and TestRouteParity proves
+		// that nobody finds a handler. The store still refuses a member
+		// and the pool of another tenant.
+		if _, e := p.db.Claim(t.Context(), p.scope, rand.Text(), id, dispatch); !errors.Is(e, store.ErrDenied) {
+			t.Fatal("a member claimed a task", e)
+		}
+		if _, e := other.db.Claim(t.Context(), other.broker.Workers["echo"], rand.Text(), id, dispatch); !errors.Is(e, store.ErrHidden) {
+			t.Fatal("cross-scope claim", e)
+		}
+		if testSQL(t, p.broker, "SELECT count(*) FROM wf.tasks WHERE tenant=$1 AND id=$2 AND state='QUEUED' AND epoch=0", p.scope.Tenant, id) != 1 {
+			t.Fatal("a refused claim changed the task")
+		}
 		p.request("executions", p.worker, rand.Text(), p.rows[0].body, 403)
 		p.request("traffic/"+p.job+"/executions", p.worker, rand.Text(), obj{"businessKey": "worker", "input": items044(1)}, 403)
 		for _, token := range []string{p.worker, other.sessions["ops"].Token} {
@@ -527,7 +535,7 @@ func TestWorker044(t *testing.T) {
 	// The instance name is the pod's, and a process that restarts in the
 	// pod keeps it. That lets the replacement take over the crashed
 	// worker's claim.
-	w := sdk.Worker{JS: js, Tenant: a.Tenant, Namespace: "lab", Pool: "echo", Instance: "pilot-worker", API: a.API, Session: a.Token, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
+	w := sdk.Worker{JS: js, Tenant: a.Tenant, Namespace: "lab", Pool: "echo", Instance: "pilot-worker", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 	if os.Getenv("EXIT_AFTER_CLAIM_046") == "1" {
 		w.Claimed = exitOnClaim046
 	}

@@ -273,7 +273,10 @@ func main() {
 	}
 
 	core := transport.Traffic(db, sessions, transport.FlowObjects(db, sessions, transport.Handler(db, sessions)))
-	var agentRoutes, access http.Handler
+	var access http.Handler
+	// The agent workers of the lab, each by its broker identity.
+	var agentDesk *transport.AgentDesk
+	agentNames := []string{"agent1", "agent2"}
 	if login != nil {
 		if db.Objects != nil {
 			go func() {
@@ -293,11 +296,18 @@ func main() {
 			adapter.Agents = true
 			agentBroker := b
 			agentBroker.DB = adapter
-			workers, err := agentBroker.AgentHandler(ctx, map[string]string{secret("agent1"): "agent1", secret("agent2"): "agent2"})
+			desk, err := agentBroker.AgentDesk(ctx)
 			if err != nil {
 				log.Fatal("agent startup failed")
 			}
-			agentRoutes = workers
+			for _, name := range agentNames {
+				if _, pool := b.Workers[name]; pool {
+					log.Fatal("an agent and a pool share a name")
+				}
+			}
+			// ADR 007: an agent has no HTTP binding and no API token. It
+			// calls its sidecar, which asks over the Runtime protocol.
+			agentDesk = desk
 			go func() {
 				ticker := time.NewTicker(time.Second)
 				defer ticker.Stop()
@@ -318,7 +328,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	handler := transport.MountAPI(core, agentRoutes, access, shipment)
+	handler := transport.MountAPI(core, access, shipment)
 	routes := http.NewServeMux()
 	routes.Handle("/tenants/{tenant}/", ingress)
 	routes.Handle("/", telemetry.HTTP(handler))
@@ -357,7 +367,11 @@ func main() {
 		}
 	}
 	go func() {
-		_ = transport.RuntimeService{NC: nc, DB: db, Service: service, Workers: b.Workers, SidecarOnly: sidecarOnly}.Run(ctx, ready)
+		runtimes := transport.RuntimeService{NC: nc, DB: db, Service: service, Workers: b.Workers, SidecarOnly: sidecarOnly}
+		if agentDesk != nil {
+			runtimes.Agents, runtimes.Desk = agentNames, agentDesk
+		}
+		_ = runtimes.Run(ctx, ready)
 	}()
 	server := http.Server{Addr: "127.0.0.1:" + port, Handler: routes, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 	log.Printf("lab scheduler listening on %s", server.Addr)

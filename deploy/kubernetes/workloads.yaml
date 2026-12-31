@@ -203,7 +203,7 @@ spec:
   selector: {matchLabels: {app: worker-echo}}
   template:
     metadata:
-      labels: {app: worker-echo, runtime: tessora, api-client: allowed}
+      labels: {app: worker-echo, runtime: tessora}
     spec:
       serviceAccountName: worker-echo
       topologySpreadConstraints:
@@ -242,7 +242,7 @@ spec:
   selector: {matchLabels: {app: worker-length}}
   template:
     metadata:
-      labels: {app: worker-length, runtime: tessora, api-client: allowed}
+      labels: {app: worker-length, runtime: tessora}
     spec:
       serviceAccountName: worker-length
       topologySpreadConstraints:

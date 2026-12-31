@@ -49,7 +49,7 @@ func main() {
 	defer nc.Close()
 	js, err := jetstream.New(nc)
 	must(err)
-	w := sdk.Worker{JS: js, API: os.Getenv("API"), Tenant: os.Getenv("TENANT"), Namespace: os.Getenv("NAMESPACE"), Session: token, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
+	w := sdk.Worker{JS: js, Tenant: os.Getenv("TENANT"), Namespace: os.Getenv("NAMESPACE"), Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 	w, err = w.WithTask(t, func(ctx context.Context, in sdk.Object) (sdk.Object, error) {
 		return sdk.Object{"asset": in["asset"], "hold": in["defect"]}, nil
 	})

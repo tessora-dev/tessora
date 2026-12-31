@@ -3,9 +3,12 @@ package main
 import (
 	"crypto/rand"
 	"example.com/tessora/examples/packs"
+	"example.com/tessora/internal/runtime"
 	"fmt"
 	"log"
 	"os"
+	"slices"
+	"strings"
 )
 
 // Each volume is mounted only where needed. Development secrets survive
@@ -52,6 +55,19 @@ authorization {
  subscribe: ["_INBOX.%[1]s.>", "ts.v1.acme.lab.runtime.%[1]s.*.*.reply.*", "ts.v1.acme.lab.runtime.%[1]s.desired"]
  }}
 `, name, token)
+	}
+	// An agent worker's sidecar forwards two commands of the Runtime protocol
+	// and reads their replies. It has no stream of its own.
+	for _, name := range []string{"agent1", "agent2"} {
+		if slices.Contains(pack.Pools(), name) {
+			log.Fatal("an agent and a pool share a name")
+		}
+		publish, subscribe := runtime.AgentSubjects("acme", "lab", name)
+		config += fmt.Sprintf(` {user: %s, password: "%s", permissions: {
+ publish: ["%s"]
+ subscribe: ["%s"]
+ }}
+`, name, get(name), strings.Join(publish, `", "`), strings.Join(subscribe, `", "`))
 	}
 	write("/broker/nats.conf", config+"]\n}\n")
 }

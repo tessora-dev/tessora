@@ -39,7 +39,7 @@ func TestSignalRejections(t *testing.T) {
 	check(t, err)
 	scope := store.Principal{Tenant: "acme", Namespace: "lab"}
 	h := SignalHandler(store.Store{Pack: p}, scope, "fixture", pub, "shipment", shipment.Handler)
-	api := MountAPI(http.NotFoundHandler(), nil, nil, h)
+	api := MountAPI(http.NotFoundHandler(), nil, h)
 	for _, tc := range []struct {
 		token, namespace, signedTenant, body string
 		status                               int

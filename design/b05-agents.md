@@ -13,9 +13,9 @@ The integration harness starts isolated storage and messaging services. T29 uses
 
 ## Worker boundary
 
-For a development server, apply migrations through 008, configure OIDC and object storage in the scheduler's acme/lab scope and set TESSORA_FIXTURE_ERP_DIR as for B04. The default M1 Compose stack leaves this path disabled. Provisioning creates separate agent1 and agent2 secrets. Give each process only its own agent secret as TESSORA_AGENT_SESSION, TESSORA_NAMESPACE=lab and TESSORA_API set to the HTTPS origin or a loopback http://127.0.0.1 origin with port. Run `python3 -I sdk/python/tessora.py` from the checkout. TESSORA_ONCE=1 limits it to one poll.
+For a development server, apply migrations through 008, configure OIDC and object storage in the scheduler's acme/lab scope and set TESSORA_FIXTURE_ERP_DIR as for B04. The default M1 Compose stack leaves this path disabled. Provisioning creates separate agent1 and agent2 secrets. Each agent has a sidecar: `runtime -agent agent1 -lab-broker URL -lab-session FILE`, where the file holds only that agent's secret, which is its broker password. The worker gets no secret of the broker or of the server. Give it TESSORA_NAMESPACE=lab, and TESSORA_RUNTIME and TESSORA_RUNTIME_TOKEN when the sidecar does not use its defaults, `http://127.0.0.1:7410` and `/var/run/tessora/token`. Run `python3 -I sdk/python/tessora.py` from the checkout. TESSORA_ONCE=1 limits it to one poll.
 
-The server verifies the Ed25519 signature and SHA-256 digest of examples/agents.json. The single-slot SDK pins that digest and validates the two fixture schemas. The worker posts to `/v1/namespaces/{namespace}/agent/claim` and `/complete` under the same agent prefix. The server consumes JetStream work and returns only the scoped projection. Keep PostgreSQL, JetStream, object storage and ERP access on the server.
+The server verifies the Ed25519 signature and SHA-256 digest of examples/agents.json. The single-slot SDK pins that digest and validates the two fixture schemas. The worker posts to `/v1/agent/claim` and `/v1/agent/complete` on its sidecar, which forwards both to the server over NATS ([contract](runtime-contract.md#agent-workers)). The server consumes JetStream work and returns only the scoped projection. Keep PostgreSQL, JetStream, object storage and ERP access on the server.
 
 ## Recovery and approval
 

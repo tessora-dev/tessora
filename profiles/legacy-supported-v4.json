@@ -1,0 +1,82 @@
+{
+  "profile": "legacy-supported-v4",
+  "version": "4.0.0",
+  "sourceSHA256": "95d218b68cbb355ed09a48a51a917398a113d62750b05676613cdbf19938252b",
+  "decision": "design/release-gates/ADR-007-worker-http-retired.md",
+  "deprecated": [
+    {
+      "method": "POST",
+      "path": "/v1/namespaces/{namespace}/incidents/{id}/resolve",
+      "operation": "resolveIncident"
+    }
+  ],
+  "retired": [
+    {
+      "method": "POST",
+      "path": "/v1/namespaces/{namespace}/tasks/{id}/claim",
+      "operation": "claimWorkerTask"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/namespaces/{namespace}/tasks/{id}/renew",
+      "operation": "renewWorkerTask"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/namespaces/{namespace}/agent/claim",
+      "operation": "claimAgent"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/namespaces/{namespace}/agent/complete",
+      "operation": "completeAgent"
+    }
+  ],
+  "groups": {
+    "execution": [
+      "changeExecution",
+      "getExecution",
+      "getHistory",
+      "publishRelease",
+      "startExecution"
+    ],
+    "identity": [
+      "capabilities",
+      "changePackage",
+      "changePurchase",
+      "claimChatTask",
+      "claimHumanTask",
+      "comparePackage",
+      "createCase",
+      "createDraft",
+      "decide",
+      "decideChatTask",
+      "designDraft",
+      "downloadBytes",
+      "getArtifactHandle",
+      "getBid",
+      "getChatCard",
+      "getDraft",
+      "getHumanTask",
+      "getPurchase",
+      "importDraft",
+      "inspectRun",
+      "listHumanTasks",
+      "openActionSession",
+      "openChatSession",
+      "patchDraft",
+      "registry",
+      "replaceDocument",
+      "resolveCase",
+      "resolveHandle",
+      "simulateDraft",
+      "stageArtifact",
+      "uploadBytes",
+      "uploadGrant",
+      "verifyArtifact"
+    ],
+    "shipment": [
+      "receiveSignal"
+    ]
+  }
+}

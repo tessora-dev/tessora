@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"strings"
@@ -231,10 +230,8 @@ func TestPureHandoff(t *testing.T) {
 	if testSQL(t, b, "SELECT count(*) FROM wf.tasks WHERE state='QUEUED'") != 3 {
 		t.Fatal("missing restored work")
 	}
-	api := httptest.NewServer(Handler(b.DB, map[string]store.Principal{"test": b.Workers["echo"]}))
-	defer api.Close()
 	serveRuntime(t, b)
-	worker := sdk.Worker{JS: b.JS, Tenant: p.Tenant, Namespace: "lab", Pool: "echo", API: api.URL, Session: "test", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
+	worker := sdk.Worker{JS: b.JS, Tenant: p.Tenant, Namespace: "lab", Pool: "echo", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 	c, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	stopped := make(chan struct{})

@@ -139,9 +139,18 @@ func run() error {
 	drain := flag.Int("drain-seconds", 30, "time for work in hand to finish at shutdown, at most 60")
 	labBroker := flag.String("lab-broker", "", "lab only: broker URL, with the pool as user and -lab-session as password")
 	labSession := flag.String("lab-session", "", "lab only: file with the pool's broker password")
+	agent := flag.String("agent", "", "lab only: name of an agent worker. The sidecar then only forwards its claim and complete, in place of -pool")
 	flag.Parse()
 	if flag.NArg() != 0 || *drain < 1 || *drain > 60 {
 		return errors.New("invalid arguments")
+	}
+	// The broker user is the pool, or the agent that takes its place.
+	user := *pool
+	if *agent != "" {
+		if *pool != "" || *labBroker == "" {
+			return errors.New("-agent needs -lab-broker and no -pool")
+		}
+		user = *agent
 	}
 	scope, err := workload.FromEnv()
 	if err != nil {
@@ -155,7 +164,7 @@ func run() error {
 		if e != nil || len(password) == 0 {
 			return errors.New("missing lab session")
 		}
-		nc, err = workload.ConnectBroker(*labBroker, nats.UserInfo(*pool, strings.TrimSpace(string(password))), nats.CustomInboxPrefix("_INBOX."+*pool), nats.RetryOnFailedConnect(true))
+		nc, err = workload.ConnectBroker(*labBroker, nats.UserInfo(user, strings.TrimSpace(string(password))), nats.CustomInboxPrefix("_INBOX."+user), nats.RetryOnFailedConnect(true))
 	} else {
 		// The certificate names the role worker-<pool>. It is mounted into
 		// the sidecar container only.
@@ -172,6 +181,11 @@ func run() error {
 		return err
 	}
 	defer nc.Close()
+	token := &tokenFile{path: *tokenPath}
+	if *agent != "" {
+		relay := runtime.AgentRelay{NC: nc, Tenant: scope.Tenant, Namespace: scope.Namespace, Agent: *agent, Instance: *instance, Token: token.token}
+		return serveRelay(ctx, cancel, relay, token, *listen, *probes)
+	}
 	js, err := jetstream.New(nc)
 	if err != nil {
 		return err
@@ -184,25 +198,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	token := &tokenFile{path: *tokenPath}
 	if err = token.create(); err != nil {
 		return err
 	}
-	network, address := "tcp", *listen
-	if path, ok := strings.CutPrefix(*listen, "unix:"); ok {
-		network, address = "unix", path
-		_ = os.Remove(path)
-	} else if !loopback(address) {
-		return errors.New("the local listener must be a loopback address or a Unix socket")
-	}
-	if !loopback(*probes) {
-		return errors.New("the probe listener must be a loopback address")
-	}
-	local, err := net.Listen(network, address)
-	if err != nil {
-		return err
-	}
-	health, err := net.Listen("tcp", *probes)
+	local, health, err := listeners(*listen, *probes)
 	if err != nil {
 		return err
 	}
@@ -230,6 +229,62 @@ func run() error {
 	case err = <-failed:
 		cancel()
 	}
+	stop, end := context.WithTimeout(context.Background(), 2*time.Second)
+	defer end()
+	_ = api.Shutdown(stop)
+	_ = probe.Shutdown(stop)
+	if errors.Is(err, context.Canceled) {
+		return nil
+	}
+	return err
+}
+
+// listeners opens the local REST listener and the probe listener.
+func listeners(listen, probes string) (local, health net.Listener, err error) {
+	network, address := "tcp", listen
+	if path, ok := strings.CutPrefix(listen, "unix:"); ok {
+		network, address = "unix", path
+		_ = os.Remove(path)
+	} else if !loopback(address) {
+		return nil, nil, errors.New("the local listener must be a loopback address or a Unix socket")
+	}
+	if !loopback(probes) {
+		return nil, nil, errors.New("the probe listener must be a loopback address")
+	}
+	if local, err = net.Listen(network, address); err != nil {
+		return nil, nil, err
+	}
+	if health, err = net.Listen("tcp", probes); err != nil {
+		_ = local.Close()
+		return nil, nil, err
+	}
+	return local, health, nil
+}
+
+// serveRelay runs the sidecar of an agent worker until a signal arrives.
+func serveRelay(ctx context.Context, cancel context.CancelFunc, relay runtime.AgentRelay, token *tokenFile, listen, probes string) error {
+	if err := token.create(); err != nil {
+		return err
+	}
+	local, health, err := listeners(listen, probes)
+	if err != nil {
+		return err
+	}
+	api := &http.Server{Handler: relay.Handler(), ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 30 * time.Second}
+	probe := &http.Server{Handler: relay.Probes(), ReadHeaderTimeout: 2 * time.Second}
+	failed := make(chan error, 3)
+	go func() { failed <- api.Serve(local) }()
+	go func() { failed <- probe.Serve(health) }()
+	go func() { failed <- relay.Wait(ctx) }()
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-signals
+		cancel()
+	}()
+	slog.Info("agent relay started", "agent", relay.Agent, "instance", relay.Instance)
+	err = <-failed
+	cancel()
 	stop, end := context.WithTimeout(context.Background(), 2*time.Second)
 	defer end()
 	_ = api.Shutdown(stop)

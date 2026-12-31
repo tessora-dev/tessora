@@ -50,7 +50,7 @@ func main() {
 		log.Fatal("JetStream unavailable")
 	}
 	fault := os.Getenv("M1_FAILURES") == "1"
-	w := sdk.Worker{JS: js, Pool: pool, Tenant: "acme", Namespace: "lab", Session: string(token), API: "http://127.0.0.1:8080",
+	w := sdk.Worker{JS: js, Pool: pool, Tenant: "acme", Namespace: "lab",
 		Capacity:  &sdk.Capacity{Free: sdk.Resources{CPUMillis: 1000, MemoryMiB: 128, Slots: 1}},
 		DropFirst: fault && pool == "length", Duplicate: fault && pool == "echo"}
 	// The embedded Runtime pulls only while the Controller answers it.

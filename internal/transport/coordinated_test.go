@@ -111,7 +111,7 @@ func TestTraffic043HTTP(t *testing.T) {
 	worker.Pool = "echo"
 	sessions := map[string]store.Principal{"user": p, "worker": worker}
 	core := Traffic(l.db, sessions, FlowObjects(l.db, sessions, Handler(l.db, sessions)))
-	h := MountAPI(core, nil, l.api, nil)
+	h := MountAPI(core, l.api, nil)
 	send := func(token, key, extra string, want int) {
 		req := httptest.NewRequest("POST", "/v1/namespaces/"+p.Namespace+"/traffic/"+job+"/executions", strings.NewReader(`{"businessKey":"abc","input":{"items":["s"]}`+extra+`}`))
 		req.Header.Set("Idempotency-Key", key)

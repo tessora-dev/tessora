@@ -96,7 +96,7 @@ func TestDistributedProcess(t *testing.T) {
 		defer nc.Close()
 		js, e := jetstream.New(nc)
 		check(t, e)
-		w := sdk.Worker{JS: js, Tenant: tenant, Namespace: "lab", Pool: "echo", API: os.Getenv("T21_API"), Session: token, Duplicate: true, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
+		w := sdk.Worker{JS: js, Tenant: tenant, Namespace: "lab", Pool: "echo", Duplicate: true, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 		if role == "hold" {
 			w.Claimed = holdClaim{path: file}.claimed
 		} else {

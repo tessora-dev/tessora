@@ -135,17 +135,20 @@ func runtimeList(ctx context.Context, tx pgx.Tx, p Principal, pool string) ([]Ru
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT s.id,s.instance,s.mode,s.version,s.slots,s.registered_at,s.seen_at,s.drain_cutoff,
+	// As in admitClaim, the tasks in hand are counted from the pool's
+	// running tasks, and not from every hold that a session ever had.
+	rows, err := tx.Query(ctx, `WITH running AS MATERIALIZED (SELECT id,epoch FROM wf.tasks
+ WHERE tenant=$1 AND ns=$2 AND state='RUNNING' AND pool=$3)
+ SELECT s.id,s.instance,s.mode,s.version,s.slots,s.registered_at,s.seen_at,s.drain_cutoff,
  s.seen_at>clock_timestamp()-$4::interval,coalesce(s.report->>'state',''),s.report,
  coalesce((SELECT max(array_position(ARRAY['ACTIVE','PAUSED','DRAINING','DISABLED'],d.state)) FROM wf.runtime_desired d
   WHERE (d.tenant,d.ns,d.pool)=(s.tenant,s.ns,s.pool) AND d.instance IN ('',s.instance)),1),
  coalesce((SELECT min(d.slots) FROM wf.runtime_desired d
   WHERE (d.tenant,d.ns,d.pool)=(s.tenant,s.ns,s.pool) AND d.instance IN ('',s.instance)),0),
- (SELECT count(*) FROM wf.runtime_hold h
-  JOIN wf.attempts a ON (a.tenant,a.ns,a.task_id,a.epoch)=(h.tenant,h.ns,h.task_id,h.epoch)
-  JOIN wf.tasks t ON (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
-  WHERE (h.tenant,h.ns,h.session)=(s.tenant,s.ns,s.id) AND a.disposition IS NULL
-  AND a.expires_at>clock_timestamp() AND t.state='RUNNING')
+ (SELECT count(*) FROM running t
+  JOIN wf.runtime_hold h ON h.tenant=s.tenant AND h.ns=s.ns AND h.task_id=t.id AND h.epoch=t.epoch
+  JOIN wf.attempts a ON a.tenant=s.tenant AND a.ns=s.ns AND a.task_id=t.id AND a.epoch=t.epoch
+  WHERE h.session=s.id AND a.disposition IS NULL AND a.expires_at>clock_timestamp())
  FROM wf.runtime_session s WHERE s.tenant=$1 AND s.ns=$2 AND s.pool=$3 AND s.closed_at IS NULL
  ORDER BY s.instance LIMIT $5`, p.Tenant, p.Namespace, pool, RuntimeSilence, runtimeListLimit)
 	if err != nil {

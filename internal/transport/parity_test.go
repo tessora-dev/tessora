@@ -29,12 +29,27 @@ func TestRouteParity(t *testing.T) {
 		Profile    string
 		Groups     map[string][]string
 		Deprecated []struct{ Method, Path, Operation string }
+		Retired    []struct{ Method, Path, Operation string }
 	}
-	raw, err = os.ReadFile("../../profiles/legacy-supported-v2.json")
+	raw, err = os.ReadFile("../../profiles/legacy-supported-v4.json")
 	check(t, err)
 	check(t, json.Unmarshal(raw, &profile))
-	if profile.Profile != "legacy-supported-v2" || len(profile.Deprecated) != 1 || len(inv.Operations) != 44 {
+	if profile.Profile != "legacy-supported-v4" || len(profile.Deprecated) != 1 || len(profile.Retired) != 4 || len(inv.Operations) != 44 {
 		t.Fatal("unexpected profile")
+	}
+	// ADR 007: the worker HTTP binding. The snapshot still lists these four.
+	retired := map[string]bool{}
+	for _, r := range profile.Retired {
+		retired[r.Method+" "+r.Path+" "+r.Operation] = true
+	}
+	for _, name := range []string{"claimWorkerTask", "renewWorkerTask", "claimAgent", "completeAgent"} {
+		found := false
+		for key := range retired {
+			found = found || strings.HasSuffix(key, " "+name)
+		}
+		if !found || len(retired) != 4 {
+			t.Fatal("unexpected retirement", name)
+		}
 	}
 	supported := map[string]string{}
 	for group, ops := range profile.Groups {
@@ -45,18 +60,16 @@ func TestRouteParity(t *testing.T) {
 			supported[op] = group
 		}
 	}
-	if len(supported) != 43 {
+	if len(supported) != 39 {
 		t.Fatal("supported operation count", len(supported))
 	}
 	l := agents(t)
 	l.api = AccessWithAdapter(l.db, l.scope, nil, newchat.Card)
 	core := Handler(l.db, map[string]store.Principal{"test": l.scope})
-	workers, err := l.broker.AgentHandler(t.Context(), map[string]string{"worker": "agent"})
-	check(t, err)
 	base := "/v1/namespaces/{namespace}/"
-	full := MountAPI(core, workers, l.api, SignalHandler(l.db, l.scope, "shipment", nil, "shipment", shipmentadapter.Handler))
+	full := MountAPI(core, l.api, SignalHandler(l.db, l.scope, "shipment", nil, "shipment", shipmentadapter.Handler))
 	var actual, expected []string
-	for _, h := range []http.Handler{core, workers, l.api, full} {
+	for _, h := range []http.Handler{core, l.api, full} {
 		for _, pattern := range h.(*apiMux).patterns {
 			if pattern != "/" {
 				actual = append(actual, pattern)
@@ -64,7 +77,7 @@ func TestRouteParity(t *testing.T) {
 		}
 	}
 	for _, op := range inv.Operations {
-		if op.Group != "absent" {
+		if op.Group != "absent" && !retired[op.Method+" "+op.Path+" "+op.Operation] {
 			expected = append(expected, op.Method+" "+op.Path)
 		}
 	}
@@ -103,7 +116,22 @@ func TestRouteParity(t *testing.T) {
 		}
 	}
 	mounted := map[http.Handler]int{}
+	gone := 0
 	for _, op := range inv.Operations {
+		if retired[op.Method+" "+op.Path+" "+op.Operation] {
+			// No handler in any composition, with every credential that
+			// the lab holds and with none. A well formed body changes nothing.
+			if op.Group != "execution" && op.Group != "agent" {
+				t.Fatal("unexpected retirement", op)
+			}
+			for _, h := range []http.Handler{stage, core, full} {
+				for _, token := range []string{"", "test", "worker", l.sessions["john"].Token} {
+					probe(h, op.Method, op.Path, token, 404, "")
+				}
+			}
+			gone++
+			continue
+		}
 		if op.Group == "absent" {
 			d := profile.Deprecated[0]
 			if d.Operation != "resolveIncident" || op.Method != d.Method || op.Path != d.Path || op.Operation != d.Operation {
@@ -124,7 +152,7 @@ func TestRouteParity(t *testing.T) {
 			probe(h, op.Method, op.Path, "", 401, pattern)
 			mounted[h]++
 			if h == full && op.Method == "POST" {
-				token := map[string]string{"identity": l.sessions["john"].Token, "execution": "test", "agent": "worker", "shipment": "shipment"}[op.Group]
+				token := map[string]string{"identity": l.sessions["john"].Token, "execution": "test", "shipment": "shipment"}[op.Group]
 				status := 422
 				if op.Group == "shipment" {
 					status = 403
@@ -133,7 +161,7 @@ func TestRouteParity(t *testing.T) {
 			}
 		}
 	}
-	if len(supported) != 0 || mounted[stage] != 7 || mounted[core] != 7 || mounted[full] != 43 {
+	if len(supported) != 0 || gone != 4 || mounted[stage] != 5 || mounted[core] != 5 || mounted[full] != 39 {
 		t.Fatal("unexpected route coverage", supported, mounted)
 	}
 	// A valid old command must still find no handler, even with credentials.
@@ -155,7 +183,7 @@ func TestRouteParity(t *testing.T) {
 			t.Fatalf("deprecated %s matched %q status %d", action, req.Pattern, w.Code)
 		}
 	}
-	t.Logf("legacy-supported-v2 mounts staging=%d minimal=%d full=%d, four authenticated deprecated commands unmounted", mounted[stage], mounted[core], mounted[full])
+	t.Logf("legacy-supported-v4 mounts staging=%d minimal=%d full=%d, four retired operations and four authenticated deprecated commands unmounted", mounted[stage], mounted[core], mounted[full])
 	probe(full, "GET", base+"executions/{id}", "test", 404, "GET "+base+"executions/{id}")
 	probe(full, "GET", base+"human-tasks", l.sessions["john"].Token, 200, "GET "+base+"human-tasks")
 	probePatchDraft(t)

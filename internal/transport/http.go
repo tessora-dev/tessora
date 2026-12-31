@@ -31,20 +31,14 @@ func Handler(db store.Store, sessions map[string]store.Principal) http.Handler {
 	})
 }
 
-// StagingHandler accepts only certificate-bound principals of one deployed
-// cell. A worker role is worker- followed by a pool of the configured Pack.
-// The canary exercises synthetic workflows. It has no human or provider
-// authority.
+// StagingHandler accepts only the certificate-bound canary of one deployed
+// cell. The canary exercises synthetic workflows. It has no human or provider
+// authority. A worker's certificate is not accepted: ADR 007 retired the
+// worker routes, and a worker reaches the Controller through its Runtime.
 func StagingHandler(db store.Store, cell workload.Cell) http.Handler {
-	pools := db.Pack.Pools()
 	return executionHandler(db, func(r *http.Request) (store.Principal, bool) {
 		if cell.Authorize(r, "canary") {
 			return store.Principal{Tenant: cell.Tenant, Namespace: cell.Namespace, Actor: "canary"}, true
-		}
-		for _, pool := range pools {
-			if role := "worker-" + pool; cell.Authorize(r, role) {
-				return store.Principal{Tenant: cell.Tenant, Namespace: cell.Namespace, Actor: role, Pool: pool}, true
-			}
 		}
 		return store.Principal{}, false
 	})
@@ -90,11 +84,6 @@ func executionHandler(db store.Store, identity func(*http.Request) (store.Princi
 				data, err = db.History(ctx, p, id)
 			case "changeExecution":
 				data, err = db.Action(ctx, p, key, id, req.Action, req.Reason, req.Revision)
-			case "claimWorkerTask":
-				data, err = db.Claim(ctx, p, key, id, req.DispatchID)
-			case "renewWorkerTask":
-				until, e := db.Renew(ctx, p, key, id, req.AttemptID, req.Epoch)
-				data, err = store.Object{"expiresAt": until}, e
 			}
 			if err != nil {
 				var d *compiler.Diagnostic
@@ -105,10 +94,6 @@ func executionHandler(db store.Store, identity func(*http.Request) (store.Princi
 					reject(w, 404, err.Error())
 				case errors.Is(err, store.ErrDenied):
 					reject(w, 403, err.Error())
-				case (op == "claimWorkerTask" || op == "renewWorkerTask") && errors.Is(err, kernel.ErrConflict):
-					// A reader fence is local to this host. Older SDKs ACK any 409.
-					w.Header().Set("Retry-After", "1")
-					reject(w, http.StatusServiceUnavailable, "UNAVAILABLE")
 				case errors.Is(err, store.ErrStale), errors.Is(err, store.ErrReused), errors.Is(err, kernel.ErrConflict):
 					reject(w, 409, err.Error())
 				case errors.Is(err, kernel.ErrInput), errors.Is(err, store.ErrLimit):
@@ -127,8 +112,6 @@ func executionHandler(db store.Store, identity func(*http.Request) (store.Princi
 	route("GET", "executions/{id}", "getExecution", 200)
 	route("GET", "executions/{id}/events", "getHistory", 200)
 	route("POST", "executions/{id}/actions", "changeExecution", 202)
-	route("POST", "tasks/{id}/claim", "claimWorkerTask", 200)
-	route("POST", "tasks/{id}/renew", "renewWorkerTask", 200)
 	return mux
 }
 

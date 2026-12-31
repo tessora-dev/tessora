@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http/httptest"
 	"os"
 	"strings"
 	"sync"
@@ -20,8 +19,6 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/internal/compiler"
-	"example.com/tessora/internal/store"
-	"example.com/tessora/internal/telemetry"
 	sdk "example.com/tessora/sdk/go"
 )
 
@@ -71,10 +68,7 @@ func TestT35(t *testing.T) {
 		_, e := b.DB.Start(ctx, b.Service, rand.Text(), rel.ID, rand.Text(), obj{"text": "sample"})
 		return e
 	}
-	token := rand.Text()
-	api := httptest.NewServer(telemetry.HTTP(Handler(b.DB, map[string]store.Principal{token: b.Workers["echo"]})))
 	serveRuntime(t, b)
-	defer api.Close()
 	var version string
 	check(t, admin.QueryRow(ctx, "SHOW server_version").Scan(&version))
 	var settings string
@@ -89,7 +83,7 @@ func TestT35(t *testing.T) {
 	}
 	fail := make(chan error, 16)
 	for range 2 {
-		w := sdk.Worker{JS: b.JS, Tenant: b.Service.Tenant, Namespace: "lab", Pool: "echo", API: api.URL, Session: token, Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
+		w := sdk.Worker{JS: b.JS, Tenant: b.Service.Tenant, Namespace: "lab", Pool: "echo", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 		go func() {
 			if e := w.Run(ctx); e != nil && ctx.Err() == nil {
 				fail <- e

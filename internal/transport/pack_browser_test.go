@@ -20,7 +20,7 @@ func TestPackBrowser(t *testing.T) {
 	html, e := assets.ReadFile("studio/index.html")
 	check(t, e)
 	base := "/v1/namespaces/" + l.scope.Namespace + "/studio/"
-	api := MountAPI(http.NotFoundHandler(), nil, l.api, nil)
+	api := MountAPI(http.NotFoundHandler(), l.api, nil)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Headless Chrome clamps the top-level window to 500px. Render the
 		// embedded HTML in a test-only frame. Production forbids framing.

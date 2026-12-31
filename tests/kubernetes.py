@@ -75,6 +75,10 @@ assert resources["Service", "api"]["spec"].get("type", "ClusterIP") == "ClusterI
 assert {p["name"]: p["port"] for p in resources["Service", "api"]["spec"]["ports"]} == {"https": 8443, "operator": 8444}
 # Workloads reach 8443 with a certificate. Only the gateway reaches the member listener.
 assert resources["NetworkPolicy", "api"]["spec"]["ingress"] == [{"from": [{"podSelector": {"matchLabels": {"api-client": "allowed"}}}], "ports": [{"port": 8443}]}]
+# A worker reaches the Controller over NATS alone, so no worker pod is admitted to the API.
+assert not [name for (kind, name), o in resources.items() if kind == "Deployment" and name.startswith("worker-")
+            and "api-client" in o["spec"]["template"]["metadata"]["labels"]]
+assert sum(kind == "Deployment" and name.startswith("worker-") for kind, name in resources) == 2
 assert resources["NetworkPolicy", "operator"]["spec"]["ingress"] == [{"from": [{"podSelector": {"matchLabels": {"operator-gateway": "allowed"}}}], "ports": [{"port": 8444}]}]
 if len(sys.argv) == 3:
     print(raw, end="")
