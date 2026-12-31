@@ -71,8 +71,9 @@ the Controller. A worker reaches it in one of two ways.
   over NATS.
 
 Measured against that, `main` has embedded mode for Go workers: the Go SDK claims and
-renews through the Runtime over NATS. The sidecar exists and runs in tests, and no
-deployment runs one yet. The Go SDK makes no HTTP call to the control plane: it reads a
+renews through the Runtime over NATS. The sidecar exists and runs in tests. One of them is the deployed end-to-end test,
+which puts it in a pod on Kubernetes beside a worker that has only `curl`. The manifests
+in `deploy/kubernetes` have no sidecar pod. The Go SDK makes no HTTP call to the control plane: it reads a
 flow object through the Runtime too. An agent worker, which is the Python SDK, calls a
 sidecar that only forwards its two commands. Nothing in a worker pod of the repository
 calls the control plane over HTTP, and the control API has no route for a worker:
@@ -96,8 +97,11 @@ NATS. The Runtime, its local REST interface and the sidecar binary exist too
 that is a shell loop with `curl`, a sidecar cut off from NATS, a Runtime whose site
 reaches the Controller's cluster through a leaf node that is cut in the middle of a
 task, and a restart with a result in hand. The leaf node case needs the Controller's
-JetStream domain, and no binary has a setting for it: only the test sets it. Both Controller binaries answer the protocol and the Go SDK uses it. No
-deployment runs a sidecar yet. The Python SDK claims and completes agent turns through
+JetStream domain, and no binary has a setting for it: only the test sets it. Both Controller binaries answer the protocol and the Go SDK uses it. The
+deployed end-to-end test ([`deployed.py`](../tests/staging/deployed.py)) replaces the custom pool's Go worker with a
+sidecar and a `curl` loop: the loop completes a run, an operator's pause holds the next
+run's task in the queue, and a resume lets it complete. `deploy/kubernetes` itself has no
+sidecar pod. The Python SDK claims and completes agent turns through
 a relay mode of the sidecar ([`agent.go`](../internal/runtime/agent.go)). The relay does
 not register, so pause and drain do not reach an agent worker. An operator pauses, drains, disables and lists Runtimes through
 `POST .../registry/runtimes` on the operator listener of `cmd/control`
@@ -160,7 +164,7 @@ from. Moving `main` to NATS means building the server side against the live stor
 |---|---|---|
 | Kubernetes composition | `cmd/control` takes its tenant, namespace, worker pools and signed Domain Pack from deployment configuration ([`config.go`](../cmd/control/config.go), [guide](../deploy/kubernetes/README.md)). It mounts execution, claim and renew for workloads ([`http.go`](../internal/transport/http.go)) and, for signed-in members, workflow status, basic recovery and incident review ([`operator.go`](../internal/transport/operator.go)). A Pack declares routes through one generic mechanism ([`routes.go`](../internal/domainpack/routes.go)). `cmd/control` registers no application for them, so a data-only bundle serves none. `tests/staging/deployed.py` runs this on a cluster. Changing the active Pack edition at run time, Studio, webhooks, triggers, object storage and multi-tenant dispatch exist only in the lab server `cmd/server`. This is the `wf/v1` line: incident review is its own mechanism, not the specification's incident API | Partial |
 | Runtime sidecar and standalone modes | The sidecar exists ([`cmd/runtime`](../cmd/runtime/main.go)) and passes its tests against the Runtime listener that `cmd/server` and the `api` role of `cmd/control` mount. The broker grants a pool's identity its Runtime subjects, and the Go SDK embeds the same Runtime. No deployment manifest runs a sidecar yet, and its image has been built only as a binary in tests. No code names a standalone mode | Partial |
-| Several sites ([ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md), accepted) | A cell is self-contained, so one site can run without another. There is no site identifier, no cross-site exchange, no remote call and no global status view. The workload trust domain is fixed and carries no site ([`workload.go`](../internal/workload/workload.go)). One test attaches a worker site's NATS without JetStream as a leaf node, which is form C. No test attaches a site with its own JetStream domain | Missing |
+| Several sites ([ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md), accepted) | A cell is self-contained, so one site can run without another. There is no site identifier, no cross-site exchange, no remote call and no global status view. The workload trust domain is fixed and carries no site ([`workload.go`](../internal/workload/workload.go)). One test attaches a worker site's NATS without JetStream as a leaf node, which is form C. Another, `TestSiteBehindLeaf`, attaches two sites that have a JetStream domain each and bind a separate account to the leaf connection: a run inside one site completes while its link is cut, and nothing that Tessora publishes there arrives in the other site or at the hub. That is configuration of NATS only | Missing |
 | Production deployment | No record claims one | Missing |
 
 ## Why the drift happened
