@@ -78,10 +78,19 @@ fenced by epoch, and the operations of `nats-operations.json` are unchanged.
 13. **Status query.** `GET /v1/metadata` reports the worker's pool, the state the
     Controller currently asks for (active, paused, draining) and the tasks in hand.
 14. **Two health checks.** "The sidecar is alive" and "the sidecar is connected to NATS"
-    are reported separately, so the worker and Kubernetes can tell them apart.
-15. **Grace period before shutdown.** After a termination signal the sidecar stops
-    handing out new tasks. For a configurable time it still accepts `complete`, `fail`
-    and `heartbeat`. It exits when the time is up.
+    are reported separately, so the worker and Kubernetes can tell them apart. A
+    Kubernetes HTTP probe calls the pod address and cannot read the token file, so how
+    Kubernetes reaches the two checks is settled with the contract.
+15. **Grace period before shutdown.** When the pod starts to shut down, the sidecar
+    stops handing out new tasks. For a configurable time it still accepts `complete`,
+    `fail` and `heartbeat`. It exits when the time is up, or earlier when no task is
+    left in hand. This is the drain that 0.6.1 requires on SIGTERM
+    ([transport](../../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/transport.md),
+    K03), in which the Controller fences what is left 60 seconds after the drain
+    starts. Two points are settled with the contract. Kubernetes signals a native
+    sidecar container (decision 9) only after the worker container has exited, so the
+    sidecar must learn of the shutdown another way. And the configurable time stays
+    within the 60-second cutoff unless that cutoff becomes configurable too.
 
 Decisions 13 to 15 were added on 30 December 2026 after a comparison with the Dapr 1.19
 documentation, and belong to phase 2 of the development plan. The comparison changed
