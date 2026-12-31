@@ -957,8 +957,8 @@
   "edits": [
    {
     "file": "internal/runtime/runtime.go",
-    "old": "\tsent, repeat := r.asked[id]\n\tif !repeat {",
-    "new": "\tsent, repeat := r.asked[id]\n\tif sent = r.o.Now(); !repeat {"
+    "old": "\t\tif sent, repeat = r.asked[id]; !repeat {",
+    "new": "\t\tif sent, repeat = r.asked[id]; !repeat || true {"
    }
   ]
  },
@@ -999,8 +999,8 @@
   "edits": [
    {
     "file": "internal/runtime/runtime.go",
-    "old": "\tif r.state() != \"active\" {\n\t\t// A drain or a pause began while the pull waited.",
-    "new": "\tif false {\n\t\t// A drain or a pause began while the pull waited."
+    "old": "\t\tif r.state() != \"active\" {\n\t\t\t// A drain or a pause began while the pull waited.",
+    "new": "\t\tif false {\n\t\t\t// A drain or a pause began while the pull waited."
    }
   ]
  },
@@ -1057,6 +1057,20 @@
     "file": "internal/store/runtime.go",
     "old": "AND a.task_id=$3 AND t.dispatch_id=$4 AND t.pool=$5 AND t.state='RUNNING'\n AND a.worker_id=$6",
     "new": "AND a.task_id=$3 AND (t.dispatch_id=$4 OR t.dispatch_id<>$4) AND t.pool=$5 AND t.state='RUNNING'\n AND a.worker_id=$6"
+   }
+  ]
+ },
+ {
+  "id": "runtime-full-keeps-dispatch",
+  "breaks": "A Runtime that is refused as full keeps the dispatch and asks again, so a queue is not slowed to one redelivery for each task",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeOneSlotQueue",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "if Code(err) != \"RUNTIME_FULL\" || wait >= r.o.Tick || !sleep(ctx, nil, wait) {",
+    "new": "if Code(err) != \"RUNTIME_FULL\" || true {"
    }
   ]
  }

@@ -106,6 +106,10 @@ var (
 // without another.
 const HeartbeatSilence = 15 * time.Second
 
+// fullWait is the first wait before a claim that was refused as full is
+// asked again. Each further wait is twice as long, up to the tick.
+const fullWait = 20 * time.Millisecond
+
 const (
 	running = iota
 	stored
@@ -845,37 +849,51 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 		Expires  time.Time `json:"expiresAt"`
 		Deadline time.Time `json:"deadline"`
 	}
-	r.mu.Lock()
-	if r.state() != "active" {
-		// A drain or a pause began while the pull waited. Nothing was
-		// asked of the Controller, so the dispatch goes back as it came.
+	// A session is full for a moment after each result: the worker has
+	// finished, and the kernel has not yet taken the result from the broker.
+	// With one slot and work waiting, every claim falls into that moment.
+	// The Runtime keeps the dispatch and asks again shortly. Giving it back
+	// would cost a redelivery and a wait for every task.
+	var sent time.Time
+	for wait := fullWait; ; wait *= 2 {
+		r.mu.Lock()
+		if r.state() != "active" {
+			// A drain or a pause began while the pull waited. The
+			// Controller holds nothing for this request, so the dispatch
+			// goes back as it came.
+			r.mu.Unlock()
+			_ = msg.Nak()
+			return nil, false
+		}
+		// The lease counts from the first send of this request, also when
+		// the grant arrives with a later send or after a redelivery: the
+		// Controller answers a repeat with the lease it granted the first
+		// time.
+		var repeat bool
+		if sent, repeat = r.asked[id]; !repeat {
+			sent = r.o.Now()
+			r.asked[id] = sent
+		}
 		r.mu.Unlock()
-		_ = msg.Nak()
-		return nil, false
-	}
-	// The lease counts from the first send of this request, also when the
-	// grant arrives with a later send or after a redelivery: the Controller
-	// answers a repeat with the lease it granted the first time.
-	sent, repeat := r.asked[id]
-	if !repeat {
-		sent = r.o.Now()
-		r.asked[id] = sent
-	}
-	r.mu.Unlock()
-	for try := 0; ; try++ {
-		err = c1.Call(ctx, "claim", id, map[string]string{"task": d.TaskID}, map[string]any{"dispatch": d.DispatchID}, &out)
-		if err == nil || !transient(err) || try == 2 || ctx.Err() != nil {
+		for try := 0; ; try++ {
+			err = c1.Call(ctx, "claim", id, map[string]string{"task": d.TaskID}, map[string]any{"dispatch": d.DispatchID}, &out)
+			if err == nil || !transient(err) || try == 2 || ctx.Err() != nil {
+				break
+			}
+		}
+		switch Code(err) {
+		case "STALE_LEASE", "HIDDEN_RESOURCE", "KEY_REUSED", "RUNTIME_PAUSED", "RUNTIME_UNOBSERVED", "RUNTIME_FULL", "RUNTIME_DISABLED":
+			// The Controller decided this request and granted nothing: it
+			// answers a repeat of a granted request with the grant,
+			// whatever the state is by then. A later grant counts from
+			// its own send.
+			r.mu.Lock()
+			delete(r.asked, id)
+			r.mu.Unlock()
+		}
+		if Code(err) != "RUNTIME_FULL" || wait >= r.o.Tick || !sleep(ctx, nil, wait) {
 			break
 		}
-	}
-	switch Code(err) {
-	case "STALE_LEASE", "HIDDEN_RESOURCE", "KEY_REUSED", "RUNTIME_PAUSED", "RUNTIME_UNOBSERVED", "RUNTIME_FULL", "RUNTIME_DISABLED":
-		// The Controller decided this request and granted nothing: it
-		// answers a repeat of a granted request with the grant, whatever
-		// the state is by then. A later grant counts from its own send.
-		r.mu.Lock()
-		delete(r.asked, id)
-		r.mu.Unlock()
 	}
 	switch code := Code(err); {
 	case err == nil:
@@ -883,7 +901,8 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 		r.ack(ctx, msg)
 		return nil, true
 	case code == "RUNTIME_FULL":
-		// A result of this session is on its way to the kernel.
+		// Still full after the short waits: the kernel is slow, or the
+		// operator's slot limit is below what this Runtime holds.
 		_ = msg.NakWithDelay(r.o.Tick)
 		return nil, sleep(ctx, nil, r.o.Tick)
 	default:

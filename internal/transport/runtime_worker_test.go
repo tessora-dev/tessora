@@ -735,6 +735,49 @@ done
 
 // host answers Runtime requests as a Controller does, and lets a test lose
 // the replies to an operation or hold an operation back.
+// A Runtime with one slot works through a queue without giving a dispatch
+// back. Its session is full between a result and the kernel taking it, and
+// with work waiting the next claim always comes in that moment.
+func TestRuntimeOneSlotQueue(t *testing.T) {
+	l := newRuntimeLab(t)
+	l.service()
+	l.results()
+	const queued = 5
+	for range queued {
+		l.start()
+	}
+	c, err := l.b.JS.Consumer(l.ctx, "WORK", "work-"+l.b.Service.Tenant+"-echo")
+	check(t, err)
+	l.until("the queue", func() bool {
+		check(t, l.b.Relay(l.ctx, nil))
+		info, err := c.Info(l.ctx)
+		check(t, err)
+		return info.NumPending == queued
+	})
+	// The tick is the longest the Runtime keeps asking before it gives a
+	// dispatch back, so a slow machine does not change the outcome.
+	echo := l.runtime("echo", "pod-a", l.url, func(o *runtime.Options) { o.Slots, o.Tick = 1, time.Second })
+	l.active(echo)
+	for range queued {
+		task := l.take(echo)
+		if delivered, err := echo.Complete(l.ctx, task.ID, map[string]any{"text": "hello"}); err != nil || !delivered {
+			t.Fatal("complete: ", delivered, err)
+		}
+	}
+	l.until("the results", func() bool {
+		return testSQL(t, l.b, "SELECT count(*) FROM wf.outputs o JOIN wf.tasks k ON (k.tenant,k.ns,k.id)=(o.tenant,o.ns,o.task_id) WHERE k.pool='echo'") == queued
+	})
+	info, err := c.Info(l.ctx)
+	check(t, err)
+	if info.Delivered.Consumer != queued || info.NumRedelivered != 0 || info.NumAckPending != 0 || info.NumPending != 0 {
+		t.Fatalf("a dispatch went back to the broker: delivered %d times for %d dispatches, %d redelivered, %d unacknowledged",
+			info.Delivered.Consumer, queued, info.NumRedelivered, info.NumAckPending)
+	}
+	if testSQL(t, l.b, "SELECT count(*) FROM wf.attempts a JOIN wf.tasks k ON (k.tenant,k.ns,k.id)=(a.tenant,a.ns,a.task_id) WHERE k.pool='echo'") != queued {
+		t.Fatal("a task was attempted twice")
+	}
+}
+
 type host struct {
 	mu    sync.Mutex
 	lose  map[string]int
