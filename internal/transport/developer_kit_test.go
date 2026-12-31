@@ -296,7 +296,7 @@ COMMIT;`)
 // completes one 1.0.0 run after the downgrade.
 func testKitDelivery(t *testing.T, root, name, other string) {
 	ctx := t.Context()
-	p := store.Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "kernel"}
+	p := store.Principal{Tenant: "acme", Namespace: "n" + strings.ToLower(rand.Text()), Actor: "kernel"}
 	k := attestKit(t, root, name, other, p)
 	admin, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
 	check(t, e)
@@ -474,7 +474,7 @@ func testKitDelivery(t *testing.T, root, name, other string) {
 // All admitted work finishes first. Nothing is revoked while work is open.
 func testKitDrain(t *testing.T, root, name string) {
 	ctx := t.Context()
-	p := store.Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "kernel"}
+	p := store.Principal{Tenant: "acme", Namespace: "n" + strings.ToLower(rand.Text()), Actor: "kernel"}
 	k := attestKit(t, root, name, "", p)
 	k.suffix = "_drain"
 	admin, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
@@ -592,6 +592,7 @@ func kitExecute(t *testing.T, db store.Store, p store.Principal, k kitRelease, u
 	})
 	api := httptest.NewServer(mux)
 	defer api.Close()
+	serveRuntimeWhile(t, b, func(c context.Context) bool { return db.CheckPack(c, p) == nil })
 	dir := t.TempDir()
 	file := func(name string, data []byte) string {
 		path := filepath.Join(dir, name)

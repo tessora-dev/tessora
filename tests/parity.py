@@ -235,6 +235,7 @@ def inventory():
         "migrations/035_traffic.sql",
         "migrations/036_ledger.sql",
         "migrations/037_runtime_sessions.sql",
+        "migrations/038_runtime_takeover.sql",
         "internal/store/runtime.go",
         "contracts/traffic-start.schema.json",
         "internal/compiler/pair043.go",

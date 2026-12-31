@@ -5,10 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net/http"
 	"os"
 	"os/exec"
-	"strings"
 	"testing"
 	"time"
 
@@ -17,14 +15,11 @@ import (
 
 // The SDK process exits after the server commits the claim, before the
 // worker can decode the lease, execute the task or ACK its WORK delivery.
-type exitOnClaim046 struct{}
-
-func (exitOnClaim046) RoundTrip(r *http.Request) (*http.Response, error) {
-	resp, err := http.DefaultTransport.RoundTrip(r)
-	if err == nil && resp.StatusCode == http.StatusOK && strings.HasSuffix(r.URL.Path, "/claim") {
-		os.Exit(86)
-	}
-	return resp, err
+// exitOnClaim046 ends the worker process at the moment the Controller has
+// granted its claim.
+func exitOnClaim046(context.Context) bool {
+	os.Exit(86)
+	return false
 }
 
 func crash046(t *testing.T, access access044) int {

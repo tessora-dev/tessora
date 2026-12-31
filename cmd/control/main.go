@@ -164,6 +164,11 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 	slog.Info("control role started")
 	switch role {
 	case "api":
+		// The worker Runtime protocol of ADR 005, served over NATS. A
+		// replica that is not ready leaves the requests to its peers.
+		go func() {
+			_ = transport.RuntimeService{NC: nc, DB: db, Service: service, Workers: b.Workers}.Run(ctx, ready)
+		}()
 		api := http.NewServeMux()
 		api.Handle("/", telemetry.HTTP(transport.StagingHandler(db, d.cell)))
 		api.HandleFunc("GET /worker-ready", func(w http.ResponseWriter, r *http.Request) {

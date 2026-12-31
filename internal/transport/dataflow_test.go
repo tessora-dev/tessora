@@ -220,6 +220,7 @@ func TestDataflowWorker(t *testing.T) {
 	b.Workers = map[string]store.Principal{pool: worker}
 	results, e := b.Setup(ctx)
 	check(t, e)
+	serveRuntime(t, b)
 	nc, e := nats.Connect("nats://"+strings.Split(url, "@")[1], nats.UserInfo(pool, token), nats.CustomInboxPrefix("_INBOX."+pool))
 	check(t, e)
 	defer nc.Close()

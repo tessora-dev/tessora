@@ -48,8 +48,8 @@ accounts {
  "tenant-%[3]s": {jetstream: enabled, users: [
   {user: scheduler, password: "%[4]s"}
   {user: echo, password: "%[5]s", permissions: {
-   publish: ["$JS.API.CONSUMER.INFO.WORK.%[6]s", "$JS.API.CONSUMER.MSG.NEXT.WORK.%[6]s", "$JS.ACK.WORK.%[6]s.>", "evt.v1.%[3]s.echo.result"]
-   subscribe: ["_INBOX.echo.>"]
+   publish: ["$JS.API.CONSUMER.INFO.WORK.%[6]s", "$JS.API.CONSUMER.MSG.NEXT.WORK.%[6]s", "$JS.ACK.WORK.%[6]s.>", "evt.v1.%[3]s.echo.result", "ts.v1.%[3]s.lab.runtime.echo.*.*.rpc.*"]
+   subscribe: ["_INBOX.echo.>", "ts.v1.%[3]s.lab.runtime.echo.*.*.reply.*", "ts.v1.%[3]s.lab.runtime.echo.desired"]
   }}
  ]}
  outside: {jetstream: enabled, users: [{user: outsider, password: "%[7]s"}]}

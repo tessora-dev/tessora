@@ -16,10 +16,12 @@ Implemented so far:
   [local REST interface](#local-rest-interface) ([`local.go`](../internal/runtime/local.go))
   and the sidecar binary [`cmd/runtime`](../cmd/runtime/main.go), with the image target
   `runtime`.
+- [Embedded mode](#embedded-mode) in the Go SDK ([`worker.go`](../sdk/go/worker.go)).
+- The listener in both Controller binaries: `cmd/server`, and the `api` role of
+  `cmd/control`. A host answers only while it is ready.
 
-Not built yet: no Controller binary mounts the listener, so a sidecar has a Controller
-to talk to in tests only. No SDK uses the Runtime, and the operator route does not
-exist.
+Not built yet: no deployment runs a sidecar, the operator route does not exist, and
+the Python SDK and the agent routes still use HTTP.
 
 The machine-readable form of the local interface is
 [`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
@@ -161,6 +163,22 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   existing lease. `deadline` is the time at which the Runtime stops renewing a task
   that sends no heartbeat. It is `claim time + 45 seconds` until work item 12 makes the
   per-pool limit configurable.
+- **Takeover.** A Runtime instance that restarts gets a new session, and its earlier
+  session is closed. When the broker delivers a dispatch again that the earlier
+  session had claimed, the new session's claim is answered with that attempt: the
+  same attempt ID and epoch, and a new lease term of 60 seconds. The hold moves to the
+  new session, which renews it from then on and counts it against its slots. This
+  needs the same pool and instance, a session that is closed, the same dispatch, and a
+  lease that has not ended. Otherwise the claim is `409 STALE_LEASE` as before, and the
+  kernel dispatches the task again when the lease ends. The legacy HTTP route did the
+  same for a worker that restarted with its session token. Migration 038 lets the
+  Controller's database role move a hold.
+- **Full.** A task counts against the session's `slots` until the kernel has taken its
+  result from the broker, which is a moment after the worker finished. A Runtime with
+  one slot and work waiting therefore meets `409 RUNTIME_FULL` on most claims. It keeps
+  the dispatch and asks again after 20 milliseconds, then 40, and so on while the wait is
+  shorter than its tick of 500 milliseconds: five more tries in about 0.6 seconds. Only
+  then does it give the dispatch back to the broker.
 - **Renew.** Allowed while the session is open, also when it is `PAUSED` or `DRAINING`.
   Refused once the session is closed, or while the pool or instance is `DISABLED`. Only the
   session that claimed an attempt renews it. Another session gets `409 STALE_LEASE`.
@@ -235,7 +253,9 @@ Only the sidecar serves it. The worker is the client and needs no server.
 **`next`** is a long poll. It answers `204` when no task arrived within `waitSeconds`,
 and at once when the Runtime does not hand out work. The header `Tessora-Runtime-State`
 on a `204` says why: `active` (nothing arrived), `paused`, `draining`, `disabled`,
-`disconnected` (no connection to NATS) or `starting` (not registered yet). The sidecar
+`disconnected` (no connection to NATS), `unreachable` (a claim got no answer from a
+Controller, or `503`; this ends with the next successful `sync`) or `starting` (not
+registered yet). The sidecar
 claims a dispatch only when a `next` call is waiting for it, and answers only after
 the Controller accepted the claim. One `next` call is served at a time, and a second
 one waits its turn. A task:
@@ -288,8 +308,11 @@ clock, and `complete` stores the result and answers `202`. When the connection r
 within the lease, the stored result is sent and counts. When it returns later, the
 Controller has given the task to a new attempt, the late result is dropped by the
 kernel, and the work is done again. The sidecar judges a lease by the time at which it
-sent the last granted claim or renewal, so its view never outlasts the Controller's.
-Once that time is over it answers `409 TASK_LOST` and stores nothing.
+first sent the request that was granted, so its view never outlasts the Controller's.
+The first send counts, and not the one whose reply arrived, because the Controller
+answers a repeated request with the lease it granted the first time. This holds for a
+claim that is repeated after the broker delivered its dispatch again. Once that time
+is over the sidecar answers `409 TASK_LOST` and stores nothing.
 
 **Repeating a call.** `complete` or `fail` with the same `id` and the same body returns
 the first answer. A different body under the same `id` gets `409 KEY_REUSED`. An `id`
@@ -406,8 +429,32 @@ sidecar-only pool the operator mounts those credentials into sidecar containers 
 
 The Go SDK links the Runtime. `sdk.Worker` keeps its handler interface. Claim, renew,
 registration, desired state and reports go through the Runtime over NATS, with the
-same subjects, checks and limits as the sidecar. The SDK no longer needs the URL or the
-credentials of the control API.
+same subjects, checks and limits as the sidecar. An embedded Runtime has one slot and
+keeps a result in memory until the broker has it.
+
+- **What the worker cannot serve.** A dispatch for another capability, or with an input
+  that does not fit the capability's schema, is terminated at the broker and never
+  claimed.
+- **Readiness.** A worker is ready when its Runtime is connected, registered and not
+  `unreachable`. It does not ask the control API.
+- **Names.** Tenant, namespace, pool and instance are subject tokens and must match the
+  patterns under [Identity and addressing](#identity-and-addressing). A worker whose namespace has an upper-case
+  letter does not start.
+- **Still over HTTP.** Reading a flow object that an input refers to
+  ([`dataflow.go`](../sdk/go/dataflow.go)) calls the control API with the attempt and
+  epoch. The last step of phase 2 decides where that read goes.
+
+**Broker permissions.** A pool's identity publishes
+`ts.v1.{tenant}.{namespace}.runtime.{pool}.*.*.rpc.*` and subscribes to
+`ts.v1.{tenant}.{namespace}.runtime.{pool}.*.*.reply.*` and
+`ts.v1.{tenant}.{namespace}.runtime.{pool}.desired`. The Controller's `api` identity
+subscribes to `ts.v1.{tenant}.{namespace}.runtime.*.*.*.rpc.*` and publishes
+`….runtime.*.*.*.reply.*` and `….runtime.*.desired`.
+
+**Which Controller answers.** Controllers share a queue group, and a Controller leaves
+it while it is not ready, for example when its Pack reader is retired. A claim that
+still reaches such a Controller gets `503`, and the Runtime that sent it stops pulling
+until a `sync` succeeds.
 
 ## Owner decisions
 

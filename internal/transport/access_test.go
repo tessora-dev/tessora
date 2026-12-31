@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -40,7 +41,7 @@ func accessLab(t *testing.T) *lab {
 	admin, err := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
 	check(t, err)
 	t.Cleanup(admin.Close)
-	l := &lab{t: t, admin: admin, scope: store.Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "kernel"}, now: time.Now().UTC().Truncate(time.Second), sessions: map[string]store.Session{}}
+	l := &lab{t: t, admin: admin, scope: store.Principal{Tenant: "acme", Namespace: "n" + strings.ToLower(rand.Text()), Actor: "kernel"}, now: time.Now().UTC().Truncate(time.Second), sessions: map[string]store.Session{}}
 	pack, err := procurementpack.New()
 	check(t, err)
 	l.db = store.Store{Pack: pack, Pool: pool, ID: rand.Text, Now: func() time.Time { return l.now }}

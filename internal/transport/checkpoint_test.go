@@ -233,6 +233,7 @@ func TestPureHandoff(t *testing.T) {
 	}
 	api := httptest.NewServer(Handler(b.DB, map[string]store.Principal{"test": b.Workers["echo"]}))
 	defer api.Close()
+	serveRuntime(t, b)
 	worker := sdk.Worker{JS: b.JS, Tenant: p.Tenant, Namespace: "lab", Pool: "echo", API: api.URL, Session: "test", Capacity: &sdk.Capacity{Free: sdk.Resources{CPUMillis: 50, MemoryMiB: 32, Slots: 1}}}
 	c, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()

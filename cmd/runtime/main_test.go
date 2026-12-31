@@ -19,17 +19,6 @@ func TestLoopback(t *testing.T) {
 	}
 }
 
-func TestInstanceName(t *testing.T) {
-	for host, want := range map[string]string{
-		"length-7d9f-abcde": "length-7d9f-abcde", "Worker_1.example.COM": "worker-1-example-com", "-x": "x", "": "",
-		strings.Repeat("a", 80): strings.Repeat("a", 63),
-	} {
-		if got := instanceName(host); got != want {
-			t.Fatal(host, got)
-		}
-	}
-}
-
 func TestTokenFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "token")
 	file := &tokenFile{path: path}

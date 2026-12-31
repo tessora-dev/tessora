@@ -7,10 +7,12 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/nats-io/nats.go/jetstream"
 
+	"example.com/tessora/internal/runtime"
 	"example.com/tessora/internal/telemetry"
 	"example.com/tessora/internal/workload"
 	sdk "example.com/tessora/sdk/go"
@@ -60,6 +62,21 @@ func Serve(parent context.Context, bind func(sdk.Worker) (sdk.Worker, error)) er
 	}
 	client := &http.Client{Transport: &http.Transport{TLSClientConfig: cfg.Clone()}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	defer client.CloseIdleConnections()
+	w.Client, w.JS, w.API = client, js, workload.API
+	if w.Capacity == nil {
+		w.Capacity = &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}
+	}
+	if w.Instance == "" {
+		// The pod name, so that an operator can pause or drain this pod.
+		host, _ := os.Hostname()
+		w.Instance = runtime.InstanceName(host)
+	}
+	rt, err := w.NewRuntime()
+	if err != nil {
+		return err
+	}
+	// Ready once the Runtime is registered with the Controller over NATS.
+	// Nothing here calls the Controller over HTTP.
 	ready := func(c context.Context) bool {
 		if !nc.IsConnected() {
 			return false
@@ -67,30 +84,18 @@ func Serve(parent context.Context, bind func(sdk.Worker) (sdk.Worker, error)) er
 		if _, e := js.Consumer(c, "WORK", "work-"+scope.Tenant+"-"+pool); e != nil {
 			return false
 		}
-		req, e := http.NewRequestWithContext(c, "GET", workload.API+"/worker-ready", nil)
-		if e != nil {
-			return false
-		}
-		res, e := client.Do(req)
-		if e != nil {
-			return false
-		}
-		defer res.Body.Close()
-		return res.StatusCode == 200
+		return rt.Ready()
 	}
-	failed := make(chan error, 2)
+	failed := make(chan error, 3)
 	go func() { failed <- workload.Probes(ctx, cfg, ready) }()
 	go func() { failed <- workload.Serve(ctx, cfg, ":9443", scope.Metrics(q)) }()
-	w.Client, w.JS, w.API = client, js, workload.API
-	if w.Capacity == nil {
-		w.Capacity = &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}
-	}
 	for ctx.Err() == nil {
+		// The work consumer exists once the dispatcher has started.
 		c, done := context.WithTimeout(ctx, 2*time.Second)
-		ok := ready(c)
+		_, err = js.Consumer(c, "WORK", "work-"+scope.Tenant+"-"+pool)
 		done()
-		if ok {
-			if err = w.RunWhenReady(ctx, ready); err != nil && ctx.Err() == nil {
+		if err == nil {
+			if err = w.RunOn(ctx, rt, nil); err != nil && ctx.Err() == nil {
 				return err
 			}
 			return nil

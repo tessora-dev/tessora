@@ -70,9 +70,10 @@ the Controller. A worker reaches it in one of two ways.
 - Embedded mode: the Go SDK embeds the same Runtime code and speaks the same protocol
   over NATS.
 
-Measured against that, `main` has neither mode. Its SDK holds a JetStream connection,
-but it speaks the `wf/v1` subjects and not the Runtime protocol, and it calls the control
-plane directly over HTTP to claim and renew.
+Measured against that, `main` has embedded mode for Go workers: the Go SDK claims and
+renews through the Runtime over NATS. The sidecar exists and runs in tests, and no
+deployment runs one yet. Three things in a worker pod still call the control plane over
+HTTP: the Go SDK when it reads a flow object, the Python SDK, and agent workers.
 
 The decision departs from the 0.6.1 text in two places, so the "Specification" column
 below is not the final target for them: the specification has the Runtime call a handler
@@ -84,7 +85,7 @@ messages, and lists each difference from protocol 1.3.
 
 Of that contract, the Controller's side of the six Runtime operations is implemented
 ([`runtime.go`](../internal/transport/runtime.go), [`wire.go`](../internal/runtime/wire.go),
-[store](../internal/store/runtime.go), migration 037) and tested against PostgreSQL and
+[store](../internal/store/runtime.go), migrations 037 and 038) and tested against PostgreSQL and
 NATS. The Runtime, its local REST interface and the sidecar binary exist too
 ([`runtime.go`](../internal/runtime/runtime.go), [`local.go`](../internal/runtime/local.go),
 [`cmd/runtime`](../cmd/runtime/main.go)) and are tested the same way, including a worker
@@ -97,12 +98,12 @@ a pool already refuses claims on that HTTP route.
 |---|---|---|---|
 | Work dispatch | JetStream, `ts.v1.{tenant}.{namespace}.work.{pool}.{class}`, hashed stream and consumer names, MaxAckPending twice the slots | JetStream stream `WORK`, `cmd.v1.{tenant}.{pool}.pure`, no namespace token, MaxAckPending fixed at 2 ([`broker.go`](../internal/transport/broker.go)) | Partial |
 | Result | JetStream, `result.{worker}.{instance}.{session}`, signed result envelope, no age eviction of outstanding messages | JetStream stream `RESULTS`, `evt.v1.{tenant}.{pool}.result`, unsigned JSON, 24-hour MaxAge ([`worker.go`](../sdk/go/worker.go)) | Partial |
-| Claim | Signed NATS RPC | HTTP `POST /v1/namespaces/{ns}/tasks/{id}/claim`. An unsigned NATS RPC `claim` exists on the Controller's side and is not mounted ([`runtime.go`](../internal/transport/runtime.go)). Both run the same lease rules ([`leases.go`](../internal/store/leases.go)) | Diverges. No worker uses the NATS version yet |
-| Renew | Signed NATS RPC with sequenced pulses | HTTP `POST .../tasks/{id}/renew` every 20 seconds. An unsigned NATS RPC `renew` exists on the Controller's side and is not mounted. It lets only the session that claimed an attempt renew it | Diverges. No worker uses the NATS version yet |
+| Claim | Signed NATS RPC | Unsigned NATS RPC `claim`, answered by `cmd/server` and the `api` role of `cmd/control` ([`runtime.go`](../internal/transport/runtime.go)) and used by the Go SDK. The HTTP route `POST /v1/namespaces/{ns}/tasks/{id}/claim` still exists and no Go worker calls it. Both run the same lease rules ([`leases.go`](../internal/store/leases.go)) | Partial. Unsigned, and the HTTP route remains |
+| Renew | Signed NATS RPC with sequenced pulses | Unsigned NATS RPC `renew` every 20 seconds, used by the Go SDK. It lets only the session that claimed an attempt renew it. The HTTP route `POST .../tasks/{id}/renew` still exists and no Go worker calls it | Partial. Unsigned, no pulses, and the HTTP route remains |
 | Cancellation | JetStream durable per session, `cancel_ack` RPC, `CANCEL_PENDING` until stop is proven | No cancellation message. A worker learns of it when the next renewal is refused | Missing |
 | Progress | Core NATS hint | None | Missing |
-| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | Stored per pool and per Runtime instance with a generation counter, and enforced at claim and renewal on the Controller's side. `register`, `sync`, `observe` and `drain` exist there and are not mounted. No operator route sets it yet | Partial. Nothing outside tests reaches it |
-| Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | None. Workers present a static session token or a staging certificate | Missing |
+| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | Stored per pool and per Runtime instance with a generation counter, and enforced at claim and renewal on the Controller's side. `register`, `sync`, `observe` and `drain` are answered by both Controller binaries and used by the Go SDK. No operator route sets the desired state yet | Partial. Only tests set it |
+| Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | Unsigned `register`, `observe` every 15 seconds and `drain`. A session that is silent for 45 seconds claims nothing. A worker is identified by its broker identity | Partial |
 | Release, stage, complete, begin, effect_status, artifact_access | Signed NATS RPC | Not compared in detail. No NATS RPC exists for them | Diverges or missing |
 | Adapter call journal | `call_read`, `call_update` | None | Missing. Only the message format is in `internal/native` |
 | Agent workers | Same Runtime boundary | HTTP `POST .../agent/claim` and `.../agent/complete`. The server pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`tessora.py`](../sdk/python/tessora.py)) | Diverges |

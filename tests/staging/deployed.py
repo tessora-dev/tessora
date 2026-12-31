@@ -124,12 +124,19 @@ def nats_conf(tmp, pool):
     kernel = "$JS.API.CONSUMER.INFO.RESULTS.kernel-" + TENANT
     info = ["$JS.API.STREAM.INFO.WORK", "$JS.API.STREAM.INFO.RESULTS", kernel]
 
-    def user(name, inbox, publish):
-        return '  {user: "CN=%s", permissions: {publish: %s, subscribe: ["_INBOX.%s.>"]}}\n' % (
-            name, json.dumps(publish), inbox,
+    # The worker Runtime protocol of ADR 005. The api role answers it. Each
+    # worker role sends requests under its own pool and reads its own replies.
+    runtime = "ts.v1.%s.%s.runtime." % (TENANT, NAMESPACE)
+
+    def user(name, inbox, publish, subscribe=()):
+        return '  {user: "CN=%s", permissions: {publish: %s, subscribe: %s}}\n' % (
+            name, json.dumps(publish), json.dumps(["_INBOX.%s.>" % inbox, *subscribe]),
         )
 
-    users = '  {user: "CN=bootstrap"}\n' + user("api", "api", info)
+    users = '  {user: "CN=bootstrap"}\n' + user(
+        "api", "api", info + [runtime + "*.*.*.reply.*", runtime + "*.desired"],
+        [runtime + "*.*.*.rpc.*"],
+    )
     users += user(
         "scheduler", "scheduler",
         info + ["$JS.API.CONSUMER.MSG.NEXT.RESULTS.kernel-" + TENANT,
@@ -145,7 +152,9 @@ def nats_conf(tmp, pool):
         users += user(
             name, "worker-" + p,
             ["$JS.API.CONSUMER.INFO.WORK." + durable, "$JS.API.CONSUMER.MSG.NEXT.WORK." + durable,
-             "$JS.ACK.WORK.%s.>" % durable, "evt.v1.%s.%s.result" % (TENANT, p)],
+             "$JS.ACK.WORK.%s.>" % durable, "evt.v1.%s.%s.result" % (TENANT, p),
+             runtime + p + ".*.*.rpc.*"],
+            [runtime + p + ".*.*.reply.*", runtime + p + ".desired"],
         )
     base = (d.HERE / "nats.conf").read_text()
     conf = Path(tmp) / "nats.conf"

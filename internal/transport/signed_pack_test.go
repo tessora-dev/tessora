@@ -41,7 +41,7 @@ func signedDeployment(t *testing.T, rotate bool, prior *string) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 80*time.Second)
 	defer cancel()
-	p := store.Principal{Tenant: "acme", Namespace: rand.Text(), Actor: "kernel"}
+	p := store.Principal{Tenant: "acme", Namespace: "n" + strings.ToLower(rand.Text()), Actor: "kernel"}
 	admin, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_ADMIN"))
 	check(t, e)
 	defer admin.Close()
@@ -173,6 +173,7 @@ func signedDeployment(t *testing.T, rotate bool, prior *string) {
 	})
 	api := httptest.NewServer(mux)
 	defer api.Close()
+	serveRuntimeWhile(t, b, func(c context.Context) bool { return db.CheckPack(c, p) == nil })
 	dir := t.TempDir()
 	file := func(name string, data []byte) string {
 		path := filepath.Join(dir, name)

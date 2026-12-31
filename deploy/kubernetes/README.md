@@ -45,8 +45,10 @@ The Compose file of the lab accepts the same keys, so a feature can be tried the
    binds the three runtime logins to this cell and to no other.
 3. **The broker.** The streams `WORK` and `RESULTS`, one consumer
    `work-<tenant>-<pool>` per pool and `kernel-<tenant>`, and per-role permissions. No
-   control role or worker can create a stream. `nats_conf` and `fixture streams` in the
-   end-to-end test show the exact set.
+   control role or worker can create a stream. Each pool's role may also send
+   requests of the worker Runtime protocol under its own pool, and the `api` role
+   answers them ([`runtime-contract.md`](../../design/runtime-contract.md#embedded-mode)).
+   `nats_conf` and `fixture streams` in the end-to-end test show the exact set.
 
 ## Worker pools
 

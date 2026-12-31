@@ -1,23 +1,22 @@
-// Package sdk hosts the M1 Go worker. It has no database connection.
+// Package sdk hosts the Go worker. It has no database connection. It embeds
+// the Runtime of ADR 005 and reaches the Controller over NATS alone.
 package sdk
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"errors"
 	"example.com/tessora/sdk/go/pack"
-	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
 
-	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
 	"example.com/tessora/internal/registry"
+	"example.com/tessora/internal/runtime"
 	"example.com/tessora/internal/telemetry"
 )
 
@@ -119,102 +118,113 @@ type Worker struct {
 	Client                                *http.Client
 	JS                                    jetstream.JetStream
 	Tenant, Namespace, Pool, Session, API string
-	Capacity                              *Capacity
-	DropFirst, Duplicate                  bool
+	// Instance names this worker's Runtime to the Controller, which can
+	// pause or drain one instance on its own. A deployed worker uses its
+	// pod name. Empty picks a random name for this run.
+	Instance             string
+	Capacity             *Capacity
+	DropFirst, Duplicate bool
+	// Claimed is fault injection for tests. See runtime.Options.
+	Claimed func(context.Context) bool
 }
 
-type dispatch struct {
-	ID, Tenant, Namespace, ExecutionID, TaskID, DispatchID, Pool, Kind, Capability string
-	Input                                                                          Object
-}
-type lease struct {
-	AttemptID string
-	Epoch     int
-	ExpiresAt time.Time
-}
+// Version is what the embedded Runtime reports at registration.
+const Version = "sdk-go-1"
 
-func (w Worker) call(ctx context.Context, path, key string, body Object, l *lease) (int, error) {
-	data, err := json.Marshal(body)
+// binding returns the catalog and the one capability that this worker serves.
+func (w Worker) binding() (*registry.Catalog, string, error) {
+	development, err := registry.Development()
 	if err != nil {
-		return 0, err
+		return nil, "", err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "POST", w.API+"/v1/namespaces/"+w.Namespace+"/tasks/"+path, bytes.NewReader(data))
-	if err != nil {
-		return 0, err
-	}
-	req.Header = telemetry.Headers(ctx)
-	req.Header.Set("Content-Type", "application/json")
-	if w.Session != "" {
-		req.Header.Set("Authorization", "Bearer "+w.Session)
-	}
-	req.Header.Set("Idempotency-Key", key)
-	client := w.Client
-	if client == nil {
-		client = http.DefaultClient
-	}
-	res, err := client.Do(req)
-	if err != nil {
-		return 0, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode == http.StatusConflict {
-		// Old servers also returned 409 when their pack reader was fenced.
-		// Only a definitive lease or key rejection disposes of the dispatch.
-		var body struct{ Code string }
-		if json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&body) != nil || (body.Code != "STALE_LEASE" && body.Code != "KEY_REUSED") {
-			return 0, errors.New("indeterminate lease conflict")
+	if w.catalog != nil {
+		if w.Pool != "dp_"+w.catalog.Providers[w.uses].Digest {
+			return nil, "", errors.New("worker pool mismatch")
 		}
+		return w.catalog, w.uses, nil
 	}
-	if res.StatusCode != 200 {
-		return res.StatusCode, errors.New("lease denied")
+	if w.Pool != "length" && w.Pool != "echo" {
+		return nil, "", errors.New("unregistered pool")
 	}
-	return 200, json.NewDecoder(res.Body).Decode(l)
+	return development, "text." + w.Pool + "@1.0.0", nil
+}
+
+// NewRuntime builds the embedded Runtime of ADR 005 for this worker. It is
+// the same code as the sidecar and speaks the same protocol to the
+// Controller over NATS. RunOn drives it. A host that wants to report the
+// Runtime's readiness holds on to it. Everyone else calls Run.
+func (w Worker) NewRuntime() (*runtime.Runtime, error) {
+	cat, expected, err := w.binding()
+	if err != nil {
+		return nil, err
+	}
+	if w.JS == nil {
+		return nil, errors.New("worker without a broker")
+	}
+	cap := cat.Providers[expected]
+	instance := w.Instance
+	if instance == "" {
+		instance = "w" + strings.ToLower(rand.Text())
+	}
+	return runtime.New(runtime.Options{NC: w.JS.Conn(), JS: w.JS, Tenant: w.Tenant, Namespace: w.Namespace, Pool: w.Pool, Instance: instance,
+		Mode: "embedded", Version: Version, Slots: 1, Duplicate: w.Duplicate, Claimed: w.Claimed,
+		// As before the Runtime, a dispatch that this worker cannot serve is
+		// terminated and never claimed.
+		Accept: func(capability string, input map[string]any) bool {
+			return capability == expected && cap.Inputs.Validate(input) == nil
+		},
+		Trace: func(ctx context.Context) (string, string) {
+			h := telemetry.Headers(ctx)
+			return h.Get("Traceparent"), h.Get("Tracestate")
+		}})
 }
 
 func (w Worker) Run(ctx context.Context) error {
 	return w.RunWhenReady(ctx, nil)
 }
 
-// ControlReady probes the lab service without sending a session token.
-// Staging uses its own certificate-bound /worker-ready endpoint.
-func (w Worker) ControlReady(ctx context.Context) bool {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, w.API+"/ready", nil)
+// RunWhenReady asks ready before every pull. The embedded Runtime itself
+// pulls only while it is registered, connected and active, so ready is for
+// what the Controller cannot know, such as the expiry of a host's permit.
+func (w Worker) RunWhenReady(ctx context.Context, ready func(context.Context) bool) error {
+	rt, err := w.NewRuntime()
 	if err != nil {
-		return false
+		return err
 	}
-	client := w.Client
-	if client == nil {
-		client = http.DefaultClient
-	}
-	res, err := client.Do(req)
-	if err != nil {
-		return false
-	}
-	res.Body.Close()
-	return res.StatusCode == http.StatusOK
+	return w.RunOn(ctx, rt, ready)
 }
 
-// RunWhenReady checks this worker's control endpoint before every pull,
-// including after a claim NAK. A retired host must leave the shared durable
-// available to peers. The server still checks authority at claim time.
-func (w Worker) RunWhenReady(ctx context.Context, ready func(context.Context) bool) error {
-	if w.catalog != nil {
-		if w.Pool != "dp_"+w.catalog.Providers[w.uses].Digest {
-			return errors.New("worker pool mismatch")
-		}
-	} else if w.Pool != "length" && w.Pool != "echo" {
-		return errors.New("unregistered pool")
-	}
-	if _, err := registry.Development(); err != nil {
-		return err
-	}
-	c, err := w.JS.Consumer(ctx, "WORK", "work-"+w.Tenant+"-"+w.Pool)
+// RunOn serves tasks from rt until ctx ends. A task in hand is finished
+// first.
+func (w Worker) RunOn(ctx context.Context, rt *runtime.Runtime, ready func(context.Context) bool) error {
+	cat, expected, err := w.binding()
 	if err != nil {
 		return err
 	}
+	cap := cat.Providers[expected]
+	if _, err = w.JS.Consumer(ctx, "WORK", "work-"+w.Tenant+"-"+w.Pool); err != nil {
+		return err
+	}
+	// The Runtime outlives ctx by the task in hand and the word to the
+	// Controller that this session is leaving.
+	run, stop := context.WithCancel(context.WithoutCancel(ctx))
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done <- rt.Run(run) }()
+	defer func() {
+		rt.Drain()
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+		}
+	}()
 	for ctx.Err() == nil {
+		select {
+		case err = <-done:
+			done <- err
+			return err
+		default:
+		}
 		if ready != nil {
 			probe, stop := context.WithTimeout(ctx, 2*time.Second)
 			ok := ready(probe)
@@ -232,127 +242,71 @@ func (w Worker) RunWhenReady(ctx context.Context, ready func(context.Context) bo
 		if !ok {
 			return errors.New("NO_CAPACITY")
 		}
-		msg, err := c.Next(jetstream.FetchMaxWait(time.Second))
-		if err == nil {
-			if ctx.Err() != nil {
-				_ = msg.Nak()
-			} else {
-				active, cancel := context.WithTimeout(context.WithoutCancel(ctx), 45*time.Second)
-				w.handle(active, msg)
-				cancel()
-			}
+		task, state := rt.Next(ctx, time.Second)
+		if task != nil {
+			w.handle(context.WithoutCancel(ctx), rt, task, cap)
 		}
 		release()
-		if err != nil && !errors.Is(err, jetstream.ErrNoMessages) && !errors.Is(err, jetstream.ErrConsumerDeleted) {
-			if ctx.Err() == nil {
-				time.Sleep(100 * time.Millisecond)
+		if task == nil && state != "active" {
+			// Paused, draining or not connected. Next answered at once.
+			select {
+			case <-ctx.Done():
+			case <-time.After(200 * time.Millisecond):
 			}
-		}
-		if errors.Is(err, jetstream.ErrConsumerDeleted) {
-			return err
 		}
 	}
 	return ctx.Err()
 }
 
-func (w Worker) handle(ctx context.Context, msg jetstream.Msg) {
-	ctx, span := telemetry.Receive(ctx, http.Header(msg.Headers()), "worker.task")
+func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task, cap registry.Capability) {
+	held, ok := rt.Held(t.ID)
+	if !ok {
+		return
+	}
+	parent := http.Header{}
+	if held.Traceparent != "" {
+		parent.Set("Traceparent", held.Traceparent)
+		parent.Set("Tracestate", held.Tracestate)
+	}
+	ctx, span := telemetry.Receive(ctx, parent, "worker.task")
 	defer span.End()
-	expected := w.uses
-	cat := w.catalog
-	if cat == nil {
-		cat, _ = registry.Development()
-		expected = "text." + w.Pool + "@1.0.0"
-	}
-	var d dispatch
-	if !registry.Decode("message", msg.Data(), &d) || d.Kind != "dispatch" || d.Tenant != w.Tenant || d.Namespace != w.Namespace || d.Pool != w.Pool ||
-		d.Capability != expected || d.ID != d.DispatchID || msg.Subject() != "cmd.v1."+w.Tenant+"."+w.Pool+".pure" || msg.Headers().Get("Nats-Msg-Id") != d.ID {
-		msg.Term()
+	if w.DropFirst && held.Epoch == 1 {
+		rt.Abandon(t.ID)
 		return
 	}
-	cap := cat.Providers[d.Capability]
-	if cap.Inputs.Validate(d.Input) != nil {
-		msg.Term()
-		return
-	}
-	key, _ := registry.Digest([]string{d.DispatchID, w.Session})
-	var l lease
-	status, err := w.call(ctx, d.TaskID+"/claim", key, Object{"dispatchId": d.DispatchID}, &l)
-	if err != nil {
-		if status == 409 || status == 404 {
-			msg.Ack()
-		} else {
-			msg.NakWithDelay(time.Second)
-		}
-		return
-	}
-	if !time.Now().Before(l.ExpiresAt) || w.DropFirst && l.Epoch == 1 {
-		msg.Ack()
-		return
-	}
-
 	work, compute := telemetry.Start(ctx, "worker.execute")
 	defer compute.End()
-	work, cancel := context.WithCancel(work)
+	// The Runtime renews the lease until this deadline and no longer.
+	work, cancel := context.WithDeadline(work, t.Deadline)
 	defer cancel()
-	initialLease := l
 	done := make(chan execution, 1)
 	go func() {
 		if w.execute != nil {
-			w.invoke(w.inputContext(work, d, initialLease), d.Input, done)
+			w.invoke(w.inputContext(work, t.Context.TaskID, t.Input, held), t.Input, done)
 			return
 		}
-		text := d.Input["text"].(string)
+		text := t.Input["text"].(string)
 		if w.Pool == "length" {
 			done <- execution{Length(text), true}
 		} else {
 			done <- execution{Echo(text), true}
 		}
 	}()
-	ticker := time.NewTicker(20 * time.Second)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-work.Done():
-			return
-		case <-ticker.C:
-			if _, err := w.call(work, d.TaskID+"/renew", rand.Text(), Object{"attemptId": l.AttemptID, "epoch": l.Epoch}, &l); err != nil {
-				return
-			}
-			msg.InProgress()
-		case result := <-done:
-			if work.Err() != nil {
-				return
-			}
-			status, output := result.payload(cap)
-			if !time.Now().Before(l.ExpiresAt) {
-				return
-			}
-			id := l.AttemptID
-			envelope := Object{"id": id, "kind": "result", "version": 1, "tenant": d.Tenant, "namespace": d.Namespace, "pool": d.Pool, "executionId": d.ExecutionID, "taskId": d.TaskID, "dispatchId": d.DispatchID, "attemptId": l.AttemptID, "epoch": l.Epoch, "status": status, "payload": output}
-			data, err := json.Marshal(envelope)
-			if err != nil || len(data) > 65536 {
-				envelope["status"] = "failure"
-				envelope["payload"] = Object{}
-				data, err = json.Marshal(envelope)
-			}
-			if err != nil || len(data) > 65536 {
-				return
-			}
-			copies := 1
-			if w.Duplicate {
-				copies = 2
-			}
-			for range copies {
-				if work.Err() != nil {
-					return
-				}
-				if _, err = w.JS.PublishMsg(work, &nats.Msg{Subject: "evt.v1." + w.Tenant + "." + w.Pool + ".result", Data: data, Header: nats.Header(telemetry.Headers(work))}, jetstream.WithMsgID(id)); err != nil {
-					return
-				}
-			}
-			msg.DoubleAck(work)
+	select {
+	case <-work.Done():
+		rt.Abandon(t.ID)
+	case result := <-done:
+		if work.Err() != nil {
+			rt.Abandon(t.ID)
 			return
 		}
+		status, output := result.payload(cap)
+		if status == "success" {
+			// A result too large to send is a failure, as it was before.
+			if _, err := rt.Complete(work, t.ID, output); !errors.Is(err, runtime.ErrLimit) {
+				return
+			}
+		}
+		_, _ = rt.Fail(work, t.ID)
 	}
 }

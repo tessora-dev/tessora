@@ -297,3 +297,19 @@ func (c Client) Call(ctx context.Context, op, requestID string, path map[string]
 		return json.Unmarshal(reply.Body, out)
 	}
 }
+
+// InstanceName makes an instance token of a host name. A pod name is one
+// already.
+func InstanceName(host string) string {
+	var b strings.Builder
+	for _, c := range strings.ToLower(host) {
+		switch {
+		case b.Len() == 63:
+		case c >= 'a' && c <= 'z' || c >= '0' && c <= '9':
+			b.WriteRune(c)
+		case b.Len() > 0:
+			b.WriteByte('-')
+		}
+	}
+	return b.String()
+}

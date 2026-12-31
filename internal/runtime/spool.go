@@ -18,6 +18,7 @@ type Stored struct {
 	Subject string    `json:"subject"`
 	Data    []byte    `json:"data"`
 	Trace   string    `json:"traceparent,omitempty"`
+	State   string    `json:"tracestate,omitempty"`
 	Expires time.Time `json:"expires"`
 }
 

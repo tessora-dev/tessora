@@ -947,5 +947,131 @@
     "new": "subtle.ConstantTimeCompare([]byte(token), []byte(want)) > 1 {"
    }
   ]
+ },
+ {
+  "id": "runtime-repeat-claim-lease",
+  "breaks": "A claim granted to an earlier send counts its lease from the first send",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeRepeatKeepsLeaseBoundary",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\tif sent, repeat = r.asked[id]; !repeat {",
+    "new": "\t\tif sent, repeat = r.asked[id]; !repeat || true {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-repeat-renew-lease",
+  "breaks": "A renewal granted to an earlier send counts its lease from the first send",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeRepeatKeepsLeaseBoundary",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\tsent := r.o.Now()\n\tfor ctx.Err() == nil {\n\t\terr := r.client().Call(ctx, \"renew\"",
+    "new": "\tfor ctx.Err() == nil {\n\t\tsent := r.o.Now()\n\t\terr := r.client().Call(ctx, \"renew\""
+   }
+  ]
+ },
+ {
+  "id": "runtime-drain-claim-under-way",
+  "breaks": "A drain waits for a claim that is under way",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeDrainCoversClaim",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "(busy == 0 && !r.taking || !now.Before(r.drainUntil))",
+    "new": "(busy == 0 || !now.Before(r.drainUntil))"
+   }
+  ]
+ },
+ {
+  "id": "runtime-drain-new-claim",
+  "breaks": "A draining Runtime claims no dispatch that arrives after the drain began",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeDrainCoversClaim",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\tif r.state() != \"active\" {\n\t\t\t// A drain or a pause began while the pull waited.",
+    "new": "\t\tif false {\n\t\t\t// A drain or a pause began while the pull waited."
+   }
+  ]
+ },
+ {
+  "id": "runtime-takeover-instance",
+  "breaks": "Only the instance that claimed an attempt takes it over after a restart",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeTakeover",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "AND o.pool=$5 AND o.instance=$7 AND o.closed_at IS NOT NULL",
+    "new": "AND o.pool=$5 AND (o.instance=$7 OR o.instance<>$7) AND o.closed_at IS NOT NULL"
+   }
+  ]
+ },
+ {
+  "id": "runtime-takeover-open",
+  "breaks": "Nothing is taken over from a session that is still open",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeTakeover",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "AND o.instance=$7 AND o.closed_at IS NOT NULL",
+    "new": "AND o.instance=$7 AND (o.closed_at IS NOT NULL) IS NOT NULL"
+   }
+  ]
+ },
+ {
+  "id": "runtime-takeover-expired",
+  "breaks": "A lease that has ended is not taken over",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeTakeover",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "AND a.worker_id=$6 AND a.disposition IS NULL AND a.expires_at>clock_timestamp()\n AND o.pool=$5",
+    "new": "AND a.worker_id=$6 AND a.disposition IS NULL\n AND o.pool=$5"
+   }
+  ]
+ },
+ {
+  "id": "runtime-takeover-dispatch",
+  "breaks": "A takeover names the dispatch that the attempt was claimed for",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeTakeover",
+  "edits": [
+   {
+    "file": "internal/store/runtime.go",
+    "old": "AND a.task_id=$3 AND t.dispatch_id=$4 AND t.pool=$5 AND t.state='RUNNING'\n AND a.worker_id=$6",
+    "new": "AND a.task_id=$3 AND (t.dispatch_id=$4 OR t.dispatch_id<>$4) AND t.pool=$5 AND t.state='RUNNING'\n AND a.worker_id=$6"
+   }
+  ]
+ },
+ {
+  "id": "runtime-full-keeps-dispatch",
+  "breaks": "A Runtime that is refused as full keeps the dispatch and asks again, so a queue is not slowed to one redelivery for each task",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeOneSlotQueue",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "if Code(err) != \"RUNTIME_FULL\" || wait >= r.o.Tick || !sleep(ctx, nil, wait) {",
+    "new": "if Code(err) != \"RUNTIME_FULL\" || true {"
+   }
+  ]
  }
 ]
