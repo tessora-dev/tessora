@@ -8,8 +8,10 @@ links every topic to its authority.
 1. **Explicit owner decisions**, and the rules that protect tenant boundaries,
    transaction evidence and payment safety.
 2. **The specification and its revisions.** [`spec/`](../spec/README.md) holds the 0.6.1
-   snapshot and lists the revisions that change it. The newest is
+   snapshot and lists the revisions that change it. The newest accepted one is
    [ADR 005](../design/release-gates/ADR-005-worker-runtime-modes.md) on the worker plane.
+   [ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md) on several sites is
+   proposed and waits for the owner's review.
 3. **Machine contracts of the running `wf/v1` line** in [`contracts/`](../contracts) and
    [`profiles/`](../profiles), with their notes in [`design/protocol.md`](../design/protocol.md)
    and [`design/extensions.md`](../design/extensions.md). They define the wire shapes that

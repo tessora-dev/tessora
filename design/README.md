@@ -40,6 +40,7 @@ for the isolated specification line described in
 | [ADR 003](release-gates/ADR-003-candidate-edition.md) | Specification 0.6.2 candidate |
 | [ADR 004](release-gates/ADR-004-fixture-reissue.md) | Reissue the test corpus for 0.6.3 |
 | [ADR 005](release-gates/ADR-005-worker-runtime-modes.md) | Sidecar and embedded Runtime modes, worker calls the sidecar over REST. Revises 0.6.1. Its contract is the next row |
+| [ADR 006](release-gates/ADR-006-multi-site-deployment.md) | Several sites joined by a global NATS: one complete Tessora per site, leaf nodes with their own JetStream domain, cross-site work as a call between workflows. Proposed, waiting for the owner's review. No code |
 | [Worker Runtime contract](runtime-contract.md) | The local REST interface and the Runtime protocol over NATS that ADR 005 left open. The Controller's side of the protocol is implemented, the Runtime and the local interface are not |
 
 These numbers are local to `design/release-gates`. They are unrelated to ADR-01 to
