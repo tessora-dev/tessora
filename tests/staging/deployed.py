@@ -418,7 +418,7 @@ def exercise(tmp):
         ("SELECT active||' '||action FROM wf.pack_event WHERE " + scope, release["selector"] + " adopt"),
         ("SELECT count(*) FROM wf.history WHERE %s AND run_id='%s' AND event_type IN "
          "('TASK_SUCCEEDED','RUN_COMPLETED')" % (scope, done), "2"),
-        ("SELECT string_agg(event_type||':'||actor,',' ORDER BY id) FROM wf.history WHERE %s AND run_id='%s' "
+        ("SELECT string_agg(event_type||':'||actor,',' ORDER BY sequence) FROM wf.history WHERE %s AND run_id='%s' "
          "AND event_type IN ('INCIDENT_REVIEW_PROPOSED','INCIDENT_CLOSED_FAILED')" % (scope, failed),
          "INCIDENT_REVIEW_PROPOSED:ops,INCIDENT_CLOSED_FAILED:john"),
         ("SELECT count(*) FROM wf.history WHERE %s AND run_id='%s' AND event_type IN "
