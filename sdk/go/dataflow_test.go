@@ -1,39 +1,37 @@
 package sdk
 
 import (
+	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
-	"sync/atomic"
 	"testing"
-
-	"example.com/tessora/internal/runtime"
 )
 
 func TestDataflowIntegrity(t *testing.T) {
-	var calls atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch calls.Add(1) {
-		case 1:
-			http.Redirect(w, r, "/unexpected", 302)
-		case 2:
-			w.Write([]byte("changed"))
-		default:
-			w.Write([]byte("original"))
+	calls := 0
+	fetch := func(_ context.Context, port string) ([]byte, error) {
+		if port != "file" {
+			t.Fatal("asked for a port that has no object: ", port)
 		}
-	}))
-	defer srv.Close()
-	worker := Worker{API: srv.URL, Namespace: "lab"}
+		switch calls++; calls {
+		case 1:
+			return nil, errors.New("unavailable")
+		case 2:
+			return []byte("changed"), nil
+		}
+		return []byte("original"), nil
+	}
 	meta := Object{"sha256": fmt.Sprintf("%x", sha256.Sum256([]byte("original")))}
-	ctx := worker.inputContext(t.Context(), "task", Object{"file": meta}, runtime.Held{AttemptID: "a", Epoch: 1})
+	ctx := inputContext(t.Context(), Object{"file": meta}, fetch)
+	// The task cannot change what it is allowed to read.
 	meta["sha256"] = fmt.Sprintf("%x", sha256.Sum256([]byte("changed")))
 	for _, port := range []string{"missing", "file", "file"} {
 		if b, err := ReadInput(ctx, port); err == nil || b != nil {
 			t.Fatal(port, "unexpected read")
 		}
 	}
-	if b, err := ReadInput(ctx, "file"); err != nil || string(b) != "original" || calls.Load() != 3 {
+	if b, err := ReadInput(ctx, "file"); err != nil || string(b) != "original" || calls != 3 {
 		t.Fatal("unexpected response", err)
 	}
 }

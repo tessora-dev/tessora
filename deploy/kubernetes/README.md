@@ -29,6 +29,7 @@ value stops the role. Nothing has a default.
 | `TESSORA_OIDC_CA_FILE` | The only authority trusted for a private issuer. Without it the public roots apply |
 | `TESSORA_WORKFLOW_RECOVERY` | `1` mounts the operator's status and recovery routes. Needs sign-in |
 | `TESSORA_RECONCILIATION_KEY` | The reconciliation authority's public key. Mounts incident review. Needs recovery |
+| `TESSORA_SIDECAR_ONLY_POOLS` | Pool names separated by commas, without spaces. The Controller refuses an embedded Runtime for these pools. A name that is not a pool of the cell stops the start |
 
 The Compose file of the lab accepts the same keys, so a feature can be tried there first.
 [`tests/test_compose.py`](../../tests/test_compose.py) keeps the two lists equal.
@@ -90,6 +91,7 @@ route on it needs a member session:
 | `GET /auth/login`, `GET /auth/callback` | The three sign-in keys |
 | `POST …/registry/runs/{id}/recovery` | `TESSORA_WORKFLOW_RECOVERY=1`. Actions `status`, `tree`, `restart`, `waive` |
 | `POST …/registry/incidents` | `TESSORA_RECONCILIATION_KEY`. List, inspect, prepare, propose, approve, reject |
+| `POST …/registry/runtimes` | The role `workflow-operator`. Pause, resume, drain, disable, slot limit and list of [worker Runtimes](../../design/runtime-contract.md#controlling-a-runtime) |
 
 Incident review also needs the authority's key in `wf.incident_policy`, its evidence in
 `wf.reconciliation_record` and two different operators with the role

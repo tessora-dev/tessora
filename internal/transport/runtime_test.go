@@ -46,9 +46,13 @@ func newRuntimeLab(t *testing.T) *runtimeLab {
 	if os.Getenv("TESSORA_TEST_DATABASE") == "" {
 		t.Skip("requires ephemeral PostgreSQL and nats-server")
 	}
+	return newRuntimeLabAt(t, localNATS(t))
+}
+
+// newRuntimeLabAt builds the lab on a broker that the test started.
+func newRuntimeLabAt(t *testing.T, url string) *runtimeLab {
 	ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 	t.Cleanup(cancel)
-	url := localNATS(t)
 	// The tenant fits a deployed cell's scope name, so that the sidecar
 	// binary accepts it.
 	b := testBroker(t, "t"+strings.ToLower(rand.Text()), url)

@@ -72,8 +72,9 @@ the Controller. A worker reaches it in one of two ways.
 
 Measured against that, `main` has embedded mode for Go workers: the Go SDK claims and
 renews through the Runtime over NATS. The sidecar exists and runs in tests, and no
-deployment runs one yet. Three things in a worker pod still call the control plane over
-HTTP: the Go SDK when it reads a flow object, the Python SDK, and agent workers.
+deployment runs one yet. The Go SDK makes no HTTP call to the control plane: it reads a
+flow object through the Runtime too. Two things in a worker pod still call the control
+plane over HTTP: the Python SDK and agent workers.
 
 The decision departs from the 0.6.1 text in two places, so the "Specification" column
 below is not the final target for them: the specification has the Runtime call a handler
@@ -89,10 +90,15 @@ Of that contract, the Controller's side of the six Runtime operations is impleme
 NATS. The Runtime, its local REST interface and the sidecar binary exist too
 ([`runtime.go`](../internal/runtime/runtime.go), [`local.go`](../internal/runtime/local.go),
 [`cmd/runtime`](../cmd/runtime/main.go)) and are tested the same way, including a worker
-that is a shell loop with `curl`, a sidecar cut off from NATS, and a restart with a
-result in hand. No Controller binary mounts the listener yet, so no deployment can run
-a sidecar, and every worker still claims and renews over HTTP. An operator's pause of
-a pool already refuses claims on that HTTP route.
+that is a shell loop with `curl`, a sidecar cut off from NATS, a Runtime whose site
+reaches the Controller's cluster through a leaf node that is cut in the middle of a
+task, and a restart with a result in hand. The leaf node case needs the Controller's
+JetStream domain, and no binary has a setting for it: only the test sets it. Both Controller binaries answer the protocol and the Go SDK uses it. No
+deployment runs a sidecar yet, and the Python SDK and agent workers still claim over
+HTTP. An operator pauses, drains, disables and lists Runtimes through
+`POST .../registry/runtimes` on the operator listener of `cmd/control`
+([`runtimes.go`](../internal/store/runtimes.go)), and a pause of a pool refuses claims
+on the HTTP route too.
 
 | Subject | Specification | `main` | Verdict |
 |---|---|---|---|
@@ -102,13 +108,13 @@ a pool already refuses claims on that HTTP route.
 | Renew | Signed NATS RPC with sequenced pulses | Unsigned NATS RPC `renew` every 20 seconds, used by the Go SDK. It lets only the session that claimed an attempt renew it. The HTTP route `POST .../tasks/{id}/renew` still exists and no Go worker calls it | Partial. Unsigned, no pulses, and the HTTP route remains |
 | Cancellation | JetStream durable per session, `cancel_ack` RPC, `CANCEL_PENDING` until stop is proven | No cancellation message. A worker learns of it when the next renewal is refused | Missing |
 | Progress | Core NATS hint | None | Missing |
-| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | Stored per pool and per Runtime instance with a generation counter, and enforced at claim and renewal on the Controller's side. `register`, `sync`, `observe` and `drain` are answered by both Controller binaries and used by the Go SDK. No operator route sets the desired state yet | Partial. Only tests set it |
+| Desired state | Core NATS generation hint plus `sync` and `observe` RPC | Stored per pool and per Runtime instance with a generation counter, and enforced at claim and renewal on the Controller's side. `register`, `sync`, `observe` and `drain` are answered by both Controller binaries and used by the Go SDK. An operator sets it through `POST .../registry/runtimes` on the operator listener of `cmd/control`. The lab server has no such route | Partial. Unsigned |
 | Register, advertise, drain | Signed NATS RPC, 15-second advertisement, 45-second expiry | Unsigned `register`, `observe` every 15 seconds and `drain`. A session that is silent for 45 seconds claims nothing. A worker is identified by its broker identity | Partial |
 | Release, stage, complete, begin, effect_status, artifact_access | Signed NATS RPC | Not compared in detail. No NATS RPC exists for them | Diverges or missing |
 | Adapter call journal | `call_read`, `call_update` | None | Missing. Only the message format is in `internal/native` |
 | Agent workers | Same Runtime boundary | HTTP `POST .../agent/claim` and `.../agent/complete`. The server pulls JetStream on the worker's behalf ([`agents.go`](../internal/transport/agents.go), [`tessora.py`](../sdk/python/tessora.py)) | Diverges |
 | Broker identity | Per-identity subject ACLs and private reply subjects | Not compared | Not compared |
-| Large bytes | Authenticated data-plane HTTP is allowed | HTTP `GET .../tasks/{id}/inputs/{port}` ([`dataflow.go`](../sdk/go/dataflow.go)) | Allowed in principle. Ticket rules not compared |
+| Large bytes | Authenticated data-plane HTTP is allowed | The Runtime operation `input` over NATS, in pieces of 256 KiB, for an object of at most 1 MiB ([`dataflow.go`](../internal/store/dataflow.go), [contract](../design/runtime-contract.md#operations)). A sidecar's worker reads `GET /v1/tasks/{id}/inputs/{port}` on loopback. The control API has no read route. Only the lab server has flow objects | Stricter than the specification allows. No data plane and no tickets. An object over 1 MiB has no path |
 | Local handler | Runtime calls the application over a private UDS with HTTP or gRPC | Handlers are Go functions in the worker process | Diverges. Isolated only in [`sdk/go/native`](../sdk/go/native) |
 
 Of the 16 operations in
@@ -150,8 +156,8 @@ from. Moving `main` to NATS means building the server side against the live stor
 | Subject | `main` | Verdict |
 |---|---|---|
 | Kubernetes composition | `cmd/control` takes its tenant, namespace, worker pools and signed Domain Pack from deployment configuration ([`config.go`](../cmd/control/config.go), [guide](../deploy/kubernetes/README.md)). It mounts execution, claim and renew for workloads ([`http.go`](../internal/transport/http.go)) and, for signed-in members, workflow status, basic recovery and incident review ([`operator.go`](../internal/transport/operator.go)). A Pack declares routes through one generic mechanism ([`routes.go`](../internal/domainpack/routes.go)). `cmd/control` registers no application for them, so a data-only bundle serves none. `tests/staging/deployed.py` runs this on a cluster. Changing the active Pack edition at run time, Studio, webhooks, triggers, object storage and multi-tenant dispatch exist only in the lab server `cmd/server`. This is the `wf/v1` line: incident review is its own mechanism, not the specification's incident API | Partial |
-| Runtime sidecar and standalone modes | The sidecar exists ([`cmd/runtime`](../cmd/runtime/main.go)) and passes its tests against a Controller listener that only tests start. `cmd/server` and `cmd/control` do not mount that listener, the broker grants a worker role no Runtime subjects, and the SDK still calls the control plane over HTTP | Partial |
-| Several sites ([ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md), accepted) | A cell is self-contained, so one site can run without another. There is no site identifier, no cross-site exchange, no remote call and no global status view. The workload trust domain is fixed and carries no site ([`workload.go`](../internal/workload/workload.go)). No test attaches a site's NATS as a leaf node | Missing |
+| Runtime sidecar and standalone modes | The sidecar exists ([`cmd/runtime`](../cmd/runtime/main.go)) and passes its tests against the Runtime listener that `cmd/server` and the `api` role of `cmd/control` mount. The broker grants a pool's identity its Runtime subjects, and the Go SDK embeds the same Runtime. No deployment manifest runs a sidecar yet, and its image has been built only as a binary in tests. No code names a standalone mode | Partial |
+| Several sites ([ADR 006](../design/release-gates/ADR-006-multi-site-deployment.md), accepted) | A cell is self-contained, so one site can run without another. There is no site identifier, no cross-site exchange, no remote call and no global status view. The workload trust domain is fixed and carries no site ([`workload.go`](../internal/workload/workload.go)). One test attaches a worker site's NATS without JetStream as a leaf node, which is form C. No test attaches a site with its own JetStream domain | Missing |
 | Production deployment | No record claims one | Missing |
 
 ## Why the drift happened

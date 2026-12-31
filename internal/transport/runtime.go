@@ -154,6 +154,10 @@ func (s RuntimeService) call(ctx context.Context, a runtime.Address, r runtime.R
 		if len(r.Path) != 1 || task == "" {
 			return nil, kernel.ErrInput
 		}
+	case "input":
+		if len(r.Path) != 2 || task == "" || r.Path["port"] == "" {
+			return nil, kernel.ErrInput
+		}
 	default:
 		if len(r.Path) != 0 {
 			return nil, kernel.ErrInput
@@ -227,6 +231,23 @@ func (s RuntimeService) call(ctx context.Context, a runtime.Address, r runtime.R
 		}
 		until, err := s.DB.RuntimeRenew(ctx, p, ref, r.RequestID, task, in.Attempt, in.Epoch)
 		return store.Object{"expiresAt": until}, err
+	case "input":
+		var in struct {
+			Attempt string `json:"attemptId"`
+			Epoch   int    `json:"epoch"`
+			Offset  *int   `json:"offset"`
+		}
+		if !strict(r.Body, &in) || in.Attempt == "" || in.Epoch < 1 || in.Offset == nil || *in.Offset < 0 {
+			return nil, kernel.ErrInput
+		}
+		// Every piece is a read of its own: the session, the lease, the
+		// grant and the object's digest are checked again, and it is audited.
+		data, err := s.DB.RuntimeInput(ctx, p, ref, task, in.Attempt, in.Epoch, r.Path["port"], *in.Offset)
+		if err != nil {
+			return nil, err
+		}
+		piece := data[*in.Offset:min(len(data), *in.Offset+runtime.InputPiece)]
+		return store.Object{"size": len(data), "offset": *in.Offset, "data": piece}, nil
 	case "drain":
 		var in struct {
 			Reason string `json:"reason"`

@@ -100,6 +100,11 @@ var (
 	ErrLimit = errors.New("LIMIT_EXCEEDED")
 	// ErrSpool means that the result could not be stored. Nothing was sent.
 	ErrSpool = errors.New("UNAVAILABLE")
+	// ErrNoObject answers a read of an input port that refers to no object.
+	ErrNoObject = errors.New("NO_OBJECT")
+	// ErrInput means that the object could not be read, or that what came
+	// is not the object that the task was given.
+	ErrInput = errors.New("INPUT_UNAVAILABLE")
 )
 
 // HeartbeatSilence is how long a task that has sent a heartbeat is renewed
@@ -184,6 +189,9 @@ type Runtime struct {
 
 	kick chan struct{}
 	pull chan struct{}
+
+	// ask replaces the call to the Controller in a test that has no broker.
+	ask func(ctx context.Context, op, requestID string, path map[string]string, body, out any) error
 }
 
 func New(o Options) (*Runtime, error) {
@@ -1049,6 +1057,54 @@ func (r *Runtime) Held(id string) (Held, bool) {
 	return Held{AttemptID: h.attempt, Epoch: h.epoch, Traceparent: h.trace, Tracestate: h.tracing}, true
 }
 
+// Input reads the object that an input port of a running task refers to. The
+// task's input holds only the object's descriptor. The Controller resolves
+// the port for the attempt that this session holds, so the worker names no
+// object and no storage. What is returned has the size and the digest of the
+// descriptor in the dispatch, or nothing is returned.
+func (r *Runtime) Input(ctx context.Context, id, port string) ([]byte, error) {
+	r.mu.Lock()
+	h := r.holds[id]
+	if h == nil || h.state != running {
+		r.mu.Unlock()
+		return nil, ErrTaskLost
+	}
+	meta, _ := h.d.Input[port].(map[string]any)
+	want, _ := meta["sha256"].(string)
+	length, _ := meta["size"].(float64)
+	task, attempt, epoch := h.d.TaskID, h.attempt, h.epoch
+	r.mu.Unlock()
+	size := int(length)
+	if len(want) != 64 || length != float64(size) || size < 1 || size > MaxInput {
+		return nil, ErrNoObject
+	}
+	data := make([]byte, 0, size)
+	for len(data) < size {
+		var piece struct {
+			Size int    `json:"size"`
+			Data []byte `json:"data"`
+		}
+		ask := r.ask
+		if ask == nil {
+			ask = r.client().Call
+		}
+		// A read changes nothing, so each send is a request of its own.
+		err := ask(ctx, "input", newID("i"), map[string]string{"task": task, "port": port},
+			map[string]any{"attemptId": attempt, "epoch": epoch, "offset": len(data)}, &piece)
+		if Code(err) == "STALE_LEASE" {
+			return nil, ErrTaskLost
+		}
+		if err != nil || piece.Size != size || len(piece.Data) == 0 || len(piece.Data) > InputPiece || len(data)+len(piece.Data) > size {
+			return nil, ErrInput
+		}
+		data = append(data, piece.Data...)
+	}
+	if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != want {
+		return nil, ErrInput
+	}
+	return data, nil
+}
+
 // Abandon gives up a running task without a result. The Runtime stops
 // renewing it, and the Controller dispatches it again when the lease ends.
 func (r *Runtime) Abandon(id string) {
@@ -1112,6 +1168,13 @@ func (r *Runtime) Health() Health {
 func (r *Runtime) Ready() bool {
 	h := r.Health()
 	return h.Registered && h.Broker == "connected"
+}
+
+// Serving is the readiness of a worker that embeds the Runtime. A Runtime
+// whose Controller stopped answering is registered and connected, and yet
+// gets no work, so its pod is not ready.
+func (r *Runtime) Serving() bool {
+	return r.Ready() && r.State() != "unreachable"
 }
 
 // Refused is the code of the last refused registration, or empty.

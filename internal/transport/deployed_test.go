@@ -18,7 +18,7 @@ import (
 // procurement route even when a procurement Pack is configured.
 func TestDeployedOperator(t *testing.T) {
 	l, key := incidentLab(t)
-	l.api = OperatorHandler(l.db, l.scope, nil)
+	l.api = OperatorHandler(l.db, l.scope, nil, nil)
 	_, failed := l.failedRun("failure")
 	list := obj{"action": "list"}
 	l.call("peter", reviews, list, 403)
@@ -70,10 +70,12 @@ func TestDeployedOperator(t *testing.T) {
 			t.Fatalf("the lab no longer mounts %s, so its absence proves nothing", path)
 		}
 	}
-	// Without the deployment's features there is no operator route at all.
+	// Without the deployment's features there is no recovery or review
+	// route. The route for worker Runtimes needs no feature: a cell with
+	// workers must be able to pause them.
 	plain := l.db
 	plain.WorkflowRecovery = false
-	l.api = OperatorHandler(plain, l.scope, nil)
+	l.api = OperatorHandler(plain, l.scope, nil, nil)
 	for _, path := range []string{reviews, recovery} {
 		r := httptest.NewRequest("POST", "/v1/namespaces/"+l.scope.Namespace+"/"+path, bytes.NewReader([]byte(`{"action":"list"}`)))
 		w := httptest.NewRecorder()
@@ -82,6 +84,10 @@ func TestDeployedOperator(t *testing.T) {
 			t.Fatal("operator route mounted without recovery", path)
 		}
 	}
+	if got := l.call("ops", "registry/runtimes", obj{"action": "list", "pool": "echo"}, 200); len(got["runtimes"].([]any)) != 0 {
+		t.Fatal(got)
+	}
+	l.call("peter", "registry/runtimes", obj{"action": "list", "pool": "echo"}, 403)
 }
 
 type notes struct {
@@ -111,7 +117,7 @@ func TestPackRoutes(t *testing.T) {
 	check(t, err)
 	app := &notes{}
 	l.db.Pack, l.db.Routes = declared, app
-	l.api = OperatorHandler(l.db, l.scope, nil)
+	l.api = OperatorHandler(l.db, l.scope, nil, nil)
 	base := "packs/" + declared.ID() + "/"
 	if got := l.call("ops", base+"cases/c1/note", obj{"text": "checked"}, 200); got["operation"] != "addNote" || got["id"] != "c1" {
 		t.Fatal(got)
@@ -156,7 +162,7 @@ func TestPackRoutes(t *testing.T) {
 	}
 	unbound := l.db
 	unbound.Routes = nil
-	l.api = OperatorHandler(unbound, l.scope, nil)
+	l.api = OperatorHandler(unbound, l.scope, nil, nil)
 	l.call("ops", base+"cases/c1/note", obj{"text": "nobody"}, 404)
 	if len(app.calls) != 2 {
 		t.Fatal(app.calls)

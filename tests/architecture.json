@@ -16,7 +16,7 @@
     }
   },
   "worker_http": {
-    "enforced": false,
-    "reason": "Claim and renewal use HTTP until phase 2 moves them to NATS. Set enforced to true when phase 2 ends."
+    "enforced": true,
+    "reason": "The Go SDK and the Runtime reach the Controller over NATS only: claim, renewal and the read of an input object. The check covers cmd/worker, cmd/runtime, internal/runtime and sdk/go."
   }
 }

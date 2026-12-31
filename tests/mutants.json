@@ -803,8 +803,8 @@
   "edits": [
    {
     "file": "internal/store/runtime.go",
-    "old": "\t\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, true); err != nil {",
-    "new": "\t\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, false); err != nil {"
+    "old": "\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, true); err != nil {",
+    "new": "\tif err := lockOps(ctx, tx, p, \"runtime/\"+c.Pool, false); err != nil {"
    }
   ]
  },
@@ -1071,6 +1071,179 @@
     "file": "internal/runtime/runtime.go",
     "old": "if Code(err) != \"RUNTIME_FULL\" || wait >= r.o.Tick || !sleep(ctx, nil, wait) {",
     "new": "if Code(err) != \"RUNTIME_FULL\" || true {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-route-role",
+  "breaks": "Only a workflow operator changes or lists worker Runtimes",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOperatorRuntimes",
+  "edits": [
+   {
+    "file": "internal/store/runtimes.go",
+    "old": "if scope.Pool != \"\" || p.Pool != \"\" || i.Role != \"workflow-operator\" {",
+    "new": "if scope.Pool != \"\" || p.Pool != \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-route-key-reuse",
+  "breaks": "An idempotency key of the runtimes route is bound to its first request",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOperatorRuntimes",
+  "edits": [
+   {
+    "file": "internal/store/runtimes.go",
+    "old": "\t\t\tif digest != previous {\n\t\t\t\treturn nil, ErrReused\n\t\t\t}\n\t\t\treturn result, nil",
+    "new": "\t\t\treturn result, nil"
+   }
+  ]
+ },
+ {
+  "id": "runtime-route-silent",
+  "breaks": "A silent session is listed as unknown, not with its last report",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOperatorRuntimes",
+  "edits": [
+   {
+    "file": "internal/store/runtimes.go",
+    "old": "if !fresh || v.Observed == \"\" {",
+    "new": "if v.Observed == \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-route-slots-state",
+  "breaks": "A new slot limit leaves the pool's state as it is",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestOperatorRuntimes",
+  "edits": [
+   {
+    "file": "internal/store/runtimes.go",
+    "old": "WHERE tenant=$1 AND ns=$2 AND pool=$3 AND instance=''\", p.Tenant, p.Namespace, cmd.Pool).Scan(&change.State)",
+    "new": "WHERE tenant=$1 AND ns=$2 AND pool=$3 AND instance='-'\", p.Tenant, p.Namespace, cmd.Pool).Scan(&change.State)"
+   }
+  ]
+ },
+ {
+  "id": "runtime-serving-silent-controller",
+  "breaks": "An embedded worker whose Controller does not answer is not ready",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSilentControllerNotServing",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "return r.Ready() && r.State() != \"unreachable\"",
+    "new": "return r.Ready()"
+   }
+  ]
+ },
+ {
+  "id": "runtime-input-other-session",
+  "breaks": "Only the Runtime session that claimed an attempt reads its input object",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeInput",
+  "edits": [
+   {
+    "file": "internal/store/dataflow.go",
+    "old": "if err = held(ctx, tx, p, &session, task, epoch); err != nil {",
+    "new": "if err = held(ctx, tx, p, nil, task, epoch); err != nil {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-input-closed-session",
+  "breaks": "A closed Runtime session reads no input object",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeInput",
+  "edits": [
+   {
+    "file": "internal/store/dataflow.go",
+    "old": "if err := admitRenew(ctx, tx, p, &session); err != nil {",
+    "new": "if err := admitRenew(ctx, tx, p, nil); err != nil {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-input-disabled-pool",
+  "breaks": "A disabled pool reads no input object",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeInput",
+  "edits": [
+   {
+    "file": "internal/store/dataflow.go",
+    "old": "if err := admitRenew(ctx, tx, p, &session); err != nil {",
+    "new": "if err := admitRenew(ctx, tx, p, &session); err != nil && !errors.Is(err, ErrDisabled) {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-input-grant",
+  "breaks": "An input object is read only under the attempt's current dispatch grant",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestDataflowLease",
+  "edits": [
+   {
+    "file": "internal/store/dataflow.go",
+    "old": "if err = workerGrant(ctx, tx, p, task, attempt, epoch); err != nil {",
+    "new": "if err = workerGrant(ctx, tx, p, task, attempt, epoch); err != nil && false {"
+   }
+  ]
+ },
+ {
+  "id": "runtime-input-audit-outside",
+  "breaks": "A read that starts outside the object is refused and not recorded as a read",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeInput",
+  "edits": [
+   {
+    "file": "internal/store/dataflow.go",
+    "old": "if offset < 0 || offset >= len(data) {\n\t\t\treturn kernel.ErrInput\n\t\t}\n\t\tevent := db.ID()",
+    "new": "event := db.ID()"
+   },
+   {
+    "file": "internal/transport/runtime.go",
+    "old": "piece := data[*in.Offset:min(len(data), *in.Offset+runtime.InputPiece)]",
+    "new": "if *in.Offset >= len(data) {\n\t\t\treturn nil, kernel.ErrInput\n\t\t}\n\t\tpiece := data[*in.Offset:min(len(data), *in.Offset+runtime.InputPiece)]"
+   }
+  ]
+ },
+ {
+  "id": "runtime-input-digest",
+  "breaks": "The Runtime hands over an input object only with the digest of the dispatch",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestInputIntegrity",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != want {",
+    "new": "if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != want && false {"
+   }
+  ]
+ },
+ {
+  "id": "sdk-input-digest",
+  "breaks": "The Go SDK returns an input object only with the digest that the task was given",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestDataflowIntegrity",
+  "edits": [
+   {
+    "file": "sdk/go/dataflow.go",
+    "old": "ctx.Err() != nil || fmt.Sprintf(\"%x\", sha256.Sum256(b)) != expected[port] {",
+    "new": "ctx.Err() != nil || fmt.Sprintf(\"%x\", sha256.Sum256(b)) != expected[port] && false {"
    }
   ]
  }

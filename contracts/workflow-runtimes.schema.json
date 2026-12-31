@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "manageRuntimes v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "action": {
+      "type": "string"
+    },
+    "pool": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,95}$"
+    },
+    "instance": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$"
+    },
+    "slots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 256
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "action": {
+          "const": "list"
+        }
+      },
+      "required": [
+        "action",
+        "pool"
+      ],
+      "propertyNames": {
+        "enum": [
+          "action",
+          "pool"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "pause"
+        }
+      },
+      "required": [
+        "action",
+        "pool"
+      ],
+      "propertyNames": {
+        "enum": [
+          "action",
+          "pool",
+          "instance",
+          "reason"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "resume"
+        }
+      },
+      "required": [
+        "action",
+        "pool"
+      ],
+      "propertyNames": {
+        "enum": [
+          "action",
+          "pool",
+          "instance",
+          "reason"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "disable"
+        }
+      },
+      "required": [
+        "action",
+        "pool"
+      ],
+      "propertyNames": {
+        "enum": [
+          "action",
+          "pool",
+          "instance",
+          "reason"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "drain"
+        }
+      },
+      "required": [
+        "action",
+        "pool",
+        "instance"
+      ],
+      "propertyNames": {
+        "enum": [
+          "action",
+          "pool",
+          "instance",
+          "reason"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "action": {
+          "const": "slots"
+        }
+      },
+      "required": [
+        "action",
+        "pool",
+        "slots"
+      ],
+      "propertyNames": {
+        "enum": [
+          "action",
+          "pool",
+          "slots",
+          "reason"
+        ]
+      }
+    }
+  ]
+}

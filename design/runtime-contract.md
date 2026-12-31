@@ -19,9 +19,12 @@ Implemented so far:
 - [Embedded mode](#embedded-mode) in the Go SDK ([`worker.go`](../sdk/go/worker.go)).
 - The listener in both Controller binaries: `cmd/server`, and the `api` role of
   `cmd/control`. A host answers only while it is ready.
+- The [operator route](#controlling-a-runtime) on the operator listener of
+  `cmd/control` ([`runtimes.go`](../internal/store/runtimes.go)), and the setting
+  `TESSORA_SIDECAR_ONLY_POOLS` in both Controller binaries.
 
-Not built yet: no deployment runs a sidecar, the operator route does not exist, and
-the Python SDK and the agent routes still use HTTP.
+Not built yet: no deployment runs a sidecar, and the Python SDK and the agent routes
+still use HTTP.
 
 The machine-readable form of the local interface is
 [`contracts/runtime-local.openapi.json`](../contracts/runtime-local.openapi.json). The
@@ -86,6 +89,8 @@ the 0.6.1 [Runtime wire](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-
 ### Request and reply
 
 A request is one UTF-8 JSON object of at most 64 KiB. Unknown properties are rejected.
+A reply is as small, except the reply to `input`, which carries up to 256 KiB of an
+object and is at most 384 KiB.
 
 | Field | Meaning |
 |---|---|
@@ -139,6 +144,7 @@ first disposition, and answers the same `requestId` with a different body with
 | `observe` | current | none | `sequence`, `state`, `slots`, `tasks`, `workerHeartbeatAt`, `observedAt`, `version` | `desired` |
 | `claim` | current | `task` | `dispatch` | `attemptId`, `epoch`, `expiresAt`, `deadline` |
 | `renew` | current | `task` | `attemptId`, `epoch` | `expiresAt` |
+| `input` | current | `task`, `port` | `attemptId`, `epoch`, `offset` | `size`, `offset`, `data` |
 | `drain` | current | none | `reason` | `cutoff` |
 
 `desired` is `{"state", "generation", "slots"}`. `state` is `ACTIVE`, `PAUSED`,
@@ -196,6 +202,19 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
 - **Order.** A change of desired state waits for every claim that read the earlier
   state, and a claim that arrives during the change waits for it. Once a pause is
   recorded, no claim that saw `ACTIVE` can still commit.
+- **Input objects.** A task's input holds, for a port that takes an object, only the
+  descriptor `{"id", "media", "size", "sha256"}`. `input` reads the bytes. The
+  Controller resolves `port` for the attempt that the session holds, so a request names
+  no object and no storage. `data` is base64 of at most 256 KiB that start at `offset`,
+  and `size` is the whole object, at most 1 MiB. The Runtime asks again from where the
+  last piece ended, and hands the object over only when it has the size and the SHA-256
+  of the descriptor in the dispatch. Every piece is a read of its own: the Controller
+  checks the session, the lease, the grant and the stored digest again, and records it
+  in the audit log. An `offset` outside the object gets `422` and is not recorded.
+  Another session of the same pool gets `409 STALE_LEASE`, a port that takes no object
+  `403`, and a task of another pool `404`. A paused pool still reads, as it still
+  renews. A disabled pool does not. A read changes nothing, so a repeat is a new
+  request with a new `requestId`.
 - **Malformed requests.** A request whose `requestId` cannot be read, or which is over
   the size limit, gets no answer, because the reply subject is computed from that ID.
 
@@ -246,6 +265,7 @@ Only the sidecar serves it. The worker is the client and needs no server.
 | `POST /v1/tasks/{id}/complete` | Yes | `{"output": {…}}` | `200`, or `202` |
 | `POST /v1/tasks/{id}/fail` | No | `{"retryable": false, "message": "…"}` | `200`, or `202` |
 | `POST /v1/tasks/{id}/heartbeat` | No | `{"progress": …}`, optional | `200` `{"cancelled": false}` |
+| `GET /v1/tasks/{id}/inputs/{port}` | No | | `200` with the bytes |
 | `GET /v1/health` | No | | `200` |
 | `GET /v1/metadata` | No | | `200` |
 | `POST /v1/drain` | No | | `202` |
@@ -302,6 +322,14 @@ seconds without another. The reply `{"cancelled": true, "reason": …}` tells th
 to stop. `reason` is `lease_lost` when the lease ended or the `id` is unknown, and
 `deadline` when the sidecar stopped renewing. `progress` is accepted and not kept.
 
+**`inputs`** reads the object that an input port refers to. The task's `input` has the
+descriptor of the object at that port, with its `size` and `sha256`, and not the bytes.
+The answer is `application/octet-stream`, at most 1 MiB, and is the object of that
+descriptor or an error: the sidecar has checked size and digest. `404 NO_OBJECT` means
+that the port is not an input of this task that refers to an object. `409 TASK_LOST`
+means that the sidecar does not hold the task, or the lease is gone. `503` means that
+the Controller did not answer or refused, and the worker may ask again.
+
 **Without a connection.** A sidecar that loses NATS hands out no work and reports
 `disconnected`. It keeps what it holds: `heartbeat` still answers from the sidecar's own
 clock, and `complete` stores the result and answers `202`. When the connection returns
@@ -313,6 +341,16 @@ The first send counts, and not the one whose reply arrived, because the Controll
 answers a repeated request with the lease it granted the first time. This holds for a
 claim that is repeated after the broker delivered its dispatch again. Once that time
 is over the sidecar answers `409 TASK_LOST` and stores nothing.
+
+**In another cluster.** The same holds for a Runtime whose own NATS server stays up
+while the link to the Controller's cluster is cut, which is form C of
+[ADR 006](release-gates/ADR-006-multi-site-deployment.md). The Runtime stays
+`connected`, the result waits in the spool because the stream does not acknowledge it,
+and the two outcomes above follow from the lease in the same way. This is tested with a
+site that joins the Controller's cluster as a leaf node. A leaf connection does not
+carry the plain JetStream API, so such a Runtime must ask for the streams under the
+JetStream domain of the Controller's cluster. No binary has a setting for that domain
+yet.
 
 **Repeating a call.** `complete` or `fail` with the same `id` and the same body returns
 the first answer. A different body under the same `id` gets `409 KEY_REUSED`. An `id`
@@ -354,10 +392,11 @@ An error is `{"code": "…", "message": "…"}`.
 |---|---|---|
 | 400 | `INVALID_REQUEST` | Malformed JSON or an unknown field |
 | 401 | `UNAUTHENTICATED` | Missing or wrong token |
+| 404 | `NO_OBJECT` | `inputs`: the port refers to no object |
 | 409 | `TASK_LOST` | The `id` is unknown, expired or cancelled |
 | 409 | `KEY_REUSED` | A repeated `complete` or `fail` with another body |
 | 413 | `LIMIT_EXCEEDED` | Request or result over 64 KiB |
-| 503 | `UNAVAILABLE` | The scratch volume cannot be written. Nothing was stored |
+| 503 | `UNAVAILABLE` | The scratch volume cannot be written. Nothing was stored. For `inputs`: the object could not be read |
 
 ### The smallest worker
 
@@ -418,6 +457,26 @@ at its next sync, at most 15 seconds later.
 The route is one command route on the operator listener,
 `POST /v1/namespaces/{namespace}/registry/runtimes`, for a member with the role
 `workflow-operator`, as recovery and incident review are. Every change is audited.
+The lab server does not mount it.
+
+The request is `{"action", "pool"}` with `instance`, `slots` and `reason` where the
+table allows them, and an `Idempotency-Key` header. Its schema is
+[`workflow-runtimes.schema.json`](../contracts/workflow-runtimes.schema.json). A change
+answers `{"action", "pool", "instance", "desired"}`, where `desired` is the state,
+generation and slot limit that now govern that pool or instance. A repeat with the same
+key returns the first answer and stores nothing. The same key with another request is
+`409 KEY_REUSED`. A pool that the cell does not have is `404`.
+
+- `resume` sets `ACTIVE`. It lifts a pause, a disable and the mark of a drain on the
+  row it names. A pool and each of its instances have their own row, and the stricter
+  one governs, so resuming a pool does not resume an instance that was paused by name.
+  An instance that was drained stays `DRAINING` under its name, for a later session
+  too, until it is resumed.
+- `slots` changes the pool's limit and leaves its state as it is.
+- `list` answers `{"pool", "runtimes"}` with at most 1000 open sessions. Each has
+  `instance`, `session`, `mode`, `version`, `desired`, `observed`, `inHand`,
+  `registeredAt`, `seenAt`, `drainCutoff` while it drains, and `report`, the last report
+  as the Runtime sent it. `inHand` is counted from the leases, not from the report.
 
 A pool is set to sidecar only in the deployment configuration, with the key
 `TESSORA_SIDECAR_ONLY_POOLS`. The Controller then refuses to register an embedded
@@ -440,9 +499,11 @@ keeps a result in memory until the broker has it.
 - **Names.** Tenant, namespace, pool and instance are subject tokens and must match the
   patterns under [Identity and addressing](#identity-and-addressing). A worker whose namespace has an upper-case
   letter does not start.
-- **Still over HTTP.** Reading a flow object that an input refers to
-  ([`dataflow.go`](../sdk/go/dataflow.go)) calls the control API with the attempt and
-  epoch. The last step of phase 2 decides where that read goes.
+- **Input objects.** `ReadInput` ([`dataflow.go`](../sdk/go/dataflow.go)) reads through
+  the Runtime's `input` operation. The SDK keeps the digests of the descriptors from
+  before the task's code runs and checks what it gets against them. The Go SDK makes no
+  HTTP call to the control API, and [`tests/architecture.json`](../tests/architecture.json)
+  enforces that.
 
 **Broker permissions.** A pool's identity publishes
 `ts.v1.{tenant}.{namespace}.runtime.{pool}.*.*.rpc.*` and subscribes to

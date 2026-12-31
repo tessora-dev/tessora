@@ -93,6 +93,41 @@ func (l *runtimeLab) take(rt testRuntime) *runtime.Task {
 	return task
 }
 
+// A Runtime whose Controller stopped answering stays registered and
+// connected, and is not ready as an embedded worker until one answers.
+func TestRuntimeSilentControllerNotServing(t *testing.T) {
+	l := newRuntimeLab(t)
+	nc, err := nats.Connect(l.url)
+	check(t, err)
+	t.Cleanup(nc.Close)
+	s := RuntimeService{NC: nc, DB: l.b.DB, Service: l.b.Service, Workers: l.b.Workers}
+	sub, err := s.Start(l.ctx)
+	check(t, err)
+	l.results()
+	echo := l.runtime("echo", "pod-a", l.url, nil)
+	l.active(echo)
+	if !echo.Ready() || !echo.Serving() {
+		t.Fatal("an active Runtime is not ready: ", echo.Health())
+	}
+	check(t, sub.Unsubscribe())
+	check(t, nc.Flush())
+	l.start()
+	if task, state := echo.Next(l.ctx, 20*time.Second); task != nil || state != "unreachable" {
+		t.Fatal("claim without a Controller: ", task, state)
+	}
+	if !echo.Ready() || echo.Serving() {
+		t.Fatal("ready without a Controller that answers: ", echo.Health())
+	}
+	_, err = s.Start(l.ctx)
+	check(t, err)
+	l.until("a Controller that answers", echo.Serving)
+	task := l.take(echo)
+	if _, err = echo.Complete(l.ctx, task.ID, map[string]any{"text": "hello"}); err != nil {
+		t.Fatal(err)
+	}
+	l.until("the stored result", l.count("outputs WHERE task_id=$1", task.Context.TaskID))
+}
+
 // A worker completes work through the Runtime with two calls, and the
 // Runtime keeps lease, epoch and attempt to itself.
 func TestRuntimeCompletesWork(t *testing.T) {
@@ -405,6 +440,145 @@ func TestRuntimeSurvivesDisconnect(t *testing.T) {
 	}
 }
 
+// freeAddress is a loopback address that nothing listens on yet.
+func freeAddress(t *testing.T) string {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	check(t, err)
+	addr := l.Addr().String()
+	check(t, l.Close())
+	return addr
+}
+
+// configuredNATS starts a nats-server from a configuration file, for what
+// the command line cannot say.
+func configuredNATS(t *testing.T, config string) {
+	path := filepath.Join(t.TempDir(), "nats.conf")
+	check(t, os.WriteFile(path, []byte(config), 0o600))
+	cmd := exec.Command("nats-server", "-c", path)
+	check(t, cmd.Start())
+	t.Cleanup(func() { cmd.Process.Kill(); cmd.Wait() })
+}
+
+// A worker in another cluster. Its site runs a NATS server of its own, which
+// joins the Controller's cluster as a leaf node, and the link between the
+// two clusters is cut in the middle of a task. The worker's own connection
+// never drops, so nothing but the silence of the Controller tells the
+// Runtime. This is form C of ADR 006.
+//
+// A leaf connection does not carry the plain JetStream API, so the
+// Controller's cluster names its JetStream domain and the worker's Runtime
+// asks for the streams by that name. No binary has a setting for the domain
+// yet: the test builds the Runtime's JetStream handle itself.
+func TestRuntimeInAnotherCluster(t *testing.T) {
+	if os.Getenv("TESSORA_TEST_DATABASE") == "" {
+		t.Skip("requires ephemeral PostgreSQL and nats-server")
+	}
+	home, leaf, site := freeAddress(t), freeAddress(t), freeAddress(t)
+	configuredNATS(t, "listen: \""+home+"\"\njetstream { store_dir: \""+t.TempDir()+"\", domain: home }\nleafnodes { listen: \""+leaf+"\" }\n")
+	between := newLink(t, "nats://"+leaf)
+	// The site's server has no JetStream: streams and consumers stay with
+	// the Controller's cluster, and the site reaches them through the leaf.
+	// It uses no address but the configured one, so a cut stays a cut.
+	configuredNATS(t, "listen: \""+site+"\"\nleafnodes { remotes: [ { url: \""+between.url()+"\", ignore_discovered_servers: true } ] }\n")
+	l := newRuntimeLabAt(t, "nats://"+home)
+	b := l.b
+	l.service()
+	l.results()
+	remote := func(o *runtime.Options) {
+		o.Deliver = 300 * time.Millisecond
+		js, err := jetstream.NewWithDomain(o.NC, "home")
+		check(t, err)
+		o.JS = js
+	}
+	length, echo := l.runtime("length", "site-b", "nats://"+site, remote), l.runtime("echo", "site-a", l.url, nil)
+	l.active(length, echo)
+	// A second connection in the worker's site tells when the clusters
+	// can reach each other.
+	probe, err := nats.Connect("nats://"+site, nats.MaxReconnects(-1), nats.ReconnectWait(100*time.Millisecond))
+	check(t, err)
+	t.Cleanup(probe.Close)
+	far, err := jetstream.NewWithDomain(probe, "home")
+	check(t, err)
+	reaches := func() bool {
+		c, done := context.WithTimeout(l.ctx, 500*time.Millisecond)
+		defer done()
+		_, err := far.Stream(c, "WORK")
+		return err == nil
+	}
+	l.until("the site to reach the streams", reaches)
+
+	// Within the lease. The result waits in the spool and arrives once.
+	run := l.start()
+	task := l.take(length)
+	between.cut()
+	l.until("the cut between the clusters", func() bool { return !reaches() })
+	if h := length.Health(); !h.Live || h.Broker != "connected" || !h.Registered {
+		t.Fatal("the worker's own connection dropped: ", h)
+	}
+	// The worker finishes while its site is cut off, and may go on.
+	if cancelled, _ := length.Heartbeat(task.ID); cancelled {
+		t.Fatal("cancelled while the lease was valid")
+	}
+	delivered, err := length.Complete(l.ctx, task.ID, map[string]any{"length": 5})
+	if err != nil || delivered {
+		t.Fatal("complete while cut off: ", delivered, err)
+	}
+	if testSQL(t, b, "SELECT count(*) FROM wf.outputs WHERE task_id=$1", task.Context.TaskID) != 0 {
+		t.Fatal("result arrived through a cut link")
+	}
+	// The other cluster's worker is not held up by the cut.
+	other := l.take(echo)
+	if delivered, err = echo.Complete(l.ctx, other.ID, map[string]any{"text": "hello"}); err != nil || !delivered {
+		t.Fatal("the Controller's own cluster: ", delivered, err)
+	}
+	between.restore()
+	l.until("the stored result", l.count("outputs WHERE task_id=$1 AND epoch=1 AND payload->>'length'='5'", task.Context.TaskID))
+	if delivered, err = length.Complete(l.ctx, task.ID, map[string]any{"length": 5}); err != nil || !delivered {
+		t.Fatal("repeated complete after delivery: ", delivered, err)
+	}
+	l.until("the run to complete", l.count("runs WHERE id=$1 AND state='COMPLETED'", run.ID))
+	if testSQL(t, b, "SELECT count(*) FROM wf.outputs WHERE task_id=$1", task.Context.TaskID) != 1 {
+		t.Fatal("the result was stored more than once")
+	}
+
+	// Beyond the lease. The Controller gave the task to a new attempt, so
+	// the late result of the first one is dropped and the work is done again.
+	l.until("the site to reach the streams again", reaches)
+	l.active(length)
+	run = l.start()
+	task = l.take(length)
+	between.cut()
+	l.until("the second cut", func() bool { return !reaches() })
+	if delivered, err = length.Complete(l.ctx, task.ID, map[string]any{"length": 99}); err != nil || delivered {
+		t.Fatal(delivered, err)
+	}
+	l.expire(task.Context.TaskID)
+	check(t, b.DB.Expire(l.ctx, b.Service))
+	// The scheduler relays whatever is waiting, not only this dispatch.
+	for range 4 {
+		check(t, b.Relay(l.ctx, nil))
+	}
+	between.restore()
+	l.until("the site to reach the streams a third time", reaches)
+	l.active(length)
+	again := l.take(length)
+	if again.Context.TaskID != task.Context.TaskID || again.Context.Attempt != 2 || again.ID == task.ID {
+		t.Fatal("second attempt: ", again)
+	}
+	if delivered, err = length.Complete(l.ctx, again.ID, map[string]any{"length": 5}); err != nil || !delivered {
+		t.Fatal(delivered, err)
+	}
+	l.until("the second attempt's result", l.count("outputs WHERE task_id=$1 AND epoch=2 AND payload->>'length'='5'", task.Context.TaskID))
+	if testSQL(t, b, "SELECT count(*) FROM wf.outputs WHERE task_id=$1", task.Context.TaskID) != 1 {
+		t.Fatal("the late result of the first attempt was accepted")
+	}
+	other = l.take(echo)
+	if _, err = echo.Complete(l.ctx, other.ID, map[string]any{"text": "hello"}); err != nil {
+		t.Fatal(err)
+	}
+	l.until("the second run to complete", l.count("runs WHERE id=$1 AND state='COMPLETED'", run.ID))
+}
+
 // A sidecar that restarts keeps the results it had stored. They are sent by
 // the new process and accepted while the attempt's lease is valid.
 func TestRuntimeRestartKeepsResults(t *testing.T) {
@@ -483,7 +657,7 @@ func TestRuntimeLocalInterface(t *testing.T) {
 		}
 		return res, out
 	}
-	for _, path := range []string{"POST /v1/tasks/next", "POST /v1/tasks/x/complete", "POST /v1/tasks/x/fail", "POST /v1/tasks/x/heartbeat", "GET /v1/health", "GET /v1/metadata", "POST /v1/drain"} {
+	for _, path := range []string{"POST /v1/tasks/next", "POST /v1/tasks/x/complete", "POST /v1/tasks/x/fail", "POST /v1/tasks/x/heartbeat", "GET /v1/tasks/x/inputs/file", "GET /v1/health", "GET /v1/metadata", "POST /v1/drain"} {
 		method, path, _ := strings.Cut(path, " ")
 		for _, bearer := range []string{"", "wrong", token + "x"} {
 			if res, out := call(method, path, bearer, ""); res.StatusCode != 401 || out["code"] != "UNAUTHENTICATED" {

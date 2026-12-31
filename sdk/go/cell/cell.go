@@ -75,8 +75,8 @@ func Serve(parent context.Context, bind func(sdk.Worker) (sdk.Worker, error)) er
 	if err != nil {
 		return err
 	}
-	// Ready once the Runtime is registered with the Controller over NATS.
-	// Nothing here calls the Controller over HTTP.
+	// Ready while the Runtime is registered with a Controller that answers
+	// over NATS. Nothing here calls the Controller over HTTP.
 	ready := func(c context.Context) bool {
 		if !nc.IsConnected() {
 			return false
@@ -84,7 +84,7 @@ func Serve(parent context.Context, bind func(sdk.Worker) (sdk.Worker, error)) er
 		if _, e := js.Consumer(c, "WORK", "work-"+scope.Tenant+"-"+pool); e != nil {
 			return false
 		}
-		return rt.Ready()
+		return rt.Serving()
 	}
 	failed := make(chan error, 3)
 	go func() { failed <- workload.Probes(ctx, cfg, ready) }()

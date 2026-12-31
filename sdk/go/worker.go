@@ -282,7 +282,7 @@ func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task
 	done := make(chan execution, 1)
 	go func() {
 		if w.execute != nil {
-			w.invoke(w.inputContext(work, t.Context.TaskID, t.Input, held), t.Input, done)
+			w.invoke(inputContext(work, t.Input, func(c context.Context, port string) ([]byte, error) { return rt.Input(c, t.ID, port) }), t.Input, done)
 			return
 		}
 		text := t.Input["text"].(string)

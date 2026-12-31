@@ -422,36 +422,42 @@ func (db Store) SetRuntime(ctx context.Context, p Principal, key string, c Runti
 		return d, kernel.ErrInput
 	}
 	return command(ctx, db, p, "runtime.set", c.Pool, key, c, func(tx pgx.Tx) (Desired, error) {
-		// One writer for each pool, so that generations have no gaps.
-		if err := lockOps(ctx, tx, p, "runtime/"+c.Pool, true); err != nil {
-			return d, err
-		}
-		var generation int64
-		err := tx.QueryRow(ctx, "SELECT coalesce(max(generation),0)+1 FROM wf.runtime_change WHERE tenant=$1 AND ns=$2 AND pool=$3", p.Tenant, p.Namespace, c.Pool).Scan(&generation)
-		if err != nil {
-			return d, err
-		}
-		_, err = tx.Exec(ctx, `INSERT INTO wf.runtime_change(tenant,ns,pool,generation,instance,state,slots,actor,reason)
+		return setRuntime(ctx, tx, p, c)
+	})
+}
+
+// setRuntime writes one checked change for the operator p.
+func setRuntime(ctx context.Context, tx pgx.Tx, p Principal, c RuntimeChange) (Desired, error) {
+	var d Desired
+	// One writer for each pool, so that generations have no gaps.
+	if err := lockOps(ctx, tx, p, "runtime/"+c.Pool, true); err != nil {
+		return d, err
+	}
+	var generation int64
+	err := tx.QueryRow(ctx, "SELECT coalesce(max(generation),0)+1 FROM wf.runtime_change WHERE tenant=$1 AND ns=$2 AND pool=$3", p.Tenant, p.Namespace, c.Pool).Scan(&generation)
+	if err != nil {
+		return d, err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO wf.runtime_change(tenant,ns,pool,generation,instance,state,slots,actor,reason)
  VALUES($1,$2,$3,$4,$5,$6,nullif($7,0),$8,$9)`, p.Tenant, p.Namespace, c.Pool, generation, c.Instance, c.State, c.Slots, p.Actor, c.Reason)
-		if err != nil {
-			return d, err
-		}
-		_, err = tx.Exec(ctx, `INSERT INTO wf.runtime_desired AS d(tenant,ns,pool,instance,state,slots,generation,actor)
+	if err != nil {
+		return d, err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO wf.runtime_desired AS d(tenant,ns,pool,instance,state,slots,generation,actor)
  VALUES($1,$2,$3,$4,$5,nullif($6,0),$7,$8) ON CONFLICT(tenant,ns,pool,instance) DO UPDATE
  SET state=excluded.state,slots=coalesce(excluded.slots,d.slots),generation=excluded.generation,actor=excluded.actor,at=clock_timestamp()`,
-			p.Tenant, p.Namespace, c.Pool, c.Instance, c.State, c.Slots, generation, p.Actor)
+		p.Tenant, p.Namespace, c.Pool, c.Instance, c.State, c.Slots, generation, p.Actor)
+	if err != nil {
+		return d, err
+	}
+	if c.State == "DRAINING" {
+		_, err = tx.Exec(ctx, `UPDATE wf.runtime_session SET drain_cutoff=coalesce(drain_cutoff,clock_timestamp()+$5::interval)
+ WHERE tenant=$1 AND ns=$2 AND pool=$3 AND instance=$4 AND closed_at IS NULL`, p.Tenant, p.Namespace, c.Pool, c.Instance, DrainTime)
 		if err != nil {
 			return d, err
 		}
-		if c.State == "DRAINING" {
-			_, err = tx.Exec(ctx, `UPDATE wf.runtime_session SET drain_cutoff=coalesce(drain_cutoff,clock_timestamp()+$5::interval)
- WHERE tenant=$1 AND ns=$2 AND pool=$3 AND instance=$4 AND closed_at IS NULL`, p.Tenant, p.Namespace, c.Pool, c.Instance, DrainTime)
-			if err != nil {
-				return d, err
-			}
-		}
-		worker := p
-		worker.Pool = c.Pool
-		return desired(ctx, tx, worker, c.Instance, 0)
-	})
+	}
+	worker := p
+	worker.Pool = c.Pool
+	return desired(ctx, tx, worker, c.Instance, 0)
 }

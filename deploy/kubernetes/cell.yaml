@@ -14,6 +14,7 @@
 #   TESSORA_OIDC_CA_FILE       /oidc/ca.crt, for a private issuer
 #   TESSORA_WORKFLOW_RECOVERY  1 mounts operator status and recovery
 #   TESSORA_RECONCILIATION_KEY mounts incident review
+#   TESSORA_SIDECAR_ONLY_POOLS pools that refuse an embedded Runtime, comma separated
 apiVersion: v1
 kind: ConfigMap
 metadata: {name: cell}

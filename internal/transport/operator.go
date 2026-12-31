@@ -20,7 +20,10 @@ var basicRecovery = []string{"status", "tree", "restart", "waive"}
 // workflow status and recovery, incident review, and the routes that the
 // configured Pack declares. It mounts no route for a particular application.
 // Every request needs a member session. A workload certificate is not one.
-func OperatorHandler(db store.Store, scope store.Principal, login http.Handler) http.Handler {
+// hint is called after a change of a pool's desired Runtime state has
+// committed. It may be nil: a Runtime that gets no hint learns the state at
+// its next report.
+func OperatorHandler(db store.Store, scope store.Principal, login http.Handler, hint func(pool string, generation int64)) http.Handler {
 	mux := new(apiMux)
 	if login != nil {
 		mux.Handle("/auth/", login)
@@ -95,6 +98,22 @@ func OperatorHandler(db store.Store, scope store.Principal, login http.Handler) 
 			})
 		}
 	}
+	// Pause, drain, disable and status of worker Runtimes (ADR 005). The
+	// Controller enforces the stored state on every claim, so the route works
+	// on a worker that does not cooperate.
+	serve("POST", "registry/runtimes", func(r *http.Request, c store.Credentials, key string, body []byte) (any, error) {
+		var cmd store.RuntimeCommand
+		if !registry.Decode("manageRuntimes", body, &cmd) {
+			return nil, kernel.ErrInput
+		}
+		out, err := db.ManageRuntimes(r.Context(), scope, c, key, cmd)
+		if err == nil && hint != nil && cmd.Action != "list" {
+			if generation := runtimeGeneration(out); generation > 0 {
+				hint(cmd.Pool, generation)
+			}
+		}
+		return out, err
+	})
 	for _, declared := range db.Pack.Routes() {
 		serve(declared.Method, "packs/"+db.Pack.ID()+"/"+declared.Path, func(r *http.Request, c store.Credentials, key string, body []byte) (any, error) {
 			if declared.Method == "POST" && !json.Valid(body) {
@@ -104,4 +123,21 @@ func OperatorHandler(db store.Store, scope store.Principal, login http.Handler) 
 		})
 	}
 	return mux
+}
+
+// runtimeGeneration reads the generation from the answer to a change, which
+// is the stored receipt when the request was a repeat.
+func runtimeGeneration(out any) int64 {
+	raw, ok := out.(json.RawMessage)
+	if !ok {
+		var err error
+		if raw, err = json.Marshal(out); err != nil {
+			return 0
+		}
+	}
+	var answer struct{ Desired store.Desired }
+	if json.Unmarshal(raw, &answer) != nil {
+		return 0
+	}
+	return answer.Desired.Generation
 }
