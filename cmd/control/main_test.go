@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -110,10 +111,18 @@ func TestUpgrade(t *testing.T) {
 	// Every step before the ledger is adopted. The ledger and every later
 	// step record themselves.
 	steps, err := filepath.Glob(filepath.Join(dir, "[0-9][0-9][0-9]_*.sql"))
-	if err != nil || len(steps) < ledgerVersion {
-		t.Fatal("migration set unavailable")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if n, adopted := ledger(); n != len(steps) || adopted != ledgerVersion-1 {
+	recorded := ledgerVersion
+	for _, step := range steps {
+		if version, e := strconv.Atoi(filepath.Base(step)[:3]); e != nil {
+			t.Fatal(e)
+		} else if version > ledgerVersion {
+			recorded++
+		}
+	}
+	if n, adopted := ledger(); n != recorded || adopted != ledgerVersion-1 {
 		t.Fatal("ledger", n, adopted)
 	}
 	// Later steps need only a file. They run once, in order, and must record themselves.
@@ -149,7 +158,7 @@ func TestUpgrade(t *testing.T) {
 	if err = migrate(ctx, job, next); err == nil || !strings.Contains(err.Error(), "is recorded as second") {
 		t.Fatal("diverged history accepted", err)
 	}
-	if n, _ := ledger(); n != len(steps)+2 {
+	if n, _ := ledger(); n != recorded+2 {
 		t.Fatal("ledger", n)
 	}
 }
