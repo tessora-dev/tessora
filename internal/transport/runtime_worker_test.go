@@ -93,6 +93,41 @@ func (l *runtimeLab) take(rt testRuntime) *runtime.Task {
 	return task
 }
 
+// A Runtime whose Controller stopped answering stays registered and
+// connected, and is not ready as an embedded worker until one answers.
+func TestRuntimeSilentControllerNotServing(t *testing.T) {
+	l := newRuntimeLab(t)
+	nc, err := nats.Connect(l.url)
+	check(t, err)
+	t.Cleanup(nc.Close)
+	s := RuntimeService{NC: nc, DB: l.b.DB, Service: l.b.Service, Workers: l.b.Workers}
+	sub, err := s.Start(l.ctx)
+	check(t, err)
+	l.results()
+	echo := l.runtime("echo", "pod-a", l.url, nil)
+	l.active(echo)
+	if !echo.Ready() || !echo.Serving() {
+		t.Fatal("an active Runtime is not ready: ", echo.Health())
+	}
+	check(t, sub.Unsubscribe())
+	check(t, nc.Flush())
+	l.start()
+	if task, state := echo.Next(l.ctx, 20*time.Second); task != nil || state != "unreachable" {
+		t.Fatal("claim without a Controller: ", task, state)
+	}
+	if !echo.Ready() || echo.Serving() {
+		t.Fatal("ready without a Controller that answers: ", echo.Health())
+	}
+	_, err = s.Start(l.ctx)
+	check(t, err)
+	l.until("a Controller that answers", echo.Serving)
+	task := l.take(echo)
+	if _, err = echo.Complete(l.ctx, task.ID, map[string]any{"text": "hello"}); err != nil {
+		t.Fatal(err)
+	}
+	l.until("the stored result", l.count("outputs WHERE task_id=$1", task.Context.TaskID))
+}
+
 // A worker completes work through the Runtime with two calls, and the
 // Runtime keeps lease, epoch and attempt to itself.
 func TestRuntimeCompletesWork(t *testing.T) {

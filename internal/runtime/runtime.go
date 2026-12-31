@@ -1114,6 +1114,13 @@ func (r *Runtime) Ready() bool {
 	return h.Registered && h.Broker == "connected"
 }
 
+// Serving is the readiness of a worker that embeds the Runtime. A Runtime
+// whose Controller stopped answering is registered and connected, and yet
+// gets no work, so its pod is not ready.
+func (r *Runtime) Serving() bool {
+	return r.Ready() && r.State() != "unreachable"
+}
+
 // Refused is the code of the last refused registration, or empty.
 func (r *Runtime) Refused() string {
 	r.mu.Lock()

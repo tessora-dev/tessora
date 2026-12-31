@@ -1129,5 +1129,19 @@
     "new": "WHERE tenant=$1 AND ns=$2 AND pool=$3 AND instance='-'\", p.Tenant, p.Namespace, cmd.Pool).Scan(&change.State)"
    }
   ]
+ },
+ {
+  "id": "runtime-serving-silent-controller",
+  "breaks": "An embedded worker whose Controller does not answer is not ready",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRuntimeSilentControllerNotServing",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "return r.Ready() && r.State() != \"unreachable\"",
+    "new": "return r.Ready()"
+   }
+  ]
  }
 ]
