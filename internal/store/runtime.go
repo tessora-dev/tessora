@@ -21,9 +21,12 @@ var (
 	// ErrPaused refuses a claim while the pool or the instance is not ACTIVE,
 	// or while the session drains. Work in hand may still be renewed.
 	ErrPaused = errors.New("RUNTIME_PAUSED")
-	// ErrSession means the session is unknown, closed, replaced, disabled or
-	// past its drain cutoff. The Runtime registers again.
+	// ErrSession means the session is unknown, closed, replaced or past its
+	// drain cutoff. The Runtime registers again.
 	ErrSession = errors.New("SESSION_CLOSED")
+	// ErrDisabled refuses claims and renewals of a disabled pool or instance.
+	// Registering again does not help. The Runtime keeps reporting and waits.
+	ErrDisabled = errors.New("RUNTIME_DISABLED")
 	// ErrUnobserved refuses a claim from a session that has been silent for
 	// longer than RuntimeSilence. The Runtime syncs and tries again.
 	ErrUnobserved = errors.New("RUNTIME_UNOBSERVED")
@@ -157,7 +160,9 @@ func session(ctx context.Context, tx pgx.Tx, p Principal, s RuntimeRef, lock str
 func admitClaim(ctx context.Context, tx pgx.Tx, p Principal, s *RuntimeRef) error {
 	if s == nil {
 		d, err := desired(ctx, tx, p, "", 0)
-		if err == nil && d.State != "ACTIVE" {
+		if err == nil && d.State == "DISABLED" {
+			err = ErrDisabled
+		} else if err == nil && d.State != "ACTIVE" {
 			err = ErrPaused
 		}
 		return err
@@ -171,7 +176,7 @@ func admitClaim(ctx context.Context, tx pgx.Tx, p Principal, s *RuntimeRef) erro
 		return err
 	}
 	if d.State == "DISABLED" {
-		return ErrSession
+		return ErrDisabled
 	}
 	if d.State != "ACTIVE" || row.draining {
 		return ErrPaused
@@ -199,7 +204,9 @@ func admitClaim(ctx context.Context, tx pgx.Tx, p Principal, s *RuntimeRef) erro
 }
 
 // admitRenew lets work in hand continue while a pool is paused or a session
-// drains, and stops it once the session is closed or the pool disabled.
+// drains, and stops it once the session is closed or the pool disabled. A
+// disabled session still syncs and reports, so that it learns when the pool
+// is enabled again.
 func admitRenew(ctx context.Context, tx pgx.Tx, p Principal, s *RuntimeRef) error {
 	instance := ""
 	if s != nil {
@@ -215,7 +222,7 @@ func admitRenew(ctx context.Context, tx pgx.Tx, p Principal, s *RuntimeRef) erro
 		}
 	}
 	if d.State == "DISABLED" {
-		return ErrSession
+		return ErrDisabled
 	}
 	return nil
 }
@@ -323,9 +330,6 @@ func (db Store) observe(ctx context.Context, p Principal, s RuntimeRef, sequence
 		row, err := session(ctx, tx, p, s, "UPDATE")
 		if err != nil {
 			return err
-		}
-		if d.State == "DISABLED" {
-			return ErrSession
 		}
 		if d.Slots == 0 || row.slots < d.Slots {
 			d.Slots = row.slots

@@ -635,8 +635,8 @@
   "edits": [
    {
     "file": "internal/store/runtime.go",
-    "old": "\t\tif err == nil && d.State != \"ACTIVE\" {\n\t\t\terr = ErrPaused",
-    "new": "\t\tif err == nil && d.State == \"\" {\n\t\t\terr = ErrPaused"
+    "old": "\t\t} else if err == nil && d.State != \"ACTIVE\" {\n\t\t\terr = ErrPaused",
+    "new": "\t\t} else if err == nil && d.State == \"\" {\n\t\t\terr = ErrPaused"
    }
   ]
  },
@@ -761,8 +761,8 @@
   "edits": [
    {
     "file": "internal/store/runtime.go",
-    "old": "\tif d.State == \"DISABLED\" {\n\t\treturn ErrSession\n\t}\n\treturn nil\n}",
-    "new": "\tif d.State == \"REMOVED\" {\n\t\treturn ErrSession\n\t}\n\treturn nil\n}"
+    "old": "\tif d.State == \"DISABLED\" {\n\t\treturn ErrDisabled\n\t}\n\treturn nil\n}",
+    "new": "\tif d.State == \"REMOVED\" {\n\t\treturn ErrDisabled\n\t}\n\treturn nil\n}"
    }
   ]
  },

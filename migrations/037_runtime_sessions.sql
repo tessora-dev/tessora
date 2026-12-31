@@ -35,11 +35,12 @@ CREATE TABLE runtime_session (
 );
 CREATE UNIQUE INDEX runtime_open ON runtime_session(tenant,ns,pool,instance) WHERE closed_at IS NULL;
 -- The session that claimed an attempt. It counts a session's tasks in hand.
--- The lease itself stays in attempts and grants.
+-- The lease itself stays in attempts and grants. The row is written in the
+-- transaction that writes its attempt. It has no foreign key to attempts, so
+-- that the migration role needs no new privilege on that table.
 CREATE TABLE runtime_hold (
  tenant text, ns text, task_id text, epoch bigint, session text NOT NULL,
  PRIMARY KEY(tenant,ns,task_id,epoch),
- FOREIGN KEY(tenant,ns,task_id,epoch) REFERENCES attempts,
  FOREIGN KEY(tenant,ns,session) REFERENCES runtime_session
 );
 CREATE INDEX runtime_held ON runtime_hold(tenant,ns,session);

@@ -553,11 +553,15 @@ func TestRuntimeSessions(t *testing.T) {
 	}
 	// Disabling stops everything of the pool, work in hand included.
 	l.set(store.RuntimeChange{Pool: "length", State: "DISABLED", Reason: "test"})
-	if _, code = l.renew(a, key(), first.TaskID, lease.Attempt, lease.Epoch); code != "SESSION_CLOSED" {
+	if _, code = l.renew(a, key(), first.TaskID, lease.Attempt, lease.Epoch); code != "RUNTIME_DISABLED" {
 		t.Fatal("disabled pool renewed: ", code)
 	}
-	if code = l.call(a, "sync", key(), nil, nil, nil); code != "SESSION_CLOSED" {
-		t.Fatal("disabled pool synced: ", code)
+	if _, code = l.claim(a, key(), second.TaskID, second.DispatchID); code != "RUNTIME_DISABLED" {
+		t.Fatal("disabled pool claimed: ", code)
+	}
+	// A disabled session keeps reporting, so that it learns of the end.
+	if code = l.call(a, "sync", key(), nil, nil, &synced); code != "" || synced.Desired.State != "DISABLED" {
+		t.Fatal("disabled pool not reported: ", code, synced)
 	}
 	// Every change is on record under its own generation.
 	if testSQL(t, b, "SELECT count(*) FROM wf.runtime_change WHERE pool='length' AND actor='operator'") != 5 ||

@@ -212,7 +212,7 @@ func refused(err error) *runtime.Error {
 	case errors.Is(err, store.ErrHidden):
 		// A task of another pool, tenant or namespace reads as absent.
 		status = 404
-	case errors.Is(err, store.ErrStale), errors.Is(err, store.ErrReused), errors.Is(err, store.ErrPaused), errors.Is(err, store.ErrSession),
+	case errors.Is(err, store.ErrStale), errors.Is(err, store.ErrReused), errors.Is(err, store.ErrPaused), errors.Is(err, store.ErrSession), errors.Is(err, store.ErrDisabled),
 		errors.Is(err, store.ErrUnobserved), errors.Is(err, store.ErrFull), errors.Is(err, store.ErrSidecarOnly):
 		status = 409
 	case errors.Is(err, kernel.ErrInput), errors.Is(err, store.ErrLimit):
@@ -222,7 +222,7 @@ func refused(err error) *runtime.Error {
 		return &runtime.Error{Status: 503, Code: "UNAVAILABLE", Message: http.StatusText(503)}
 	}
 	code := err.Error()
-	for _, known := range []error{store.ErrDenied, store.ErrHidden, store.ErrStale, store.ErrReused, store.ErrPaused, store.ErrSession, store.ErrUnobserved,
+	for _, known := range []error{store.ErrDenied, store.ErrHidden, store.ErrStale, store.ErrReused, store.ErrPaused, store.ErrSession, store.ErrDisabled, store.ErrUnobserved,
 		store.ErrFull, store.ErrSidecarOnly, kernel.ErrInput, store.ErrLimit} {
 		if errors.Is(err, known) {
 			code = known.Error()

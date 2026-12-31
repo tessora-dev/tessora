@@ -113,7 +113,8 @@ first disposition, and answers the same `requestId` with a different body with
 | 409 | `RUNTIME_PAUSED` | The pool or the instance is not `ACTIVE`, or the session is draining. Claim only. Nothing was recorded, so the same `requestId` may be sent again |
 | 409 | `RUNTIME_UNOBSERVED` | The session has been silent for more than 45 seconds. Claim only. `sync`, then send the request again |
 | 409 | `RUNTIME_FULL` | The session already holds as many tasks as its `slots`. Claim only |
-| 409 | `SESSION_CLOSED` | The session is unknown, replaced, drained past its cutoff, or its pool or instance is `DISABLED`. Register again |
+| 409 | `RUNTIME_DISABLED` | The pool or the instance is `DISABLED`. Claim and renew. `sync` and `observe` still answer, so the Runtime learns when it ends |
+| 409 | `SESSION_CLOSED` | The session is unknown, replaced or drained past its cutoff. Register again |
 | 409 | `SIDECAR_ONLY` | The pool accepts sidecar sessions only. Register only |
 | 422 | `INVALID_SCHEMA` | The envelope or body is malformed |
 | 503 | `UNAVAILABLE` | Try again with the same `requestId` |
@@ -152,7 +153,7 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   that sends no heartbeat. It is `claim time + 45 seconds` until work item 12 makes the
   per-pool limit configurable.
 - **Renew.** Allowed while the session is open, also when it is `PAUSED` or `DRAINING`.
-  Refused once the session is closed or the pool or instance is `DISABLED`. Only the
+  Refused once the session is closed, or while the pool or instance is `DISABLED`. Only the
   session that claimed an attempt renews it. Another session gets `409 STALE_LEASE`.
   The attempt and epoch checks are unchanged.
 - **Drain.** The session becomes `DRAINING` with a cutoff 60 seconds later. After the
