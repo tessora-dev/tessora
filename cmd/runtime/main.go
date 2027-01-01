@@ -9,13 +9,14 @@ import (
 	"crypto/rand"
 	"errors"
 	"flag"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
@@ -72,53 +73,76 @@ func loopback(address string) bool {
 
 // tokenFile is the bearer token that the worker container reads from a
 // volume it shares with the sidecar. The sidecar creates it when it is
-// missing, and reads it again when it changes.
+// missing, replaces it when it is an empty file, and reads it at every
+// request, so a rotation is seen whatever it does to the file's size and
+// time.
 type tokenFile struct {
 	path string
-	mu   sync.Mutex
-	at   time.Time
-	size int64
-	text string
 }
 
+// maxToken is the most bytes of the file that count as a token.
+const maxToken = 4096
+
 func (t *tokenFile) create() error {
-	if _, err := os.Stat(t.path); err == nil {
+	info, err := os.Lstat(t.path)
+	missing := errors.Is(err, os.ErrNotExist)
+	if err != nil && !missing {
+		return err
+	}
+	// A file with content, a link or anything else that is not a plain file
+	// is the pod's token as someone else set it up.
+	if !missing && (!info.Mode().IsRegular() || info.Size() > 0) {
 		return nil
 	}
+	// The token is written to a file of its own beside the path and then
+	// published whole, so neither an interrupted start nor a worker that
+	// reads early sees an empty or partial token.
+	f, err := os.CreateTemp(filepath.Dir(t.path), ".tessora-token-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = f.WriteString(rand.Text() + rand.Text())
 	// The worker may run as another user. The volume is shared with it alone.
-	f, err := os.OpenFile(t.path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
-	if errors.Is(err, os.ErrExist) {
-		return nil
+	if err == nil {
+		err = f.Chmod(0644)
+	}
+	if e := f.Close(); err == nil {
+		err = e
 	}
 	if err != nil {
 		return err
 	}
-	_, err = f.WriteString(rand.Text() + rand.Text())
-	if e := f.Close(); err == nil {
-		err = e
+	if !missing {
+		return os.Rename(f.Name(), t.path)
+	}
+	// A link fails when a token appeared in the meantime. That one stays.
+	if err = os.Link(f.Name(), t.path); errors.Is(err, os.ErrExist) {
+		return nil
 	}
 	return err
 }
 
 func (t *tokenFile) token() string {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	info, err := os.Stat(t.path)
+	// Opening a pipe or a device could wait without end.
+	if info, err := os.Stat(t.path); err != nil || !info.Mode().IsRegular() {
+		return ""
+	}
+	f, err := os.Open(t.path)
 	if err != nil {
 		return ""
 	}
-	if !info.ModTime().Equal(t.at) || info.Size() != t.size {
-		data, err := os.ReadFile(t.path)
-		if err != nil || len(data) > 4096 {
-			return ""
-		}
-		t.at, t.size, t.text = info.ModTime(), info.Size(), strings.TrimSpace(string(data))
-	}
-	// A short token is a broken rotation, not a credential.
-	if len(t.text) < 16 {
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxToken+1))
+	if err != nil || len(data) > maxToken {
 		return ""
 	}
-	return t.text
+	text := strings.TrimSpace(string(data))
+	// A short token is a broken rotation, not a credential.
+	if len(text) < 16 {
+		return ""
+	}
+	return text
 }
 
 func run() error {
@@ -242,23 +266,55 @@ func run() error {
 // listeners opens the local REST listener and the probe listener.
 func listeners(listen, probes string) (local, health net.Listener, err error) {
 	network, address := "tcp", listen
-	if path, ok := strings.CutPrefix(listen, "unix:"); ok {
+	path, socket := strings.CutPrefix(listen, "unix:")
+	if socket {
 		network, address = "unix", path
-		_ = os.Remove(path)
 	} else if !loopback(address) {
 		return nil, nil, errors.New("the local listener must be a loopback address or a Unix socket")
 	}
 	if !loopback(probes) {
 		return nil, nil, errors.New("the probe listener must be a loopback address")
 	}
-	if local, err = net.Listen(network, address); err != nil {
+	// The probe listener comes first: when it cannot open, nothing at the
+	// socket path has been touched.
+	if health, err = net.Listen("tcp", probes); err != nil {
 		return nil, nil, err
 	}
-	if health, err = net.Listen("tcp", probes); err != nil {
-		_ = local.Close()
-		return nil, nil, err
+	if socket {
+		err = clearSocket(path)
+	}
+	if err == nil {
+		local, err = net.Listen(network, address)
+	}
+	if err != nil {
+		return nil, nil, errors.Join(err, health.Close())
 	}
 	return local, health, nil
+}
+
+// clearSocket removes a socket at path that refuses a connection, as one
+// that an earlier start left does. A file of another kind is not the
+// sidecar's to remove, and neither is a socket that answers or that this
+// process cannot try.
+func clearSocket(path string) error {
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if info.Mode()&os.ModeSocket == 0 {
+		return errors.New("the path of the local listener holds a file that is not a socket")
+	}
+	c, err := net.DialTimeout("unix", path, time.Second)
+	if err == nil {
+		return errors.Join(errors.New("the socket of the local listener is in use"), c.Close())
+	}
+	if !errors.Is(err, syscall.ECONNREFUSED) {
+		return err
+	}
+	return os.Remove(path)
 }
 
 // serveRelay runs the sidecar of an agent worker until a signal arrives.
