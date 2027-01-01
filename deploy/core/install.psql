@@ -38,3 +38,4 @@
 \ir ../../migrations/037_runtime_sessions.sql
 \ir ../../migrations/038_runtime_takeover.sql
 \ir ../../migrations/039_wait_reply.sql
+\ir ../../migrations/040_incident_close.sql

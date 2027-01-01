@@ -209,6 +209,21 @@ deadline, a cancellation and a second answer have one winner, and an answer at o
 the deadline loses. A `wait` on a correlation is still matched by a case, as the
 specification's durable input matching says.
 
+What an operator may do to an incident is a policy that the binary can replace
+(`IncidentPolicy` in [`module.go`](../internal/store/module.go)). The core asks it which
+role recovers a run, whether the person who started a run may recover it, and whether one
+operator may restart a failed child run, waive a compensation or close the incident as
+failed. The policy of the core alone answers yes to the three actions for the role
+`workflow-operator`, and no to recovering one's own run. The process management module
+puts its own in place: closing takes two people and a signed statement. Four rules are
+not the policy's to change. One operator cannot close in a scope that has a row in
+`wf.incident_policy`, whichever binary serves the request, and a row policy of
+`migrations/040_incident_close.sql` refuses the event there. One operator cannot close a
+run that has a proposal. One operator cannot close while a compensation is outstanding,
+which is read from the history under the run lock. And the close is a recovery command:
+it names the revision of the run and the incident, is idempotent under its key, and its
+event records the actor, the reason and the reference.
+
 **Audit and evidence.** The test is whether the system would compute wrongly or could be
 impersonated without the mechanism.
 

@@ -162,6 +162,16 @@ DO $$ BEGIN
 END $$;
 SQL
 echo "PASS migration 039 adds the answer table of a wait, written once and scoped by row"
+apply_as_migration migrations/040_incident_close.sql
+sql <<'SQL'
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT FROM wf_meta.migration WHERE version=40 AND name='incident_close' AND NOT adopted)
+ OR NOT EXISTS(SELECT FROM pg_policy WHERE polrelid='wf.history'::regclass AND polname='reviewed_close' AND NOT polpermissive AND polcmd='a')
+ OR NOT EXISTS(SELECT FROM pg_policy WHERE polrelid='wf.history'::regclass AND polname='reviewed_waiver' AND NOT polpermissive AND polcmd='a')
+ THEN RAISE EXCEPTION 'bad 040 upgrade'; END IF;
+END $$;
+SQL
+echo "PASS migration 040 keeps a close by one operator out of a scope that requires two people"
 sql <<'SQL'
 BEGIN;
 INSERT INTO wf.releases VALUES ('a','lab','new-release','new-digest','{}','{}');

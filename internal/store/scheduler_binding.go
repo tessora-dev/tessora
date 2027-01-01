@@ -73,6 +73,7 @@ func (db Store) CheckBinding(ctx context.Context, p Principal, login string) err
  AND indexrelid IN (to_regclass('wf.one_effect_send'),to_regclass('wf.one_effect_fact'),to_regclass('wf.one_effect_ticket')))=3
  AND to_regclass('wf.incident_policy') IS NOT NULL AND to_regclass('wf.reconciliation_record') IS NOT NULL
  AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.history'::regclass AND polname='reviewed_waiver' AND NOT polpermissive AND polcmd='a')
+ AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.history'::regclass AND polname='reviewed_close' AND NOT polpermissive AND polcmd='a')
  AND to_regclass('wf.sweep_retention') IS NOT NULL AND has_table_privilege('wf.sweep_retry','DELETE')
  AND EXISTS (SELECT FROM pg_policy WHERE polrelid='wf.sweep_retry'::regclass
   AND polname='obsolete_only' AND polcmd='d' AND NOT polpermissive)

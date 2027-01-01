@@ -232,3 +232,55 @@ func Document(ctx context.Context, tx pgx.Tx, p Principal, id string, version in
 func (db Store) AgentReview(ctx context.Context, tx pgx.Tx, p Principal, caseID string, version int64) (string, bool, error) {
 	return db.agentReview(ctx, tx, p, caseID, version)
 }
+
+// The actions that one operator can take on an incident.
+const (
+	IncidentRestart = "restart"
+	IncidentWaive   = "waive"
+	IncidentClose   = "close"
+)
+
+// IncidentPolicy says who recovers a run, and which actions on an incident
+// one operator may take without a second person. The core asks it before
+// each recovery command. It can only refuse. Whatever it answers, the core
+// lets one operator neither waive nor close in a scope that requires two
+// people, beside a proposal, or, for a close, while a compensation is
+// outstanding.
+type IncidentPolicy interface {
+	// Operator reports whether a member with this role recovers runs.
+	Operator(role string) bool
+	// Own reports whether the person who started a run may recover it.
+	Own() bool
+	// Alone reports whether one operator may take the action.
+	Alone(action string) bool
+}
+
+// Operators is the incident policy of the core alone. One operator restarts
+// a failed child run, waives a compensation, and closes an incident as
+// failed when no compensation is outstanding.
+type Operators struct {
+	// Role is the role that recovers runs, workflow-operator when empty.
+	Role string
+	// Initiator lets the person who started a run recover it.
+	Initiator bool
+}
+
+func (o Operators) Operator(role string) bool {
+	if o.Role == "" {
+		return role == "workflow-operator"
+	}
+	return role == o.Role
+}
+
+func (o Operators) Own() bool { return o.Initiator }
+
+func (Operators) Alone(string) bool { return true }
+
+// IncidentRules is the incident policy in force, the core's own when the
+// binary set none.
+func (db Store) IncidentRules() IncidentPolicy {
+	if db.Incidents == nil {
+		return Operators{}
+	}
+	return db.Incidents
+}

@@ -51,6 +51,7 @@ Decided by the owner on 1 January 2027, [ADR 008](design/release-gates/ADR-008-l
 - The same check lists, in `tests/architecture.json`, every file that names a table of a module it is not part of. Do not add a file or a table to that list. Remove an entry when it stops being true.
 - `internal/bpm` holds human tasks, cases, the review of an incident by two people and the review of an external write. A binary registers it with `bpm.Install`. A store without it opens no `human` node and mounts none of the module's operations. The core offers a module the exported names of `internal/store/module.go`: add to them there, and do not export a store function for one caller elsewhere.
 - A flow that must stop for an answer without BPM uses a `wait` node with `reply`. Its one entry is `ReplyWait` in `internal/store/replies.go`. Do not add a second way to answer a wait, and do not let a request name its actor or role.
+- What one operator may do to an incident is `IncidentPolicy` in `internal/store/module.go`. A policy can only refuse. Do not move into it the rules of ADR 008 section 5 that the core keeps: no close by one operator in a scope with a `wf.incident_policy` row, beside a proposal, or while the history shows a compensation outstanding.
 - `internal/ai` does not exist yet. Agent turns are still in `internal/store` (item 39).
 
 ## Engineering loop

@@ -14,6 +14,7 @@
 #   TESSORA_OIDC_CA_FILE       /oidc/ca.crt, for a private issuer
 #   TESSORA_WORKFLOW_RECOVERY  1 mounts operator status and recovery
 #   TESSORA_RECONCILIATION_KEY mounts incident review
+#   TESSORA_RECOVER_OWN_RUN    1 lets the initiator of a run recover it
 #   TESSORA_SIDECAR_ONLY_POOLS pools that refuse an embedded Runtime, comma separated
 #   TESSORA_REPLY_ROLES        outside systems that may answer a wait, comma separated
 #   TESSORA_POOL_LIMITS        lease, task time and slots of a pool, as JSON:

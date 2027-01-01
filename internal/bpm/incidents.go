@@ -37,7 +37,7 @@ func ReviewIncidents(ctx context.Context, db store.Store, scope store.Principal,
 	}
 	return db.Access(ctx, scope, c, "reviewIncidents", cmd.Run, func(tx pgx.Tx, i store.Identity) (any, error) {
 		p := i.Principal
-		if scope.Pool != "" || i.Role != "workflow-operator" {
+		if scope.Pool != "" || !rules(db).Operator(i.Role) {
 			return nil, store.ErrDenied
 		}
 		if err := db.ReviewPolicy(ctx, tx, i.Principal); err != nil {
