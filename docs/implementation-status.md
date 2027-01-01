@@ -144,14 +144,14 @@ from. Moving `main` to NATS means building the server side against the live stor
 | Retryable failure | `RESULT_PENDING` to `RETRY_WAIT`, durable timer, back to `READY`, incident on exhaustion | A worker-reported failure opens an incident at once ([`reducer.go`](../internal/kernel/reducer.go)). Only lease expiry requeues, up to three epochs ([`recovery.go`](../internal/store/recovery.go)). No `RETRY_WAIT` state | Diverges |
 | Core database | DDL 001 to 007 in one empty-store transaction, seven role groups | `design/kernel.sql` plus migrations 002 to 037 in schema `wf` | Diverges. Frozen DDL used by isolated tests only |
 | Bridge | Six routes, gates BR01 to BR06 | Not mounted | Missing. The isolated version was removed ([Phase 4 record](../design/phase4/Integrity.md)) |
-| Domain neutrality, ADR 045 | No business entities in the kernel | `internal/*` no longer imports `examples/`. `cmd/server` links `examples/procurement`. Fixture pools `echo` and `length` are named in [`leases.go`](../internal/store/leases.go) and the Go SDK | Partial |
+| Domain neutrality, ADR 045 | No business entities in the kernel | `internal/*` no longer imports `examples/`. `cmd/server` links `examples/procurement`. Fixture pools `echo` and `length` are named in [`leases.go`](../internal/store/leases.go) and the Go SDK. `internal/kernel` has no business entity, but `internal/store` holds approval, cases, purchase commands and agent turns in the same package as orchestration, and `internal/domainpack` names `procurement.purchase`. [ADR 008](../design/release-gates/ADR-008-layering.md) lists them and decides the separation. Not started | Partial |
 | Scheduling and fairness | Hierarchical weighted deficit round robin, one leader by database session lock | Weighted tenant dispatch from 0.45.0 and 0.48.0 | Not compared |
 
 ## 0.6.0 profiles
 
 | Subject | `main` | Verdict |
 |---|---|---|
-| M2 case, human and decision services | The server runs its own `wf/v1` human tasks and cases. The isolated specification version (`internal/m2`) was removed. Its capabilities are work items | Diverges |
+| M2 case, human and decision services | The server runs its own `wf/v1` human tasks and cases. The isolated specification version (`internal/m2`) was removed. Its capabilities are work items. Human tasks and cases are mounted by the lab server only. Under [ADR 008](../design/release-gates/ADR-008-layering.md) they become an optional module above the core, in the same process and not behind the Bridge | Diverges |
 | Hierarchical budgets | Two fixed levels, namespace and case ([`budget.go`](../internal/store/budget.go)) | Diverges |
 | Host preparation and lifecycle | Not in the server | Missing |
 | Typed dataflow, `dataflow-1` | The server has a separate dataflow from 0.24.0. `internal/dataflow` is not linked into it | Diverges. Isolated only |

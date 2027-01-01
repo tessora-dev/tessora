@@ -180,6 +180,14 @@ The left column is in the engine because each item must commit in the same datab
 transaction as the state transition. Otherwise a run could advance without its budget
 being charged.
 
+**Revised on 1 January 2027.** [ADR 008](../design/release-gates/ADR-008-layering.md)
+moves two rows of the left column. Strict checks on a human approval and responsibility
+assignment belong to an optional process management module, which runs inside the
+engine's transaction, so they still commit with the state transition. Budgets stay in
+the engine as metering that does not know what it meters. Agent turns and model price
+quotes are an optional AI module. The engine is the orchestration core and is the only
+part that is always installed. `main` does not have this separation yet.
+
 **Audit and evidence.** The test is whether the system would compute wrongly or could be
 impersonated without the mechanism.
 
