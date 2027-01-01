@@ -107,3 +107,23 @@ func TestTriggerServerLoop(t *testing.T) {
 		t.Fatal("disabled cursor started", n, err)
 	}
 }
+
+// An outside system that answers a wait has its own session and its own
+// credential, and shares neither with a user, a worker or another system.
+func TestReplySessions(t *testing.T) {
+	files := map[string]string{"reply-ticket-system": "one", "reply-auditor": "two", "reply-copy": "one", "reply-user": "taken", "reply-none": ""}
+	read := func(name string) string { return files[name] }
+	taken := map[string]store.Principal{"taken": {Tenant: "acme", Namespace: "lab", Actor: "lab-user"}}
+	got, err := replySessions("ticket-system,auditor", taken, read)
+	if err != nil || len(got) != 2 || got["one"].Role != "ticket-system" || got["one"].Actor != "reply-ticket-system" || got["one"].Pool != "" || !got["two"].Valid() {
+		t.Fatal(got, err)
+	}
+	if none, err := replySessions("", taken, read); err != nil || len(none) != 0 {
+		t.Fatal(none, err)
+	}
+	for _, roles := range []string{"Ticket", "ticket-system,", "ticket-system,copy", "user", "none", "ticket-system,ticket-system", "a b"} {
+		if _, err := replySessions(roles, taken, read); err == nil {
+			t.Fatal("accepted " + roles)
+		}
+	}
+}

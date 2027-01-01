@@ -20,7 +20,7 @@ PROBE = "RECOVERY046 worker_exit=86 peer_outputs=1 work_deliveries=2 result_deli
 RESTORE = [
     "PASS NOLOGIN alone leaves original session alive, preflight rejects until drain",
     "PASS revoked live writer denied with 42501, terminated login stays blocked",
-    "PASS 014-038 migration login, upgrade isolation policies, scoped reads and writes, old workload excluded, app takeover",
+    "PASS 014-039 migration login, upgrade isolation policies, scoped reads and writes, old workload excluded, app takeover",
     "PASS same image and database, Pack 1.0 to 1.1 to 1.0, stale claims denied",
     "PASS sealed dump, two restores, one witnessed writer, three completions, three outputs",
     "PASS post-handoff source and loser offline, histories unchanged, unique witness",

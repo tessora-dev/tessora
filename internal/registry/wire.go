@@ -52,6 +52,11 @@ var wire = sync.OnceValues(func() (map[string]*schema.Schema, error) {
 		return nil, err
 	}
 	schemas["manageRuntimes"] = runtimes
+	reply, err := contract("workflow-reply")
+	if err != nil {
+		return nil, err
+	}
+	schemas["replyWait"] = reply
 	b, err := contracts.Schemas.ReadFile("openapi.json")
 	if err != nil {
 		return nil, err

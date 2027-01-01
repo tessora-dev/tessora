@@ -92,6 +92,10 @@ func (p *Plan) ports(n Node, output bool) map[string]pack.Shape {
 			ports = p.contracts[n.ID].Outputs
 		}
 		for k, t := range ports {
+			if n.Reply != nil {
+				fields[k], _ = pack.ParsePort(t)
+				continue
+			}
 			field := pack.Shape{Type: t}
 			if t == "string" {
 				field.MinLength = 1

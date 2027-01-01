@@ -182,7 +182,9 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 			_ = runtimes.Run(ctx, ready)
 		}()
 		api := http.NewServeMux()
-		api.Handle("/", telemetry.HTTP(transport.StagingHandler(db, d.cell)))
+		// The canary's synthetic runs, and the entry by which an outside
+		// system that the deployment lists answers a wait (ADR 008).
+		api.Handle("/", telemetry.HTTP(transport.CellReplies(db, d.cell, d.replyRoles, transport.StagingHandler(db, d.cell))))
 		api.HandleFunc("GET /worker-ready", func(w http.ResponseWriter, r *http.Request) {
 			// The canary alone. A worker asks its Runtime, not this API.
 			if !d.cell.Authorize(r, "canary") {

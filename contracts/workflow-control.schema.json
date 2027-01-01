@@ -92,6 +92,46 @@
           "correlate": {
             "type": "string",
             "minLength": 1
+          },
+          "reply": {
+            "type": "object",
+            "properties": {
+              "roles": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 16,
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+                },
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 16,
+                  "uniqueItems": true
+                }
+              },
+              "output": {
+                "type": "object",
+                "maxProperties": 32,
+                "propertyNames": {
+                  "pattern": "^[a-z][A-Za-z0-9_]{0,62}$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8200
+                }
+              }
+            },
+            "required": [
+              "roles",
+              "output"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -187,8 +227,19 @@
             },
             "then": {
               "required": [
-                "correlate",
                 "deadline"
+              ],
+              "oneOf": [
+                {
+                  "required": [
+                    "correlate"
+                  ]
+                },
+                {
+                  "required": [
+                    "reply"
+                  ]
+                }
               ]
             }
           }

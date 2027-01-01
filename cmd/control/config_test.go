@@ -109,6 +109,10 @@ func TestDeploymentConfiguration(t *testing.T) {
 		"sidecar pool name":  change("TESSORA_SIDECAR_ONLY_POOLS", "echo, length"),
 		"sidecar pool empty": change("TESSORA_SIDECAR_ONLY_POOLS", "echo,"),
 		"sidecar pool twice": change("TESSORA_SIDECAR_ONLY_POOLS", "echo,echo"),
+		"reply role name":    change("TESSORA_REPLY_ROLES", "ticket-system, auditor"),
+		"reply role empty":   change("TESSORA_REPLY_ROLES", "ticket-system,"),
+		"reply role twice":   change("TESSORA_REPLY_ROLES", "auditor,auditor"),
+		"reply role case":    change("TESSORA_REPLY_ROLES", "Auditor"),
 		"limits not json":    change("TESSORA_POOL_LIMITS", "echo=120"),
 		"limits unknown":     change("TESSORA_POOL_LIMITS", `{"echo":{"slots":2,"lease":120}}`),
 		"limits short lease": change("TESSORA_POOL_LIMITS", `{"echo":{"leaseSeconds":5}}`),
@@ -133,6 +137,13 @@ func TestDeploymentConfiguration(t *testing.T) {
 	env["TESSORA_SIDECAR_ONLY_POOLS"] = "echo,length"
 	if d, err = load(env); err != nil || !slices.Equal(d.sidecarOnly, []string{"echo", "length"}) {
 		t.Fatal("sidecar-only pools", d.sidecarOnly, err)
+	}
+	if len(d.replyRoles) != 0 {
+		t.Fatal("a reply role without configuration", d.replyRoles)
+	}
+	env["TESSORA_REPLY_ROLES"] = "ticket-system,auditor"
+	if d, err = load(env); err != nil || !slices.Equal(d.replyRoles, []string{"ticket-system", "auditor"}) {
+		t.Fatal("reply roles", d.replyRoles, err)
 	}
 	env["TESSORA_POOL_LIMITS"] = `{"echo":{"leaseSeconds":120,"taskSeconds":600,"slots":8}}`
 	if d, err = load(env); err != nil {

@@ -34,6 +34,15 @@ func provision() {
 	get("shipment")
 	get("agent1")
 	get("agent2")
+	// One credential for each outside system that may answer a wait.
+	if roles := os.Getenv("TESSORA_REPLY_ROLES"); roles != "" {
+		for _, role := range strings.Split(roles, ",") {
+			if !replyRole.MatchString(role) {
+				log.Fatal("invalid reply role")
+			}
+			get("reply-" + role)
+		}
+	}
 	write("/objects/s3.json", fmt.Sprintf(`{"identities":[{"name":"broker","credentials":[{"accessKey":"tessora","secretKey":"%s"}],"actions":["Admin","Read","Write","List"]}]}`, get("s3")))
 	config := fmt.Sprintf(`listen: "127.0.0.1:4222"
 jetstream {store_dir: "/data"}

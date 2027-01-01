@@ -50,6 +50,7 @@ Decided by the owner on 1 January 2027, [ADR 008](design/release-gates/ADR-008-l
 - A core package does not import a module, and a module does not import the other. A command under `cmd/` composes the parts and may import both. `tests/check_architecture.py` fails otherwise.
 - The same check lists, in `tests/architecture.json`, every file that names a table of a module it is not part of. Do not add a file or a table to that list. Remove an entry when it stops being true.
 - `internal/bpm` holds human tasks, cases, the review of an incident by two people and the review of an external write. A binary registers it with `bpm.Install`. A store without it opens no `human` node and mounts none of the module's operations. The core offers a module the exported names of `internal/store/module.go`: add to them there, and do not export a store function for one caller elsewhere.
+- A flow that must stop for an answer without BPM uses a `wait` node with `reply`. Its one entry is `ReplyWait` in `internal/store/replies.go`. Do not add a second way to answer a wait, and do not let a request name its actor or role.
 - `internal/ai` does not exist yet. Agent turns are still in `internal/store` (item 39).
 
 ## Engineering loop

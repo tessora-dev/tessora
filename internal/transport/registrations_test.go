@@ -30,6 +30,9 @@ func TestRouteRegistrations(t *testing.T) {
 		// Dataflow v1 upload and fallback. The lease-bound read is an
 		// operation of the Runtime protocol.
 		"POST /v1/namespaces/{namespace}/flow-objects", "/",
+		// The answer of an outside system to a wait (ADR 008, item 36) and
+		// its fallback. One registration serves the lab and a deployed cell.
+		"POST /v1/namespaces/{namespace}/executions/{id}/replies", "/",
 		// Forwarding mounts in control, server and AccessWithAdapter. ADR
 		// 007 removed the agent mount, its fallback and the agent loop.
 		"/", "/", "/", "/", "/auth/", "/auth/",

@@ -37,7 +37,13 @@ type deployment struct {
 	// poolLimits holds the pools whose lease, task time or slots depart
 	// from the defaults.
 	poolLimits map[string]store.PoolLimits
+	// replyRoles names the outside systems that may answer a wait. Each
+	// proves itself with a certificate of the cell whose role is reply-
+	// followed by the name. With none, the reply entry is not mounted.
+	replyRoles []string
 }
+
+var replyRole = regexp.MustCompile("^[a-z][a-z0-9_-]{0,62}$")
 
 var poolName = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,95}$")
 
@@ -103,6 +109,16 @@ func configure(getenv func(string) string, now time.Time) (deployment, error) {
 				return deployment{}, errConfiguration
 			}
 			d.sidecarOnly = append(d.sidecarOnly, name)
+		}
+	}
+	if raw := getenv("TESSORA_REPLY_ROLES"); raw != "" {
+		// A name that cannot be a role would leave out a system that the
+		// operator meant to admit, or admit one under another name.
+		for _, name := range strings.Split(raw, ",") {
+			if !replyRole.MatchString(name) || slices.Contains(d.replyRoles, name) {
+				return deployment{}, errConfiguration
+			}
+			d.replyRoles = append(d.replyRoles, name)
 		}
 	}
 	// Every role reads the same limits. A role that read a shorter lease
