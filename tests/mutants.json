@@ -213,7 +213,7 @@
  },
  {
   "id": "history-tamper",
-  "breaks": "A changed history is found before the next write",
+  "breaks": "A changed history is found before the next write, by the check of a live run's head under the run lock or by the check of the chain at the append",
   "lane": "lab",
   "packages": "./internal/transport",
   "tests": "TestLiveInvalidation",
@@ -222,6 +222,11 @@
     "file": "internal/store/persist.go",
     "old": "\t\tif count != image.Live.Count || proof != image.Live.Proof {",
     "new": "\t\tif false {"
+   },
+   {
+    "file": "internal/store/persist.go",
+    "old": "\t\t\tif !linked {\n\t\t\t\treturn ErrEvidence\n\t\t\t}",
+    "new": "\t\t\tif false {\n\t\t\t\treturn ErrEvidence\n\t\t\t}"
    }
   ]
  },
