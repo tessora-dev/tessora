@@ -79,6 +79,11 @@ opens an incident at once. The allowance is fixed at three claims for every task
 lost lease and a retryable failure count alike. There is no RETRY_WAIT state and no
 per-step `maxAttempts`, and a lost lease is queued again without a second wait.
 
+A lease is 60 seconds and a task that sends no heartbeat may run for 45 seconds, unless
+the deployment sets other [limits for the pool](../design/runtime-contract.md#pool-limits).
+The same setting sizes how many dispatches the broker hands out for the pool. How many
+tasks a pool runs at once is the sum of the slots of its Runtimes.
+
 ## Worker plane
 
 Decided by the owner on 30 December 2026 and recorded in [ADR 005](../design/release-gates/ADR-005-worker-runtime-modes.md).

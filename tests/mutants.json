@@ -1400,5 +1400,117 @@
     "new": "result[\"status\"] = \"failure\""
    }
   ]
+ },
+ {
+  "id": "pool-lease-on-claim",
+  "breaks": "A claim is granted for the lease that the pool sets",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "Expires: r.now.UTC().Add(db.Lease(p.Pool))",
+    "new": "Expires: r.now.UTC().Add(LeaseTime)"
+   }
+  ]
+ },
+ {
+  "id": "pool-lease-on-renew",
+  "breaks": "A renewal extends the lease by the length that the pool sets",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/actions.go",
+    "old": "p.Actor, db.Lease(p.Pool)).Scan(&until)",
+    "new": "p.Actor, LeaseTime).Scan(&until)"
+   }
+  ]
+ },
+ {
+  "id": "pool-task-time",
+  "breaks": "A claim's deadline is the task time that the pool sets",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/transport/runtime.go",
+    "old": "l.Expires.Add(s.DB.TaskTime(p.Pool) - s.DB.Lease(p.Pool))",
+    "new": "l.Expires.Add(store.TaskLimit - s.DB.Lease(p.Pool))"
+   }
+  ]
+ },
+ {
+  "id": "task-longer-than-lease",
+  "breaks": "A Runtime takes a task whose time is longer than one lease, and renews it",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "limit <= 0 || limit > MaxTaskTime",
+    "new": "limit <= 0 || limit > r.lease"
+   }
+  ]
+ },
+ {
+  "id": "pool-slots-consumer",
+  "breaks": "A pool's work consumer hands out twice the pool's slots",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/transport/broker.go",
+    "old": "MaxAckPending: WorkPending(b.DB.PoolSlots(pool))",
+    "new": "MaxAckPending: 2"
+   }
+  ]
+ },
+ {
+  "id": "worker-registers-slots",
+  "breaks": "An SDK worker registers the slots it was given",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "Version: Version, Slots: w.slots(),",
+    "new": "Version: Version, Slots: 1,"
+   }
+  ]
+ },
+ {
+  "id": "worker-slots",
+  "breaks": "An SDK worker runs as many tasks at once as it has slots",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestWorkerSlots",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "slots := make(chan struct{}, w.slots())",
+    "new": "slots := make(chan struct{}, 1)"
+   }
+  ]
+ },
+ {
+  "id": "pool-limits-strict",
+  "breaks": "A pool limit with a misspelt field stops the start",
+  "lane": "go",
+  "packages": "./internal/store",
+  "tests": "TestParsePoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/pools.go",
+    "old": "\td.DisallowUnknownFields()\n",
+    "new": ""
+   }
+  ]
  }
 ]

@@ -187,8 +187,10 @@ func (s RuntimeService) call(ctx context.Context, a runtime.Address, r runtime.R
 		if err != nil {
 			return nil, err
 		}
+		// The lease and the renewal period are the pool's, by deployment
+		// configuration. A Runtime learns them here and nowhere else.
 		return store.Object{"session": out.Session, "desired": out.Desired, "observeSeconds": 15,
-			"leaseSeconds": int(store.LeaseTime / time.Second), "renewSeconds": 20}, nil
+			"leaseSeconds": int(s.DB.Lease(p.Pool) / time.Second), "renewSeconds": int(s.DB.RenewTime(p.Pool) / time.Second)}, nil
 	case "sync":
 		var in struct{}
 		if !strict(r.Body, &in) {
@@ -227,7 +229,7 @@ func (s RuntimeService) call(ctx context.Context, a runtime.Address, r runtime.R
 		// The lease starts at the claim. A repeated request reads the same
 		// lease, so the deadline does not move.
 		return store.Object{"attemptId": l.Attempt, "epoch": l.Epoch, "expiresAt": l.Expires,
-			"deadline": l.Expires.Add(store.TaskLimit - store.LeaseTime)}, nil
+			"deadline": l.Expires.Add(s.DB.TaskTime(p.Pool) - s.DB.Lease(p.Pool))}, nil
 	case "renew":
 		var in struct {
 			Attempt string `json:"attemptId"`

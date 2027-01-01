@@ -58,7 +58,7 @@ func (db Store) claim(ctx context.Context, p Principal, session *RuntimeRef, key
 		if err = db.checkWindow(ctx, tx, p, run); err != nil {
 			return Lease{}, err
 		}
-		l := Lease{Attempt: db.ID(), Grant: db.ID(), Expires: r.now.UTC().Add(LeaseTime)}
+		l := Lease{Attempt: db.ID(), Grant: db.ID(), Expires: r.now.UTC().Add(db.Lease(p.Pool))}
 		err = tx.QueryRow(ctx, `UPDATE wf.tasks SET state='RUNNING',epoch=epoch+1,due_at=$5
  WHERE tenant=$1 AND ns=$2 AND id=$3 AND dispatch_id=$4 AND state='QUEUED' RETURNING epoch`, p.Tenant, p.Namespace, id, dispatch, l.Expires).Scan(&l.Epoch)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -67,7 +67,7 @@ func (db Store) claim(ctx context.Context, p Principal, session *RuntimeRef, key
 			}
 			// The task may be in the hands of this instance's own
 			// previous session, which a restart closed.
-			return takeover(ctx, tx, p, *session, id, dispatch)
+			return takeover(ctx, tx, p, *session, id, dispatch, db.Lease(p.Pool))
 		}
 		if err != nil {
 			return Lease{}, err

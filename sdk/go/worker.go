@@ -8,6 +8,7 @@ import (
 	"errors"
 	"example.com/tessora/sdk/go/pack"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -21,6 +22,32 @@ import (
 )
 
 type Resources struct{ CPUMillis, MemoryMiB, Slots int }
+
+// taskResources is what one task in hand reserves of a worker's Capacity.
+var taskResources = Resources{50, 32, 1}
+
+// MaxSlots is the most tasks one worker process runs at once.
+const MaxSlots = 64
+
+// SlotsFrom reads a worker's slot count from a deployment setting such as
+// TESSORA_WORKER_SLOTS. Empty means one.
+func SlotsFrom(raw string) (int, error) {
+	if raw == "" {
+		return 1, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > MaxSlots || strconv.Itoa(n) != raw {
+		return 0, errors.New("invalid worker slots")
+	}
+	return n, nil
+}
+
+// CapacityFor is the Capacity of a worker that runs slots tasks at once.
+func CapacityFor(slots int) *Capacity {
+	n := max(1, slots)
+	return &Capacity{Free: Resources{taskResources.CPUMillis * n, taskResources.MemoryMiB * n, n}}
+}
+
 type Capacity struct {
 	mu   sync.Mutex
 	Free Resources
@@ -143,7 +170,12 @@ type Worker struct {
 	// Instance names this worker's Runtime to the Controller, which can
 	// pause or drain one instance on its own. A deployed worker uses its
 	// pod name. Empty picks a random name for this run.
-	Instance             string
+	Instance string
+	// Slots is how many tasks this worker runs at once. Zero means one.
+	// Each task in hand reserves one slot of Capacity as well, so Capacity
+	// must have room for as many: CapacityFor gives one that has. An
+	// operator may hold this worker's Runtime to fewer.
+	Slots                int
 	Capacity             *Capacity
 	DropFirst, Duplicate bool
 	// Claimed is fault injection for tests. See runtime.Options.
@@ -189,7 +221,7 @@ func (w Worker) NewRuntime() (*runtime.Runtime, error) {
 		instance = "w" + strings.ToLower(rand.Text())
 	}
 	return runtime.New(runtime.Options{NC: w.JS.Conn(), JS: w.JS, Tenant: w.Tenant, Namespace: w.Namespace, Pool: w.Pool, Instance: instance,
-		Mode: "embedded", Version: Version, Slots: 1, Duplicate: w.Duplicate, Claimed: w.Claimed,
+		Mode: "embedded", Version: Version, Slots: w.slots(), Duplicate: w.Duplicate, Claimed: w.Claimed,
 		// As before the Runtime, a dispatch that this worker cannot serve is
 		// terminated and never claimed.
 		Accept: func(capability string, input map[string]any) bool {
@@ -240,9 +272,26 @@ func (w Worker) RunOn(ctx context.Context, rt *runtime.Runtime, ready func(conte
 		case <-time.After(2 * time.Second):
 		}
 	}()
+	return w.serve(ctx, done, ready, rt.Next, func(t *runtime.Task) { w.handle(context.WithoutCancel(ctx), rt, t, cap) })
+}
+
+// slots is how many tasks the worker runs at once.
+func (w Worker) slots() int { return max(1, w.Slots) }
+
+// serve pulls tasks with next and runs each with handle in one of the
+// worker's slots. One goroutine pulls, and it waits while every slot is
+// busy. The Runtime holds the same count, so it hands out no task beyond
+// it. serve returns when ctx ends or the Runtime stops, after every task in
+// hand is finished.
+func (w Worker) serve(ctx context.Context, done chan error, ready func(context.Context) bool,
+	next func(context.Context, time.Duration) (*runtime.Task, string), handle func(*runtime.Task)) error {
+	slots := make(chan struct{}, w.slots())
+	var running sync.WaitGroup
+	// The caller tells the Runtime to drain only after this.
+	defer running.Wait()
 	for ctx.Err() == nil {
 		select {
-		case err = <-done:
+		case err := <-done:
 			done <- err
 			return err
 		default:
@@ -260,22 +309,35 @@ func (w Worker) RunOn(ctx context.Context, rt *runtime.Runtime, ready func(conte
 				continue
 			}
 		}
-		release, ok := w.Capacity.Reserve(Resources{50, 32, 1})
+		select {
+		case slots <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		release, ok := w.Capacity.Reserve(taskResources)
 		if !ok {
+			<-slots
 			return errors.New("NO_CAPACITY")
 		}
-		task, state := rt.Next(ctx, time.Second)
-		if task != nil {
-			w.handle(context.WithoutCancel(ctx), rt, task, cap)
-		}
-		release()
-		if task == nil && state != "active" {
-			// Paused, draining or not connected. Next answered at once.
-			select {
-			case <-ctx.Done():
-			case <-time.After(200 * time.Millisecond):
+		task, state := next(ctx, time.Second)
+		if task == nil {
+			release()
+			<-slots
+			if state != "active" {
+				// Paused, draining or not connected. Next answered at once.
+				select {
+				case <-ctx.Done():
+				case <-time.After(200 * time.Millisecond):
+				}
 			}
+			continue
 		}
+		running.Add(1)
+		go func() {
+			defer running.Done()
+			defer func() { release(); <-slots }()
+			handle(task)
+		}()
 	}
 	return ctx.Err()
 }

@@ -107,6 +107,10 @@ var (
 	ErrInput = errors.New("INPUT_UNAVAILABLE")
 )
 
+// MaxTaskTime is the longest time that a pool may give a task that sends no
+// heartbeat. A claim that names a longer one is not a Controller's.
+const MaxTaskTime = 24 * time.Hour
+
 // HeartbeatSilence is how long a task that has sent a heartbeat is renewed
 // without another.
 const HeartbeatSilence = 15 * time.Second
@@ -942,8 +946,11 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 	// The lease is the authority from here on. A lost lease is dispatched
 	// again by the kernel, so the broker's copy is finished.
 	r.ack(ctx, msg)
+	// The task's time counts from the claim, as the lease does. It is the
+	// pool's setting and may be longer than a lease: the Runtime renews
+	// until then.
 	limit := r.lease - out.Expires.Sub(out.Deadline)
-	if out.Attempt == "" || out.Epoch < 1 || limit <= 0 || limit > r.lease {
+	if out.Attempt == "" || out.Epoch < 1 || limit <= 0 || limit > MaxTaskTime {
 		return nil, true
 	}
 	if !r.o.Now().Before(sent.Add(limit)) {

@@ -109,6 +109,11 @@ func TestDeploymentConfiguration(t *testing.T) {
 		"sidecar pool name":  change("TESSORA_SIDECAR_ONLY_POOLS", "echo, length"),
 		"sidecar pool empty": change("TESSORA_SIDECAR_ONLY_POOLS", "echo,"),
 		"sidecar pool twice": change("TESSORA_SIDECAR_ONLY_POOLS", "echo,echo"),
+		"limits not json":    change("TESSORA_POOL_LIMITS", "echo=120"),
+		"limits unknown":     change("TESSORA_POOL_LIMITS", `{"echo":{"slots":2,"lease":120}}`),
+		"limits short lease": change("TESSORA_POOL_LIMITS", `{"echo":{"leaseSeconds":5}}`),
+		"limits empty entry": change("TESSORA_POOL_LIMITS", `{"echo":{}}`),
+		"limits pool twice":  change("TESSORA_POOL_LIMITS", `{"echo":{"slots":2},"echo":{"slots":4}}`),
 	} {
 		if _, err := load(bad); err == nil {
 			t.Fatal("accepted", name)
@@ -128,6 +133,14 @@ func TestDeploymentConfiguration(t *testing.T) {
 	env["TESSORA_SIDECAR_ONLY_POOLS"] = "echo,length"
 	if d, err = load(env); err != nil || !slices.Equal(d.sidecarOnly, []string{"echo", "length"}) {
 		t.Fatal("sidecar-only pools", d.sidecarOnly, err)
+	}
+	env["TESSORA_POOL_LIMITS"] = `{"echo":{"leaseSeconds":120,"taskSeconds":600,"slots":8}}`
+	if d, err = load(env); err != nil {
+		t.Fatal("pool limits", err)
+	}
+	if db := d.store(store.Store{}); db.Lease("echo") != 2*time.Minute || db.TaskTime("echo") != 10*time.Minute || db.PoolSlots("echo") != 8 ||
+		db.Lease("length") != store.LeaseTime || db.TaskTime("length") != store.TaskLimit || db.PoolSlots("length") != 1 {
+		t.Fatal("pool limits not applied", db.PoolLimits)
 	}
 	env["TESSORA_RECONCILIATION_KEY"] = "not a key"
 	if _, err = load(env); err == nil {

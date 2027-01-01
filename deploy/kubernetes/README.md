@@ -30,6 +30,7 @@ value stops the role. Nothing has a default.
 | `TESSORA_WORKFLOW_RECOVERY` | `1` mounts the operator's status and recovery routes. Needs sign-in |
 | `TESSORA_RECONCILIATION_KEY` | The reconciliation authority's public key. Mounts incident review. Needs recovery |
 | `TESSORA_SIDECAR_ONLY_POOLS` | Pool names separated by commas, without spaces. The Controller refuses an embedded Runtime for these pools. A name that is not a pool of the cell stops the start |
+| `TESSORA_POOL_LIMITS` | A JSON object with one entry for each pool that departs from the defaults, such as `{"echo":{"leaseSeconds":120,"taskSeconds":600,"slots":8}}`. `leaseSeconds` is the length of a claim and of each renewal, 15 to 3600, default 60. `taskSeconds` is how long a task may run without a heartbeat, up to 86400, default 45. `slots` is how many tasks the pool's Runtimes are meant to hold at once, up to 512, default 1: the broker hands out at most twice as many dispatches that are not yet claimed. An unknown field, a value out of range and a name that is not a pool of the cell stop the start. Every role must read the same value, so change it with a restart of the whole cell, and upgrade the workers of a pool before its task time is raised above its lease |
 
 The Compose file of the lab accepts the same keys, so a feature can be tried there first.
 [`tests/test_compose.py`](../../tests/test_compose.py) keeps the two lists equal.

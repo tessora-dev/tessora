@@ -22,6 +22,9 @@ Implemented so far:
 - The [operator route](#controlling-a-runtime) on the operator listener of
   `cmd/control` ([`runtimes.go`](../internal/store/runtimes.go)), and the setting
   `TESSORA_SIDECAR_ONLY_POOLS` in both Controller binaries.
+- [Pool limits](#pool-limits): the lease, the task time and the slots of a pool, from
+  the setting `TESSORA_POOL_LIMITS` in both Controller binaries
+  ([`pools.go`](../internal/store/pools.go)).
 
 - The [relay for agent workers](#agent-workers) ([`agent.go`](../internal/runtime/agent.go)),
   which the Python SDK calls, as [owner decision 4](#owner-decisions) says.
@@ -143,7 +146,7 @@ first disposition, and answers the same `requestId` with a different body with
 
 | Operation | Session | `path` | Request `body` | Response `body` |
 |---|---|---|---|---|
-| `register` | `boot` | none | `mode` (`sidecar` or `embedded`), `version`, `slots` | `session`, `desired`, `observeSeconds` (15), `leaseSeconds` (60), `renewSeconds` (20) |
+| `register` | `boot` | none | `mode` (`sidecar` or `embedded`), `version`, `slots` | `session`, `desired`, `observeSeconds` (15), `leaseSeconds` (the pool's lease, 60 unless set), `renewSeconds` (a third of the lease, 20 unless set) |
 | `sync` | current | none | empty | `desired` |
 | `observe` | current | none | `sequence`, `state`, `slots`, `tasks`, `workerHeartbeatAt`, `observedAt`, `version` | `desired` |
 | `claim` | current | `task` | `dispatch` | `attemptId`, `epoch`, `expiresAt`, `deadline` |
@@ -171,12 +174,13 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   `slots`. Then the existing claim rules of the `wf/v1` line apply unchanged: the
   dispatch must be current, the task queued, the run running. The reply is the
   existing lease. `deadline` is the time at which the Runtime stops renewing a task
-  that sends no heartbeat. It is `claim time + 45 seconds` until work item 12 makes the
-  per-pool limit configurable.
+  that sends no heartbeat. It is the claim time plus the pool's task time, which is 45
+  seconds unless the deployment sets another. See [pool limits](#pool-limits). The task
+  time may be longer than one lease: the Runtime renews until the deadline.
 - **Takeover.** A Runtime instance that restarts gets a new session, and its earlier
   session is closed. When the broker delivers a dispatch again that the earlier
   session had claimed, the new session's claim is answered with that attempt: the
-  same attempt ID and epoch, and a new lease term of 60 seconds. The hold moves to the
+  same attempt ID and epoch, and a new term of the pool's lease. The hold moves to the
   new session, which renews it from then on and counts it against its slots. This
   needs the same pool and instance, a session that is closed, the same dispatch, and a
   lease that has not ended. Otherwise the claim is `409 STALE_LEASE` as before, and the
@@ -222,7 +226,8 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
 - **Malformed requests.** A request whose `requestId` cannot be read, or which is over
   the size limit, gets no answer, because the reply subject is computed from that ID.
 
-The Runtime renews every 20 seconds, reports every 15 seconds, and syncs after a
+The Runtime renews at the period that `register` returned, which is every 20 seconds
+unless the pool sets another lease. It reports every 15 seconds, and syncs after a
 reconnect and after a desired-state hint.
 
 ### What differs from 0.6.1
@@ -487,6 +492,43 @@ Differences from the specification, recorded in
 three and not a signed `maxAttempts` of the step, there is no `RETRY_WAIT` state, and
 a lost lease waits no second time.
 
+## Pool limits
+
+Work item 12. A deployment sets the limits of a pool in `TESSORA_POOL_LIMITS`, a JSON
+object with one entry for each pool that departs from the defaults:
+
+```json
+{"echo": {"leaseSeconds": 120, "taskSeconds": 600, "slots": 8}}
+```
+
+| Field | Meaning | Range | Default |
+|---|---|---|---|
+| `leaseSeconds` | The length of a claim and of each renewal. A Runtime learns it at `register` and renews at a third of it | 15 to 3600 | 60 |
+| `taskSeconds` | The task time: how long a Runtime keeps renewing a task whose worker sends no heartbeat. `deadline` in the claim reply and in `next` is the claim time plus this | 1 to 86400 | 45 |
+| `slots` | How many tasks the pool's Runtimes are meant to hold at once, all together. The pool's work consumer hands out at most twice as many dispatches that no Runtime has claimed yet | 1 to 512 | 1 |
+
+- Both Controller binaries read the setting at startup. An unknown field, a value out
+  of range, an entry that sets nothing, a pool named twice and a name that is not a
+  pool of the cell stop the start. Every role of a cell must read the same value, so a
+  change is a restart of the whole cell.
+- `slots` sizes the broker's consumer. It is not a cap that the Controller enforces on
+  the pool. What a pool runs at once is the sum of the slots of its Runtimes: the
+  `-slots` flag of a sidecar, `sdk.Worker.Slots` of an embedded worker, lowered by an
+  operator's [`slots` action](#controlling-a-runtime) where one is set. A Runtime
+  acknowledges a dispatch as soon as its claim is granted, so the consumer's limit does
+  not count tasks in hand.
+- A task whose time is over is not renewed again. Its lease ends, and the kernel
+  queues it again as a lost lease, within the [allowance](#failure-and-retry) of three
+  claims. A worker that sends heartbeats is not bound by the task time: its task is
+  renewed while the heartbeat is at most 15 seconds old.
+- A Runtime from before this setting drops a claim whose task time is longer than
+  one lease. Upgrade the workers of a pool before raising its task time above its lease.
+
+What differs from the specification is in the
+[implementation status](../docs/implementation-status.md): the specification fixes the
+lease at 60 seconds, gives each step an attempt time of 10 minutes by default, and
+bounds a worker set by a signed `slotsPerInstance` and `maxTotalConcurrency`.
+
 ## Controlling a Runtime
 
 An operator changes the desired state of a pool, or of one instance of it. The
@@ -536,8 +578,10 @@ sidecar-only pool the operator mounts those credentials into sidecar containers 
 
 The Go SDK links the Runtime. `sdk.Worker` keeps its handler interface. Claim, renew,
 registration, desired state and reports go through the Runtime over NATS, with the
-same subjects, checks and limits as the sidecar. An embedded Runtime has one slot and
-keeps a result in memory until the broker has it.
+same subjects, checks and limits as the sidecar. An embedded Runtime has as many slots
+as `sdk.Worker.Slots`, one unless set, and the worker runs that many handlers at once.
+A worker started through `sdk/go/cell`, and the lab worker, read the count from
+`TESSORA_WORKER_SLOTS`, 1 to 64. It keeps a result in memory until the broker has it.
 
 - **What the worker cannot serve.** A dispatch for another capability, or with an input
   that does not fit the capability's schema, is terminated at the broker and never

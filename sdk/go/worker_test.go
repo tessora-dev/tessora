@@ -8,6 +8,9 @@ import (
 	"runtime"
 	"sync"
 	"testing"
+	"time"
+
+	worker "example.com/tessora/internal/runtime"
 )
 
 func TestT11(t *testing.T) {
@@ -80,6 +83,80 @@ func TestPackHandlerFailure(t *testing.T) {
 		// pass on another try.
 		if result.retry != (mode == "retryable") {
 			t.Fatal(mode, " retryable: ", result.retry)
+		}
+	}
+}
+
+// Work item 12. A worker with three slots has three tasks in hand at once
+// and never a fourth, and it finishes them before it returns.
+func TestWorkerSlots(t *testing.T) {
+	const slots, tasks = 3, 7
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var mu sync.Mutex
+	handed, busy, most, finished := 0, 0, 0, 0
+	full, free := make(chan struct{}), make(chan struct{})
+	next := func(c context.Context, _ time.Duration) (*worker.Task, string) {
+		mu.Lock()
+		defer mu.Unlock()
+		if handed == tasks {
+			// The last task is out. The worker is told to stop while
+			// tasks are still in hand.
+			cancel()
+			return nil, "active"
+		}
+		handed++
+		return &worker.Task{ID: fmt.Sprint(handed)}, "active"
+	}
+	handle := func(*worker.Task) {
+		mu.Lock()
+		busy++
+		most = max(most, busy)
+		if busy == slots {
+			select {
+			case <-full:
+			default:
+				close(full)
+			}
+		}
+		mu.Unlock()
+		// No task ends before every slot was busy at once.
+		<-free
+		mu.Lock()
+		busy--
+		finished++
+		mu.Unlock()
+	}
+	w := Worker{Slots: slots, Capacity: CapacityFor(slots)}
+	done := make(chan error, 1)
+	go func() {
+		select {
+		case <-full:
+		case <-time.After(10 * time.Second):
+		}
+		close(free)
+	}()
+	if err := w.serve(ctx, done, nil, next, handle); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	if most != slots || finished != tasks || busy != 0 {
+		t.Fatalf("at most %d tasks at once and %d finished, want %d and %d", most, finished, slots, tasks)
+	}
+	if w.Capacity.Free != (Resources{taskResources.CPUMillis * slots, taskResources.MemoryMiB * slots, slots}) {
+		t.Fatal("leaked capacity", w.Capacity.Free)
+	}
+	// One slot is the default, as before.
+	if (Worker{}).slots() != 1 {
+		t.Fatal("default slots")
+	}
+	for raw, want := range map[string]int{"": 1, "1": 1, "8": 8, "64": 64} {
+		if got, err := SlotsFrom(raw); err != nil || got != want {
+			t.Fatal(raw, got, err)
+		}
+	}
+	for _, raw := range []string{"0", "-1", "65", "two", "2.0", " 2", "+2", "02"} {
+		if got, err := SlotsFrom(raw); err == nil {
+			t.Fatal("accepted", raw, got)
 		}
 	}
 }
