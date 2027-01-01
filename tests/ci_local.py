@@ -122,7 +122,7 @@ def main():
             failed.append("gate")
         rate = re.findall(r'"(?:tasksPerSecond|refusedPublications)":[0-9.]+',
                           (logs / "load.log").read_text(encoding="utf-8", errors="replace"))
-        lines.append("T35 smoke, recorded only: " + (" ".join(rate) or "no report"))
+        lines.append("T35 smoke, fails under 40 tasks/s: " + (" ".join(rate) or "no report"))
     if failed:
         lines.append(f"FAIL: {' '.join(failed)}")
     elif not args.suites:

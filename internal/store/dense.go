@@ -111,13 +111,19 @@ func (h chainHead) densePage(ctx context.Context, tx pgx.Tx, p Principal, owner 
 		}
 	} else {
 		var events []kernel.Event
-		rows, e := tx.Query(ctx, `SELECT sequence,id,event_type,payload FROM wf.history
+		// The page continues the run's hash chain from the stored proof of
+		// the event before it: work item 19.
+		rows, e := tx.Query(ctx, `SELECT sequence,id,event_type,payload,live_prefix,
+   (SELECT f.live_prefix FROM wf.history f WHERE f.tenant=$1 AND f.ns=$2 AND f.run_id=$3 AND f.sequence=$4),
+   (SELECT f.live_prefix IS NOT NULL FROM wf.history f WHERE f.tenant=$1 AND f.ns=$2 AND f.run_id=$3 AND f.sequence=1)
+   FROM wf.history
    WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence>$4 AND sequence<=$5
    ORDER BY sequence LIMIT $6`, p.Tenant, p.Namespace, v.Run, m.Seq, stop, cmd.Limit)
 		if e != nil {
 			return e
 		}
-		events, e = pgx.CollectRows(rows, readEvent)
+		var page proofPage
+		events, e = pgx.CollectRows(rows, page.read)
 		if e != nil {
 			return e
 		}

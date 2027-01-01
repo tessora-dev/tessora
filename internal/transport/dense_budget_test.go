@@ -28,7 +28,7 @@ func (p *denseProbe) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.Tra
 			p.beforeFrame()
 		}
 	}
-	if strings.Contains(q.SQL, "SELECT sequence,id,event_type,payload FROM wf.history") {
+	if strings.Contains(q.SQL, "SELECT sequence,id,event_type,payload,live_prefix,") {
 		p.ranges.Add(1)
 		return context.WithValue(ctx, rangeKey{}, true)
 	}

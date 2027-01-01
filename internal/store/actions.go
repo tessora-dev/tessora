@@ -51,10 +51,10 @@ func (db Store) renew(ctx context.Context, p Principal, session *RuntimeRef, key
 			return time.Time{}, err
 		}
 		var until time.Time
-		err = tx.QueryRow(ctx, `UPDATE wf.attempts a SET expires_at=clock_timestamp()+interval '60 seconds'
+		err = tx.QueryRow(ctx, `UPDATE wf.attempts a SET expires_at=clock_timestamp()+$7::interval
  FROM wf.tasks t WHERE (t.tenant,t.ns,t.id,t.epoch)=(a.tenant,a.ns,a.task_id,a.epoch)
  AND t.tenant=$1 AND t.ns=$2 AND t.id=$3 AND t.state='RUNNING' AND a.id=$4 AND a.epoch=$5
- AND a.worker_id=$6 AND a.disposition IS NULL AND a.expires_at>clock_timestamp() RETURNING a.expires_at`, p.Tenant, p.Namespace, id, attempt, epoch, p.Actor).Scan(&until)
+ AND a.worker_id=$6 AND a.disposition IS NULL AND a.expires_at>clock_timestamp() RETURNING a.expires_at`, p.Tenant, p.Namespace, id, attempt, epoch, p.Actor, db.Lease(p.Pool)).Scan(&until)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return time.Time{}, ErrStale
 		}

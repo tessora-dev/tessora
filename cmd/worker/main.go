@@ -50,8 +50,12 @@ func main() {
 		log.Fatal("JetStream unavailable")
 	}
 	fault := os.Getenv("M1_FAILURES") == "1"
-	w := sdk.Worker{JS: js, Pool: pool, Tenant: "acme", Namespace: "lab",
-		Capacity:  &sdk.Capacity{Free: sdk.Resources{CPUMillis: 1000, MemoryMiB: 128, Slots: 1}},
+	slots, err := sdk.SlotsFrom(os.Getenv("TESSORA_WORKER_SLOTS"))
+	if err != nil {
+		log.Fatal("invalid worker slots")
+	}
+	w := sdk.Worker{JS: js, Pool: pool, Tenant: "acme", Namespace: "lab", Slots: slots,
+		Capacity:  sdk.CapacityFor(slots),
 		DropFirst: fault && pool == "length", Duplicate: fault && pool == "echo"}
 	// The embedded Runtime pulls only while the Controller answers it.
 	if err := w.Run(ctx); err != nil && ctx.Err() == nil {

@@ -37,10 +37,11 @@ var (
 )
 
 const (
-	// LeaseTime is the fixed lease of a claim and of each renewal.
+	// LeaseTime is the lease of a claim and of each renewal in a pool that
+	// sets no other. See PoolLimits.
 	LeaseTime = time.Minute
-	// TaskLimit is how long a Runtime renews a task that sends no heartbeat.
-	// Work item 12 makes it a setting of the pool.
+	// TaskLimit is how long a Runtime renews a task that sends no heartbeat,
+	// in a pool that sets no other.
 	TaskLimit = 45 * time.Second
 	// RuntimeSilence is the age at which a session's last word no longer
 	// authorizes a claim.
@@ -262,7 +263,7 @@ func hold(ctx context.Context, tx pgx.Tx, p Principal, s *RuntimeRef, task strin
 // the attempt has one holder before and after. The dispatch, the attempt
 // and its epoch stay as they were, so the task is not counted twice. Anything
 // else is a stale claim.
-func takeover(ctx context.Context, tx pgx.Tx, p Principal, s RuntimeRef, task, dispatch string) (Lease, error) {
+func takeover(ctx context.Context, tx pgx.Tx, p Principal, s RuntimeRef, task, dispatch string, lease time.Duration) (Lease, error) {
 	var l Lease
 	err := tx.QueryRow(ctx, `UPDATE wf.attempts a SET expires_at=clock_timestamp()+$8::interval
  FROM wf.tasks t, wf.runtime_hold h, wf.runtime_session o
@@ -272,7 +273,7 @@ func takeover(ctx context.Context, tx pgx.Tx, p Principal, s RuntimeRef, task, d
  AND a.tenant=$1 AND a.ns=$2 AND a.task_id=$3 AND t.dispatch_id=$4 AND t.pool=$5 AND t.state='RUNNING'
  AND a.worker_id=$6 AND a.disposition IS NULL AND a.expires_at>clock_timestamp()
  AND o.pool=$5 AND o.instance=$7 AND o.closed_at IS NOT NULL
- RETURNING a.id,a.epoch,a.grant_id,a.expires_at`, p.Tenant, p.Namespace, task, dispatch, p.Pool, p.Actor, s.Instance, LeaseTime).Scan(&l.Attempt, &l.Epoch, &l.Grant, &l.Expires)
+ RETURNING a.id,a.epoch,a.grant_id,a.expires_at`, p.Tenant, p.Namespace, task, dispatch, p.Pool, p.Actor, s.Instance, lease).Scan(&l.Attempt, &l.Epoch, &l.Grant, &l.Expires)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Lease{}, ErrStale
 	}

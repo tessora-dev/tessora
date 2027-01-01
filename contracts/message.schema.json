@@ -117,6 +117,9 @@
         },
         "payload": {
           "type": "object"
+        },
+        "retryable": {
+          "type": "boolean"
         }
       },
       "required": [

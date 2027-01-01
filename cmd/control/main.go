@@ -131,6 +131,11 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 			return fmt.Errorf("TESSORA_SIDECAR_ONLY_POOLS names %q, which is not a pool of this cell", name)
 		}
 	}
+	for name := range d.poolLimits {
+		if _, ok := b.Workers[name]; !ok {
+			return fmt.Errorf("TESSORA_POOL_LIMITS names %q, which is not a pool of this cell", name)
+		}
+	}
 	if role == "scheduler" && db.PackCatalog != nil {
 		// A host startup operation, as on the lab server. The first start
 		// records the approved release. A later start must match it, or a

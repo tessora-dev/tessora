@@ -8,8 +8,10 @@ import (
 	"errors"
 	"example.com/tessora/sdk/go/pack"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -21,6 +23,32 @@ import (
 )
 
 type Resources struct{ CPUMillis, MemoryMiB, Slots int }
+
+// taskResources is what one task in hand reserves of a worker's Capacity.
+var taskResources = Resources{50, 32, 1}
+
+// MaxSlots is the most tasks one worker process runs at once.
+const MaxSlots = 64
+
+// SlotsFrom reads a worker's slot count from a deployment setting such as
+// TESSORA_WORKER_SLOTS. Empty means one.
+func SlotsFrom(raw string) (int, error) {
+	if raw == "" {
+		return 1, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 || n > MaxSlots || strconv.Itoa(n) != raw {
+		return 0, errors.New("invalid worker slots")
+	}
+	return n, nil
+}
+
+// CapacityFor is the Capacity of a worker that runs slots tasks at once.
+func CapacityFor(slots int) *Capacity {
+	n := max(1, slots)
+	return &Capacity{Free: Resources{taskResources.CPUMillis * n, taskResources.MemoryMiB * n, n}}
+}
+
 type Capacity struct {
 	mu   sync.Mutex
 	Free Resources
@@ -49,6 +77,25 @@ type Object = map[string]any
 type execution struct {
 	output Object
 	ok     bool
+	// retry says that the handler returned an error marked with Retryable.
+	retry bool
+}
+
+type retryable struct{ error }
+
+func (e retryable) Unwrap() error { return e.error }
+
+// Retryable marks a handler's error as one that another attempt may not
+// meet: a dependency that timed out, for example. The Controller then
+// queues the task again after a wait, while the task has attempts left. Any
+// other error, a panic and an output that does not fit the contract are
+// permanent and open an incident at once. Never mark an error retryable
+// after a write to an outside system whose outcome is not known.
+func Retryable(err error) error {
+	if err == nil {
+		return nil
+	}
+	return retryable{err}
 }
 
 // Send one outcome even on panic or Goexit. Panic values stay local.
@@ -62,7 +109,9 @@ func (w Worker) invoke(ctx context.Context, input Object, done chan<- execution)
 	}()
 	output, err := w.execute(ctx, input)
 	if err == nil && ctx.Err() == nil && output != nil {
-		result = execution{output, true}
+		result = execution{output: output, ok: true}
+	} else if err != nil && ctx.Err() == nil {
+		result.retry = errors.As(err, new(retryable))
 	}
 }
 
@@ -122,7 +171,12 @@ type Worker struct {
 	// Instance names this worker's Runtime to the Controller, which can
 	// pause or drain one instance on its own. A deployed worker uses its
 	// pod name. Empty picks a random name for this run.
-	Instance             string
+	Instance string
+	// Slots is how many tasks this worker runs at once. Zero means one.
+	// Each task in hand reserves one slot of Capacity as well, so Capacity
+	// must have room for as many: CapacityFor gives one that has. An
+	// operator may hold this worker's Runtime to fewer.
+	Slots                int
 	Capacity             *Capacity
 	DropFirst, Duplicate bool
 	// Claimed is fault injection for tests. See runtime.Options.
@@ -168,7 +222,7 @@ func (w Worker) NewRuntime() (*runtime.Runtime, error) {
 		instance = "w" + strings.ToLower(rand.Text())
 	}
 	return runtime.New(runtime.Options{NC: w.JS.Conn(), JS: w.JS, Tenant: w.Tenant, Namespace: w.Namespace, Pool: w.Pool, Instance: instance,
-		Mode: "embedded", Version: Version, Slots: 1, Duplicate: w.Duplicate, Claimed: w.Claimed,
+		Mode: "embedded", Version: Version, Slots: w.slots(), Duplicate: w.Duplicate, Claimed: w.Claimed,
 		// As before the Runtime, a dispatch that this worker cannot serve is
 		// terminated and never claimed.
 		Accept: func(capability string, input map[string]any) bool {
@@ -219,18 +273,43 @@ func (w Worker) RunOn(ctx context.Context, rt *runtime.Runtime, ready func(conte
 		case <-time.After(2 * time.Second):
 		}
 	}()
+	return w.serve(ctx, done, ready, rt.Next, func(t *runtime.Task) { w.handle(context.WithoutCancel(ctx), rt, t, cap) })
+}
+
+// slots is how many tasks the worker runs at once.
+func (w Worker) slots() int { return max(1, w.Slots) }
+
+// serve pulls tasks with next and runs each with handle in one of the
+// worker's slots. One goroutine pulls, and it waits while every slot is
+// busy. The Runtime holds the same count, so it hands out no task beyond
+// it. serve returns when ctx ends or the Runtime stops, after every task in
+// hand is finished.
+func (w Worker) serve(ctx context.Context, done chan error, ready func(context.Context) bool,
+	next func(context.Context, time.Duration) (*runtime.Task, string), handle func(*runtime.Task)) error {
+	slots := make(chan struct{}, w.slots())
+	var running sync.WaitGroup
+	// The caller tells the Runtime to drain only after this.
+	defer running.Wait()
 	for ctx.Err() == nil {
 		select {
-		case err = <-done:
+		case err := <-done:
 			done <- err
 			return err
 		default:
 		}
+		select {
+		case slots <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		// Asked once a slot is free, just before the pull: an answer from
+		// before the wait for a slot may be as old as a task.
 		if ready != nil {
 			probe, stop := context.WithTimeout(ctx, 2*time.Second)
 			ok := ready(probe)
 			stop()
 			if !ok {
+				<-slots
 				select {
 				case <-ctx.Done():
 					return ctx.Err()
@@ -239,27 +318,69 @@ func (w Worker) RunOn(ctx context.Context, rt *runtime.Runtime, ready func(conte
 				continue
 			}
 		}
-		release, ok := w.Capacity.Reserve(Resources{50, 32, 1})
+		release, ok := w.Capacity.Reserve(taskResources)
 		if !ok {
+			<-slots
 			return errors.New("NO_CAPACITY")
 		}
-		task, state := rt.Next(ctx, time.Second)
-		if task != nil {
-			w.handle(context.WithoutCancel(ctx), rt, task, cap)
-		}
-		release()
-		if task == nil && state != "active" {
-			// Paused, draining or not connected. Next answered at once.
-			select {
-			case <-ctx.Done():
-			case <-time.After(200 * time.Millisecond):
+		task, state := next(ctx, time.Second)
+		if task == nil {
+			release()
+			<-slots
+			if state != "active" {
+				// Paused, draining or not connected. Next answered at once.
+				select {
+				case <-ctx.Done():
+				case <-time.After(200 * time.Millisecond):
+				}
 			}
+			continue
 		}
+		running.Add(1)
+		go func() {
+			defer running.Done()
+			defer func() { release(); <-slots }()
+			handle(task)
+		}()
 	}
 	return ctx.Err()
 }
 
-func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task, cap registry.Capability) {
+// holdCheck is how often a worker asks its Runtime whether a task in hand is
+// still held.
+var holdCheck = time.Second
+
+// watchHold stops the work on a task, with cancel, when held says that the
+// Runtime holds the task no longer: its lease was lost, and the Controller
+// dispatches the task again. It returns when the work ends. finished is set
+// before the worker hands the result to the Runtime, which ends the hold as
+// well and is no reason to stop.
+func watchHold(work context.Context, every time.Duration, held func() bool, finished *atomic.Bool, cancel func()) {
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-work.Done():
+			return
+		case <-tick.C:
+			if !held() && !finished.Load() {
+				cancel()
+				return
+			}
+		}
+	}
+}
+
+// taskRuntime is what a worker needs of its Runtime for a task in hand.
+type taskRuntime interface {
+	Held(id string) (runtime.Held, bool)
+	Abandon(id string)
+	Input(ctx context.Context, id, port string) ([]byte, error)
+	Complete(ctx context.Context, id string, output map[string]any) (bool, error)
+	Fail(ctx context.Context, id string, retryable bool) (bool, error)
+}
+
+func (w Worker) handle(ctx context.Context, rt taskRuntime, t *runtime.Task, cap registry.Capability) {
 	held, ok := rt.Held(t.ID)
 	if !ok {
 		return
@@ -280,6 +401,11 @@ func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task
 	// The Runtime renews the lease until this deadline and no longer.
 	work, cancel := context.WithDeadline(work, t.Deadline)
 	defer cancel()
+	// A pool's task time may be far longer than a lease. The handler is
+	// stopped as soon as the Runtime no longer holds the task, and not
+	// only at the deadline.
+	var finished atomic.Bool
+	go watchHold(work, holdCheck, func() bool { _, ok := rt.Held(t.ID); return ok }, &finished, cancel)
 	done := make(chan execution, 1)
 	go func() {
 		if w.execute != nil {
@@ -288,15 +414,17 @@ func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task
 		}
 		text := t.Input["text"].(string)
 		if w.Pool == "length" {
-			done <- execution{Length(text), true}
+			done <- execution{output: Length(text), ok: true}
 		} else {
-			done <- execution{Echo(text), true}
+			done <- execution{output: Echo(text), ok: true}
 		}
 	}()
 	select {
 	case <-work.Done():
 		rt.Abandon(t.ID)
 	case result := <-done:
+		// From here on the Runtime ends the hold itself, with the result.
+		finished.Store(true)
 		if work.Err() != nil {
 			rt.Abandon(t.ID)
 			return
@@ -308,6 +436,8 @@ func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task
 				return
 			}
 		}
-		_, _ = rt.Fail(work, t.ID)
+		// Only the handler's own word makes a failure retryable. An output
+		// that does not fit the contract would not fit on another try.
+		_, _ = rt.Fail(work, t.ID, result.retry)
 	}
 }

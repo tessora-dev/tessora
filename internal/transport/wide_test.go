@@ -24,6 +24,8 @@ func TestWideHistory(t *testing.T) {
 `, obj{"text": "wide"})
 	l.seedInline(r, 1100)
 	l.exec("UPDATE wf.history SET payload=jsonb_build_object('text',repeat('a',62000)) WHERE ns=$1 AND sequence>2")
+	// The payloads changed under the proofs that seedInline stored.
+	l.rechain(r.ID)
 	l.exec(`UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Events}',(
  SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'id',id,'type',event_type,'data',payload) ORDER BY sequence)
  FROM wf.history WHERE ns=$1 AND run_id=$2)) WHERE ns=$1 AND id=$2`, r.ID)

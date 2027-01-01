@@ -34,6 +34,9 @@ type deployment struct {
 	oidcRoots      string
 	// sidecarOnly names the pools that refuse an embedded Runtime.
 	sidecarOnly []string
+	// poolLimits holds the pools whose lease, task time or slots depart
+	// from the defaults.
+	poolLimits map[string]store.PoolLimits
 }
 
 var poolName = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,95}$")
@@ -102,12 +105,19 @@ func configure(getenv func(string) string, now time.Time) (deployment, error) {
 			d.sidecarOnly = append(d.sidecarOnly, name)
 		}
 	}
+	// Every role reads the same limits. A role that read a shorter lease
+	// than its peers would renew a task for less time than they granted.
+	var err error
+	if d.poolLimits, err = store.ParsePoolLimits(getenv("TESSORA_POOL_LIMITS")); err != nil {
+		return deployment{}, errConfiguration
+	}
 	return d, nil
 }
 
 func (d deployment) store(db store.Store) store.Store {
 	db.Pack, db.PackCatalog = d.pack, d.catalog
 	db.WorkflowRecovery, db.ReconciliationKey = d.recovery, d.reconciliation
+	db.PoolLimits = d.poolLimits
 	return db
 }
 

@@ -214,7 +214,7 @@ func TestLeaseEnds(t *testing.T) {
 	if cancelled, reason := r.Heartbeat("alive"); !cancelled || reason != "deadline" || alive.state != lost {
 		t.Fatal(cancelled, reason)
 	}
-	if _, err := r.Fail(ctx, "alive"); !errors.Is(err, ErrTaskLost) {
+	if _, err := r.Fail(ctx, "alive", false); !errors.Is(err, ErrTaskLost) {
 		t.Fatal("fail after the lease: ", err)
 	}
 	if len(r.Metadata().Tasks) != 0 {
