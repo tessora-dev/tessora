@@ -62,3 +62,7 @@ python tests/verify.py
 See tests/acceptance.tsv for the implementation gates. The offline verifier checks fixtures and selected OpenAPI shapes. It does not start an engine, run SQL or certify standards compliance.
 
 For the v0.6.1 event 11 discrepancy, see [the history-v1 replay and issuer patch](design/release-gates/history-v1/README.md). The separate `tessora check-history-profile` command verifies the approved schedule change. Only the original [release checks](design/release-gates/Verification.md) determine the edition verdict.
+
+## License
+
+Tessora is licensed under the [Apache License, Version 2.0](LICENSE).
