@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_architecture import layering, named_tables, problems
+from check_architecture import alone, layering, named_tables, problems
 
 FOUND = {
     "cmd/server": (True, {"internal/a", "examples/x"}, {"internal/a", "examples/x"}),
@@ -76,6 +76,24 @@ class Layering(unittest.TestCase):
             (root / "internal/store/a_test.go").write_text('"wf.agent_turn"', encoding="utf-8")
             self.assertEqual(named_tables(LAYERS, root), {
                 "internal/store/a.go": {"human_task"}, "internal/store/b.go": {"decision"}})
+
+
+class Alone(unittest.TestCase):
+    LAYERS = {**LAYERS, "alone": ["tests/layers/core"]}
+
+    def test_links_no_module(self):
+        self.assertEqual(alone(self.LAYERS, lambda p: {p, "internal/store", "examples/pack"}), [])
+
+    def test_links_a_module(self):
+        self.assertEqual(alone(self.LAYERS, lambda p: {p, "internal/store", "internal/bpm"}),
+                         ["a package that must link no module links one: tests/layers/core -> internal/bpm"])
+
+    def test_missing_package(self):
+        self.assertEqual(alone(self.LAYERS, lambda p: None),
+                         ["a package that must link no module cannot be listed: tests/layers/core"])
+
+    def test_nothing_listed(self):
+        self.assertEqual(alone(LAYERS, lambda p: self.fail("asked")), [])
 
 
 class Architecture(unittest.TestCase):
