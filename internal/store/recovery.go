@@ -125,7 +125,7 @@ func (db Store) expire(ctx context.Context, p Principal, progress *bool, sweep *
 		s := r.state
 		*progress = true
 		db.event(&s, "TASK_EXPIRED", Object{"taskId": id, "epoch": epoch})
-		if epoch >= 3 {
+		if epoch >= MaxAttempts {
 			_, readErr := db.readPlan(ctx, tx, p, r.release, s.Digest)
 			// No successor or application code runs on terminal expiry.
 			// The same attempt limit applies even if this local reader is absent.
@@ -221,12 +221,21 @@ func (db Store) ReconcileDispatch(ctx context.Context, p Principal, epoch string
 }
 
 func (db Store) requeuePure(ctx context.Context, tx pgx.Tx, p Principal, run, id, pool string, s *kernel.State) error {
+	return db.requeue(ctx, tx, p, run, id, pool, s, time.Time{})
+}
+
+// requeue replaces the dispatch of a task. With due set, the relay leaves
+// the new dispatch in the outbox until then.
+func (db Store) requeue(ctx context.Context, tx pgx.Tx, p Principal, run, id, pool string, s *kernel.State, due time.Time) error {
 	dispatch := db.ID()
 	b := &pgx.Batch{}
 	b.Queue("UPDATE wf.tasks SET state='QUEUED',dispatch_id=$4,due_at=NULL WHERE tenant=$1 AND ns=$2 AND id=$3", p.Tenant, p.Namespace, id, dispatch)
 	task := s.Tasks[id]
 	if err := queue(ctx, b, p, run, id, dispatch, pool, task.Uses, s.Visits[task.Visit].Input); err != nil {
 		return err
+	}
+	if !due.IsZero() {
+		b.Queue("UPDATE wf.outbox SET due_at=$4 WHERE tenant=$1 AND ns=$2 AND id=$3 AND published_at IS NULL", p.Tenant, p.Namespace, dispatch, due)
 	}
 	if err := tx.SendBatch(ctx, b).Close(); err != nil {
 		return err

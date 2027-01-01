@@ -213,7 +213,7 @@
  },
  {
   "id": "history-tamper",
-  "breaks": "A changed history is found before the next write",
+  "breaks": "A changed history is found before the next write, by the check of a live run's head under the run lock or by the check of the chain at the append",
   "lane": "lab",
   "packages": "./internal/transport",
   "tests": "TestLiveInvalidation",
@@ -222,6 +222,11 @@
     "file": "internal/store/persist.go",
     "old": "\t\tif count != image.Live.Count || proof != image.Live.Proof {",
     "new": "\t\tif false {"
+   },
+   {
+    "file": "internal/store/persist.go",
+    "old": "\t\t\tif !linked {\n\t\t\t\treturn ErrEvidence\n\t\t\t}",
+    "new": "\t\t\tif false {\n\t\t\t\treturn ErrEvidence\n\t\t\t}"
    }
   ]
  },
@@ -1328,6 +1333,422 @@
     "file": "internal/transport/http.go",
     "old": "if cell.Authorize(r, \"canary\") {",
     "new": "if cell.Authorize(r, \"canary\") || cell.Authorize(r, \"worker-echo\") {"
+   }
+  ]
+ },
+ {
+  "id": "retry-only-when-retryable",
+  "breaks": "A failure that the worker did not call retryable is not retried",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPermanentFailureNotRetried",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "if f.Retryable && f.Epoch < MaxAttempts {",
+    "new": "if f.Epoch < MaxAttempts {"
+   }
+  ]
+ },
+ {
+  "id": "retry-bounded",
+  "breaks": "A retryable failure of the last attempt opens the incident",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRetryableFailure",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "if f.Retryable && f.Epoch < MaxAttempts {",
+    "new": "if f.Retryable && f.Epoch < MaxAttempts+13 {"
+   }
+  ]
+ },
+ {
+  "id": "retry-waits",
+  "breaks": "A retry is dispatched only after its wait",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRetryableFailure",
+  "edits": [
+   {
+    "file": "internal/store/recovery.go",
+    "old": "\tif !due.IsZero() {",
+    "new": "\tif false {"
+   }
+  ]
+ },
+ {
+  "id": "retry-unknown-outcome",
+  "breaks": "A result with an unknown outcome is never retried, whatever it says",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPermanentFailureNotRetried",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "\t\tcase \"unknown\":\n\t\t\tnext, err = reducer.Fail(r.state, f.Task, \"UNKNOWN_OUTCOME\")",
+    "new": "\t\tcase \"unknown\":\n\t\t\tif f.Retryable {\n\t\t\t\tnext, err = db.retryLater(ctx, tx, p, plan, r, f)\n\t\t\t\tbreak\n\t\t\t}\n\t\t\tnext, err = reducer.Fail(r.state, f.Task, \"UNKNOWN_OUTCOME\")"
+   }
+  ]
+ },
+ {
+  "id": "retry-word-reaches-controller",
+  "breaks": "The Runtime sends the worker's word that a failure is retryable",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestFailsTwiceThenCompletes",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "result[\"status\"], result[\"retryable\"] = \"failure\", true",
+    "new": "result[\"status\"] = \"failure\""
+   }
+  ]
+ },
+ {
+  "id": "pool-lease-on-claim",
+  "breaks": "A claim is granted for the lease that the pool sets",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "Expires: r.now.UTC().Add(db.Lease(p.Pool))",
+    "new": "Expires: r.now.UTC().Add(LeaseTime)"
+   }
+  ]
+ },
+ {
+  "id": "pool-lease-on-renew",
+  "breaks": "A renewal extends the lease by the length that the pool sets",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/actions.go",
+    "old": "p.Actor, db.Lease(p.Pool)).Scan(&until)",
+    "new": "p.Actor, LeaseTime).Scan(&until)"
+   }
+  ]
+ },
+ {
+  "id": "pool-task-time",
+  "breaks": "A claim's deadline is the task time that the pool sets",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/transport/runtime.go",
+    "old": "l.Expires.Add(s.DB.TaskTime(p.Pool) - s.DB.Lease(p.Pool))",
+    "new": "l.Expires.Add(store.TaskLimit - s.DB.Lease(p.Pool))"
+   }
+  ]
+ },
+ {
+  "id": "task-longer-than-lease",
+  "breaks": "A Runtime takes a task whose time is longer than one lease, and renews it",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "limit <= 0 || limit > MaxTaskTime",
+    "new": "limit <= 0 || limit > r.lease"
+   }
+  ]
+ },
+ {
+  "id": "pool-slots-consumer",
+  "breaks": "A pool's work consumer hands out twice the pool's slots",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "internal/transport/broker.go",
+    "old": "MaxAckPending: WorkPending(b.DB.PoolSlots(pool))",
+    "new": "MaxAckPending: 2"
+   }
+  ]
+ },
+ {
+  "id": "worker-registers-slots",
+  "breaks": "An SDK worker registers the slots it was given",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPoolLimits",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "Version: Version, Slots: w.slots(),",
+    "new": "Version: Version, Slots: 1,"
+   }
+  ]
+ },
+ {
+  "id": "worker-slots",
+  "breaks": "An SDK worker runs as many tasks at once as it has slots",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestWorkerSlots",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "slots := make(chan struct{}, w.slots())",
+    "new": "slots := make(chan struct{}, 1)"
+   }
+  ]
+ },
+ {
+  "id": "pool-limits-strict",
+  "breaks": "A pool limit with a misspelt field stops the start",
+  "lane": "go",
+  "packages": "./internal/store",
+  "tests": "TestParsePoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/pools.go",
+    "old": "\t\t\tdefault:\n\t\t\t\treturn nil, ErrPoolLimits\n",
+    "new": "\t\t\tdefault:\n\t\t\t\tto, hi = new(int), 1<<30\n"
+   }
+  ]
+ },
+ {
+  "id": "pool-limits-field-once",
+  "breaks": "A pool limit that names a field twice stops the start",
+  "lane": "go",
+  "packages": "./internal/store",
+  "tests": "TestParsePoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/pools.go",
+    "old": "\t\t\tif !ok || set[field] {\n",
+    "new": "\t\t\tif !ok {\n"
+   }
+  ]
+ },
+ {
+  "id": "pool-limits-range",
+  "breaks": "A pool limit of zero beside a valid one stops the start",
+  "lane": "go",
+  "packages": "./internal/store",
+  "tests": "TestParsePoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/pools.go",
+    "old": "e != nil || v < lo || v > hi {",
+    "new": "e != nil || v < lo-1 || v > hi {"
+   }
+  ]
+ },
+ {
+  "id": "chain-every-event",
+  "breaks": "Every event of a run that is not live carries a proof in the hash chain",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\tif len(proofs) == 0 || proofs[0] != nil {\n\t\treturn previous, nil\n\t}",
+    "new": "\tif len(proofs) == 0 || proofs[0] != nil || base == nil {\n\t\treturn previous, nil\n\t}"
+   }
+  ]
+ },
+ {
+  "id": "chain-continues-on-append",
+  "breaks": "An append is refused when the chain does not continue from the last stored proof",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/persist.go",
+    "old": "\t\t\tif !linked {\n\t\t\t\treturn ErrEvidence\n\t\t\t}",
+    "new": "\t\t\tif !linked && previous == \"\" {\n\t\t\t\treturn ErrEvidence\n\t\t\t}"
+   }
+  ]
+ },
+ {
+  "id": "chain-read-verified",
+  "breaks": "The operator's reader refuses a history whose stored proofs do not match its events",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/frame.go",
+    "old": "\t\tif err := rule.check(i, stored, proof.Proof); err != nil {\n",
+    "new": "\t\tif err := rule.check(i, stored, proof.Proof); err != nil && false {\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-check-compares",
+  "breaks": "The history check compares every stored proof with the events",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/history_chain.go",
+    "old": "\t\t\tif err = rule.check(chain.Count, stored, chain.Proof); err != nil {\n",
+    "new": "\t\t\tif err = rule.check(chain.Count, stored, chain.Proof); err != nil && false {\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-no-gap",
+  "breaks": "A run whose first event has a proof is refused when a later event has none",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\tcase stored == nil && c.strict:\n",
+    "new": "\tcase stored == nil && c.strict && false:\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-append-needs-head",
+  "breaks": "An append is refused when the last event of a chained run has lost its proof",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/persist.go",
+    "old": " (SELECT f.live_prefix IS NULL FROM wf.history f WHERE",
+    "new": " (SELECT true FROM wf.history f WHERE"
+   }
+  ]
+ },
+ {
+  "id": "chain-older-run-read",
+  "breaks": "A run from before the chain, with proofs only in its middle, is still read",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChainMainlineRun",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\t\tc.strict = stored != nil\n",
+    "new": "\t\tc.strict = true\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-continued-page-verified",
+  "breaks": "A reader that continues a history with a cursor refuses a page whose stored proofs do not match its events",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\t\tif link.Proof != *stored {\n",
+    "new": "\t\tif link.Proof != *stored && false {\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-continued-page-no-gap",
+  "breaks": "A reader that continues a history with a cursor refuses a page that follows an event which lost its proof",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\tcase c.strict && (stored == nil || !known):\n",
+    "new": "\tcase c.strict && stored == nil:\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-continued-ends-closed",
+  "breaks": "The history check refuses a continued run whose history does not end with the closing of its segment",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChainMainlineRun",
+  "edits": [
+   {
+    "file": "internal/store/history_chain.go",
+    "old": " || (last == \"SEGMENT_CLOSED\") != (state == \"CONTINUED\") {",
+    "new": " || (last == \"SEGMENT_CLOSED\") != (state == \"CONTINUED\") && false {"
+   }
+  ]
+ },
+ {
+  "id": "grant-after-lease",
+  "breaks": "A Runtime does not hand out a task whose grant arrives after its lease is over",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestGrantAfterLease",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": " || !now.Before(sent.Add(lease)) {",
+    "new": " {"
+   }
+  ]
+ },
+ {
+  "id": "worker-ready-before-pull",
+  "breaks": "A worker asks whether it is ready once a slot is free, just before it pulls",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestWorkerReadyBeforePull",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "\t\tselect {\n\t\tcase slots <- struct{}{}:\n\t\tcase <-ctx.Done():\n\t\t\treturn ctx.Err()\n\t\t}\n\t\t// Asked once a slot is free",
+    "new": "\t\t// Asked once a slot is free"
+   },
+   {
+    "file": "sdk/go/worker.go",
+    "old": "\t\t\tif !ok {\n\t\t\t\t<-slots\n\t\t\t\tselect {",
+    "new": "\t\t\tif !ok {\n\t\t\t\tselect {"
+   },
+   {
+    "file": "sdk/go/worker.go",
+    "old": "\t\trelease, ok := w.Capacity.Reserve(taskResources)\n",
+    "new": "\t\tselect {\n\t\tcase slots <- struct{}{}:\n\t\tcase <-ctx.Done():\n\t\t\treturn ctx.Err()\n\t\t}\n\t\trelease, ok := w.Capacity.Reserve(taskResources)\n"
+   }
+  ]
+ },
+ {
+  "id": "handler-stops-on-lost-lease",
+  "breaks": "A worker stops a handler when its Runtime has lost the task's lease",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestHandlerStopsWhenLeaseIsLost",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "func() bool { _, ok := rt.Held(t.ID); return ok }, &finished, cancel)",
+    "new": "func() bool { return true }, &finished, cancel)"
+   }
+  ]
+ },
+ {
+  "id": "handler-result-not-stopped",
+  "breaks": "A worker does not stop the work on a task while the Runtime takes its result",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestWatchHold",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "\t\t\tif !held() && !finished.Load() {",
+    "new": "\t\t\tif !held() {"
    }
   ]
  }

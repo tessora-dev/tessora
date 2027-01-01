@@ -11,6 +11,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -68,6 +70,9 @@ func release(args []string) {
 
 // streams provisions JetStream as the cell's broker operator, with the
 // bootstrap identity. Control roles and workers cannot create any of this.
+// A pool is a name, or name:slots for a pool that the cell's
+// TESSORA_POOL_LIMITS gives more than one slot: its consumer hands out
+// twice as many dispatches that are not yet claimed.
 func streams(args []string) {
 	if len(args) < 6 {
 		os.Exit(2)
@@ -119,7 +124,17 @@ func streams(args []string) {
 	create(jetstream.StreamConfig{Name: "WORK", Subjects: []string{"cmd.v1.*.*.pure"}, Retention: jetstream.WorkQueuePolicy, Discard: jetstream.DiscardNew, DiscardNewPerSubject: true, MaxMsgsPerSubject: 32})
 	create(jetstream.StreamConfig{Name: "RESULTS", Subjects: []string{"evt.v1.*.*.result"}, Retention: jetstream.LimitsPolicy, MaxAge: 24 * time.Hour})
 	for _, pool := range pools {
-		consumer("WORK", "work-"+tenant+"-"+pool, "cmd.v1."+tenant+"."+pool+".pure", 2)
+		pool, slots, sized := strings.Cut(pool, ":")
+		n := 1
+		if sized {
+			n, err = strconv.Atoi(slots)
+			if err != nil || n < 1 || n > 512 {
+				must(errors.New(slots), "slots of pool "+pool)
+			}
+		}
+		// Twice the slots, as the Controller sizes it where it creates
+		// the consumer itself: transport.WorkPending.
+		consumer("WORK", "work-"+tenant+"-"+pool, "cmd.v1."+tenant+"."+pool+".pure", 2*n)
 	}
 	consumer("RESULTS", "kernel-"+tenant, "evt.v1."+tenant+".*.result", 4)
 }

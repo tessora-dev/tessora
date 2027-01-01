@@ -12,6 +12,13 @@ the Runtime sidecar, an operator's pause holds against that worker without
 its help, and the control API has no route for a worker. The second half
 of the test replaces the custom pool's worker with such a pod.
 
+Phase 3 is done when a task that fails twice and then succeeds completes
+unattended, a task runs longer than a minute, and a pool runs more than
+two tasks at once. The same pod does all three: it reports two retryable
+failures for one asset, sleeps past a minute for another, and works on
+four tasks side by side. The cell's configuration gives the pool a task
+time of three minutes.
+
 Run from the repository root, on Linux, with Docker and Go:
 
     sh tests/ci_suite.sh deployed
@@ -51,19 +58,37 @@ RUNTIME = "tessora-staging-runtime:drill"
 # repeatable; the image has a shell, curl, sed and nothing of Tessora.
 CURL = "curlimages/curl:8.11.1"
 # It knows the sidecar's loopback address and the token file, and keeps
-# asking for work whatever the pool's state is.
+# asking for work whatever the pool's state is. For the phase 3 gate it
+# works on SLOTS tasks side by side, calls the first two attempts at a
+# "flaky" asset a retryable failure, and takes SLOW seconds over a "slow"
+# one without a heartbeat.
+SLOTS, SLOW, TASK_SECONDS = 4, 70, 180
 LOOP = r"""api=http://127.0.0.1:7410/v1/tasks
-while :; do
-  token=$(cat /var/run/tessora/token 2>/dev/null)
-  id=$(curl -s -m 20 -X POST -H "Authorization: Bearer $token" -D - -o /work/task \
-         --data '{"waitSeconds":5}' "$api/next" | tr -d '\r' | sed -n 's/^[Tt]essora-[Tt]ask-[Ii]d: //p')
-  if [ -z "$id" ]; then sleep 1; continue; fi
-  asset=$(sed -n 's/.*"asset":"\([^"]*\)".*/\1/p' /work/task)
-  printf '{"output":{"asset":"%s","hold":true}}' "$asset" > /work/out
-  curl -s -f -m 20 -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
-       --data-binary @/work/out "$api/$id/complete" > /dev/null && echo "completed a task"
-done
-"""
+work() {
+  while :; do
+    token=$(cat /var/run/tessora/token 2>/dev/null)
+    id=$(curl -s -m 20 -X POST -H "Authorization: Bearer $token" -D - -o /work/task$1 \
+           --data '{"waitSeconds":5}' "$api/next" | tr -d '\r' | sed -n 's/^[Tt]essora-[Tt]ask-[Ii]d: //p')
+    if [ -z "$id" ]; then sleep 1; continue; fi
+    asset=$(sed -n 's/.*"asset":"\([^"]*\)".*/\1/p' /work/task$1)
+    attempt=$(sed -n 's/.*"attempt":\([0-9]*\).*/\1/p' /work/task$1)
+    case "$asset" in
+      flaky-*)
+        if [ "${attempt:-1}" -lt 3 ]; then
+          curl -s -f -m 20 -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+               --data '{"retryable":true,"message":"not yet"}' "$api/$id/fail" > /dev/null && echo "failed a task"
+          continue
+        fi ;;
+      slow-*) sleep %d ;;
+    esac
+    printf '{"output":{"asset":"%%s","hold":true}}' "$asset" > /work/out$1
+    curl -s -f -m 20 -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+         --data-binary @/work/out$1 "$api/$id/complete" > /dev/null && echo "completed a task"
+  done
+}
+for n in $(seq %d); do work $n & done
+wait
+""" % (SLOW, SLOTS)
 
 
 def cluster(*args):
@@ -205,6 +230,9 @@ def workload(docs, release, files):
     """What the operator adds to the base: configuration, never code."""
     by = {(x["kind"], x["metadata"]["name"]): x for x in docs}
     by["ConfigMap", "cell"]["data"] = {
+        # Work item 12. A task of the custom pool may run for three minutes
+        # without a heartbeat, and its consumer is sized for the pod's slots.
+        "TESSORA_POOL_LIMITS": json.dumps({release["pool"]: {"taskSeconds": TASK_SECONDS, "slots": SLOTS}}),
         "TESSORA_TENANT": TENANT,
         "TESSORA_NAMESPACE": NAMESPACE,
         "TESSORA_DOMAIN_PACK": release["selector"],
@@ -338,7 +366,7 @@ def sidecar(worker, pool):
         {"name": "spool", "emptyDir": {}},
         {"name": "work", "emptyDir": {}},
     ]
-    runtime = dict(main, name="runtime", image=RUNTIME, args=["-pool", pool])
+    runtime = dict(main, name="runtime", image=RUNTIME, args=["-pool", pool, "-slots", str(SLOTS)])
     runtime["volumeMounts"] = [m for m in main["volumeMounts"] if m["name"] != "pack"] + [
         {"name": "token", "mountPath": "/var/run/tessora"},
         {"name": "spool", "mountPath": "/var/lib/tessora/spool"},
@@ -388,6 +416,42 @@ def finish(name):
 
 def query(stmt):
     return d.sql("\\connect tessora\n" + stmt)
+
+
+def chained(rows):
+    """Check the hash chain of every run and return the number of events.
+
+    The proof of an event is the SHA-256, in hex, of the proof before it
+    followed by the event as the kernel writes it in JSON: the keys id,
+    type, sequence and data in that order, the keys of data sorted, no
+    spaces, and the characters <, > and & escaped. The proof before a
+    run's first event is the hash of a fixed label.
+    """
+    def whole(value):
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        if isinstance(value, dict):
+            return {k: whole(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [whole(v) for v in value]
+        return value
+
+    previous, count = {}, 0
+    for run, sequence, event, kind, data, stored in rows:
+        before, last = previous.get(run, (hashlib.sha256(b"tessora/active-history/v1").hexdigest(), 0))
+        assert sequence == last + 1, (run, sequence)
+        text = json.dumps({"id": event, "type": kind, "sequence": sequence, "data": whole(data)},
+                          ensure_ascii=False, separators=(",", ":"))
+        head, _, body = text.partition(',"data":')
+        body = json.dumps(whole(data), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        text = head + ',"data":' + body + "}"
+        for plain, escaped in (("&", "\\u0026"), ("<", "\\u003c"), (">", "\\u003e"),
+                               ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
+            text = text.replace(plain, escaped)
+        proof = hashlib.sha256((before + text).encode()).hexdigest()
+        assert stored == proof, (run, sequence, stored, proof)
+        previous[run], count = (proof, sequence), count + 1
+    return count
 
 
 def show(*args, capture=False, timeout=60):
@@ -449,8 +513,10 @@ def exercise(tmp):
     d.database(standbys=lambda remote: None)
     d.k(d.D, "rollout", "status", "sts/js", "--timeout=120s")
     with forwarded("js-0", 4222) as port:
+        # The custom pool's consumer is sized for its slots, as the cell's
+        # TESSORA_POOL_LIMITS states them.
         d.run(str(fixture), "streams", "tls://127.0.0.1:" + port, tmp + "/ca.crt",
-              tmp + "/bootstrap.crt", tmp + "/bootstrap.key", TENANT, *d.POOLS)
+              tmp + "/bootstrap.crt", tmp + "/bootstrap.key", TENANT, "echo", "length", "%s:%d" % (pool, SLOTS))
     print("streams ready", flush=True)
 
     objects, worker, flow, review, runtimes = workload(docs, release, tmp)
@@ -586,6 +652,59 @@ def exercise(tmp):
     assert query("SELECT count(*) FROM wf.outbox WHERE published_at IS NULL") == "0"
     print("PASS: a worker with only curl completed", through, "through the sidecar, and a pause held",
           resumed, "until an operator resumed the pool", flush=True)
+
+    # Phase 3. A task that fails twice and then succeeds completes
+    # unattended: the worker calls two attempts retryable failures.
+    run = "tenant='%s' AND ns='%s' AND run_id='%%s'" % (TENANT, NAMESPACE)
+    task = "t.tenant='%s' AND t.ns='%s' AND t.run_id='%%s'" % (TENANT, NAMESPACE)
+    attempts = "SELECT count(*)||' '||coalesce(string_agg(a.disposition,',' ORDER BY a.epoch),'') FROM wf.attempts a " \
+               "JOIN wf.tasks t ON (t.tenant,t.ns,t.id)=(a.tenant,a.ns,a.task_id) WHERE " + task
+    d.create(d.T, flow("flow-retries", "flaky-1"))
+    _, retried, state, claimed, output = finish("flow-retries")
+    assert state == "COMPLETED" and claimed == "worker-" + pool, (state, claimed)
+    assert json.loads(output) == {"asset": "flaky-1", "hold": True}
+    for stmt, want in [
+        ("SELECT string_agg(payload->>'epoch'||':'||(payload->>'delaySeconds'),',' ORDER BY sequence) FROM wf.history "
+         "WHERE %s AND event_type='TASK_RETRY_SCHEDULED'" % run % retried, "1:1,2:2"),
+        ("SELECT count(*) FROM wf.history WHERE %s AND event_type IN ('INCIDENT_OPENED','TASK_FAILED')" % run % retried, "0"),
+        ("SELECT t.state||' '||t.epoch FROM wf.tasks t WHERE " + task % retried, "SUCCEEDED 3"),
+        ("SELECT count(*) FROM wf.attempts a JOIN wf.tasks t ON (t.tenant,t.ns,t.id)=(a.tenant,a.ns,a.task_id) "
+         "WHERE " + task % retried, "3"),
+    ]:
+        got = query(stmt)
+        assert got == want, (stmt, got, want)
+    print("PASS: a task that failed twice completed", retried, "on its third attempt, unattended", flush=True)
+
+    # A pool runs more than two tasks at once, and each of them runs
+    # longer than a minute: three slow tasks side by side in the one pod.
+    slow = ["slow-%d" % n for n in (1, 2, 3)]
+    for asset in slow:
+        d.create(d.T, flow("flow-" + asset, asset))
+    leases = "SELECT count(*) FROM wf.attempts a JOIN wf.tasks t ON (t.tenant,t.ns,t.id)=(a.tenant,a.ns,a.task_id) " \
+             "WHERE %s AND t.pool='%s' AND a.disposition IS NULL AND a.expires_at>clock_timestamp()" % (cell, pool)
+    d.wait("three tasks are in hand at once", lambda: query(leases) == "3", 60)
+    busy = listed("runtimes-busy")
+    assert [(r["desired"]["state"], r["inHand"]) for r in busy] == [("ACTIVE", 3)], busy
+    for asset in slow:
+        _, took, state, claimed, output = finish("flow-" + asset)
+        assert state == "COMPLETED" and claimed == "worker-" + pool, (asset, state, claimed)
+        assert json.loads(output) == {"asset": asset, "hold": True}
+        # One claim, held from the first event to the last through more
+        # than one lease of 60 seconds.
+        seconds = query(
+            "SELECT floor(extract(epoch FROM max(created_at) FILTER(WHERE event_type='TASK_SUCCEEDED')"
+            "-min(created_at) FILTER(WHERE event_type='TASK_CLAIMED'))) FROM wf.history WHERE " + run % took)
+        assert SLOW <= int(seconds) < TASK_SECONDS, (asset, seconds)
+        assert query(attempts % took) == "1 success", (asset, query(attempts % took))
+    assert query("SELECT count(*) FROM wf.outbox WHERE published_at IS NULL") == "0"
+    # Work item 19. Every event that this deployment wrote is a link of
+    # its run's hash chain. The chain is computed here, not by the store.
+    links = chained(json.loads(query(
+        "SELECT json_agg(json_build_array(run_id,sequence,id,event_type,payload,live_prefix) ORDER BY run_id,sequence)"
+        " FROM wf.history")))
+    assert links > 20, links
+    print("PASS: three tasks ran at once for over a minute each in one pool, and all", links,
+          "events are chained", flush=True)
 
 
 if __name__ == "__main__":

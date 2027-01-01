@@ -34,6 +34,10 @@ func buildDigest(t *testing.T) string {
 	return fmt.Sprintf("%x", h.Sum(nil))
 }
 
+// smokeFloor is the rate in tasks per second under which the 20 s run of
+// TestT35 fails.
+const smokeFloor = 40
+
 // The timed window excludes provisioning, prefill and drain. Closed-loop
 // concurrency counts one slot per outstanding workflow until durable success.
 func TestT35(t *testing.T) {
@@ -264,10 +268,15 @@ func TestT35(t *testing.T) {
 	if accepted != len(seen) || accepted != distinct || failed != 0 || pending != 0 || completed == 0 || len(quantiles) != 3 {
 		t.Fatal("lost, repeated, failed or unpublished work")
 	}
-	// The smoke run records speed and does not judge it. Hosted runners gave
-	// 43 to 80 tasks/s for the same work. The full run, on one known machine
-	// at the end of a phase, holds the objective.
+	// The smoke run holds a floor of its own, half of the 80 tasks/s that
+	// the two dispatchers offer. Runs on hosted runners and in containers
+	// gave 43 to 80, and the runs for two pull requests of phase 2 gave 26: see
+	// design/r03-operations.md. The full run, on one known machine at the
+	// end of a phase, holds the objective.
 	if duration != 30*time.Minute {
+		if rate < smokeFloor {
+			t.Fatalf("smoke under %d tasks/s: %.1f", smokeFloor, rate)
+		}
 		return
 	}
 	if len(windows) != 30 {

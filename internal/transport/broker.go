@@ -24,6 +24,12 @@ type Broker struct {
 	StreamReplicas int
 }
 
+// WorkPending is how many dispatches of a pool the broker hands out before
+// a Runtime has claimed or returned them: twice the pool's slots, as the
+// specification sizes a work consumer. A Runtime acknowledges a dispatch as
+// soon as its claim is granted, so this does not limit the tasks in hand.
+func WorkPending(slots int) int { return 2 * max(1, slots) }
+
 func (b Broker) Setup(ctx context.Context) (jetstream.Consumer, error) {
 	return b.setup(ctx, false)
 }
@@ -56,7 +62,7 @@ func (b Broker) setup(ctx context.Context, host bool) (jetstream.Consumer, error
 		}
 	}
 	for pool := range b.Workers {
-		_, err := b.JS.CreateOrUpdateConsumer(ctx, "WORK", jetstream.ConsumerConfig{Durable: "work-" + b.Service.Tenant + "-" + pool, FilterSubject: "cmd.v1." + b.Service.Tenant + "." + pool + ".pure", AckPolicy: jetstream.AckExplicitPolicy, AckWait: 90 * time.Second, MaxDeliver: 10, MaxAckPending: 2})
+		_, err := b.JS.CreateOrUpdateConsumer(ctx, "WORK", jetstream.ConsumerConfig{Durable: "work-" + b.Service.Tenant + "-" + pool, FilterSubject: "cmd.v1." + b.Service.Tenant + "." + pool + ".pure", AckPolicy: jetstream.AckExplicitPolicy, AckWait: 90 * time.Second, MaxDeliver: 10, MaxAckPending: WorkPending(b.DB.PoolSlots(pool))})
 		if err != nil {
 			return nil, err
 		}
@@ -146,6 +152,7 @@ type result struct {
 	ID, Tenant, Namespace, Kind, ExecutionID, TaskID, DispatchID, Pool, AttemptID, Status string
 	Epoch                                                                                 int
 	Payload                                                                               store.Object
+	Retryable                                                                             bool
 }
 
 // NextResult keeps retired readers from draining a shared durable consumer's
@@ -193,7 +200,7 @@ func (b Broker) Receive(ctx context.Context, msg jetstream.Msg) error {
 	if !ok || p.Tenant != f.Tenant || p.Namespace != f.Namespace || p.Pool != f.Pool || msg.Subject() != "evt.v1."+p.Tenant+"."+p.Pool+".result" || msg.Headers().Get("Nats-Msg-Id") != f.ID {
 		return msg.Term()
 	}
-	err := b.DB.Apply(ctx, p, f.ID, store.Result{Run: f.ExecutionID, Task: f.TaskID, Dispatch: f.DispatchID, Attempt: f.AttemptID, Epoch: f.Epoch, Status: f.Status, Payload: f.Payload})
+	err := b.DB.Apply(ctx, p, f.ID, store.Result{Run: f.ExecutionID, Task: f.TaskID, Dispatch: f.DispatchID, Attempt: f.AttemptID, Epoch: f.Epoch, Status: f.Status, Payload: f.Payload, Retryable: f.Retryable && f.Status == "failure"})
 	if err != nil && !errors.Is(err, store.ErrStale) && !errors.Is(err, store.ErrReused) && !errors.Is(err, store.ErrHidden) {
 		return errors.Join(err, msg.NakWithDelay(time.Second))
 	}

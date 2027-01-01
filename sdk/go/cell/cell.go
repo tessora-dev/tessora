@@ -60,8 +60,15 @@ func Serve(parent context.Context, bind func(sdk.Worker) (sdk.Worker, error)) er
 		return err
 	}
 	w.JS = js
+	if w.Slots == 0 {
+		// The Deployment of one pool sets how many tasks each of its pods
+		// runs at once.
+		if w.Slots, err = sdk.SlotsFrom(os.Getenv("TESSORA_WORKER_SLOTS")); err != nil {
+			return err
+		}
+	}
 	if w.Capacity == nil {
-		w.Capacity = &sdk.Capacity{Free: sdk.Resources{CPUMillis: 100, MemoryMiB: 64, Slots: 1}}
+		w.Capacity = sdk.CapacityFor(w.Slots)
 	}
 	if w.Instance == "" {
 		// The pod name, so that an operator can pause or drain this pod.

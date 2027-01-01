@@ -31,13 +31,16 @@ type Store struct {
 	AutoMixed         bool
 	ReconciliationKey string
 	WorkflowVersions  bool
-	Pool              *pgxpool.Pool
-	ID                func() string
-	Now               func() time.Time
-	Objects           *blob.Bucket
-	Application       EffectApplication
-	Routes            RouteApplication
-	Effects           *EffectRuntime
+	// PoolLimits holds the pools whose lease, task time or slots depart
+	// from the defaults. See ParsePoolLimits.
+	PoolLimits  map[string]PoolLimits
+	Pool        *pgxpool.Pool
+	ID          func() string
+	Now         func() time.Time
+	Objects     *blob.Bucket
+	Application EffectApplication
+	Routes      RouteApplication
+	Effects     *EffectRuntime
 }
 
 var (

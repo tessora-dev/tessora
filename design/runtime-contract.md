@@ -22,6 +22,9 @@ Implemented so far:
 - The [operator route](#controlling-a-runtime) on the operator listener of
   `cmd/control` ([`runtimes.go`](../internal/store/runtimes.go)), and the setting
   `TESSORA_SIDECAR_ONLY_POOLS` in both Controller binaries.
+- [Pool limits](#pool-limits): the lease, the task time and the slots of a pool, from
+  the setting `TESSORA_POOL_LIMITS` in both Controller binaries
+  ([`pools.go`](../internal/store/pools.go)).
 
 - The [relay for agent workers](#agent-workers) ([`agent.go`](../internal/runtime/agent.go)),
   which the Python SDK calls, as [owner decision 4](#owner-decisions) says.
@@ -143,7 +146,7 @@ first disposition, and answers the same `requestId` with a different body with
 
 | Operation | Session | `path` | Request `body` | Response `body` |
 |---|---|---|---|---|
-| `register` | `boot` | none | `mode` (`sidecar` or `embedded`), `version`, `slots` | `session`, `desired`, `observeSeconds` (15), `leaseSeconds` (60), `renewSeconds` (20) |
+| `register` | `boot` | none | `mode` (`sidecar` or `embedded`), `version`, `slots` | `session`, `desired`, `observeSeconds` (15), `leaseSeconds` (the pool's lease, 60 unless set), `renewSeconds` (a third of the lease, 20 unless set) |
 | `sync` | current | none | empty | `desired` |
 | `observe` | current | none | `sequence`, `state`, `slots`, `tasks`, `workerHeartbeatAt`, `observedAt`, `version` | `desired` |
 | `claim` | current | `task` | `dispatch` | `attemptId`, `epoch`, `expiresAt`, `deadline` |
@@ -171,12 +174,13 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   `slots`. Then the existing claim rules of the `wf/v1` line apply unchanged: the
   dispatch must be current, the task queued, the run running. The reply is the
   existing lease. `deadline` is the time at which the Runtime stops renewing a task
-  that sends no heartbeat. It is `claim time + 45 seconds` until work item 12 makes the
-  per-pool limit configurable.
+  that sends no heartbeat. It is the claim time plus the pool's task time, which is 45
+  seconds unless the deployment sets another. See [pool limits](#pool-limits). The task
+  time may be longer than one lease: the Runtime renews until the deadline.
 - **Takeover.** A Runtime instance that restarts gets a new session, and its earlier
   session is closed. When the broker delivers a dispatch again that the earlier
   session had claimed, the new session's claim is answered with that attempt: the
-  same attempt ID and epoch, and a new lease term of 60 seconds. The hold moves to the
+  same attempt ID and epoch, and a new term of the pool's lease. The hold moves to the
   new session, which renews it from then on and counts it against its slots. This
   needs the same pool and instance, a session that is closed, the same dispatch, and a
   lease that has not ended. Otherwise the claim is `409 STALE_LEASE` as before, and the
@@ -222,7 +226,8 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
 - **Malformed requests.** A request whose `requestId` cannot be read, or which is over
   the size limit, gets no answer, because the reply subject is computed from that ID.
 
-The Runtime renews every 20 seconds, reports every 15 seconds, and syncs after a
+The Runtime renews at the period that `register` returned, which is every 20 seconds
+unless the pool sets another lease. It reports every 15 seconds, and syncs after a
 reconnect and after a desired-state hint.
 
 ### What differs from 0.6.1
@@ -322,11 +327,16 @@ makes the result larger than 64 KiB gets `413`. Delivered means the broker has t
 result. The kernel still applies its own checks, so a result whose lease has ended is
 dropped there, as today.
 
-**`fail`** reports a failure, and is stored and sent like a result. Until work item 3
-(retry) lands, every failure opens an incident. `retryable` and `message` are accepted
-and go no further: a `wf/v1` result has no field for them, and the sidecar does not
-log the message, because it may quote the payload. A `message` over 1024 bytes gets
-`400`.
+**`fail`** reports a failure, and is stored and sent like a result. `retryable` goes
+to the Controller in the result, which carries `"retryable": true` and is otherwise a
+`failure` result as before. The Controller then queues the task again after a wait,
+while the task has attempts left: see [failure and retry](#failure-and-retry). Without
+`retryable`, which is the default, the failure is permanent and opens an incident at
+once. Do not call a failure retryable after a write to an outside system whose outcome
+is not known. `message` goes no further: a `wf/v1` result has no field for it, and the
+sidecar does not log it, because it may quote the payload. A `message` over 1024 bytes
+gets `400`. A repeat of the call must say the same about `retryable`, or it is
+`409 KEY_REUSED`.
 
 **`heartbeat`** is optional. A worker that never sends one for a task is renewed until
 `deadline`. Once a worker has sent one, the sidecar stops renewing that task after 15
@@ -352,7 +362,9 @@ first sent the request that was granted, so its view never outlasts the Controll
 The first send counts, and not the one whose reply arrived, because the Controller
 answers a repeated request with the lease it granted the first time. This holds for a
 claim that is repeated after the broker delivered its dispatch again. Once that time
-is over the sidecar answers `409 TASK_LOST` and stores nothing.
+is over the sidecar answers `409 TASK_LOST` and stores nothing. A grant that arrives
+when its lease is already over by that count is not handed to the worker at all, also
+where the pool's task time is longer than its lease.
 
 **In another cluster.** The same holds for a Runtime whose own NATS server stays up
 while the link to the Controller's cluster is cut, which is form C of
@@ -456,6 +468,82 @@ done
   native sidecar. The sidecar does not watch the Kubernetes API. Set
   `terminationGracePeriodSeconds` to at least 90.
 
+## Failure and retry
+
+Work item 3. The Controller decides this alone, when the kernel takes a result. No
+Runtime or worker keeps a count.
+
+- A task gets at most three claims without an operator: the first and two more. A
+  claim that ends with a lost lease and a claim that ends with a retryable failure
+  count alike. `context.attempt` of `next` is the number of the claim.
+- After a retryable failure of claim 1 or 2 the task is queued again under a new
+  dispatch, which the relay publishes after a wait of 1 second, then 2. The rule is
+  `min(60, 2^(attempt-1))` seconds with no random part, as in the hardening chapter
+  of the specification, so it is already defined for a larger allowance. The wait is
+  the due time of the dispatch's row in the outbox, so it survives a restart of every
+  process. The history gets `TASK_RETRY_SCHEDULED` with `taskId`, `epoch`,
+  `delaySeconds` and `dueAt`, then `TASK_QUEUED`.
+- A retryable failure of claim 3 is the task's failure. It opens the same
+  `TASK_FAILED` incident as a permanent failure, so that an operator's retry and a
+  workflow's compensation treat both alike.
+- A permanent failure opens `TASK_FAILED` at once, on any claim. A result with the
+  status `unknown` opens `UNKNOWN_OUTCOME` and is never retried.
+- A lost lease is queued again at once, as before, up to the same three claims, and
+  then opens `ATTEMPTS_EXHAUSTED`. Its wait was the rest of the lease.
+- While its wait lasts the task is queued. A pause, a cancellation or an upgrade
+  treats it as any queued task, and resuming a paused run dispatches it without the
+  rest of the wait.
+
+In the Go SDK a handler marks an error with `sdk.Retryable(err)`. Any other error, a
+panic and an output that does not fit the contract are permanent.
+
+Differences from the specification, recorded in
+[implementation status](../docs/implementation-status.md): the allowance is fixed at
+three and not a signed `maxAttempts` of the step, there is no `RETRY_WAIT` state, and
+a lost lease waits no second time.
+
+## Pool limits
+
+Work item 12. A deployment sets the limits of a pool in `TESSORA_POOL_LIMITS`, a JSON
+object with one entry for each pool that departs from the defaults:
+
+```json
+{"echo": {"leaseSeconds": 120, "taskSeconds": 600, "slots": 8}}
+```
+
+| Field | Meaning | Range | Default |
+|---|---|---|---|
+| `leaseSeconds` | The length of a claim and of each renewal. A Runtime learns it at `register` and renews at a third of it | 15 to 3600 | 60 |
+| `taskSeconds` | The task time: how long a Runtime keeps renewing a task whose worker sends no heartbeat. `deadline` in the claim reply and in `next` is the claim time plus this | 1 to 86400 | 45 |
+| `slots` | How many tasks the pool's Runtimes are meant to hold at once, all together. The pool's work consumer hands out at most twice as many dispatches that no Runtime has claimed yet | 1 to 512 | 1 |
+
+- Both Controller binaries read the setting at startup. A field is left out or is a
+  whole number in its range. An unknown field, a value out of range, which includes
+  zero and `null`, an entry that sets nothing, a pool or a field named twice and a
+  name that is not a pool of the cell stop the start. Every role of a cell must read the same value, so a
+  change is a restart of the whole cell.
+- `slots` sizes the broker's consumer. The lab server applies it when it sets the
+  broker up. In a deployed cell the broker's operator creates the consumers and the
+  Controller changes none, so the operator gives the pool's consumer a
+  `max_ack_pending` of twice the slots, as step 3 of the
+  [deployment guide](../deploy/kubernetes/README.md) says. It is not a cap that the
+  Controller enforces on the pool. What a pool runs at once is the sum of the slots of its Runtimes: the
+  `-slots` flag of a sidecar, `sdk.Worker.Slots` of an embedded worker, lowered by an
+  operator's [`slots` action](#controlling-a-runtime) where one is set. A Runtime
+  acknowledges a dispatch as soon as its claim is granted, so the consumer's limit does
+  not count tasks in hand.
+- A task whose time is over is not renewed again. Its lease ends, and the kernel
+  queues it again as a lost lease, within the [allowance](#failure-and-retry) of three
+  claims. A worker that sends heartbeats is not bound by the task time: its task is
+  renewed while the heartbeat is at most 15 seconds old.
+- A Runtime from before this setting drops a claim whose task time is longer than
+  one lease. Upgrade the workers of a pool before raising its task time above its lease.
+
+What differs from the specification is in the
+[implementation status](../docs/implementation-status.md): the specification fixes the
+lease at 60 seconds, gives each step an attempt time of 10 minutes by default, and
+bounds a worker set by a signed `slotsPerInstance` and `maxTotalConcurrency`.
+
 ## Controlling a Runtime
 
 An operator changes the desired state of a pool, or of one instance of it. The
@@ -505,14 +593,22 @@ sidecar-only pool the operator mounts those credentials into sidecar containers 
 
 The Go SDK links the Runtime. `sdk.Worker` keeps its handler interface. Claim, renew,
 registration, desired state and reports go through the Runtime over NATS, with the
-same subjects, checks and limits as the sidecar. An embedded Runtime has one slot and
-keeps a result in memory until the broker has it.
+same subjects, checks and limits as the sidecar. An embedded Runtime has as many slots
+as `sdk.Worker.Slots`, one unless set, and the worker runs that many handlers at once.
+A worker started through `sdk/go/cell`, and the lab worker, read the count from
+`TESSORA_WORKER_SLOTS`, 1 to 64. It keeps a result in memory until the broker has it.
 
 - **What the worker cannot serve.** A dispatch for another capability, or with an input
   that does not fit the capability's schema, is terminated at the broker and never
   claimed.
 - **Readiness.** A worker is ready when its Runtime is connected, registered and not
   `unreachable`. It does not ask the control API.
+- **A lost lease.** A handler's context ends at the task's deadline, and within a
+  second of the Runtime losing the task's lease, which a long task time can leave
+  hours before the deadline. The worker sends no result for that task.
+- **Stopping.** A worker that is told to stop pulls no more and waits for its tasks in
+  hand. A task that outlasts the Pod's termination grace is cut off with the Pod and
+  is dispatched again when its lease ends.
 - **Names.** Tenant, namespace, pool and instance are subject tokens and must match the
   patterns under [Identity and addressing](#identity-and-addressing). A worker whose namespace has an upper-case
   letter does not start.

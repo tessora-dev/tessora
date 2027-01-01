@@ -133,6 +133,9 @@ func main() {
 	}
 	defer pool.Close()
 	db := store.Store{WorkflowRecovery: os.Getenv("TESSORA_WORKFLOW_RECOVERY") == "1", WorkflowVersions: os.Getenv("TESSORA_WORKFLOW_VERSIONS") == "1", Pack: pack, Pool: pool, ID: rand.Text}
+	if db.PoolLimits, err = store.ParsePoolLimits(os.Getenv("TESSORA_POOL_LIMITS")); err != nil {
+		log.Fatal("invalid pool limits")
+	}
 	if raw := os.Getenv("TESSORA_CONTINUE_AFTER"); raw != "" {
 		db.ContinueAfter, err = strconv.Atoi(raw)
 		if err != nil || !db.WorkflowRecovery || db.ContinueAfter < 4 || db.ContinueAfter > 4096 {
@@ -357,6 +360,11 @@ func main() {
 	})
 	// The worker Runtime protocol of ADR 005. A host that is not ready, a
 	// retired one for example, leaves its pools' requests to its peers.
+	for name := range db.PoolLimits {
+		if _, ok := b.Workers[name]; !ok {
+			log.Fatalf("TESSORA_POOL_LIMITS names %q, which is not a pool", name)
+		}
+	}
 	var sidecarOnly []string
 	if raw := os.Getenv("TESSORA_SIDECAR_ONLY_POOLS"); raw != "" {
 		sidecarOnly = strings.Split(raw, ",")
