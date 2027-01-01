@@ -339,10 +339,8 @@ func TestUnixListenerKeepsASocketItCannotTry(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if name == "no permission" && os.Getuid() == 0 {
-				t.Skip("root may connect to any socket")
-			}
-			path := filepath.Join(shortDir(t), "s")
+			dir := shortDir(t)
+			path := filepath.Join(dir, "s")
 			closing, err := open(path)
 			if err != nil {
 				t.Fatal(err)
@@ -352,7 +350,12 @@ func TestUnixListenerKeepsASocketItCannotTry(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			root := func() {}
+			if name == "no permission" {
+				root = ordinaryUser(t, dir)
+			}
 			local, health, err := listeners("unix:"+path, "127.0.0.1:0")
+			root()
 			if err == nil {
 				local.Close()
 				health.Close()
@@ -363,6 +366,29 @@ func TestUnixListenerKeepsASocketItCannotTry(t *testing.T) {
 			}
 		})
 	}
+}
+
+// ordinaryUser makes a test that runs as root act as another user until the
+// returned function is called, because root may connect to any socket. The
+// other user may write to dir, so a removal there would succeed.
+func ordinaryUser(t *testing.T, dir string) func() {
+	t.Helper()
+	if os.Geteuid() != 0 {
+		return func() {}
+	}
+	if err := os.Chmod(dir, 0777); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.Seteuid(65534); err != nil {
+		t.Fatal(err)
+	}
+	back := func() {
+		if err := syscall.Seteuid(0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(back)
+	return back
 }
 
 // A start that is refused because the probe port is taken leaves the socket
