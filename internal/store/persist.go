@@ -133,8 +133,11 @@ func (db Store) writeDelta(ctx context.Context, tx pgx.Tx, p Principal, run stri
 	if len(proofs) > 0 && previous != "" {
 		// The chain continues from the event that the ledger holds last. A
 		// row from before work item 19 carries no proof and is not compared.
-		b.Queue(`SELECT EXISTS(SELECT FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=$4
- AND (live_prefix IS NULL OR live_prefix=$5))`, tenant, ns, run, s.Events[len(old.Events)].Sequence-1, previous).QueryRow(func(row pgx.Row) error {
+		// The statement asks for the run's last row in order. Asked for by
+		// its sequence alone, a database without statistics, as a new cell
+		// has for its first minute, read every event of the namespace.
+		b.Queue(`SELECT coalesce((SELECT sequence=$4 AND (live_prefix IS NULL OR live_prefix=$5) FROM wf.history
+ WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence DESC LIMIT 1),false)`, tenant, ns, run, s.Events[len(old.Events)].Sequence-1, previous).QueryRow(func(row pgx.Row) error {
 			var linked bool
 			if err := row.Scan(&linked); err != nil {
 				return err
