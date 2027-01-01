@@ -10,9 +10,9 @@ there as D11. No code has changed. The work is items 34 to 40 of the work list.
 
 Two read-only reviews by Codex on the same day found that the first version of this
 record described `main` wrongly in several places and missed some of the coupling.
-This version corrects them. One of the seven recommendations rested on such an error:
-section 5 says what the owner accepted, what `main` really does, and that the point
-waits for the owner again. "Review of 1 January 2027" at the end lists what changed.
+This version corrects them. One of the seven recommendations rested on such an error.
+The owner was asked again with the corrected facts and decided the point a second
+time, as section 5 records. "Review of 1 January 2027" at the end lists what changed.
 
 ## Context
 
@@ -123,7 +123,7 @@ them under a policy of its own is open. A financial write fails closed.
 |---|---|---|---|
 | Wait and reply | A node opens a wait and records the handler's name and the input. A reply is authorized on its own terms: which identity may answer this wait, for which visit, and with which outcomes. It is checked against the node's output contract, and the run continues on the named edge. The core handles the timeout. A reply, a timeout, a cancellation and a repeated reply have one winner | BPM turns a wait into a human task and replies when it is decided. Without BPM an outside system calls the reply API | The kernel has it (`Resume` in `reducer.go`), and checks the plan, the waiting visit and the edge only. The reply is not checked against a contract, and no general entry exists outside the store. A continuation rebuilds a wait's output only as a receipt or a timeout (`continuity.go`), and `wf.signals` requires a case and a revision (`migrations/006_workflow.sql`) |
 | Timer callback | A handler sets a named timer on a wait and is told when it is due | BPM sends reminders and escalates | `wf.timers` has `reminder`, `escalate` and `timeout` |
-| Incident policy | The core defines the legal actions: restart, waive compensation, close as failed. It asks the policy before each | BPM supplies two people and a signed statement. What the default policy allows is section 5 | Two fixed paths, chosen by whether a reconciliation key is set. Without a key: restart, and waiver of one compensation by one operator. With a key: review by two people, which alone can close |
+| Incident policy | The core defines the legal actions: restart, waive compensation, close as failed. It asks the policy before each | The default policy lets one operator close as failed when no compensation is outstanding, with a record (section 5). BPM replaces it with two people and a signed statement | Two fixed paths, chosen by whether a reconciliation key is set. Without a key: restart, and waiver of one compensation by one operator. With a key: review by two people, which alone can close |
 | Authorization | One entry. The core's own check first, then the conditions a module adds | BPM adds manager, limit, delegation and the ban on approving one's own request | `policy.Access` is an interface. Role names are also written in several functions |
 | One transaction | A handler runs in the core's transaction | The decision record of BPM commits or fails with the state transition | True today, with no boundary |
 | Decision reference | An event carries the digest of a module's decision record | A record of BPM can be found from the history | An incident proposal writes its whole signed statement into the event. A human decision is a row in `wf.decision`. How its events refer to that row was not compared |
@@ -152,23 +152,28 @@ There is no separate audit layer. Only BPM would feed it today.
 
 ### 5. An incident with the core alone
 
-**Waits for the owner.** The proposal recommended that one person with the operator
-role closes an incident, with a record, and said that `main` already does this when no
-reconciliation key is set. The owner accepted that. The statement about `main` was
-wrong. Without a key one operator can restart a failed task or waive one compensation,
-and the run stays `INCIDENT`. `TestRecoveryWaiver` requires exactly that. Closing an
-incident as failed exists only in the review by two people.
+**Decided by the owner a second time on 1 January 2027, with the corrected facts.**
+With the core alone, one person with the operator role may close an incident as
+failed when no compensation is outstanding. The event records the actor and the
+reason.
 
-So the recommendation adds a privileged action that `main` does not have. The agent
-still recommends it, in a narrower form: with the core alone, one operator may close
-an incident as failed only when no compensation is outstanding, and the event records
-the actor and the reason. Without it a composition that has no BPM can restart a run
-but can never end one that cannot be repaired. The action needs its own tests and a
-mutant in `tests/mutants.json`. The alternative is that the core alone keeps today's
-two actions and closing requires BPM.
+This is a new privileged action. The proposal had said that `main` already lets one
+operator close an incident when no reconciliation key is set, and the owner first
+accepted the recommendation on that statement. It was wrong. Without a key one
+operator can restart a failed task or waive one compensation, and the run stays
+`INCIDENT`. `TestRecoveryWaiver` requires exactly that. Closing an incident as failed
+exists only in the review by two people. The owner was told so and chose the action in
+this narrower form over the alternative, which was that the core alone keeps today's
+two actions and closing requires BPM. The reason is that a composition without BPM
+could otherwise restart a run but never end one that cannot be repaired.
+
+The condition matters. While a compensation is outstanding, one operator cannot close
+the incident. Each compensation is completed or waived first, and a waiver stays a
+recorded action of its own, as today. The action needs its own tests and a mutant in
+`tests/mutants.json`.
 
 With BPM installed, closing takes two people and a signed statement, as the deployed
-composition does today when a key is set. That part is not in question.
+composition does today when a key is set. One person cannot close there.
 
 ### 6. Recovering one's own run
 
@@ -269,7 +274,7 @@ Items 38 to 40 wait until after phase 4.
 | 34 | Two rules in the architecture check. The core does not import BPM or the AI module, and those two do not import each other. Each core file that names a table of a module is listed, and the list only shrinks | No |
 | 35 | Draw the boundary. The core defines the wait, timer, incident policy and authorization interfaces and a callback inside its transaction. The approval, case, incident review and external write review files move to a BPM package that the binary registers. No route is added or removed: the deployed composition still answers `404` for human tasks and cases | No |
 | 36 | The generic wait. `wait` needs no case, in `workflow.go`, in continuation and in the signal table. A general reply entry with its own authorization and a contract check. `human` becomes a handler that BPM registers | Adds behaviour, and needs a migration |
-| 37 | A replaceable incident policy. The written role names move into policy. The default policy of the core is what section 5 settles | Adds behaviour |
+| 37 | A replaceable incident policy. The written role names move into policy. The default policy of the core adds closing by one operator when no compensation is outstanding (section 5) | Adds behaviour |
 | 38 | The Domain Pack interface: capability declaration, the approval and purchase parts leave the Pack interface and the store, and a Pack grants only its own resources | Yes |
 | 39 | Agent turns become ordinary tasks, with a rule that an attempt of unknown outcome is not dispatched again by itself. Metering no longer knows about cases | Yes |
 | 40 | Tables move apart. `wf.member` is split into core members and organization data, and the tables of BPM and of the AI module move to their own schemas, with an installation of the core alone. The row policies that isolate tenants are installed on schema `wf` today and have to cover the new schemas. Not done until a user needs it. It is the hardest step to take back | Yes |
@@ -357,7 +362,7 @@ otherwise.
 
 | Finding | What changed here |
 |---|---|
-| One operator cannot close an incident on `main`. A waiver removes one compensation and the run stays `INCIDENT` | Context, the incident policy row, section 5 and item 37. The point waits for the owner |
+| One operator cannot close an incident on `main`. A waiver removes one compensation and the run stays `INCIDENT` | Context, the incident policy row, section 5 and item 37. The owner was asked again and chose to add the action, limited to an incident with no compensation outstanding |
 | The store appends some thirty kinds of event, not six | Context |
 | "About 2,200 lines" was not reproducible | Context now gives the ten files and 2,064 lines and says what is not counted |
 | Item 35 said that no URL changes and also that human tasks reach the deployed composition | Item 35 mounts nothing. Mounting is a separate step |
