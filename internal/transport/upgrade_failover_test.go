@@ -10,6 +10,7 @@ import (
 	"time"
 
 	procurementpack "example.com/tessora/examples/procurement/pack"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -30,7 +31,7 @@ func TestUpgrade042Crash(t *testing.T) {
 		defer pool.Close()
 		pack, e := procurementpack.New()
 		check(t, e)
-		db := store.Store{Pool: pool, Pack: pack, ID: rand.Text, WorkflowRecovery: true}
+		db := bpm.Install(store.Store{Pool: pool, Pack: pack, ID: rand.Text, WorkflowRecovery: true})
 		_, e = db.StepUpgrade(t.Context(), store.Principal{Tenant: "acme", Namespace: ns, Actor: "kernel"}, 2)
 		t.Fatal("missed crash", e)
 	}

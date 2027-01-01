@@ -15,6 +15,7 @@ import (
 	procurementpack "example.com/tessora/examples/procurement/pack"
 	"example.com/tessora/examples/procurement/storage"
 	"example.com/tessora/internal/blob"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 )
 
@@ -38,7 +39,7 @@ func newPurchase(t *testing.T) *purchaseLab {
 	}
 	id := l.caseInput()["caseId"].(string)
 	for _, kind := range []string{"manager", "buyer"} {
-		task, err := l.db.OpenHuman(t.Context(), l.scope, store.Assignment{Run: rand.Text(), Visit: rand.Text(), Kind: kind, Unit: "sales", Amount: "3000000", Currency: "TWD", CaseID: id})
+		task, err := bpm.OpenHuman(t.Context(), l.db, l.scope, bpm.Assignment{Run: rand.Text(), Visit: rand.Text(), Kind: kind, Unit: "sales", Amount: "3000000", Currency: "TWD", CaseID: id})
 		check(t, err)
 		path := "human-tasks/" + task
 		who := "john"
@@ -130,7 +131,7 @@ func TestEffectProcess(t *testing.T) {
 	check(t, err)
 	app, err := procurementpack.New()
 	check(t, err)
-	db := store.Store{Pack: app, Objects: objects, Pool: pool, ID: rand.Text, Application: storage.Adapter{Provider: &erp.Fixture{Dir: os.Getenv("ERP_DIR"), Drop: "pay"}}}
+	db := bpm.Install(store.Store{Pack: app, Objects: objects, Pool: pool, ID: rand.Text, Application: storage.Adapter{Provider: &erp.Fixture{Dir: os.Getenv("ERP_DIR"), Drop: "pay"}}})
 	if os.Getenv("ERP_CRASH") == "1" {
 		db.Application.(storage.Adapter).Provider.(*erp.Fixture).AfterCommit = func() { os.Exit(75) }
 	}

@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -39,7 +40,7 @@ func TestProcessHost048(t *testing.T) {
 	pool, e := pgxpool.NewWithConfig(c.ctx, config)
 	c.must(e)
 	defer pool.Close()
-	b := transport.Broker{DB: store.Store{Pool: pool, ID: rand.Text}, JS: c.connect(), Service: store.Principal{Tenant: "acme", Namespace: in.NS, Actor: "kernel"}}
+	b := transport.Broker{DB: bpm.Install(store.Store{Pool: pool, ID: rand.Text}), JS: c.connect(), Service: store.Principal{Tenant: "acme", Namespace: in.NS, Actor: "kernel"}}
 	h := schedulerHost{postgres: in.Host, broker: in.Broker, database: "scheduler_cell", health: new(schedulerHealth), credential: func(name string) string {
 		switch name {
 		case "scheduler_" + in.Tenant + ".db":

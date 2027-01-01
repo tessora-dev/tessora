@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	procurementpack "example.com/tessora/examples/procurement/pack"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 )
@@ -174,7 +175,7 @@ func TestContinuity040Human(t *testing.T) {
 			path := l.path(child)
 			body := decision(l.call("john", path, nil, 200))
 			decide := func() error {
-				_, e := l.db.Human(t.Context(), l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", store.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
+				_, e := bpm.Human(t.Context(), l.db, l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", bpm.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
 				return e
 			}
 			st := l.segmentStatus(root.ID)
@@ -264,7 +265,7 @@ func TestContinuity040Compensation(t *testing.T) {
 		defer pool.Close()
 		pack, e := procurementpack.New()
 		check(t, e)
-		db := store.Store{Pool: pool, Pack: pack, ID: rand.Text, WorkflowRecovery: true, AutoMixed: true, ContinueAfter: 4}
+		db := bpm.Install(store.Store{Pool: pool, Pack: pack, ID: rand.Text, WorkflowRecovery: true, AutoMixed: true, ContinueAfter: 4})
 		check(t, db.Tick(t.Context(), store.Principal{Tenant: "acme", Namespace: ns, Actor: "kernel"}))
 		t.Fatal("missed commit")
 	}

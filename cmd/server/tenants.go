@@ -14,6 +14,7 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
 	"example.com/tessora/internal/workload"
@@ -131,7 +132,7 @@ func (h schedulerHost) secondary(ctx context.Context, name, ns string, status *l
 		return
 	}
 	defer pool.Close()
-	b := transport.Broker{DB: store.Store{Pool: pool, ID: rand.Text}, Service: store.Principal{Tenant: name, Namespace: ns, Actor: user}}
+	b := transport.Broker{DB: bpm.Install(store.Store{Pool: pool, ID: rand.Text}), Service: store.Principal{Tenant: name, Namespace: ns, Actor: user}}
 	if b.DB.CheckBinding(init, b.Service, user) != nil || b.DB.CheckPack(init, b.Service) != nil {
 		return
 	}

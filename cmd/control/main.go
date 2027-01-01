@@ -24,6 +24,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/telemetry"
 	"example.com/tessora/internal/transport"
@@ -86,7 +87,7 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 	if role == "migration" {
 		return migrate(ctx, pool, "/migrations")
 	}
-	db := d.store(store.Store{Pool: pool, ID: rand.Text})
+	db := bpm.Install(d.store(store.Store{Pool: pool, ID: rand.Text}))
 	service := store.Principal{Tenant: d.cell.Tenant, Namespace: d.cell.Namespace, Actor: role}
 	if err = db.CheckBinding(ctx, service, role); err != nil {
 		return err

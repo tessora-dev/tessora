@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"example.com/tessora/internal/blob"
-	"example.com/tessora/internal/store"
+	"example.com/tessora/internal/bpm"
 )
 
 func evidenceLab(t *testing.T) *lab {
@@ -55,7 +55,7 @@ func (l *lab) verified(text string) string {
 	return id
 }
 func (l *lab) review(id string) string {
-	task, err := l.db.OpenHuman(l.t.Context(), l.scope, store.Assignment{CaseID: id, Kind: "manager", Unit: "sales", Currency: "TWD", Amount: "3000000", Run: l.db.ID(), Visit: l.db.ID()})
+	task, err := bpm.OpenHuman(l.t.Context(), l.db, l.scope, bpm.Assignment{CaseID: id, Kind: "manager", Unit: "sales", Currency: "TWD", Amount: "3000000", Run: l.db.ID(), Visit: l.db.ID()})
 	check(l.t, err)
 	return "human-tasks/" + task
 }

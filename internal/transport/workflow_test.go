@@ -13,6 +13,7 @@ import (
 	"time"
 
 	shipmentadapter "example.com/tessora/examples/shipment"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 )
 
@@ -142,7 +143,7 @@ func TestT21(t *testing.T) {
 	old := decision(l.call("john", other, nil, 200))
 	ch := make(chan error, 1)
 	go func() { ch <- l.db.Tick(t.Context(), l.scope) }()
-	_, err := l.db.Human(t.Context(), l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", store.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
+	_, err := bpm.Human(t.Context(), l.db, l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", bpm.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
 	check(t, <-ch)
 	tick()
 	tick()

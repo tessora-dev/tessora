@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 )
@@ -150,12 +151,12 @@ func TestIncidentRace(t *testing.T) {
 			_, f := l.failedRun("failure")
 			proof := l.propose(key, f.Run)
 			raw, _ := json.Marshal(proof)
-			var cmd store.IncidentCommand
+			var cmd bpm.IncidentCommand
 			check(t, json.Unmarshal(raw, &cmd))
 			ctx := t.Context()
 			id := rand.Text()
-			apply := func(user string, c store.IncidentCommand) error {
-				_, e := l.db.ReviewIncidents(ctx, l.scope, store.Credentials{Token: l.sessions[user].Token}, id, c)
+			apply := func(user string, c bpm.IncidentCommand) error {
+				_, e := bpm.ReviewIncidents(ctx, l.db, l.scope, store.Credentials{Token: l.sessions[user].Token}, id, c)
 				return e
 			}
 			done := make(chan error, 2)

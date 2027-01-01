@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/workload"
@@ -41,7 +42,7 @@ func TestStagingIdentity(t *testing.T) {
 	configured, err := catalog.Load("inspection")
 	check(t, err)
 	custom := "worker-" + configured.Pool(task.Uses)
-	api := httptest.NewUnstartedServer(StagingHandler(store.Store{Pack: configured}, cell))
+	api := httptest.NewUnstartedServer(StagingHandler(bpm.Install(store.Store{Pack: configured}), cell))
 	api.TLS = &tls.Config{MinVersion: tls.VersionTLS13, ClientCAs: roots, ClientAuth: tls.RequireAndVerifyClientCert}
 	api.StartTLS()
 	defer api.Close()

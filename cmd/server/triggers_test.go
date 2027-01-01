@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
@@ -44,7 +45,7 @@ func TestTriggerServerLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	b := transport.Broker{DB: store.Store{Pool: pool, ID: rand.Text}, Service: store.Principal{Tenant: strings.ToLower(rand.Text()), Namespace: "lab", Actor: "scheduler"}}
+	b := transport.Broker{DB: bpm.Install(store.Store{Pool: pool, ID: rand.Text}), Service: store.Principal{Tenant: strings.ToLower(rand.Text()), Namespace: "lab", Actor: "scheduler"}}
 	src, err := os.ReadFile("../../examples/fork.yaml")
 	if err != nil {
 		t.Fatal(err)

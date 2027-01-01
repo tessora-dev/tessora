@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"example.com/tessora/examples/packs"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
@@ -42,7 +43,7 @@ func main() {
 		log.Fatal("unsupported pack")
 	}
 	p := store.Principal{Tenant: "acme", Namespace: "lab", Actor: "host-" + runtime.GOOS}
-	db := store.Store{Pool: pool, ID: rand.Text, Pack: pack, PackCatalog: catalog, WorkflowVersions: true}
+	db := bpm.Install(store.Store{Pool: pool, ID: rand.Text, Pack: pack, PackCatalog: catalog, WorkflowVersions: true})
 	if len(os.Args) == 3 && os.Args[1] == "probe-stale" {
 		// Separate test process with the stale host's exact executable and
 		// configuration. There is no privileged test endpoint on the server.

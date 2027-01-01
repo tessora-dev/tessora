@@ -11,6 +11,7 @@ import (
 	"time"
 
 	procurementpack "example.com/tessora/examples/procurement/pack"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -35,7 +36,7 @@ func TestReliabilityNewScheduler(t *testing.T) {
 	defer pool.Close()
 	pack, e := procurementpack.New()
 	check(t, e)
-	db := store.Store{Pack: pack, Pool: pool, ID: rand.Text, Now: func() time.Time { return now }}
+	db := bpm.Install(store.Store{Pack: pack, Pool: pool, ID: rand.Text, Now: func() time.Time { return now }})
 	p := store.Principal{Tenant: "acme", Namespace: ns, Actor: "kernel"}
 	if run := os.Getenv("TEST_CANCEL_RUN"); run != "" {
 		_, e := db.Action(t.Context(), p, os.Getenv("TEST_CANCEL_KEY"), run, "cancel", "recovery", 1)

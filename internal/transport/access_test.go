@@ -15,6 +15,7 @@ import (
 
 	"example.com/tessora/examples/newchat"
 	procurementpack "example.com/tessora/examples/procurement/pack"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/store"
 )
@@ -44,7 +45,7 @@ func accessLab(t *testing.T) *lab {
 	l := &lab{t: t, admin: admin, scope: store.Principal{Tenant: "acme", Namespace: "n" + strings.ToLower(rand.Text()), Actor: "kernel"}, now: time.Now().UTC().Truncate(time.Second), sessions: map[string]store.Session{}}
 	pack, err := procurementpack.New()
 	check(t, err)
-	l.db = store.Store{Pack: pack, Pool: pool, ID: rand.Text, Now: func() time.Time { return l.now }}
+	l.db = bpm.Install(store.Store{Pack: pack, Pool: pool, ID: rand.Text, Now: func() time.Time { return l.now }})
 	l.api = AccessWithAdapter(l.db, l.scope, nil, newchat.Card)
 	for name, role := range map[string]string{"bob": "manager", "john": "manager", "may": "buyer", "peter": "buyer", "david": "delegate", "a": "vendor", "b": "vendor"} {
 		l.exec("INSERT INTO wf.member(tenant,ns,actor,issuer,subject,role,manager,unit) VALUES('acme',$1,$2,'https://test.invalid',$2,$3,'john','sales')", name, role)
@@ -71,7 +72,7 @@ func (l *lab) count(query string, want int) {
 }
 func (l *lab) task(kind string) string {
 	l.t.Helper()
-	id, err := l.db.OpenHuman(l.t.Context(), l.scope, store.Assignment{Run: rand.Text(), Visit: rand.Text(), Kind: kind, Requester: "bob", Unit: "sales", Amount: "3000000", Currency: "TWD", Document: "revision-2"})
+	id, err := bpm.OpenHuman(l.t.Context(), l.db, l.scope, bpm.Assignment{Run: rand.Text(), Visit: rand.Text(), Kind: kind, Requester: "bob", Unit: "sales", Amount: "3000000", Currency: "TWD", Document: "revision-2"})
 	check(l.t, err)
 	return "human-tasks/" + id
 }

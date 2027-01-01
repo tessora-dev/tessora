@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"example.com/tessora/examples/reservation"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/registry"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/effect"
@@ -80,8 +81,8 @@ func run(ctx context.Context, args []string, in io.Reader) (any, error) {
 	if e = pool.QueryRow(ctx, "SELECT session_user::text").Scan(&p.Actor); e != nil {
 		return nil, e
 	}
-	db := store.Store{Pool: pool, ID: rand.Text, WorkflowRecovery: true, ReconciliationKey: os.Getenv("TESSORA_RECONCILIATION_KEY"),
-		Effects: &store.EffectRuntime{Authorize: store.ApprovedEffect, Providers: map[string]effect.Provider{reservation.Version: reservation.Fixture{Directory: dir}}}}
+	db := bpm.Install(store.Store{Pool: pool, ID: rand.Text, WorkflowRecovery: true, ReconciliationKey: os.Getenv("TESSORA_RECONCILIATION_KEY"),
+		Effects: &store.EffectRuntime{Authorize: store.ApprovedEffect, Providers: map[string]effect.Provider{reservation.Version: reservation.Fixture{Directory: dir}}}})
 	if e = db.CheckBinding(ctx, p, p.Actor); e != nil {
 		return nil, e
 	}

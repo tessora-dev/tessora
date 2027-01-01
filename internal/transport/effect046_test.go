@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"example.com/tessora/examples/reservation"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/effect"
@@ -79,9 +80,9 @@ func (h *handoff046) review(user, key string, body obj) (obj, error) {
 	h.t.Helper()
 	raw, e := json.Marshal(body)
 	check(h.t, e)
-	var cmd store.EffectCommand
+	var cmd bpm.EffectCommand
 	check(h.t, json.Unmarshal(raw, &cmd))
-	out, err := h.l.db.ReviewEffects(h.t.Context(), h.l.scope, store.Credentials{Token: h.l.sessions[user].Token}, key, cmd)
+	out, err := bpm.ReviewEffects(h.t.Context(), h.l.db, h.l.scope, store.Credentials{Token: h.l.sessions[user].Token}, key, cmd)
 	if err != nil {
 		return nil, err
 	}

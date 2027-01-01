@@ -16,6 +16,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	procurementpack "example.com/tessora/examples/procurement/pack"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 )
 
@@ -124,7 +125,7 @@ func TestBarrierRollback(t *testing.T) {
 		defer pool.Close()
 		pack, e := procurementpack.New()
 		check(t, e)
-		db := store.Store{Pool: pool, Pack: pack, ID: rand.Text, WorkflowRecovery: true, ContinueAfter: 4}
+		db := bpm.Install(store.Store{Pool: pool, Pack: pack, ID: rand.Text, WorkflowRecovery: true, ContinueAfter: 4})
 		check(t, db.Tick(t.Context(), store.Principal{Tenant: "acme", Namespace: ns, Actor: "kernel"}))
 		t.Fatal("did not reach commit")
 	}

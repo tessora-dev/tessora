@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 )
@@ -247,7 +248,7 @@ func TestOrchestrationNestedWait(t *testing.T) {
 			case "expire":
 				l.now = l.now.Add(6 * time.Minute)
 				l.fresh("john")
-				_, err = l.db.Human(t.Context(), l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", store.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
+				_, err = bpm.Human(t.Context(), l.db, l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", bpm.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
 				if err != store.ErrStale {
 					t.Fatalf("expired %v", err)
 				}

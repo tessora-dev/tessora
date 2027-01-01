@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/pack"
@@ -48,7 +49,7 @@ func signedDeployment(t *testing.T, rotate bool, prior *string) {
 	conn, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_DATABASE"))
 	check(t, e)
 	defer conn.Close()
-	db := store.Store{Pool: conn, ID: rand.Text}
+	db := bpm.Install(store.Store{Pool: conn, ID: rand.Text})
 	if os.Getenv("TESSORA_TEST_CORE") == "1" {
 		_, e = admin.Exec(ctx, "INSERT INTO wf_security.binding VALUES ('scheduler','scheduler'::regrole,'acme',$1)", p.Namespace)
 		check(t, e)
@@ -122,7 +123,7 @@ func signedDeployment(t *testing.T, rotate bool, prior *string) {
 	} else {
 		*prior = permit.Publisher
 	}
-	unmanaged := store.Store{Pool: conn, ID: rand.Text}
+	unmanaged := bpm.Install(store.Store{Pool: conn, ID: rand.Text})
 	denied(unmanaged.CheckPack(ctx, p))
 	approve := func(s pack.Verified) {
 		b := s.Provenance()

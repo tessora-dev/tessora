@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	procurementpack "example.com/tessora/examples/procurement/pack"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 )
@@ -93,7 +94,7 @@ func TestUpgrade041Crash(t *testing.T) {
 		defer pool.Close()
 		pack, e := procurementpack.New()
 		check(t, e)
-		db := store.Store{Pool: pool, Pack: pack, ID: rand.Text, WorkflowRecovery: true}
+		db := bpm.Install(store.Store{Pool: pool, Pack: pack, ID: rand.Text, WorkflowRecovery: true})
 		var args [4]string
 		check(t, json.NewDecoder(os.Stdin).Decode(&args))
 		_, e = db.RecoverWorkflow(t.Context(), store.Principal{Tenant: "acme", Namespace: ns, Actor: "kernel"}, store.Credentials{Token: args[0]}, args[1], args[2], store.RecoveryCommand{Action: "advanceUpgrade", Job: args[3], Limit: 1})
