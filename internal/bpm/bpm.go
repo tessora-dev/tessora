@@ -70,5 +70,6 @@ func Install(db store.Store) store.Store {
 	if db.Cases == nil {
 		db.Cases = cases{}
 	}
+	db.Incidents = rules(db)
 	return db
 }

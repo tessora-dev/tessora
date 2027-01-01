@@ -29,9 +29,12 @@ type deployment struct {
 	// reconciliation is the public key of the independent authority whose
 	// signed statement closes an incident. It mounts incident review.
 	reconciliation string
-	oidc           *transport.OIDCConfig
-	oidcSecret     string
-	oidcRoots      string
+	// recoverOwn lets the person who started a run recover it. Off unless
+	// the deployment asks: the core's policy refuses it by default.
+	recoverOwn bool
+	oidc       *transport.OIDCConfig
+	oidcSecret string
+	oidcRoots  string
 	// sidecarOnly names the pools that refuse an embedded Runtime.
 	sidecarOnly []string
 	// poolLimits holds the pools whose lease, task time or slots depart
@@ -95,6 +98,16 @@ func configure(getenv func(string) string, now time.Time) (deployment, error) {
 	default:
 		return deployment{}, errConfiguration
 	}
+	switch getenv("TESSORA_RECOVER_OWN_RUN") {
+	case "", "0":
+	case "1":
+		if !d.recovery {
+			return deployment{}, errConfiguration
+		}
+		d.recoverOwn = true
+	default:
+		return deployment{}, errConfiguration
+	}
 	if key := getenv("TESSORA_RECONCILIATION_KEY"); key != "" {
 		if !d.recovery || !store.ValidReconciliationKey(key) {
 			return deployment{}, errConfiguration
@@ -133,6 +146,7 @@ func configure(getenv func(string) string, now time.Time) (deployment, error) {
 func (d deployment) store(db store.Store) store.Store {
 	db.Pack, db.PackCatalog = d.pack, d.catalog
 	db.WorkflowRecovery, db.ReconciliationKey = d.recovery, d.reconciliation
+	db.Incidents = store.Operators{Initiator: d.recoverOwn}
 	db.PoolLimits = d.poolLimits
 	return db
 }

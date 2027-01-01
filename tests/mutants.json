@@ -1821,5 +1821,75 @@
     "new": "if r.TLS != nil {"
    }
   ]
+ },
+ {
+  "id": "close-protected-scope",
+  "breaks": "One operator cannot close an incident in a scope that requires two people, whichever binary serves the request",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestIncidentCloseProtected",
+  "edits": [
+   {
+    "file": "internal/store/operator.go",
+    "old": "with its proposal.\n\t\t\tif err := db.unreviewed(ctx, tx, p); err != nil {",
+    "new": "with its proposal.\n\t\t\tif err := error(nil); err != nil {"
+   }
+  ]
+ },
+ {
+  "id": "close-outstanding-history",
+  "breaks": "That no compensation is outstanding is read from the history under the run lock, not from the snapshot",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestIncidentCloseOutstanding",
+  "edits": [
+   {
+    "file": "internal/store/reconciliation.go",
+    "old": "\t_, err = db.transition(ctx, tx, p, run, plan).checkedStack(s)\n\treturn err",
+    "new": "\t_ = plan\n\treturn nil"
+   }
+  ]
+ },
+ {
+  "id": "close-beside-proposal",
+  "breaks": "One operator cannot close an incident on a run that has a proposal",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestIncidentCloseProposed",
+  "edits": [
+   {
+    "file": "internal/store/operator.go",
+    "old": "if proposed(s) || !rules.Alone(IncidentClose) {",
+    "new": "if !rules.Alone(IncidentClose) {"
+   }
+  ]
+ },
+ {
+  "id": "close-module-two-people",
+  "breaks": "With the process management module installed, one operator cannot close an incident",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestIncidentCloseModule",
+  "edits": [
+   {
+    "file": "internal/bpm/policy.go",
+    "old": "return action != store.IncidentClose && r.core().Alone(action)",
+    "new": "return r.core().Alone(action)"
+   }
+  ]
+ },
+ {
+  "id": "recover-own-run",
+  "breaks": "The person who started a run cannot recover it unless the policy says so",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestIncidentClose|TestIncidentRoles",
+  "edits": [
+   {
+    "file": "internal/store/operator.go",
+    "old": "if owner == p.Actor && !rules.Own() || child || service {",
+    "new": "if child || service {"
+   }
+  ]
  }
 ]

@@ -45,6 +45,40 @@ func (db Store) reviewPolicy(ctx context.Context, tx pgx.Tx, p Principal) error 
 	return nil
 }
 
+// unreviewed refuses an action by one operator wherever the review by two
+// people is in force: the scope has a policy row, or this process was given
+// a reconciliation key. A process with no key is refused by the row alone,
+// so a replica that does not link the review cannot act in such a scope.
+func (db Store) unreviewed(ctx context.Context, tx pgx.Tx, p Principal) error {
+	if err := db.reviewPolicy(ctx, tx, p); err != nil {
+		return err
+	}
+	if db.ReconciliationKey != "" {
+		return ErrDenied
+	}
+	return nil
+}
+
+// settled checks that an incident can be closed as failed: nothing in the
+// run's tree is still working, and no compensation is outstanding. The
+// second is read from the history under the run lock, since a snapshot with
+// an empty list proves nothing.
+func (db Store) settled(ctx context.Context, tx pgx.Tx, p Principal, run string, r locked) error {
+	s := r.state
+	if s.Status != "INCIDENT" || s.Pending != "" || len(s.Undo) != 0 {
+		return kernel.ErrConflict
+	}
+	if _, err := db.checkIncident(ctx, tx, p, run, r); err != nil {
+		return err
+	}
+	plan, err := db.readPlan(ctx, tx, p, r.release, s.Digest)
+	if err != nil {
+		return err
+	}
+	_, err = db.transition(ctx, tx, p, run, plan).checkedStack(s)
+	return err
+}
+
 func (db Store) CheckReviewPolicy(ctx context.Context, p Principal) error {
 	// This check runs before first pack adoption. It reads only the scoped
 	// deployment policy and must not require a previously active reader.

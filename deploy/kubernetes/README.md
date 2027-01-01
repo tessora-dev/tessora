@@ -29,6 +29,7 @@ value stops the role. Nothing has a default.
 | `TESSORA_OIDC_CA_FILE` | The only authority trusted for a private issuer. Without it the public roots apply |
 | `TESSORA_WORKFLOW_RECOVERY` | `1` mounts the operator's status and recovery routes. Needs sign-in |
 | `TESSORA_RECONCILIATION_KEY` | The reconciliation authority's public key. Mounts incident review. Needs recovery |
+| `TESSORA_RECOVER_OWN_RUN` | `1` lets the person who started a run recover it, when that person has the operator role. Off by default. Needs recovery. The review of an incident by two people keeps refusing the initiator |
 | `TESSORA_SIDECAR_ONLY_POOLS` | Pool names separated by commas, without spaces. The Controller refuses an embedded Runtime for these pools. A name that is not a pool of the cell stops the start |
 | `TESSORA_REPLY_ROLES` | Role names separated by commas, without spaces. Each names an outside system that may answer a wait of a flow ([ADR 008](../../design/release-gates/ADR-008-layering.md), section 8). The system calls `POST /v1/namespaces/NS/executions/RUN/replies` on the API with a certificate of the cell's authority whose role is `reply-` followed by the name. A flow decides which of its waits a role may answer, and with which outcomes. Without the setting the route is not mounted. The manifests here issue no such certificate and open no network path for it |
 | `TESSORA_POOL_LIMITS` | A JSON object with one entry for each pool that departs from the defaults, such as `{"echo":{"leaseSeconds":120,"taskSeconds":600,"slots":8}}`. `leaseSeconds` is the length of a claim and of each renewal, 15 to 3600, default 60. `taskSeconds` is how long a task may run without a heartbeat, up to 86400, default 45. `slots` is how many tasks the pool's Runtimes are meant to hold at once, up to 512, default 1: the broker hands out at most twice as many dispatches that are not yet claimed. The Controller does not change a consumer in a deployed cell, so give the pool's consumer that size in step 3 below. An unknown field, a value out of range and a name that is not a pool of the cell stop the start. Every role must read the same value, so change it with a restart of the whole cell, and upgrade the workers of a pool before its task time is raised above its lease |
@@ -93,7 +94,7 @@ route on it needs a member session:
 | Route | Needs |
 |---|---|
 | `GET /auth/login`, `GET /auth/callback` | The three sign-in keys |
-| `POST …/registry/runs/{id}/recovery` | `TESSORA_WORKFLOW_RECOVERY=1`. Actions `status`, `tree`, `restart`, `waive` |
+| `POST …/registry/runs/{id}/recovery` | `TESSORA_WORKFLOW_RECOVERY=1`. Actions `status`, `tree`, `restart`, `waive`. The action `close` is refused with `403` here: this binary installs the process management module, where closing an incident takes two people |
 | `POST …/registry/incidents` | `TESSORA_RECONCILIATION_KEY`. List, inspect, prepare, propose, approve, reject |
 | `POST …/registry/runtimes` | The role `workflow-operator`. Pause, resume, drain, disable, slot limit and list of [worker Runtimes](../../design/runtime-contract.md#controlling-a-runtime) |
 

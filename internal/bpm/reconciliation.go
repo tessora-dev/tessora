@@ -171,14 +171,14 @@ func decideIncident(ctx context.Context, db store.Store, tx pgx.Tx, i store.Iden
 	if err = recordMatches(ctx, tx, i.Principal, cmd.Run, stmt.Reference, stmt.Evidence); err != nil {
 		return err
 	}
-	var authorized bool
-	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM wf.member WHERE tenant=$1 AND ns=$2 AND actor=$3
- AND active AND role='workflow-operator' AND revision=$4 FOR SHARE)`, i.Tenant, i.Namespace, actor, stmt.MemberRevision).Scan(&authorized)
+	var role string
+	err = tx.QueryRow(ctx, `SELECT role FROM wf.member WHERE tenant=$1 AND ns=$2 AND actor=$3
+ AND active AND revision=$4 FOR SHARE`, i.Tenant, i.Namespace, actor, stmt.MemberRevision).Scan(&role)
+	if err == pgx.ErrNoRows || err == nil && !rules(db).Operator(role) {
+		return store.ErrDenied
+	}
 	if err != nil {
 		return err
-	}
-	if !authorized {
-		return store.ErrDenied
 	}
 	prior := *s
 	prior.Events = prior.Events[:len(prior.Events)-1]

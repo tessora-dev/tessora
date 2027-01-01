@@ -3,7 +3,7 @@
   "title":"recoverWorkflow v1",
   "type":"object","additionalProperties":false,"required":["action"],
   "properties":{
-    "action":{"enum":["status","tree","restart","waive","continue","previewUpgrade","migrate","retry","trace","compact","segments","lineage","events","compactBatch","abortBatch","planUpgrade","scanUpgrade","upgradeStatus","setTraffic","stopTraffic","takeOverUpgrade","autoUpgrade","drainUpgrade","advanceUpgrade","pauseUpgrade","resumeUpgrade","finishUpgrade","abortUpgrade","reopenUpgrade"]},
+    "action":{"enum":["status","tree","restart","waive","close","continue","previewUpgrade","migrate","retry","trace","compact","segments","lineage","events","compactBatch","abortBatch","planUpgrade","scanUpgrade","upgradeStatus","setTraffic","stopTraffic","takeOverUpgrade","autoUpgrade","drainUpgrade","advanceUpgrade","pauseUpgrade","resumeUpgrade","finishUpgrade","abortUpgrade","reopenUpgrade"]},
     "job":{"type":"string","minLength":1,"maxLength":128},
     "after":{"type":"string","minLength":1,"maxLength":128},
     "keep":{"type":"integer","minimum":0,"maximum":2147483647},
@@ -15,7 +15,7 @@
     "target":{"type":"string","minLength":1,"maxLength":128},
     "percent":{"type":"integer","minimum":0,"maximum":100},
     "revision":{"type":"integer","minimum":0,"maximum":9007199254740991},
-    "reason":{"enum":["transient_failure","manual_reconciliation","history_limit","version_upgrade"]},
+    "reason":{"enum":["transient_failure","manual_reconciliation","unrecoverable","history_limit","version_upgrade"]},
     "reference":{"type":"string","pattern":"^[A-Z][A-Z0-9]{1,15}-[0-9]{1,20}$"}
   },
   "if":{"properties":{"action":{"enum":["migrate","previewUpgrade","planUpgrade"]}}},"else":{"not":{"required":["release"]}},
@@ -45,6 +45,7 @@
     {"properties":{"action":{"const":"migrate"},"reason":{"const":"version_upgrade"}},"required":["target","revision","reason","reference","release"]},
     {"properties":{"action":{"enum":["status","tree"]}},"maxProperties":1},
     {"properties":{"action":{"enum":["restart","retry"]},"reason":{"const":"transient_failure"}},"required":["target","revision","reason","reference"]},
-    {"properties":{"action":{"const":"waive"},"reason":{"const":"manual_reconciliation"}},"required":["target","revision","reason","reference"]}
+    {"properties":{"action":{"const":"waive"},"reason":{"const":"manual_reconciliation"}},"required":["target","revision","reason","reference"]},
+    {"properties":{"action":{"const":"close"},"reason":{"const":"unrecoverable"}},"required":["target","revision","reason","reference"]}
   ]
 }

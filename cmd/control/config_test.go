@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/pack"
 )
@@ -106,6 +107,8 @@ func TestDeploymentConfiguration(t *testing.T) {
 		"recovery flag":      change("TESSORA_WORKFLOW_RECOVERY", "yes"),
 		"partial login":      change("TESSORA_OIDC_ISSUER", "https://issuer.example"),
 		"review no recovery": change("TESSORA_RECONCILIATION_KEY", env["TESSORA_PACK_PUBLISHER"]),
+		"own no recovery":    change("TESSORA_RECOVER_OWN_RUN", "1"),
+		"own flag":           change("TESSORA_RECOVER_OWN_RUN", "yes"),
 		"sidecar pool name":  change("TESSORA_SIDECAR_ONLY_POOLS", "echo, length"),
 		"sidecar pool empty": change("TESSORA_SIDECAR_ONLY_POOLS", "echo,"),
 		"sidecar pool twice": change("TESSORA_SIDECAR_ONLY_POOLS", "echo,echo"),
@@ -134,6 +137,14 @@ func TestDeploymentConfiguration(t *testing.T) {
 	if err != nil || !d.recovery || d.oidc.Issuer != "https://issuer.example" || d.reconciliation != "" {
 		t.Fatal(err)
 	}
+	if rules := bpm.Install(d.store(store.Store{})).IncidentRules(); !rules.Operator("workflow-operator") || rules.Own() || rules.Alone(store.IncidentClose) || !rules.Alone(store.IncidentWaive) {
+		t.Fatal("the default incident policy changed")
+	}
+	env["TESSORA_RECOVER_OWN_RUN"] = "1"
+	if d, err = load(env); err != nil || !bpm.Install(d.store(store.Store{})).IncidentRules().Own() {
+		t.Fatal("recovering one's own run", err)
+	}
+	delete(env, "TESSORA_RECOVER_OWN_RUN")
 	env["TESSORA_SIDECAR_ONLY_POOLS"] = "echo,length"
 	if d, err = load(env); err != nil || !slices.Equal(d.sidecarOnly, []string{"echo", "length"}) {
 		t.Fatal("sidecar-only pools", d.sidecarOnly, err)

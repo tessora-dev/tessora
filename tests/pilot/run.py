@@ -257,7 +257,7 @@ class Pilot:
         need(self.execute("app") == "ok", "app rollout")
         self.counts("pilot", 1, release)
         need(self.sql("SELECT count(*) FROM wf.pack_event") == "1", "pack changed during app rollout")
-        print("PASS 014-039 migration login, upgrade isolation policies, scoped reads and writes, old workload excluded, app takeover", flush=True)
+        print("PASS 014-040 migration login, upgrade isolation policies, scoped reads and writes, old workload excluded, app takeover", flush=True)
         need(self.execute("pack") == "ok", "pack rollback")
         self.counts("pilot", 2, release)
         need(self.sql("SELECT string_agg(action,',' ORDER BY revision) FROM wf.pack_event")
@@ -341,7 +341,7 @@ def main():
         images = build(base, OLD, stack) | build(current, revision, stack)
         need(len(set(images.values())) == 3, "duplicate image identity")
         steps = sorted((current / "migrations").glob("*.sql"))
-        need([p.name[:4] for p in steps] == [f"{n:03d}_" for n in range(2, 40)], "migration inventory")
+        need([p.name[:4] for p in steps] == [f"{n:03d}_" for n in range(2, 41)], "migration inventory")
         need((base / "design/kernel.sql").read_bytes() == (current / "design/kernel.sql").read_bytes()
              and [p.name for p in sorted((base / "migrations").glob("*.sql"))] == [p.name for p in steps[:12]]
              and all((base / "migrations" / p.name).read_bytes() == p.read_bytes() for p in steps[:12]),

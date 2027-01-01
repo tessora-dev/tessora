@@ -48,6 +48,9 @@ type Store struct {
 	Waits map[string]WaitHandler
 	// Cases is the module that owns cases and their documents, or nil.
 	Cases CaseHandler
+	// Incidents says who recovers a run and what one operator may do alone
+	// to an incident. Operators{} when nil.
+	Incidents IncidentPolicy
 }
 
 var (

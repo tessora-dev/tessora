@@ -30,7 +30,8 @@ func ReviewEffects(ctx context.Context, db store.Store, scope store.Principal, c
 	}
 	return db.Access(ctx, scope, c, "reviewEffects", cmd.Run, func(tx pgx.Tx, i store.Identity) (any, error) {
 		p := i.Principal
-		if scope.Pool != "" || (i.Role != "workflow-operator" && i.Role != "effect-reconciler") {
+		operator, reconciler := rules(db).Operator(i.Role), rules(db).reconciler(i.Role)
+		if scope.Pool != "" || !operator && !reconciler {
 			return nil, store.ErrDenied
 		}
 		if e := db.EffectPolicy(ctx, tx, p); e != nil {
@@ -49,7 +50,7 @@ func ReviewEffects(ctx context.Context, db store.Store, scope store.Principal, c
 		if cmd.Action == "inspect" {
 			return s.EffectStatus, nil
 		}
-		if cmd.Action == "escalate" && i.Role != "workflow-operator" || cmd.Action != "escalate" && i.Role != "effect-reconciler" {
+		if cmd.Action == "escalate" && !operator || cmd.Action != "escalate" && !reconciler {
 			return nil, store.ErrDenied
 		}
 		if !db.Clock().Before(i.Expiry()) {

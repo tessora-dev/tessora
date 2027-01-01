@@ -26,6 +26,16 @@ type RecoveryCommand struct {
 	Reference string `json:"reference,omitempty"`
 }
 
+// proposed reports whether a review by two people was ever opened on the run.
+func proposed(s kernel.State) bool {
+	for _, event := range s.Events {
+		if event.Type == reviewProposed {
+			return true
+		}
+	}
+	return false
+}
+
 var ticket = regexp.MustCompile(`^[A-Z][A-Z0-9]{1,15}-[0-9]{1,20}$`)
 
 // Only the authenticated operator can act. Never accept an actor, a result,
@@ -51,7 +61,8 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 	}
 	return db.access(ctx, scope, c, "recoverWorkflow", run, func(tx pgx.Tx, i identity) (any, error) {
 		p := i.Principal
-		if p.Role != "workflow-operator" || scope.Pool != "" {
+		rules := db.IncidentRules()
+		if !rules.Operator(p.Role) || scope.Pool != "" {
 			return nil, ErrDenied
 		}
 		if key == "" || len(key) > 128 {
@@ -64,7 +75,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 		if err != nil {
 			return nil, err
 		}
-		if owner == p.Actor || child || service {
+		if owner == p.Actor && !rules.Own() || child || service {
 			return nil, ErrDenied
 		}
 		if batch {
@@ -183,6 +194,11 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			if db.ReconciliationKey == "" && s.Status == "INCIDENT" && len(s.Undo) > 0 {
 				out["waiverTarget"] = s.Undo[len(s.Undo)-1].Visit
 			}
+			if db.ReconciliationKey == "" && s.Status == "INCIDENT" && len(s.Undo) == 0 && rules.Alone(IncidentClose) {
+				if event, e := opening(s); e == nil {
+					out["closeTarget"] = event.ID
+				}
+			}
 			if s.Status == "WAITING" {
 				rows, e := tx.Query(ctx, `SELECT c.child_id FROM wf.children c JOIN wf.timers t USING(tenant,ns,run_id,visit_id)
  JOIN wf.runs r ON (r.tenant,r.ns,r.id)=(c.tenant,c.ns,c.child_id)
@@ -256,6 +272,9 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			out["next"] = id
 			s.Status = "CONTINUED"
 		case cmd.Action == "restart" && cmd.Reason == "transient_failure":
+			if !rules.Alone(IncidentRestart) {
+				return nil, ErrDenied
+			}
 			next, child, e := db.restartLeaf(ctx, tx, p, run, r, cmd.Target, data)
 			if e != nil {
 				return nil, e
@@ -266,16 +285,11 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			s = next
 			out["child"] = child
 		case cmd.Action == "waive" && cmd.Reason == "manual_reconciliation":
-			if err := db.reviewPolicy(ctx, tx, p); err != nil {
+			if err := db.unreviewed(ctx, tx, p); err != nil {
 				return nil, err
 			}
-			if db.ReconciliationKey != "" {
+			if proposed(s) || !rules.Alone(IncidentWaive) {
 				return nil, ErrDenied
-			}
-			for _, event := range s.Events {
-				if event.Type == reviewProposed {
-					return nil, ErrDenied
-				}
 			}
 			if s.Status != "INCIDENT" || len(s.Undo) == 0 || s.Undo[len(s.Undo)-1].Visit != cmd.Target {
 				return nil, kernel.ErrConflict
@@ -285,6 +299,29 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 			s.Undo = s.Undo[:len(s.Undo)-1]
 			db.event(&s, "COMPENSATION_WAIVED", data)
 			out["remaining"] = len(s.Undo)
+		case cmd.Action == "close" && cmd.Reason == "unrecoverable":
+			// One operator ends a run that cannot be repaired. The review by
+			// two people writes the same event with its proposal.
+			if err := db.unreviewed(ctx, tx, p); err != nil {
+				return nil, err
+			}
+			if proposed(s) || !rules.Alone(IncidentClose) {
+				return nil, ErrDenied
+			}
+			if err := db.settled(ctx, tx, p, run, r); err != nil {
+				return nil, err
+			}
+			if event, e := opening(s); e != nil || event.ID != cmd.Target {
+				return nil, kernel.ErrConflict
+			}
+			if !db.now().Before(i.expiry) {
+				return nil, ErrUnauthenticated
+			}
+			data["actor"] = p.Actor
+			s.Status = "FAILED"
+			s.AfterUndo = ""
+			db.event(&s, "INCIDENT_CLOSED_FAILED", data)
+			out["remaining"] = 0
 		default:
 			return nil, kernel.ErrInput
 		}
