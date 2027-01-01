@@ -43,6 +43,14 @@ the Controller (ADR 042 in the specification). A worker reaches it in one of two
 - This differs from the 0.6.1 specification in two places: there the Runtime calls a handler that the worker serves, and embedded mode is not allowed. [ADR 005](design/release-gates/ADR-005-worker-runtime-modes.md) records the revision and governs those points. Its contract is [`design/runtime-contract.md`](design/runtime-contract.md). Both Controller binaries answer it, and the Go SDK uses it.
 - HTTP and gRPC remain correct for human and service APIs and for large bytes on the data plane.
 
+## Layers
+
+Decided by the owner on 1 January 2027, [ADR 008](design/release-gates/ADR-008-layering.md). The orchestration core is always installed. The process management module (BPM, `internal/bpm`) and the AI module (`internal/ai`) are optional.
+
+- A core package does not import a module, and a module does not import the other. A command under `cmd/` composes the parts and may import both. `tests/check_architecture.py` fails otherwise.
+- The same check lists, in `tests/architecture.json`, every file that names a table of a module it is not part of. Do not add a file or a table to that list. Remove an entry when it stops being true.
+- Neither module package exists before item 35 of the work list. Until then approval, case and agent code is still in `internal/store`.
+
 ## Engineering loop
 
 - Use Go 1.24-compatible source with a maintained toolchain, standard library HTTP, pgx/v5, nats.go JetStream and an offline draft-2020-12 validator. Keep one module. Do not import Camunda, Flowable, Temporal or n8n as an execution kernel.

@@ -4,6 +4,10 @@
 2. Platform code (cmd, internal, sdk, contracts) does not import examples/.
 3. The worker, its SDK and the Runtime do not call the control API over HTTP.
    Reported only, until phase 2 ends.
+4. Layers of ADR 008. A core package does not import a module (BPM, AI), and a
+   module does not import the other. A command composes the parts, so it may
+   import both. An import rule does not see SQL, so every platform file that
+   names a table of a module it is not part of is listed, with the tables.
 
 An exception that no longer applies is an error too, so the list only shrinks.
 Test files are not checked: they may use the example fixtures.
@@ -19,6 +23,9 @@ MODULE = "example.com/tessora/"
 PLATFORM = ("cmd/", "internal/", "sdk/", "contracts")
 WORKER = ("cmd/worker", "cmd/runtime", "internal/runtime", "sdk/go")
 CONTROL_API = re.compile(r"\bAPI\s*\+")
+SOURCES = ("cmd", "internal", "sdk", "contracts")
+# A table name built at run time, as in "FROM wf."+table.
+BUILT = re.compile(r'\bwf\."\s*\+')
 
 
 def packages():
@@ -57,6 +64,55 @@ def problems(found, http_calls, rules):
     return errors
 
 
+def owner(path, layers):
+    """The module that a package or a file belongs to, or None for the core."""
+    for module, entry in layers["modules"].items():
+        if any(path == package or path.startswith(package + "/") for package in entry["packages"]):
+            return module
+    return None
+
+
+def layering(found, named, layers, created=None):
+    """Problems under rule 4. `named` maps a file to the module tables it names."""
+    crossing = set()
+    for name, (command, direct, _) in found.items():
+        mine = owner(name, layers)
+        if not name.startswith(PLATFORM) or (command and mine is None):
+            continue
+        crossing |= {f"{name} -> {used}" for used in direct if owner(used, layers) not in (None, mine)}
+    errors = [f"{'a module imports the other' if owner(c.split(' -> ')[0], layers) else 'the core imports a module'}: {c}"
+              for c in sorted(crossing)]
+    tables = {table: module for module, entry in layers["modules"].items() for table in entry["tables"]}
+    if created is not None:
+        errors += [f"no migration creates the module table: {table}" for table in sorted(set(tables) - created)]
+    actual = {f"{path}: wf.{table}" for path, used in named.items()
+              for table in used if tables[table] != owner(path, layers)}
+    listed = {f"{path}: wf.{table}" for path, used in layers["tables_named_outside"].items() for table in used}
+    return errors + compare("file names a table of a module it is not part of", actual, listed)
+
+
+def named_tables(layers, root=ROOT):
+    """Map each platform Go file to the module tables its source names."""
+    tables = sorted({t for entry in layers["modules"].values() for t in entry["tables"]}, key=len, reverse=True)
+    names = "|".join(map(re.escape, tables))
+    direct, literal, found = re.compile(rf"\bwf\.({names})\b"), re.compile(rf'"({names})"'), {}
+    for directory in SOURCES:
+        for path in sorted((root / directory).rglob("*.go")):
+            if path.name.endswith("_test.go"):
+                continue
+            text = path.read_text(encoding="utf-8")
+            used = set(direct.findall(text)) | (set(literal.findall(text)) if BUILT.search(text) else set())
+            if used:
+                found[path.relative_to(root).as_posix()] = used
+    return found
+
+
+def created_tables():
+    statement = re.compile(r"(?i)\bcreate\s+table\s+(?:if\s+not\s+exists\s+)?(?:wf\.)?(\w+)")
+    return {name for path in (ROOT / "migrations").glob("*.sql")
+            for name in statement.findall(path.read_text(encoding="utf-8"))}
+
+
 def worker_calls():
     return [f"{path.relative_to(ROOT)}:{number}" for directory in WORKER
             for path in sorted((ROOT / directory).glob("*.go")) if not path.name.endswith("_test.go")
@@ -67,13 +123,15 @@ def worker_calls():
 def main():
     rules = json.loads((ROOT / "tests/architecture.json").read_text(encoding="utf-8"))
     calls = worker_calls()
-    errors = problems(packages(), calls, rules)
+    found, layers = packages(), rules["layers"]
+    errors = problems(found, calls, rules) + layering(found, named_tables(layers), layers, created_tables())
     for error in errors:
         print(error)
     if errors:
         sys.exit(1)
     print(f"PASS: architecture, {len(rules['unlinked'])} unlinked packages and "
-          f"{sum(len(e['imports']) for e in rules['example_imports'].values())} example imports listed")
+          f"{sum(len(e['imports']) for e in rules['example_imports'].values())} example imports listed, "
+          f"{len(layers['tables_named_outside'])} files that name a module's table")
     if not rules["worker_http"]["enforced"]:
         print("Not enforced until phase 2 ends: worker HTTP calls at " + ", ".join(calls))
 
