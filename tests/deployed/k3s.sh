@@ -98,8 +98,9 @@ SHIM
     direct=$(hostname -I 2>/dev/null | tr -s ' ' ',')127.0.0.1,localhost
     # A hosted runner of a private repository has two CPUs. The node offers
     # its pods no more than that on any host, so that a composition that
-    # does not fit there stays Pending here too.
-    spare=$(( $(nproc) - 2 ))
+    # does not fit there stays Pending here too. The kubelet counts the
+    # online CPUs, whatever this process is allowed to use.
+    spare=$(( $(getconf _NPROCESSORS_ONLN) - 2 ))
     reserved=
     if [ "$spare" -gt 0 ]; then reserved="--kubelet-arg=system-reserved=cpu=$spare"; fi
     root env PATH="$dir/shim:$dir/bin:$PATH" \
@@ -112,6 +113,15 @@ SHIM
       if [ "$(kube get nodes -o 'jsonpath={.items[*].status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ] &&
         kube -n kube-system rollout status deployment/coredns deployment/local-path-provisioner --timeout=5s >/dev/null 2>&1; then
         kube get nodes
+        # What the kubelet counted decides, not the sum above.
+        cpu=$(kube get nodes -o 'jsonpath={.items[0].status.allocatable.cpu}')
+        case "$cpu" in *m) milli=${cpu%m} ;; *) milli=$(( cpu * 1000 )) ;; esac
+        if [ "$milli" -gt 2000 ]; then
+          echo "the node offers its pods $cpu CPUs, more than the two of a hosted runner" >&2
+          stop
+          exit 1
+        fi
+        echo "the node offers its pods $cpu CPUs"
         exit 0
       fi
       sleep 2

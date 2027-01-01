@@ -363,9 +363,12 @@ def fit(docs):
     theirs. Its pods ask for a quarter of a CPU each, 2.25 CPUs with the
     custom pool's worker. The node offers two, as a hosted runner does, and
     the brokers, the database and the cluster's own pods need a part of
-    them. The limits stay as the base states them."""
+    them. The limits stay as the base states them. The API server checks
+    each Deployment as the base states it first, since a request it would
+    refuse, one above its limit, would otherwise be replaced unseen."""
     for doc in docs:
         if doc["kind"] == "Deployment":
+            d.create(d.T, doc, dry=True)
             for container in doc["spec"]["template"]["spec"]["containers"]:
                 container["resources"]["requests"]["cpu"] = "100m"
 
@@ -387,6 +390,17 @@ def query(stmt):
     return d.sql("\\connect tessora\n" + stmt)
 
 
+def show(*args, capture=False, timeout=60):
+    """One diagnostic of a failed run. A cluster that no longer answers
+    hides neither the next diagnostic nor the failure itself."""
+    try:
+        done = sp.run([*d.K, *args], check=False, timeout=timeout, capture_output=capture, text=True)
+        return done.stdout or ""
+    except (sp.TimeoutExpired, OSError) as err:
+        print("diagnostic failed:", err, flush=True)
+        return ""
+
+
 def main():
     d.K = [str(K3S / "bin/kubectl"), "--kubeconfig=" + str(K3S / "kubeconfig"), "--request-timeout=100s"]
     d.TENANT, d.NAMESPACE = TENANT, NAMESPACE
@@ -402,16 +416,12 @@ def main():
             exercise(tmp)
         except BaseException:
             for ns in [d.D, d.T]:
-                sp.run([*d.K, "-n", ns, "get", "pods,jobs", "-owide"], check=False, timeout=60)
+                show("-n", ns, "get", "pods,jobs", "-owide")
                 # Why a pod is Pending, or was killed, is an event and in no log.
-                sp.run([*d.K, "-n", ns, "get", "events", "--field-selector=type!=Normal",
-                        "--sort-by=.lastTimestamp"], check=False, timeout=60)
-                names = sp.run([*d.K, "-n", ns, "get", "pods", "-oname"], check=False, timeout=60,
-                               capture_output=True, text=True).stdout.split()
-                for pod in names:
+                show("-n", ns, "get", "events", "--field-selector=type!=Normal", "--sort-by=.lastTimestamp")
+                for pod in show("-n", ns, "get", "pods", "-oname", capture=True).split():
                     print("--", pod, flush=True)
-                    sp.run([*d.K, "-n", ns, "logs", pod, "--tail=15", "--all-containers"],
-                           check=False, timeout=30)
+                    show("-n", ns, "logs", pod, "--tail=15", "--all-containers", timeout=30)
             raise
         finally:
             if not keep:
