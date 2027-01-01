@@ -258,12 +258,12 @@ Only the sidecar serves it. The worker is the client and needs no server.
   probe address changes nothing at the path.
 - Every request carries `Authorization: Bearer <token>`. The token is the content of a
   file that both containers mount, by default `/var/run/tessora/token`, without the
-  white space around it: 16 to 4096 bytes. The sidecar creates the file with a random
-  token when it does not exist, and puts a new file in the place of an empty one. It
-  leaves a link, and a file that has content, as they are. It reads the file at every
-  request, so a rotation needs no restart of the sidecar. A worker reads the file
-  again after a `401`. A wrong or missing token gets `401`, and so does every request
-  while the path holds no plain file with a token of that length.
+  white space around it. The file holds at most 4096 bytes and the token at least 16.
+  The sidecar creates the file with a random token when it does not exist, and puts a
+  new file in the place of an empty one. It leaves a link, and a file that has
+  content, as they are. It reads the file at every request, so a rotation needs no
+  restart. A wrong or missing token gets `401`, and so does every request while the
+  path holds no plain file with such a token.
 - Requests and responses are JSON. A request body may be empty where every field is
   optional. A body over 64 KiB gets `413`.
 - The worker holds this token and nothing else. Lease, epoch, attempt ID and broker
