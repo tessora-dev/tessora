@@ -90,17 +90,22 @@ Passed, all in a container:
   mixed load, write traces, and fairness at a ratio of 1.05.
 - The two multi-site checks (`TestSiteBehindLeaf` in
   `internal/transport/site_test.go`).
+- The cross-cluster worker check (`TestRuntimeInAnotherCluster` in
+  `internal/transport/runtime_worker_test.go`, added in PR #49): the worker's
+  site joins the Controller's cluster as a leaf node and the link is cut in
+  the middle of a task. It is part of the full suite above.
 
 Not met or not done:
 
+- No binary has a setting for the JetStream domain. The cross-cluster test
+  builds the Runtime's JetStream handle itself, so a worker in another
+  cluster cannot yet be configured outside a test.
 - The item asks for end-to-end tests in hosted CI. GitHub Actions jobs do not
   start on this account, so nothing ran there.
 - `deploy/kubernetes` has no sidecar pod. Only the test fixture deploys one.
 - No test builds the `runtime` stage of the `Dockerfile`.
 - The short load test inside the full suite records its rate and has no
   floor.
-- No test was found for the cross-cluster worker check listed below (worker
-  in another cluster, connection cut and restored).
 
 The raw records are kept outside the repository by the implementation thread.
 
