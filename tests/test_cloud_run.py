@@ -388,6 +388,18 @@ class Token(unittest.TestCase):
     def test_run_without_caps_is_refused_before_the_token_is_read(self):
         self.assertEqual(c.main(["run"]), 2)
 
+    def test_the_command_is_what_follows_the_two_dashes(self):
+        seen, real = [], (c.run, c.API, c.token)
+        c.run, c.API, c.token = (lambda args, *rest, **more: seen.append(args) or 0), (lambda token: None), (lambda: "t")
+        self.addCleanup(lambda: setattr(c, "run", real[0]) or setattr(c, "API", real[1]) or setattr(c, "token", real[2]))
+        with tempfile.TemporaryDirectory() as tmp:
+            caps = ["--run-cap", "1", "--month-cap", "2", "--ledger", str(Path(tmp) / "ledger.json")]
+            # Options before the command, a command with its own options, and no command at all.
+            self.assertEqual(c.main(["run", *caps, "--", "sh", "tests/ci_suite.sh", "--", "load"]), 0)
+            self.assertEqual(c.main(["run", *caps]), 0)
+        self.assertEqual([args.command for args in seen], [["sh", "tests/ci_suite.sh", "--", "load"], []])
+        self.assertEqual(seen[0].run_cap, Decimal("1"))
+
 
 class Keys(unittest.TestCase):
     """The parts of Remote that need no server. ssh-keygen and ssh are replaced."""

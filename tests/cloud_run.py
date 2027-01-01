@@ -542,7 +542,8 @@ def status(api, ledger, clock=time.time, say=print):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+                                     epilog=f"COMMAND follows `--`. The default is: {DEFAULT_COMMAND}")
     parser.add_argument("action", choices=["estimate", "run", "status", "sweep"])
     parser.add_argument("--types", default=TYPES, help=f"in order of preference, default {TYPES}")
     parser.add_argument("--locations", default=LOCATIONS, help=f"in order of preference, default {LOCATIONS}")
@@ -552,8 +553,11 @@ def main(argv=None):
     parser.add_argument("--ledger", type=Path, default=Path.home() / ".local/state/tessora/cloud-ledger.json")
     parser.add_argument("--out", type=Path, help="where the logs go, default a new temporary directory")
     parser.add_argument("--all", action="store_true", help="sweep: delete every labelled server, overdue or not")
-    parser.add_argument("command", nargs="*", help=f"default: {DEFAULT_COMMAND}")
-    args = parser.parse_args(argv)
+    # Cut here and not by argparse, which before Python 3.13 refuses a command that follows options.
+    argv = list(sys.argv[1:] if argv is None else argv)
+    cut = argv.index("--") if "--" in argv else len(argv)
+    args = parser.parse_args(argv[:cut])
+    args.command = argv[cut + 1:]
     ledger = Ledger(args.ledger)
     try:
         if args.action == "run" and (args.run_cap is None or args.month_cap is None):
