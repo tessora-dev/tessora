@@ -53,6 +53,11 @@ code and baseline differ, the difference is recorded in
 | 19 | Hash chain for every run | D9 requires a per-event hash chain. The mainline starts it only after a root run passes 256 events (`liveThreshold` in `internal/store/live.go`). Shorter runs, child runs and service runs have none. Found by the phase 0 work | Every run, of any length and kind, has a verifiable chain from its first event. Phase 3, decided by the owner on 2026-12-30, so that it is complete before the first release |
 | 20 | To evaluate, no code change now (owner's choice, 2026-12-31): a write does not detect a rewrite of early history | If a database administrator bypasses the triggers and rewrites an early event, a reader that starts from the first event returns `MISSING_EVIDENCE`, but a single write compares only the last sequence and hash and still succeeds. Reproduced by the quiet rewrite mode of `TestLiveInvalidation` in `internal/transport/live_test.go`. Found by the phase 0 mutation check | The owner decides whether writes must detect it. Re-reading the whole history on every write would cost time that grows with history length |
 | 21 | Studio shows what a node needs and where each value can come from. Proposal, added at the owner's request on 2027-01-01. Two parts: an API that returns, for a node in a draft, its input fields with required ones marked, and for each field the sources that are certain to be available there and whose type fits. Then Studio lists the required fields when a node is dropped in and offers those sources in a menu instead of a typed path. A third part reports every problem in a draft at once and as the draft changes | Read from main `b63f79d`, not run. `internal/transport/studio/studio.js` prints a node's schema as JSON, a binding is a typed path such as `$nodes.echo.output.text`, a new node is always filled with `{text: "$input.text"}` and only `text.*` capabilities can be inserted. Problems appear only on Preview, the first one only. `internal/compiler/compiler.go` already holds what is needed: the required inputs, the set of upstream nodes certain to have run (`Visible`) and the scalar type check (`compatibleScalar`). Nothing returns them to the front end | A designer adds a node that is not `text.*`, sees its required fields without reading the schema, binds each from the menu without typing a path, and a source of the wrong type or from a branch that may not have run is not offered |
+| 22 | Put the Runtime sidecar in the Kubernetes deployment files | Left open when phase 2 closed. `deploy/kubernetes` has no sidecar pod. Only the fixture of `tests/staging/deployed.py` deploys one | A worker pod in `deploy/kubernetes` runs the sidecar beside the worker, and the deployed gate uses those files |
+| 23 | Build the `runtime` image in a test | Left open when phase 2 closed. The `Dockerfile` has a `runtime` stage and no test builds it | A test builds the stage and starts the image |
+| 24 | Give the short load test a floor, and explain the drop in throughput | Left open when phase 2 closed. The short load test in the full suite records its rate and fails on nothing. The 30-minute load fell from 80.0 tasks per second at the end of phase 1 to 70.1, its lowest minute was 3168 against a floor of 3000, and its first run failed | The short test fails below a stated rate, and the cause of the drop is recorded or removed |
+| 25 | Let the binaries set the JetStream domain | Left open when phase 2 closed. `TestRuntimeInAnotherCluster` builds the Runtime's JetStream handle itself because no binary has the setting, so a worker in another cluster (form C of ADR 006) cannot be configured outside a test | The sidecar and the Go SDK take the domain from configuration, and the test uses it |
+| 26 | Run the suites in hosted CI | Left open when phase 2 closed. Item 2 asked for end-to-end tests in hosted CI. GitHub Actions jobs do not start on this account (payment or spending limit), so since 2026-12-30 every merge has rested on runs in a container. Waits on the owner's account | The workflow runs on a pull request and passes |
 
 ## Phases
 
@@ -64,15 +69,15 @@ passes in hosted CI against the deployed composition.
 |---|---|---|
 | 0 Clear the ground. **Complete 2026-12-31**, main then at `649cf69`. All passed in a container, because GitHub Actions jobs do not start on this account. The runs were on the commits just before it: full suite of 540 tests with none skipped on `c1de015` (same content as `649cf69`), 41 of 41 mutants caught, 30-minute mixed load, write traces and fairness on `be19f4b`, and the 30-minute load at 78.9 tasks per second on `9af5840`. Between those commits only documents, tests and tools changed, not product code | 1, 4, 5, 13, and a migration ledger | The CI summary has no UNVERIFIED entry. No new internal package is unlinked from every binary, and each existing exception is listed with its reason in `tests/architecture.json` (today `internal/dataflow`, `internal/floweditor` and `internal/rollout`) |
 | 1 Deployable control plane | 6 | A worker on a custom pool completes a run on Kubernetes, and a failed task's incident is reviewed there |
-| 2 Runtime. **Built and verified in a container 2027-01-01, not closed.** See "Phase 2 status" below | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
+| 2 Runtime. **Closed by the owner 2027-01-01.** Verified in a container only, hosted CI did not run. The open points are items 22 to 26. See "Phase 2 status" below | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
 | 3 Execution semantics | 3, 12, 19 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
 | 4 Human acceptance and first release | 7 | An operator and a developer outside development finish without help, and the first tag is cut |
 
 ## Phase 2 status
 
 Recorded 2027-01-01 from the implementation thread's results and checked
-against main `23b7e07`. Whether item 2 is closed is the owner's decision and
-has not been made.
+against main `23b7e07`. The owner closed item 2 on 2027-01-01, with the points
+under "Not met or not done" kept on this list as items 22 to 26.
 
 Merged: PR #44, #45, #46, #49, #50 and #51. The design is ADR 005, with ADR
 007 for the retired worker HTTP binding.
@@ -98,19 +103,19 @@ Passed, all in a container:
 
 Not met or not done:
 
-- No binary has a setting for the JetStream domain. The cross-cluster test
+- Item 25. No binary has a setting for the JetStream domain. The cross-cluster test
   builds the Runtime's JetStream handle itself, so a worker in another
   cluster cannot yet be configured outside a test.
-- The item asks for end-to-end tests in hosted CI. GitHub Actions jobs do not
+- Item 26. The item asks for end-to-end tests in hosted CI. GitHub Actions jobs do not
   start on this account, so nothing ran there.
-- `deploy/kubernetes` has no sidecar pod. Only the test fixture deploys one.
-- No test builds the `runtime` stage of the `Dockerfile`.
-- The short load test inside the full suite records its rate and has no
+- Item 22. `deploy/kubernetes` has no sidecar pod. Only the test fixture deploys one.
+- Item 23. No test builds the `runtime` stage of the `Dockerfile`.
+- Item 24. The short load test inside the full suite records its rate and has no
   floor.
 
 The raw records are kept outside the repository by the implementation thread.
 
-Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3. Item 20 has no phase and waits for evaluation. Item 21 is placed after phase 4, with the Studio part of item 6. That placement is proposed and the owner has not confirmed it. The reason: Studio exists only in the lab server `cmd/server`, so before item 6 moves it nobody using the deployed product can reach it, and phases 3 and 4 keep their scope. The API part does not depend on which server hosts Studio and can be built first. If the developer acceptance in phase 4 is to include designing a flow in Studio, item 21 and the Studio part of item 6 have to move before it.
+Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3. Item 20 has no phase and waits for evaluation. Items 22 to 26 are what phase 2 left open. Their placement is proposed and the owner has not confirmed it: 24 in phase 3 beside item 12, 22 and 23 in phase 4 before the first tag, 25 after phase 4 with the multi-site work, and 26 has no phase because it waits on the account. Item 21 is placed after phase 4, with the Studio part of item 6. That placement is proposed and the owner has not confirmed it. The reason: Studio exists only in the lab server `cmd/server`, so before item 6 moves it nobody using the deployed product can reach it, and phases 3 and 4 keep their scope. The API part does not depend on which server hosts Studio and can be built first. If the developer acceptance in phase 4 is to include designing a flow in Studio, item 21 and the Studio part of item 6 have to move before it.
 
 Since 2026-12-30 the merge condition is the full suite passing in a container,
 run with `tests/ci_local.py`. Each phase ends with `tests/mutation.py` and
