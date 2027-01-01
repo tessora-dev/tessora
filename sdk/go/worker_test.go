@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"example.com/tessora/sdk/go/pack"
+	"fmt"
 	"runtime"
 	"sync"
 	"testing"
@@ -41,7 +42,7 @@ func TestText(t *testing.T) {
 
 func TestPackHandlerFailure(t *testing.T) {
 	task := pack.Task{Uses: "equipment.inspect@1.0.0", Effect: "pure", Inputs: pack.Ports{"fault": "boolean"}, Outputs: pack.Ports{"stop": "boolean"}}
-	for _, mode := range []string{"panic", "exit", "error", "nil", "cancel", "ok"} {
+	for _, mode := range []string{"panic", "exit", "error", "retryable", "retryable-cancel", "nil", "cancel", "ok"} {
 		ctx, cancel := context.WithCancel(t.Context())
 		w, err := (Worker{}).WithTask(task, func(_ context.Context, in Object) (Object, error) {
 			switch mode {
@@ -51,6 +52,11 @@ func TestPackHandlerFailure(t *testing.T) {
 				runtime.Goexit()
 			case "error":
 				return Object{"stop": true}, errors.New("do not trust this output")
+			case "retryable":
+				return Object{"stop": true}, fmt.Errorf("inspection: %w", Retryable(errors.New("sensor timed out")))
+			case "retryable-cancel":
+				cancel()
+				return nil, Retryable(errors.New("stopped"))
 			case "nil":
 				return nil, nil
 			case "cancel":
@@ -68,6 +74,12 @@ func TestPackHandlerFailure(t *testing.T) {
 		cancel()
 		if mode == "ok" && (status != "success" || got["stop"] != true) || mode != "ok" && (status != "failure" || got == nil || len(got) != 0) {
 			t.Fatal(mode, got)
+		}
+		// Only the handler's own marked error is retryable, and only while
+		// the task was not stopped: a panic or a refused output would not
+		// pass on another try.
+		if result.retry != (mode == "retryable") {
+			t.Fatal(mode, " retryable: ", result.retry)
 		}
 	}
 }

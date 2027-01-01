@@ -71,9 +71,13 @@ The task path is BLOCKED, READY, QUEUED, RUNNING, RESULT_PENDING, SUCCEEDED
 - `maxAttempts` counts claims, including an explicit relinquishment. Expiry in the queue consumes no attempt ([distributed](../spec/tessora-0.6.1/spec/frozen/tessora-0.4.7-errata-2/docs/distributed.md)).
 - An ambiguous external write is not retried. The effect service looks the result up with its original key.
 
-On `main` this is not built. A failure reported by a worker opens an incident at once.
-Only lease expiry redispatches, and that is fixed at three epochs. There is no
-RETRY_WAIT state and no per-step retry count or backoff.
+On `main` a worker reports a failure as retryable or not
+([Runtime contract](../design/runtime-contract.md#failure-and-retry)). A retryable one
+queues the task again after a wait of `min(60, 2^(attempt-1))` seconds, which is the due
+time of the new dispatch in the outbox, and the history records it. A permanent failure
+opens an incident at once. The allowance is fixed at three claims for every task, and a
+lost lease and a retryable failure count alike. There is no RETRY_WAIT state and no
+per-step `maxAttempts`, and a lost lease is queued again without a second wait.
 
 ## Worker plane
 

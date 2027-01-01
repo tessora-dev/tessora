@@ -1330,5 +1330,75 @@
     "new": "if cell.Authorize(r, \"canary\") || cell.Authorize(r, \"worker-echo\") {"
    }
   ]
+ },
+ {
+  "id": "retry-only-when-retryable",
+  "breaks": "A failure that the worker did not call retryable is not retried",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPermanentFailureNotRetried",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "if f.Retryable && f.Epoch < MaxAttempts {",
+    "new": "if f.Epoch < MaxAttempts {"
+   }
+  ]
+ },
+ {
+  "id": "retry-bounded",
+  "breaks": "A retryable failure of the last attempt opens the incident",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRetryableFailure",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "if f.Retryable && f.Epoch < MaxAttempts {",
+    "new": "if f.Retryable && f.Epoch < MaxAttempts+13 {"
+   }
+  ]
+ },
+ {
+  "id": "retry-waits",
+  "breaks": "A retry is dispatched only after its wait",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRetryableFailure",
+  "edits": [
+   {
+    "file": "internal/store/recovery.go",
+    "old": "\tif !due.IsZero() {",
+    "new": "\tif false {"
+   }
+  ]
+ },
+ {
+  "id": "retry-unknown-outcome",
+  "breaks": "A result with an unknown outcome is never retried, whatever it says",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestPermanentFailureNotRetried",
+  "edits": [
+   {
+    "file": "internal/store/leases.go",
+    "old": "\t\tcase \"unknown\":\n\t\t\tnext, err = reducer.Fail(r.state, f.Task, \"UNKNOWN_OUTCOME\")",
+    "new": "\t\tcase \"unknown\":\n\t\t\tif f.Retryable {\n\t\t\t\tnext, err = db.retryLater(ctx, tx, p, plan, r, f)\n\t\t\t\tbreak\n\t\t\t}\n\t\t\tnext, err = reducer.Fail(r.state, f.Task, \"UNKNOWN_OUTCOME\")"
+   }
+  ]
+ },
+ {
+  "id": "retry-word-reaches-controller",
+  "breaks": "The Runtime sends the worker's word that a failure is retryable",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestFailsTwiceThenCompletes",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "result[\"status\"], result[\"retryable\"] = \"failure\", true",
+    "new": "result[\"status\"] = \"failure\""
+   }
+  ]
  }
 ]

@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/registry"
 )
@@ -93,6 +94,27 @@ type Result struct {
 	Run, Task, Dispatch, Attempt, Status string
 	Epoch                                int
 	Payload                              Object
+	// Retryable marks a failure that the worker expects to pass on another
+	// try. It is left out of the request digest when false, so a result
+	// that was stored before the field existed still matches its repeat.
+	Retryable bool `json:",omitempty"`
+}
+
+// MaxAttempts is the most claims that one task gets without an operator:
+// the first and two more. A lost lease and a retryable failure count alike.
+const MaxAttempts = 3
+
+// RetryDelay is the wait before the claim after a retryable failure at
+// epoch: one second, then two, doubling up to a minute. It has no random
+// part. The specification's hardening chapter gives the same rule.
+func RetryDelay(epoch int) time.Duration {
+	if epoch < 1 {
+		epoch = 1
+	}
+	if epoch > 7 {
+		return time.Minute
+	}
+	return min(time.Minute, time.Second<<(epoch-1))
 }
 
 func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) error {
@@ -140,6 +162,11 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 		case "unknown":
 			next, err = reducer.Fail(r.state, f.Task, "UNKNOWN_OUTCOME")
 		case "failure":
+			if f.Retryable && f.Epoch < MaxAttempts {
+				next, err = db.retryLater(ctx, tx, p, plan, r, f)
+				break
+			}
+			// A permanent failure, or the last attempt of a retryable one.
 			next, err = reducer.Fail(r.state, f.Task, "TASK_FAILED")
 		default:
 			return false, kernel.ErrInput
@@ -171,4 +198,21 @@ func (db Store) Apply(ctx context.Context, p Principal, key string, f Result) er
 		return true, db.saveProgress(ctx, tx, p, f.Run, r, plan, next)
 	})
 	return err
+}
+
+// retryLater queues a task again after a failure that its worker called
+// retryable. The attempt is closed by the caller. The task keeps its
+// identity, its visit and its input, and gets a new dispatch that the relay
+// publishes only when the wait is over. The wait is a row in the outbox, so
+// it survives a restart of every process. Until then the task is queued: a
+// pause, a cancellation or an upgrade treats it as any queued task.
+func (db Store) retryLater(ctx context.Context, tx pgx.Tx, p Principal, plan *compiler.Plan, r locked, f Result) (kernel.State, error) {
+	s := r.state
+	if s.Tasks[f.Task].State != "QUEUED" || s.Digest != plan.Digest() {
+		return s, kernel.ErrConflict
+	}
+	delay := RetryDelay(f.Epoch)
+	due := r.now.UTC().Add(delay)
+	db.event(&s, "TASK_RETRY_SCHEDULED", Object{"taskId": f.Task, "epoch": f.Epoch, "delaySeconds": int(delay / time.Second), "dueAt": due.Format(time.RFC3339Nano)})
+	return s, db.requeue(ctx, tx, p, f.Run, f.Task, p.Pool, &s, due)
 }

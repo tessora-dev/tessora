@@ -977,17 +977,27 @@ func (r *Runtime) Complete(ctx context.Context, id string, output map[string]any
 	return r.finish(ctx, id, "success", output)
 }
 
-// Fail reports that the task failed. On the wf/v1 line every failure opens
-// an incident.
-func (r *Runtime) Fail(ctx context.Context, id string) (bool, error) {
-	return r.finish(ctx, id, "failure", map[string]any{})
+// Fail reports that the task failed. With retryable the Controller queues
+// the task again after a wait, while the task has attempts left. Without it
+// the failure is permanent and opens an incident at once.
+func (r *Runtime) Fail(ctx context.Context, id string, retryable bool) (bool, error) {
+	status := "failure"
+	if retryable {
+		status = retryableFailure
+	}
+	return r.finish(ctx, id, status, map[string]any{})
 }
+
+// retryableFailure is a failure result that carries "retryable": true. It is
+// a status only inside the Runtime: the result on the wire says "failure".
+const retryableFailure = "failure+retryable"
 
 func (r *Runtime) finish(ctx context.Context, id, status string, payload map[string]any) (bool, error) {
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		return false, ErrLimit
 	}
+	// A repeat of a call must say the same, also about retrying.
 	sum := sha256.Sum256(append([]byte(status+"\n"), raw...))
 	digest := hex.EncodeToString(sum[:])
 	r.mu.Lock()
@@ -1006,8 +1016,14 @@ func (r *Runtime) finish(ctx context.Context, id, status string, payload map[str
 			return false, ErrTaskLost
 		}
 		d := h.d
-		data, err := json.Marshal(map[string]any{"id": h.attempt, "kind": "result", "version": 1, "tenant": d.Tenant, "namespace": d.Namespace, "pool": d.Pool,
-			"executionId": d.ExecutionID, "taskId": d.TaskID, "dispatchId": d.DispatchID, "attemptId": h.attempt, "epoch": h.epoch, "status": status, "payload": payload})
+		result := map[string]any{"id": h.attempt, "kind": "result", "version": 1, "tenant": d.Tenant, "namespace": d.Namespace, "pool": d.Pool,
+			"executionId": d.ExecutionID, "taskId": d.TaskID, "dispatchId": d.DispatchID, "attemptId": h.attempt, "epoch": h.epoch, "status": status, "payload": payload}
+		if status == retryableFailure {
+			// The field is sent only when it is true, so a permanent
+			// failure is the same message as before the field existed.
+			result["status"], result["retryable"] = "failure", true
+		}
+		data, err := json.Marshal(result)
 		if err != nil || len(data) > 65536 {
 			r.mu.Unlock()
 			return false, ErrLimit

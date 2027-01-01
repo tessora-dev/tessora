@@ -314,11 +314,16 @@ makes the result larger than 64 KiB gets `413`. Delivered means the broker has t
 result. The kernel still applies its own checks, so a result whose lease has ended is
 dropped there, as today.
 
-**`fail`** reports a failure, and is stored and sent like a result. Until work item 3
-(retry) lands, every failure opens an incident. `retryable` and `message` are accepted
-and go no further: a `wf/v1` result has no field for them, and the sidecar does not
-log the message, because it may quote the payload. A `message` over 1024 bytes gets
-`400`.
+**`fail`** reports a failure, and is stored and sent like a result. `retryable` goes
+to the Controller in the result, which carries `"retryable": true` and is otherwise a
+`failure` result as before. The Controller then queues the task again after a wait,
+while the task has attempts left: see [failure and retry](#failure-and-retry). Without
+`retryable`, which is the default, the failure is permanent and opens an incident at
+once. Do not call a failure retryable after a write to an outside system whose outcome
+is not known. `message` goes no further: a `wf/v1` result has no field for it, and the
+sidecar does not log it, because it may quote the payload. A `message` over 1024 bytes
+gets `400`. A repeat of the call must say the same about `retryable`, or it is
+`409 KEY_REUSED`.
 
 **`heartbeat`** is optional. A worker that never sends one for a task is renewed until
 `deadline`. Once a worker has sent one, the sidecar stops renewing that task after 15
@@ -447,6 +452,40 @@ done
   receives `SIGTERM` itself, which is what happens in Compose and when it is not a
   native sidecar. The sidecar does not watch the Kubernetes API. Set
   `terminationGracePeriodSeconds` to at least 90.
+
+## Failure and retry
+
+Work item 3. The Controller decides this alone, when the kernel takes a result. No
+Runtime or worker keeps a count.
+
+- A task gets at most three claims without an operator: the first and two more. A
+  claim that ends with a lost lease and a claim that ends with a retryable failure
+  count alike. `context.attempt` of `next` is the number of the claim.
+- After a retryable failure of claim 1 or 2 the task is queued again under a new
+  dispatch, which the relay publishes after a wait of 1 second, then 2. The rule is
+  `min(60, 2^(attempt-1))` seconds with no random part, as in the hardening chapter
+  of the specification, so it is already defined for a larger allowance. The wait is
+  the due time of the dispatch's row in the outbox, so it survives a restart of every
+  process. The history gets `TASK_RETRY_SCHEDULED` with `taskId`, `epoch`,
+  `delaySeconds` and `dueAt`, then `TASK_QUEUED`.
+- A retryable failure of claim 3 is the task's failure. It opens the same
+  `TASK_FAILED` incident as a permanent failure, so that an operator's retry and a
+  workflow's compensation treat both alike.
+- A permanent failure opens `TASK_FAILED` at once, on any claim. A result with the
+  status `unknown` opens `UNKNOWN_OUTCOME` and is never retried.
+- A lost lease is queued again at once, as before, up to the same three claims, and
+  then opens `ATTEMPTS_EXHAUSTED`. Its wait was the rest of the lease.
+- While its wait lasts the task is queued. A pause, a cancellation or an upgrade
+  treats it as any queued task, and resuming a paused run dispatches it without the
+  rest of the wait.
+
+In the Go SDK a handler marks an error with `sdk.Retryable(err)`. Any other error, a
+panic and an output that does not fit the contract are permanent.
+
+Differences from the specification, recorded in
+[implementation status](../docs/implementation-status.md): the allowance is fixed at
+three and not a signed `maxAttempts` of the step, there is no `RETRY_WAIT` state, and
+a lost lease waits no second time.
 
 ## Controlling a Runtime
 

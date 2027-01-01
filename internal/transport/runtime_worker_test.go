@@ -184,7 +184,7 @@ func TestRuntimeCompletesWork(t *testing.T) {
 	if _, err = length.Complete(l.ctx, task.ID, map[string]any{"length": 6}); !errors.Is(err, runtime.ErrKeyReused) {
 		t.Fatal("complete with another output: ", err)
 	}
-	if _, err = length.Fail(l.ctx, task.ID); !errors.Is(err, runtime.ErrKeyReused) {
+	if _, err = length.Fail(l.ctx, task.ID, false); !errors.Is(err, runtime.ErrKeyReused) {
 		t.Fatal("fail after complete: ", err)
 	}
 	if _, err = length.Complete(l.ctx, "unknown", map[string]any{}); !errors.Is(err, runtime.ErrTaskLost) {
@@ -212,7 +212,7 @@ func TestRuntimeCompletesWork(t *testing.T) {
 		t.Fatal(delivered, err)
 	}
 	// A failure is a result too. On the wf/v1 line it opens an incident.
-	if delivered, err = length.Fail(l.ctx, task.ID); err != nil || !delivered {
+	if delivered, err = length.Fail(l.ctx, task.ID, false); err != nil || !delivered {
 		t.Fatal(delivered, err)
 	}
 	l.until("the failure", l.count("attempts WHERE task_id=$1 AND disposition='failure'", task.Context.TaskID))

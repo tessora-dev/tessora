@@ -49,6 +49,25 @@ type Object = map[string]any
 type execution struct {
 	output Object
 	ok     bool
+	// retry says that the handler returned an error marked with Retryable.
+	retry bool
+}
+
+type retryable struct{ error }
+
+func (e retryable) Unwrap() error { return e.error }
+
+// Retryable marks a handler's error as one that another attempt may not
+// meet: a dependency that timed out, for example. The Controller then
+// queues the task again after a wait, while the task has attempts left. Any
+// other error, a panic and an output that does not fit the contract are
+// permanent and open an incident at once. Never mark an error retryable
+// after a write to an outside system whose outcome is not known.
+func Retryable(err error) error {
+	if err == nil {
+		return nil
+	}
+	return retryable{err}
 }
 
 // Send one outcome even on panic or Goexit. Panic values stay local.
@@ -62,7 +81,9 @@ func (w Worker) invoke(ctx context.Context, input Object, done chan<- execution)
 	}()
 	output, err := w.execute(ctx, input)
 	if err == nil && ctx.Err() == nil && output != nil {
-		result = execution{output, true}
+		result = execution{output: output, ok: true}
+	} else if err != nil && ctx.Err() == nil {
+		result.retry = errors.As(err, new(retryable))
 	}
 }
 
@@ -288,9 +309,9 @@ func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task
 		}
 		text := t.Input["text"].(string)
 		if w.Pool == "length" {
-			done <- execution{Length(text), true}
+			done <- execution{output: Length(text), ok: true}
 		} else {
-			done <- execution{Echo(text), true}
+			done <- execution{output: Echo(text), ok: true}
 		}
 	}()
 	select {
@@ -308,6 +329,8 @@ func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task
 				return
 			}
 		}
-		_, _ = rt.Fail(work, t.ID)
+		// Only the handler's own word makes a failure retryable. An output
+		// that does not fit the contract would not fit on another try.
+		_, _ = rt.Fail(work, t.ID, result.retry)
 	}
 }

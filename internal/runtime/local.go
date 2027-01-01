@@ -134,7 +134,8 @@ func (l Local) Handler() http.Handler {
 	})
 	route("POST /v1/tasks/{id}/fail", func(w http.ResponseWriter, r *http.Request) {
 		// The message stays here: a wf/v1 result has no place for it, and it
-		// is not logged, because it may quote the payload.
+		// is not logged, because it may quote the payload. Retryable goes
+		// to the Controller, which decides whether an attempt is left.
 		in := struct {
 			Retryable bool   `json:"retryable"`
 			Message   string `json:"message"`
@@ -146,7 +147,7 @@ func (l Local) Handler() http.Handler {
 			refuse(w, 400, "INVALID_REQUEST")
 			return
 		}
-		delivered, err := rt.Fail(r.Context(), r.PathValue("id"))
+		delivered, err := rt.Fail(r.Context(), r.PathValue("id"), in.Retryable)
 		finish(w, delivered, err)
 	})
 	route("POST /v1/tasks/{id}/heartbeat", func(w http.ResponseWriter, r *http.Request) {
