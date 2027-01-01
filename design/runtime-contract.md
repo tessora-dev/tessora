@@ -511,8 +511,12 @@ object with one entry for each pool that departs from the defaults:
   of range, an entry that sets nothing, a pool named twice and a name that is not a
   pool of the cell stop the start. Every role of a cell must read the same value, so a
   change is a restart of the whole cell.
-- `slots` sizes the broker's consumer. It is not a cap that the Controller enforces on
-  the pool. What a pool runs at once is the sum of the slots of its Runtimes: the
+- `slots` sizes the broker's consumer. The lab server applies it when it sets the
+  broker up. In a deployed cell the broker's operator creates the consumers and the
+  Controller changes none, so the operator gives the pool's consumer a
+  `max_ack_pending` of twice the slots, as step 3 of the
+  [deployment guide](../deploy/kubernetes/README.md) says. It is not a cap that the
+  Controller enforces on the pool. What a pool runs at once is the sum of the slots of its Runtimes: the
   `-slots` flag of a sidecar, `sdk.Worker.Slots` of an embedded worker, lowered by an
   operator's [`slots` action](#controlling-a-runtime) where one is set. A Runtime
   acknowledges a dispatch as soon as its claim is granted, so the consumer's limit does
