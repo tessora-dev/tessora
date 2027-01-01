@@ -50,6 +50,7 @@ import argparse
 import contextlib
 from decimal import Decimal
 import fcntl
+import http.client
 import json
 import math
 import os
@@ -98,8 +99,8 @@ class APIError(Exception):
 class API:
     """The few calls needed, over the standard library. Follows the environment's proxy."""
 
-    def __init__(self, token, base=BASE, opener=urllib.request.urlopen, pause=time.sleep):
-        self.token, self.base, self.opener, self.pause = token, base, opener, pause
+    def __init__(self, token, base=BASE, opener=urllib.request.urlopen, pause=time.sleep, timeout=30):
+        self.token, self.base, self.opener, self.pause, self.timeout = token, base, opener, pause, timeout
 
     def call(self, method, path, body=None, query=None):
         url = self.base + path + ("?" + urllib.parse.urlencode(query) if query else "")
@@ -108,7 +109,7 @@ class API:
         for attempt in range(4):
             request = urllib.request.Request(url, data=data, method=method, headers=headers)
             try:
-                with self.opener(request, timeout=30) as response:
+                with self.opener(request, timeout=self.timeout) as response:
                     text = response.read()
                     return json.loads(text) if text else {}
             except urllib.error.HTTPError as error:
@@ -121,11 +122,13 @@ class API:
                     self.pause(2 ** attempt)
                     continue
                 raise APIError(error.code, detail.get("code", "unknown"), detail.get("message", "")) from None
-            except urllib.error.URLError as error:
+            except (OSError, http.client.HTTPException, ValueError) as error:
+                # No connection, or a reply that stalled, broke off or is not JSON. A caller that is
+                # deleting must get an APIError for each of these, or a server could stay unreported.
                 if method != "POST" and attempt < 3:
                     self.pause(2 ** attempt)
                     continue
-                raise APIError(0, "network", str(error.reason)) from None
+                raise APIError(0, "network", str(getattr(error, "reason", "") or error) or type(error).__name__) from None
 
     def every(self, path, key, query=None):
         found, page = [], 1
@@ -481,8 +484,8 @@ def run(args, api, ledger, remote, clock=time.time, pause=time.sleep, say=print,
             had = remove(api, run_id, pause)
             ledger.closed(run_id, clock(), used=rented or had > 0)
             say(f"deleted, nothing of run {run_id} is left. Logs in {out}")
-        except (Leak, APIError) as error:
-            raise Leak(f"run {run_id}: {error}") from None
+        except Exception as error:  # Whatever stopped the deleting, a server may be left.
+            raise Leak(f"run {run_id}: {str(error) or type(error).__name__}") from None
     (out / "cloud.txt").write_text(f"run {run_id}\ncommit {commit}{' with uncommitted changes, not tested' if dirty else ''}\n"
                                    f"exit {code}\nthis month EUR {ledger.month(clock()):.2f}\n", encoding="utf-8")
     say(f"exit {code}, this month so far EUR {ledger.month(clock()):.2f}")

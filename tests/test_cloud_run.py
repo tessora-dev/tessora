@@ -1,7 +1,7 @@
 """tests/cloud_run.py against a stand-in for the Hetzner API. No network, no token, no SSH."""
 import argparse
 from decimal import Decimal
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import io
 import os
@@ -319,6 +319,18 @@ class Run(Case):
         self.assertEqual((self.cloud.servers, self.cloud.keys), ({}, {}))
         self.assertLessEqual(self.now[0], 1_800_000_000.0 + 600 - c.MARGIN)
 
+    def test_deleting_that_stops_for_any_reason_is_reported_as_left_behind(self):
+        real = self.cloud.call
+
+        def call(method, path, body=None, query=None):
+            if method == "DELETE":
+                raise TimeoutError("timed out")
+            return real(method, path, body, query)
+        self.cloud.call = call
+        with self.assertRaisesRegex(c.Leak, "timed out"):
+            self.run_once()
+        self.assertIsNone(self.ledger.read()[0]["deleted"])
+
     def test_refused_when_nothing_is_available(self):
         with self.assertRaisesRegex(c.Refused, "available"):
             self.run_once(types="cx43")
@@ -465,6 +477,19 @@ class Wire(unittest.TestCase):
 
             def do_GET(self):
                 seen.append(("GET", self.path, self.headers["Authorization"]))
+                stalls = len([s for s in seen if s[1] == self.path])
+                if "/dead" in self.path or ("/stall" in self.path and stalls < 3) or "/cut" in self.path and stalls < 2:
+                    # The headers arrive and the body does not: late for /stall and /dead, never for /cut.
+                    self.send_response(200)
+                    self.send_header("Content-Length", "20")
+                    self.end_headers()
+                    self.wfile.flush()
+                    return None if "/cut" in self.path else time.sleep(0.5)
+                if "/garbage" in self.path:
+                    self.send_response(200)
+                    self.send_header("Content-Length", "6")
+                    self.end_headers()
+                    return self.wfile.write(b"<html>")
                 if "/flaky" in self.path and len(seen) < 3:
                     return self.reply(503, {"error": {"code": "unavailable", "message": "later"}})
                 page = 2 if "page=2" in self.path else 1
@@ -477,12 +502,12 @@ class Wire(unittest.TestCase):
 
             def log_message(self, *args):
                 pass
-        self.http = HTTPServer(("127.0.0.1", 0), Handler)
+        self.http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=self.http.serve_forever, daemon=True).start()
         self.addCleanup(self.http.server_close)
         self.addCleanup(self.http.shutdown)
         direct = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
-        self.api = c.API("secret", f"http://127.0.0.1:{self.http.server_port}", direct, pause=lambda s: None)
+        self.api = c.API("secret", f"http://127.0.0.1:{self.http.server_port}", direct, pause=lambda s: None, timeout=0.15)
 
     def test_pages_and_header(self):
         self.assertEqual(self.api.every("/servers", "servers", {"label_selector": "a==b"}), [{"id": 1}, {"id": 2}])
@@ -495,6 +520,15 @@ class Wire(unittest.TestCase):
             self.api.call("POST", "/servers", {"name": "x"})
         self.assertEqual((caught.exception.status, caught.exception.code), (503, "unavailable"))
         self.assertEqual(len([s for s in self.seen if s[0] == "POST"]), 1)
+
+    def test_a_reply_that_stalls_or_breaks_off_is_retried_and_then_an_api_error(self):
+        self.assertEqual(self.api.call("GET", "/stall")["servers"], [{"id": 1}])
+        self.assertEqual(self.api.call("GET", "/cut")["servers"], [{"id": 1}])
+        for path in ("/dead", "/garbage"):
+            with self.assertRaises(c.APIError) as caught:
+                self.api.call("GET", path)
+            self.assertEqual((caught.exception.status, caught.exception.code, len([s for s in self.seen if s[1] == path])),
+                             (0, "network", 4))
 
 
 if __name__ == "__main__":
