@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/domainpack"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
@@ -310,7 +311,7 @@ func testKitDelivery(t *testing.T, root, name, other string) {
 		_, err := admin.Exec(ctx, "DELETE FROM wf_security.binding WHERE login='scheduler' AND ns=$1", p.Namespace)
 		check(t, err)
 	}()
-	db := store.Store{Pool: conn, ID: rand.Text}
+	db := bpm.Install(store.Store{Pool: conn, ID: rand.Text})
 	check(t, db.CheckBinding(ctx, p, "scheduler"))
 	db.PackCatalog, e = domainpack.FromRelease(k.v)
 	check(t, e)
@@ -489,7 +490,7 @@ func testKitDrain(t *testing.T, root, name string) {
 		_, err := admin.Exec(ctx, "DELETE FROM wf_security.binding WHERE login='scheduler' AND ns=$1", p.Namespace)
 		check(t, err)
 	}()
-	db := store.Store{Pool: conn, ID: rand.Text}
+	db := bpm.Install(store.Store{Pool: conn, ID: rand.Text})
 	check(t, db.CheckBinding(ctx, p, "scheduler"))
 	db.PackCatalog, e = domainpack.FromRelease(k.v)
 	check(t, e)

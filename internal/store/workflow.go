@@ -2,9 +2,6 @@ package store
 
 import (
 	"context"
-	"errors"
-	"maps"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -85,7 +82,10 @@ func (w transition) open(s kernel.State) (kernel.State, error) {
 	switch n.Kind {
 	case "call", "map":
 		return w.spawn(s, n, v)
-	case "human", "wait":
+	case "human":
+		// A wait that a module serves. Without its handler the node cannot open.
+		return w.handle(s, func(h WaitHandler, wait *Wait) error { return h.Open(wait) })
+	case "wait":
 		id, _ := s.Input["caseId"].(string)
 		rev, _ := s.Input["revision"].(float64)
 		var current int64
@@ -98,75 +98,49 @@ func (w transition) open(s kernel.State) (kernel.State, error) {
 		if err != nil {
 			return s, err
 		}
-		if n.Kind == "wait" {
-			return w.subscribe(s, n, v, id, current)
-		}
-		a := Assignment{Run: w.run, Visit: v.ID, CaseID: id, Kind: w.Pack.AssignmentKind(n.Assign), Unit: unit, Actions: slices.Sorted(maps.Keys(n.Edges)), Release: s.Digest}
-		// Bind policy results and receipt references to the same review
-		// digest as the current document. Never project worker payloads.
-		a.Context = Object{}
-		for node, out := range s.Outputs {
-			if !w.reducer.Plan.Visible(v.Node, node) {
-				continue
-			}
-			switch w.reducer.Plan.Step(node).Kind {
-			case "decision", "wait":
-				a.Context[node] = out
-			}
-		}
-		policy := w.Pack.HumanPolicy()
-		if policy == nil {
-			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
-		}
-		a.Amount, a.Currency = policy.Terms(v.Input)
-		reminder, escalate := policy.Schedule()
-		if reminder <= 0 || escalate <= reminder {
-			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
-		}
-		if !w.Pack.ValidAssignment(a.Kind, a.Amount, a.Currency) {
-			return w.reducer.Block(s, "INVALID_SCHEMA"), nil
-		}
-		task := w.ID()
-		missing, err := w.openHuman(w.ctx, w.tx, w.p, task, a)
-		if errors.Is(err, ErrEvidence) {
-			return w.reducer.Block(s, "MISSING_EVIDENCE"), nil
-		}
-		if err != nil {
-			return s, err
-		}
-		if missing {
-			return w.reducer.Block(s, "MISSING_MANAGER"), nil
-		}
-		w.event(&s, "HUMAN_OPENED", Object{"taskId": task, "visit": v.ID})
-		if err = w.timer(v, "reminder", reminder, ""); err != nil {
-			return s, err
-		}
-		return s, w.timer(v, "escalate", escalate, "")
+		return w.subscribe(s, n, v, id, current)
 	}
 	return s, kernel.ErrConflict
 }
 
-func (db Store) finishHuman(ctx context.Context, tx pgx.Tx, p Principal, h human, action string) error {
-	a := h.evidence
-	r, err := lockState(ctx, tx, p, a.Run, execution)
+// handle gives the pending visit to the handler that the binary registered
+// for its kind of node, inside the run's transaction.
+func (w transition) handle(s kernel.State, call func(WaitHandler, *Wait) error) (kernel.State, error) {
+	v := s.Visits[s.Pending]
+	n := compiler.Node(w.reducer.Plan.Step(v.Node))
+	h := w.Waits[n.Kind]
+	if h == nil {
+		return w.reducer.Block(s, "INVALID_SCHEMA"), nil
+	}
+	wait := &Wait{Ctx: w.ctx, Tx: w.tx, DB: w.Store, Principal: w.p, Run: w.run, Visit: v, Node: n, Plan: w.reducer.Plan, State: s, w: w}
+	if err := call(h, wait); err != nil {
+		return s, err
+	}
+	return wait.State, nil
+}
+
+// reply answers a waiting visit on the named edge and continues the run, in
+// the caller's transaction. The release is the one the wait was opened under.
+func (db Store) reply(ctx context.Context, tx pgx.Tx, p Principal, run, visit, release, edge string, out Object) error {
+	r, err := lockState(ctx, tx, p, run, execution)
 	if err != nil {
 		return err
 	}
-	if !r.state.Waiting(a.Visit) || r.state.Digest != a.Release {
+	if !r.state.Waiting(visit) || r.state.Digest != release {
 		return kernel.ErrConflict
 	}
-	if err = db.checkWindow(ctx, tx, p, a.Run); err != nil {
+	if err = db.checkWindow(ctx, tx, p, run); err != nil {
 		return err
 	}
-	r.state.Pending = a.Visit
+	r.state.Pending = visit
 	plan, err := db.loadPlan(ctx, tx, p, r.release)
 	if err != nil {
 		return err
 	}
-	w := db.transition(ctx, tx, p, a.Run, plan)
-	next, err := w.resume(r.state, action, Object{"action": action})
+	w := db.transition(ctx, tx, p, run, plan)
+	next, err := w.resume(r.state, edge, out)
 	if err != nil {
 		return err
 	}
-	return db.persistTransition(ctx, tx, p, a.Run, r, next)
+	return db.persistTransition(ctx, tx, p, run, r, next)
 }

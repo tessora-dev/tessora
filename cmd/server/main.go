@@ -25,6 +25,7 @@ import (
 	"example.com/tessora/examples/procurement/storage"
 	"example.com/tessora/examples/reservation"
 	shipmentadapter "example.com/tessora/examples/shipment"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/sdk/go/effect"
 
 	"example.com/tessora/internal/blob"
@@ -132,7 +133,7 @@ func main() {
 		log.Fatal("database unavailable")
 	}
 	defer pool.Close()
-	db := store.Store{WorkflowRecovery: os.Getenv("TESSORA_WORKFLOW_RECOVERY") == "1", WorkflowVersions: os.Getenv("TESSORA_WORKFLOW_VERSIONS") == "1", Pack: pack, Pool: pool, ID: rand.Text}
+	db := bpm.Install(store.Store{WorkflowRecovery: os.Getenv("TESSORA_WORKFLOW_RECOVERY") == "1", WorkflowVersions: os.Getenv("TESSORA_WORKFLOW_VERSIONS") == "1", Pack: pack, Pool: pool, ID: rand.Text})
 	if db.PoolLimits, err = store.ParsePoolLimits(os.Getenv("TESSORA_POOL_LIMITS")); err != nil {
 		log.Fatal("invalid pool limits")
 	}

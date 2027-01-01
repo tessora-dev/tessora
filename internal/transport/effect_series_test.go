@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"example.com/tessora/examples/reservation"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/effect"
@@ -292,17 +293,17 @@ func TestEffectObservation(t *testing.T) {
 			}
 			if mode == "replay" {
 				b, _ := json.Marshal(observe)
-				var c store.EffectCommand
+				var c bpm.EffectCommand
 				check(t, json.Unmarshal(b, &c))
 				cred := store.Credentials{Token: l.sessions["john"].Token}
 				for range 2 {
-					_, e = l.db.ReviewEffects(ctx, l.scope, cred, "once", c)
+					_, e = bpm.ReviewEffects(ctx, l.db, l.scope, cred, "once", c)
 					check(t, e)
 				}
 				const denied = "audit WHERE ns=$1 AND action='reviewEffects' AND outcome='deny'"
 				l.count(denied, 7)
 				c.Expires++
-				if _, e = l.db.ReviewEffects(ctx, l.scope, cred, "once", c); !errors.Is(e, store.ErrReused) {
+				if _, e = bpm.ReviewEffects(ctx, l.db, l.scope, cred, "once", c); !errors.Is(e, store.ErrReused) {
 					t.Fatal(e)
 				}
 				l.count(denied, 8)

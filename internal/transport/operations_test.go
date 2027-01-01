@@ -15,6 +15,7 @@ import (
 	"example.com/tessora/examples/erp"
 	procurementpack "example.com/tessora/examples/procurement/pack"
 	"example.com/tessora/examples/procurement/storage"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
@@ -206,7 +207,7 @@ func TestRollChild(t *testing.T) {
 	defer pool.Close()
 	app, err := procurementpack.New()
 	check(t, err)
-	db := store.Store{Pack: app, Pool: pool, ID: rand.Text, Now: func() time.Time { return time.Now().Add(30 * 24 * time.Hour) }}
+	db := bpm.Install(store.Store{Pack: app, Pool: pool, ID: rand.Text, Now: func() time.Time { return time.Now().Add(30 * 24 * time.Hour) }})
 	source := store.Principal{Tenant: "acme", Namespace: ns, Actor: "shipment", Role: "signal"}
 	f := store.Signal{EventID: os.Getenv("ROLL_EVENT"), CaseID: os.Getenv("ROLL_CASE"), Revision: 1, Correlation: "poId", Reference: "order"}
 	f.Payload.Receipt = "sealed"

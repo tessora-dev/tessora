@@ -17,6 +17,7 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/trigger"
 )
@@ -46,7 +47,7 @@ func (x *transferLab) create(name string) store.Store {
 	if out, e := cmd.CombinedOutput(); e != nil {
 		x.t.Fatalf("create %v %.180s", e, out)
 	}
-	return store.Store{Pool: x.pool(name, "RECOVERY"), ID: rand.Text}
+	return bpm.Install(store.Store{Pool: x.pool(name, "RECOVERY"), ID: rand.Text})
 }
 func (x *transferLab) copy(source, name string) store.Store {
 	var buf bytes.Buffer
@@ -59,7 +60,7 @@ func (x *transferLab) copy(source, name string) store.Store {
 	if out, e := cmd.CombinedOutput(); e != nil {
 		x.t.Fatalf("restore %v %.180s", e, out)
 	}
-	return store.Store{Pool: x.pool(name, "RECOVERY"), ID: rand.Text}
+	return bpm.Install(store.Store{Pool: x.pool(name, "RECOVERY"), ID: rand.Text})
 }
 func (x *transferLab) sql(name, sql string) {
 	p := x.pool(name, "ADMIN")
@@ -145,7 +146,7 @@ func TestHandoffEvents(t *testing.T) {
 	src := x.create("events")
 	url := localNATS(t)
 	b := testBroker(t, "handoff", url)
-	b.DB = store.Store{ID: rand.Text, Pool: x.pool("events", "DATABASE")}
+	b.DB = bpm.Install(store.Store{ID: rand.Text, Pool: x.pool("events", "DATABASE")})
 	l := lab{t: t, scope: b.Service, db: b.DB}
 	leaf, e := l.publishChild(immediateChild)
 	check(t, e)
@@ -231,7 +232,7 @@ func TestHandoffEvents(t *testing.T) {
 	_, e = dest.PureCheckpoint(x.ctx, x.p, "sync", digest)
 	check(t, e)
 	fresh := testBroker(t, "handoff", localNATS(t))
-	fresh.DB = store.Store{ID: rand.Text, Pool: x.pool("event_copy", "DATABASE")}
+	fresh.DB = bpm.Install(store.Store{ID: rand.Text, Pool: x.pool("event_copy", "DATABASE")})
 	live, e := fresh.prepareTrigger(x.ctx, rule, eventKey)
 	check(t, e)
 	b = fresh
@@ -262,7 +263,7 @@ func TestHandoffIncomplete(t *testing.T) {
 			x := transfer(t)
 			src := x.create(mode)
 			b := testBroker(t, "handoff", localNATS(t))
-			b.DB = store.Store{ID: rand.Text, Pool: x.pool(mode, "DATABASE")}
+			b.DB = bpm.Install(store.Store{ID: rand.Text, Pool: x.pool(mode, "DATABASE")})
 			l := lab{t: t, scope: b.Service, db: b.DB}
 			rel, e := l.publishChild(undoChild)
 			check(t, e)

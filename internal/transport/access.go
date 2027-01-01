@@ -14,6 +14,14 @@ import (
 	"example.com/tessora/internal/store"
 )
 
+// moduleOperations are the operations that a module serves. The core has no
+// code for them.
+var moduleOperations = map[string]bool{
+	"listHumanTasks": true, "getHumanTask": true, "claimHumanTask": true, "decide": true, "openActionSession": true,
+	"getChatCard": true, "openChatSession": true, "claimChatTask": true, "decideChatTask": true,
+	"reviewIncidents": true, "reviewEffects": true,
+}
+
 // AccessHandler binds a trusted deployment scope, independent of the lab
 // control API. Neither a lab bearer nor a worker session is a human login.
 func AccessHandler(db store.Store, scope store.Principal, login http.Handler) http.Handler {
@@ -27,6 +35,12 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 		mux.Handle("/auth/", login)
 	}
 	route := func(method, path, op string) {
+		// An operation of a module is mounted only when the binary registered
+		// the module.
+		module := db.Operations[op]
+		if module == nil && moduleOperations[op] {
+			return
+		}
 		mux.HandleFunc(method+" /v1/namespaces/{namespace}/"+path, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
@@ -50,20 +64,13 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			var studio store.StudioCommand
 			var version store.VersionCommand
 			var recovery store.RecoveryCommand
-			var incident store.IncidentCommand
-			var effect store.EffectCommand
 			var rollout store.PackCommand
-			var cmd store.HumanCommand
 			var evidence store.EvidenceCommand
 			var purchase store.PurchaseCommand
-			var dst any = &cmd
+			var dst any
 			switch op {
 			case "recoverWorkflow":
 				dst = &recovery
-			case "reviewIncidents":
-				dst = &incident
-			case "reviewEffects":
-				dst = &effect
 			case "managePacks":
 				dst = &rollout
 			case "workflowVersions":
@@ -75,23 +82,28 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument":
 				dst = &evidence
 			}
+			var body []byte
 			if method == "POST" {
 				b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 64<<10))
-				if err != nil || key == "" || !registry.Decode(op, b, dst) {
+				// A module checks the body of its own operation.
+				if err != nil || key == "" || (module == nil && !registry.Decode(op, b, dst)) {
 					reject(w, 422, "INVALID_SCHEMA")
 					return
 				}
+				body = b
 			}
 			var out any
 			var err error
 			id := r.PathValue("id")
+			if module != nil {
+				out, err = module(r.Context(), db, store.Request{Scope: scope, Credentials: c, Op: op, ID: id, Key: key, Session: r.Header.Get("NewChat-Session"), Body: body})
+				if card, ok := out.(interface{ Card() interaction.View }); ok && err == nil && op == "getChatCard" {
+					out = adapter(card.Card())
+				}
+			}
 			switch op {
 			case "recoverWorkflow":
 				out, err = db.RecoverWorkflow(r.Context(), scope, c, id, key, recovery)
-			case "reviewIncidents":
-				out, err = db.ReviewIncidents(r.Context(), scope, c, key, incident)
-			case "reviewEffects":
-				out, err = db.ReviewEffects(r.Context(), scope, c, key, effect)
 			case "managePacks":
 				out, err = db.ManagePacks(r.Context(), scope, c, key, rollout)
 			case "workflowVersions":
@@ -102,19 +114,6 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 					studio.InputType = r.URL.Query().Get("inputType")
 				}
 				out, err = db.Studio(r.Context(), scope, c, op, id, key, studio)
-			case "getChatCard", "openChatSession", "claimChatTask", "decideChatTask":
-				session := r.Header.Get("NewChat-Session")
-				action := map[string]string{"getChatCard": "getHumanTask", "openChatSession": "openActionSession", "claimChatTask": "claimHumanTask", "decideChatTask": "decide"}[op]
-				if op == "getChatCard" || op == "openChatSession" {
-					session = ""
-				} else if session == "" {
-					err = store.ErrDenied
-					break
-				}
-				out, err = db.Human(r.Context(), scope, c, action, id, key, session, cmd)
-				if err == nil && op == "getChatCard" {
-					out = adapter(interaction.View(out.(store.TaskView)))
-				}
 			case "getPurchase", "changePurchase":
 				out, err = db.Purchase(r.Context(), scope, c, op, id, key, purchase)
 			case "uploadGrant", "stageArtifact", "verifyArtifact", "createCase", "replaceDocument", "resolveCase":
@@ -128,8 +127,6 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 				out, err = db.Upload(r.Context(), scope, c, id, b)
 			case "downloadBytes", "getArtifactHandle", "getBid", "resolveHandle":
 				out, err = db.Resource(r.Context(), scope, c, op, r.PathValue("rfq"), id)
-			default:
-				out, err = db.Human(r.Context(), scope, c, op, id, key, r.Header.Get("NewChat-Session"), cmd)
 			}
 			if err != nil {
 				if d, ok := err.(*compiler.Diagnostic); ok {

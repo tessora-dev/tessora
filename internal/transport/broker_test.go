@@ -18,6 +18,7 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/store"
 )
@@ -45,7 +46,7 @@ func testBroker(t *testing.T, tenant, url string) Broker {
 	t.Cleanup(nc.Close)
 	js, err := jetstream.New(nc)
 	check(t, err)
-	b := Broker{JS: js, DB: store.Store{Pool: pool, ID: rand.Text}, Service: store.Principal{Tenant: tenant, Namespace: "lab", Actor: "scheduler"}, Workers: map[string]store.Principal{}}
+	b := Broker{JS: js, DB: bpm.Install(store.Store{Pool: pool, ID: rand.Text}), Service: store.Principal{Tenant: tenant, Namespace: "lab", Actor: "scheduler"}, Workers: map[string]store.Principal{}}
 	for _, name := range []string{"length", "echo"} {
 		b.Workers[name] = store.Principal{Tenant: tenant, Namespace: "lab", Actor: "worker-" + name, Pool: name}
 	}

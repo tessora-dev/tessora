@@ -12,6 +12,7 @@ import (
 
 	"example.com/tessora/examples/packs"
 	"example.com/tessora/examples/shipment"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 )
 
@@ -19,7 +20,7 @@ func TestSignalAdapterSelection(t *testing.T) {
 	for _, name := range []string{"", "maintenance", "procurement"} {
 		p, err := packs.Load(name)
 		check(t, err)
-		db := store.Store{Pack: p}
+		db := bpm.Install(store.Store{Pack: p})
 		for _, source := range []string{"", "other", "shipment"} {
 			if h := SignalHandler(db, store.Principal{}, "", nil, source, nil); h != nil {
 				t.Fatal("mounted missing adapter")
@@ -38,7 +39,7 @@ func TestSignalRejections(t *testing.T) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	check(t, err)
 	scope := store.Principal{Tenant: "acme", Namespace: "lab"}
-	h := SignalHandler(store.Store{Pack: p}, scope, "fixture", pub, "shipment", shipment.Handler)
+	h := SignalHandler(bpm.Install(store.Store{Pack: p}), scope, "fixture", pub, "shipment", shipment.Handler)
 	api := MountAPI(http.NotFoundHandler(), nil, h)
 	for _, tc := range []struct {
 		token, namespace, signedTenant, body string

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
 )
@@ -206,7 +207,7 @@ func TestLifecycleHuman(t *testing.T) {
 	l.cutBatch(root.ID, 409)
 	path := l.path(child["id"].(string))
 	body := decision(l.call("john", path, nil, 200))
-	_, e := l.db.Human(t.Context(), l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", store.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
+	_, e := bpm.Human(t.Context(), l.db, l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", bpm.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
 	check(t, e)
 	l.sendReceipt(in)
 	next := l.cutBatch(root.ID, 200)["next"].(string)

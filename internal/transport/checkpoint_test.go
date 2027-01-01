@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"errors"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	sdk "example.com/tessora/sdk/go"
 	"example.com/tessora/sdk/go/trigger"
@@ -76,7 +77,7 @@ func TestPureHandoff(t *testing.T) {
 		pool, e := pgxpool.New(ctx, dsn)
 		check(t, e)
 		t.Cleanup(pool.Close)
-		return store.Store{Pool: pool, ID: rand.Text}
+		return bpm.Install(store.Store{Pool: pool, ID: rand.Text})
 	}
 	t.Run("unconsumed PubAck", func(t *testing.T) {
 		other := testBroker(t, "handoff", localNATS(t))

@@ -28,6 +28,7 @@ import (
 	procurementpack "example.com/tessora/examples/procurement/pack"
 	shipment "example.com/tessora/examples/shipment"
 	"example.com/tessora/internal/blob"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	sdk "example.com/tessora/sdk/go"
 )
@@ -76,7 +77,7 @@ func setupWorker044(t *testing.T, tenant string, split int, launch func(*testing
 	check(t, e)
 	bucket, e := blob.Open(ctx, os.Getenv("TESSORA_TEST_S3"), "tessora", os.Getenv("TESSORA_TEST_S3_SECRET"), false)
 	check(t, e)
-	l := &lab{t: t, admin: admin, scope: store.Principal{Tenant: tenant, Namespace: "lab", Actor: "kernel"}, now: time.Now().UTC(), sessions: map[string]store.Session{}, db: store.Store{Pack: pack, Pool: pool, Objects: bucket, WorkflowRecovery: true, ID: rand.Text, Now: time.Now}}
+	l := &lab{t: t, admin: admin, scope: store.Principal{Tenant: tenant, Namespace: "lab", Actor: "kernel"}, now: time.Now().UTC(), sessions: map[string]store.Session{}, db: bpm.Install(store.Store{Pack: pack, Pool: pool, Objects: bucket, WorkflowRecovery: true, ID: rand.Text, Now: time.Now})}
 	check(t, l.db.CheckBinding(ctx, l.scope, login))
 	for name, role := range map[string]string{"ops": "workflow-operator", "bob": "manager", "john": "manager", "peter": "buyer"} {
 		l.exec("INSERT INTO wf.member(tenant,ns,actor,issuer,subject,role,manager,unit) VALUES($2,$1,$3,'https://test.invalid',$3,$4,'john','sales')", tenant, name, role)

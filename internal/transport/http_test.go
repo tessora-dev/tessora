@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/store"
 )
@@ -25,7 +26,7 @@ func TestT06(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	db := store.Store{Pool: pool, ID: rand.Text}
+	db := bpm.Install(store.Store{Pool: pool, ID: rand.Text})
 	a := store.Principal{Tenant: "acme", Namespace: "lab", Actor: "alice"}
 	b := a
 	b.Tenant = "foreign"

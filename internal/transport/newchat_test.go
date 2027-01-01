@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	"example.com/tessora/examples/newchat"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 )
 
 func TestNewChatRoutes(t *testing.T) {
-	db := store.Store{}
+	db := bpm.Install(store.Store{})
 	scope := store.Principal{Namespace: "lab"}
 	for _, tc := range []struct {
 		name    string

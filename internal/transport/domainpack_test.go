@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"example.com/tessora/examples/packs"
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 
 	maintenance "example.com/tessora/examples/maintenance/pack"
@@ -141,7 +142,7 @@ func TestDomainPackRoutes(t *testing.T) {
 	for _, name := range []string{"", "maintenance", "procurement"} {
 		p, err := packs.Load(name)
 		check(t, err)
-		h := AccessHandler(store.Store{Pack: p}, store.Principal{Tenant: "test", Namespace: "lab"}, nil)
+		h := AccessHandler(bpm.Install(store.Store{Pack: p}), store.Principal{Tenant: "test", Namespace: "lab"}, nil)
 		for _, path := range []string{"cases/one/procurement", "rfqs/one/bids/two", "capabilities"} {
 			rr := httptest.NewRecorder()
 			h.ServeHTTP(rr, httptest.NewRequest("GET", "/v1/namespaces/lab/"+path, nil))

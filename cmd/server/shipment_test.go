@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
 )
@@ -29,7 +30,7 @@ func TestShipmentMount(t *testing.T) {
 			t.Fatal(err)
 		}
 		reads := 0
-		h, err := shipmentHandler(store.Store{Pack: p}, store.Principal{Tenant: "acme", Namespace: "lab"}, tc.key, func(name string) string {
+		h, err := shipmentHandler(bpm.Install(store.Store{Pack: p}), store.Principal{Tenant: "acme", Namespace: "lab"}, tc.key, func(name string) string {
 			if name != "shipment" {
 				t.Fatal(name)
 			}

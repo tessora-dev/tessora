@@ -63,7 +63,10 @@ func (db Store) Evidence(ctx context.Context, p Principal, c Credentials, op, id
 			return nil, ErrStorage
 		}
 		if op == "resolveCase" {
-			return db.caseView(ctx, tx, i, id)
+			if db.Cases == nil {
+				return nil, ErrHidden
+			}
+			return db.Cases.View(ctx, db, tx, i, id)
 		}
 		if key == "" {
 			return nil, kernel.ErrInput
@@ -105,7 +108,10 @@ func (db Store) Evidence(ctx context.Context, p Principal, c Credentials, op, id
 		case "verifyArtifact":
 			out, err = db.verify(ctx, tx, i, id, cmd)
 		case "createCase", "replaceDocument":
-			out, err = db.attach(ctx, tx, i, id, cmd)
+			if db.Cases == nil {
+				return nil, ErrDenied
+			}
+			out, err = db.Cases.Attach(ctx, db, tx, i, id, cmd)
 			if err == nil && db.Agents {
 				caseID := id
 				if op == "createCase" {
@@ -225,7 +231,10 @@ func (db Store) download(ctx context.Context, tx pgx.Tx, i identity, id string, 
 		return nil, err
 	}
 	if owner != i.Actor || !i.allows("case", "write") {
-		if err = db.canReview(ctx, tx, i, caseID, resource); err != nil {
+		if db.Cases == nil {
+			return nil, ErrHidden
+		}
+		if err = db.Cases.CanReview(ctx, db, tx, i, caseID, resource); err != nil {
 			return nil, err
 		}
 	}

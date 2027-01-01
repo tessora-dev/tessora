@@ -88,13 +88,10 @@ func OperatorHandler(db store.Store, scope store.Principal, login http.Handler, 
 			}
 			return db.RecoverWorkflow(r.Context(), scope, c, r.PathValue("id"), key, cmd)
 		})
-		if db.ReconciliationKey != "" {
+		// The review by two people is an operation of a module.
+		if review := db.Operations["reviewIncidents"]; review != nil && db.ReconciliationKey != "" {
 			serve("POST", "registry/incidents", func(r *http.Request, c store.Credentials, key string, body []byte) (any, error) {
-				var cmd store.IncidentCommand
-				if !registry.Decode("reviewIncidents", body, &cmd) {
-					return nil, kernel.ErrInput
-				}
-				return db.ReviewIncidents(r.Context(), scope, c, key, cmd)
+				return review(r.Context(), db, store.Request{Scope: scope, Credentials: c, Op: "reviewIncidents", Key: key, Body: body})
 			})
 		}
 	}

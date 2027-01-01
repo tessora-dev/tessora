@@ -202,7 +202,8 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 		case "children":
 			s, err = w.children(s, !now.Before(due))
 		case "reminder", "escalate":
-			s, err = w.notify(s, kind)
+			// A timer that a handler set on its wait. The handler is told.
+			s, err = w.handle(s, func(h WaitHandler, wait *Wait) error { return h.Timer(wait, kind) })
 		default:
 			return kernel.ErrConflict
 		}
@@ -212,55 +213,4 @@ func (db Store) tick(ctx context.Context, p Principal, sweep *timerSweep) error 
 		return db.saveProgress(ctx, tx, p, run, r, plan, s)
 	})
 	return db.backoff(ctx, p, "timer", *sweep, err)
-}
-
-func (w transition) notify(s kernel.State, kind string) (kernel.State, error) {
-	t, ns := w.p.Tenant, w.p.Namespace
-	var id string
-	err := w.tx.QueryRow(w.ctx, "SELECT id FROM wf.human_task WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 FOR UPDATE", t, ns, w.run, s.Pending).Scan(&id)
-	if err != nil {
-		return s, err
-	}
-	h, err := loadHuman(w.ctx, w.tx, identity{Principal: w.p, pack: w.Pack}, id, true)
-	if err != nil && err != kernel.ErrConflict && err != ErrEvidence && err != pgx.ErrNoRows {
-		return s, err
-	}
-	eligible := err == nil && w.Pack.HasReaders(h.evidence.Kind) && (h.Status == "CLAIMED" || h.Status == "PENDING")
-	if kind == "escalate" && eligible {
-		eligible = false
-		if h.evidence.Kind == "manager" {
-			var boss, role string
-			err = w.tx.QueryRow(w.ctx, `SELECT b.actor,b.role FROM wf.member m JOIN wf.member b
- ON (b.tenant,b.ns,b.actor)=(m.tenant,m.ns,m.manager)
- WHERE m.tenant=$1 AND m.ns=$2 AND m.actor=$3 AND m.active AND b.active FOR SHARE`, t, ns, h.owner).Scan(&boss, &role)
-			if err != nil && err != pgx.ErrNoRows {
-				return s, err
-			}
-			if boss != "" && boss != h.owner {
-				h.owner = boss
-				h.escalated = true
-				i := identity{Principal: Principal{Tenant: t, Namespace: ns, Actor: boss, Role: role}, pack: w.Pack, domain: t + "/" + ns}
-				_, err = w.qualify(w.ctx, w.tx, i, h)
-				if err != nil && err != ErrDenied && err != kernel.ErrConflict && err != pgx.ErrNoRows {
-					return s, err
-				}
-				eligible = err == nil
-			}
-		}
-		if eligible {
-			_, err = w.tx.Exec(w.ctx, "UPDATE wf.human_task SET assignee=$4,escalated=true,revision=revision+1 WHERE tenant=$1 AND ns=$2 AND id=$3", t, ns, id, h.owner)
-			if err != nil {
-				return s, err
-			}
-		}
-	}
-	if !eligible {
-		_, err = w.tx.Exec(w.ctx, "UPDATE wf.human_task SET status='INCIDENT',revision=revision+1 WHERE tenant=$1 AND ns=$2 AND id=$3", t, ns, id)
-		return w.reducer.Block(s, "ASSIGNMENT_BLOCKED"), err
-	}
-	event := w.ID()
-	body := Object{"id": event, "taskId": id, "namespace": ns, "kind": kind}
-	w.event(&s, "HUMAN_NOTIFICATION", body)
-	_, err = w.tx.Exec(w.ctx, "INSERT INTO wf.outbox(tenant,ns,id,subject,envelope) VALUES($1,$2,$3,$4,$5)", t, ns, event, "notify.v1."+t+".human", body)
-	return s, err
 }

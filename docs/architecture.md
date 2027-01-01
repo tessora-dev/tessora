@@ -195,7 +195,9 @@ assignment belong to an optional process management module, which runs inside th
 engine's transaction, so they still commit with the state transition. Budgets stay in
 the engine as metering that does not know what it meters. Agent turns and model price
 quotes are an optional AI module. The engine is the orchestration core and is the only
-part that is always installed. `main` does not have this separation yet.
+part that is always installed. On `main` the process management module is the package
+`internal/bpm`, which `cmd/control` and `cmd/server` register. The AI module and the
+separation of the tables are not done.
 
 **Audit and evidence.** The test is whether the system would compute wrongly or could be
 impersonated without the mechanism.

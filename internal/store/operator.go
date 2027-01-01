@@ -273,7 +273,7 @@ func (db Store) RecoverWorkflow(ctx context.Context, scope Principal, c Credenti
 				return nil, ErrDenied
 			}
 			for _, event := range s.Events {
-				if event.Type == incidentProposed {
+				if event.Type == reviewProposed {
 					return nil, ErrDenied
 				}
 			}

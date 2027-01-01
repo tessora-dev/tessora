@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/transport"
@@ -168,7 +169,7 @@ func (c *hostCell) launch() {
 	for _, id := range []string{"acme", tenant} {
 		p := store.Principal{Tenant: id, Namespace: ns, Actor: "kernel"}
 		w := store.Principal{Tenant: id, Namespace: ns, Actor: "worker", Pool: "echo"}
-		b := transport.Broker{Service: p, JS: js, DB: store.Store{Pool: c.pool, ID: rand.Text}, Workers: map[string]store.Principal{"echo": w}}
+		b := transport.Broker{Service: p, JS: js, DB: bpm.Install(store.Store{Pool: c.pool, ID: rand.Text}), Workers: map[string]store.Principal{"echo": w}}
 		if id == "acme" {
 			c.primary = b
 		} else {
@@ -202,12 +203,12 @@ func TestSchedulerHost(t *testing.T) {
 	tenant, user, ns, dbPass, brokerPass := c.tenant, c.user, c.ns, c.dbPass, c.brokerPass
 	var e error
 	// A same-name replacement with an unconditional guard must not pass startup.
-	db := store.Store{Pool: pool}
+	db := bpm.Install(store.Store{Pool: pool})
 	service := store.Principal{Tenant: "acme", Namespace: ns, Actor: "scheduler"}
 	must(db.CheckBinding(ctx, service, "scheduler"))
 	unbound, e := pgxpool.New(ctx, os.Getenv("TESSORA_TEST_DATABASE"))
 	must(e)
-	if (store.Store{Pool: unbound}).CheckBinding(ctx, service, "scheduler") == nil {
+	if (bpm.Install(store.Store{Pool: unbound})).CheckBinding(ctx, service, "scheduler") == nil {
 		t.Fatal("unprotected database accepted")
 	}
 	unbound.Close()
@@ -342,7 +343,7 @@ func TestSchedulerHost(t *testing.T) {
 	})
 	var secondaryRelease string
 	must(admin.QueryRow(ctx, "SELECT id FROM wf.releases WHERE tenant=$1 AND ns=$2", tenant, ns).Scan(&secondaryRelease))
-	otherDB := store.Store{Pool: secondary, ID: rand.Text}
+	otherDB := bpm.Install(store.Store{Pool: secondary, ID: rand.Text})
 	otherService := store.Principal{Tenant: tenant, Namespace: ns, Actor: "kernel"}
 	independent, e := otherDB.Start(ctx, otherService, rand.Text(), secondaryRelease, rand.Text(), store.Object{"text": "independent"})
 	must(e)

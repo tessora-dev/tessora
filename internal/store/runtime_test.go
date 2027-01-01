@@ -22,17 +22,10 @@ func TestRuntimeRejectsUnboundEvidence(t *testing.T) {
 	p := Principal{Tenant: "acme", Namespace: "lab", Actor: "shipment", Role: "signal"}
 	f := Signal{EventID: "evt", CaseID: "case", Revision: 1, Correlation: "poId", Reference: "order"}
 	f.Payload.Receipt = "receipt"
-	a := Assignment{Run: "run", Visit: "visit", CaseID: "case", Unit: "sales", Kind: "buyer", Amount: "1", Currency: "TWD"}
 	// Retain the same source, extension flags, roles and declaration but
 	// remove the actual runtime. Rejection must precede ID allocation or SQL.
 	for _, pack := range []*domainpack.Pack{nil, other, app.WithRuntime(domainpack.Runtime{})} {
 		db := Store{Pack: pack}
-		for _, kind := range []string{"manager", "buyer"} {
-			a.Kind = kind
-			if _, err := db.OpenHuman(t.Context(), Principal{Actor: "kernel"}, a); err != kernel.ErrInput {
-				t.Fatalf("%s %s: %v", pack.ID(), kind, err)
-			}
-		}
 		if _, err := db.Signal(t.Context(), p, f); err != ErrDenied {
 			t.Fatalf("%s: %v", pack.ID(), err)
 		}

@@ -336,7 +336,7 @@
   "tests": "TestIncidentReview|TestIncidentRecheck|TestIncidentRace",
   "edits": [
    {
-    "file": "internal/store/reconciliation.go",
+    "file": "internal/bpm/reconciliation.go",
     "old": "\tif stmt.Proposer == i.Actor {",
     "new": "\tif false {"
    }
@@ -350,7 +350,7 @@
   "tests": "TestIncidentReview|TestIncidentStack",
   "edits": [
    {
-    "file": "internal/store/incidents.go",
+    "file": "internal/bpm/incidents.go",
     "old": "if owner == p.Actor || child",
     "new": "if child"
    }
@@ -364,7 +364,7 @@
   "tests": "TestIncidentReview|TestIncidentRecheck|TestEffect046Reconcile",
   "edits": [
    {
-    "file": "internal/store/reconciliation.go",
+    "file": "internal/bpm/reconciliation.go",
     "old": "return err == nil && hex.EncodeToString(sig) == signature && ed25519.Verify(key, []byte(statement), sig)",
     "new": "return err == nil && len(sig) > 0"
    }
@@ -378,7 +378,7 @@
   "tests": "TestT13|TestT15",
   "edits": [
    {
-    "file": "internal/store/human.go",
+    "file": "internal/bpm/human.go",
     "old": "\tif err != nil || manager == i.Actor {",
     "new": "\tif err != nil || manager != \"\" {"
    }
@@ -392,7 +392,7 @@
   "tests": "TestLivePolicyAndCards|TestT17",
   "edits": [
    {
-    "file": "internal/store/human.go",
+    "file": "internal/bpm/human.go",
     "old": " || (op != \"claimHumanTask\" && cmd.EvidenceDigest != h.Digest) {",
     "new": " {"
    }

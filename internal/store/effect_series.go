@@ -384,3 +384,26 @@ func (db Store) SealEffect(ctx context.Context, p Principal, run string, revisio
 	}
 	return digest, nil
 }
+
+// Check the current cursor without accepting a caller-selected next step.
+func (db Store) EffectProgress(ctx context.Context, p Principal, run string) (EffectStatus, error) {
+	var out EffectStatus
+	if p.Role != "effect-service" || p.Pool != "" {
+		return out, ErrDenied
+	}
+	err := db.scoped(ctx, p, func(tx pgx.Tx) error {
+		if e := db.effectPolicy(ctx, tx, p); e != nil {
+			return e
+		}
+		s, e := db.loadSeries(ctx, tx, p, run)
+		if e != nil {
+			return e
+		}
+		if s.creator != p.Actor {
+			return ErrDenied
+		}
+		out = s.EffectStatus
+		return nil
+	})
+	return out, err
+}

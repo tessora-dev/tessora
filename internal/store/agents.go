@@ -330,3 +330,17 @@ func (db Store) RecoverAgent(ctx context.Context, p Principal) error {
 		return err
 	})
 }
+
+// agentReview is the state of the agent turn that a Pack starts on a case's
+// document, when agent turns are on and one exists.
+func (db Store) agentReview(ctx context.Context, tx pgx.Tx, p Principal, caseID string, version int64) (string, bool, error) {
+	if !db.Agents {
+		return "", false, nil
+	}
+	var state string
+	err := tx.QueryRow(ctx, "SELECT state FROM wf.agent_turn WHERE tenant=$1 AND ns=$2 AND case_id=$3 AND version=$4 AND capability=$5", p.Tenant, p.Namespace, caseID, version, db.Pack.AgentFlow().OnDocument).Scan(&state)
+	if err == pgx.ErrNoRows {
+		return "", false, nil
+	}
+	return state, err == nil, err
+}

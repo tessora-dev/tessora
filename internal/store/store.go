@@ -41,6 +41,13 @@ type Store struct {
 	Application EffectApplication
 	Routes      RouteApplication
 	Effects     *EffectRuntime
+	// Operations holds the API operations that a module serves, by name.
+	// The binary sets it. See module.go.
+	Operations map[string]Operation
+	// Waits holds the handler of each kind of node that a module serves.
+	Waits map[string]WaitHandler
+	// Cases is the module that owns cases and their documents, or nil.
+	Cases CaseHandler
 }
 
 var (

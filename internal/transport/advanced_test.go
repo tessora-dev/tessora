@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/compiler"
 	"example.com/tessora/internal/kernel"
 	"example.com/tessora/internal/store"
@@ -76,7 +77,7 @@ func TestAdvancedParallel(t *testing.T) {
 			path := l.path(child)
 			body := decision(l.call("john", path, nil, 200))
 			decide := func() error {
-				_, e := l.db.Human(ctx, l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", store.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
+				_, e := bpm.Human(ctx, l.db, l.scope, store.Credentials{Token: l.sessions["john"].Token}, "decide", strings.TrimPrefix(path, "human-tasks/"), rand.Text(), "", bpm.HumanCommand{Revision: 1, Action: "approve", EvidenceDigest: body["evidenceDigest"].(string)})
 				return e
 			}
 			l.restartScheduler()
