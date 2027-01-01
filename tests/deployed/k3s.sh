@@ -96,11 +96,17 @@ SHIM
     # Behind an outbound proxy, the API server must still reach the kubelet
     # and the pods directly. K3s exempts the cluster's own ranges itself.
     direct=$(hostname -I 2>/dev/null | tr -s ' ' ',')127.0.0.1,localhost
+    # A hosted runner of a private repository has two CPUs. The node offers
+    # its pods no more than that on any host, so that a composition that
+    # does not fit there stays Pending here too.
+    spare=$(( $(nproc) - 2 ))
+    reserved=
+    if [ "$spare" -gt 0 ]; then reserved="--kubelet-arg=system-reserved=cpu=$spare"; fi
     root env PATH="$dir/shim:$dir/bin:$PATH" \
       NO_PROXY="$direct${NO_PROXY:+,$NO_PROXY}" no_proxy="$direct${no_proxy:+,$no_proxy}" sh -c "nohup '$dir/bin/k3s' server \
       --data-dir '$dir/data' --kubelet-arg=root-dir='$dir/kubelet' \
       --write-kubeconfig '$dir/kubeconfig' --write-kubeconfig-mode 644 \
-      --disable=traefik,servicelb,metrics-server --disable-cloud-controller \
+      --disable=traefik,servicelb,metrics-server --disable-cloud-controller $reserved \
       >'$dir/k3s.log' 2>&1 & echo \$! >'$dir/pid'"
     for _ in $(seq 1 90); do
       if [ "$(kube get nodes -o 'jsonpath={.items[*].status.conditions[?(@.type=="Ready")].status}' 2>/dev/null)" = True ] &&
