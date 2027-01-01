@@ -252,18 +252,18 @@ Only the sidecar serves it. The worker is the client and needs no server.
 - Default listener `127.0.0.1:7410`. A Unix socket is selected with
   `--listen unix:/path/runtime.sock`. The sidecar refuses to start on an address that
   is not loopback: the interface is for the containers of one pod. At a Unix socket
-  path it replaces a socket that an earlier start left and that no longer answers. It
-  refuses to start when the path holds a file of another kind or a socket that still
-  answers, and it opens the probe listener first, so a start that is refused for the
-  probe address changes nothing at the path.
+  path it replaces a socket that refuses a connection, as one that an earlier start
+  left does. It refuses to start when the path holds anything else, a socket that
+  answers or that it cannot try included. It opens the probe listener first, so a
+  start that is refused for the probe address or port changes nothing at the path.
 - Every request carries `Authorization: Bearer <token>`. The token is the content of a
   file that both containers mount, by default `/var/run/tessora/token`, without the
   white space around it. The file holds at most 4096 bytes and the token at least 16.
   The sidecar creates the file with a random token when it does not exist, and puts a
-  new file in the place of an empty one. It leaves a link, and a file that has
-  content, as they are. It reads the file at every request, so a rotation needs no
-  restart. A wrong or missing token gets `401`, and so does every request while the
-  path holds no plain file with such a token.
+  new file in the place of an empty plain file. It leaves anything else at the path
+  as it is. It reads the file at every request, so a rotation needs no restart. A
+  wrong or missing token gets `401`, and so does every request while the path does
+  not lead to a plain file with such a token.
 - Requests and responses are JSON. A request body may be empty where every field is
   optional. A body over 64 KiB gets `413`.
 - The worker holds this token and nothing else. Lease, epoch, attempt ID and broker

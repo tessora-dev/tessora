@@ -292,9 +292,10 @@ func listeners(listen, probes string) (local, health net.Listener, err error) {
 	return local, health, nil
 }
 
-// clearSocket removes a socket that an earlier start left at path. A file
-// of another kind is not the sidecar's to remove, and a socket that still
-// answers belongs to a running sidecar.
+// clearSocket removes a socket at path that refuses a connection, as one
+// that an earlier start left does. A file of another kind is not the
+// sidecar's to remove, and neither is a socket that answers or that this
+// process cannot try.
 func clearSocket(path string) error {
 	info, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -306,8 +307,12 @@ func clearSocket(path string) error {
 	if info.Mode()&os.ModeSocket == 0 {
 		return errors.New("the path of the local listener holds a file that is not a socket")
 	}
-	if c, err := net.DialTimeout("unix", path, time.Second); err == nil {
+	c, err := net.DialTimeout("unix", path, time.Second)
+	if err == nil {
 		return errors.Join(errors.New("the socket of the local listener is in use"), c.Close())
+	}
+	if !errors.Is(err, syscall.ECONNREFUSED) {
+		return err
 	}
 	return os.Remove(path)
 }

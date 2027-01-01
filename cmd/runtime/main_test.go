@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -113,7 +114,7 @@ func TestEmptyTokenFileIsRepairedAtStart(t *testing.T) {
 // shortDir is a directory whose paths fit in a Unix socket address.
 func shortDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("", "rt")
+	dir, err := os.MkdirTemp("/tmp", "rt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,6 +315,102 @@ func TestUnixListenerKeepsASocketInUse(t *testing.T) {
 		}
 		if !dialable(path) {
 			t.Fatal("the running sidecar is no longer reachable, probes ", probes)
+		}
+	}
+}
+
+// A socket is replaced only when it refuses a connection. One that this
+// process may not connect to, or that is of another kind, may be in use.
+func TestUnixListenerKeepsASocketItCannotTry(t *testing.T) {
+	for name, open := range map[string]func(path string) (func() error, error){
+		"no permission": func(path string) (func() error, error) {
+			l, err := net.Listen("unix", path)
+			if err != nil {
+				return nil, err
+			}
+			return l.Close, os.Chmod(path, 0)
+		},
+		"datagram": func(path string) (func() error, error) {
+			c, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: path, Net: "unixgram"})
+			if err != nil {
+				return nil, err
+			}
+			return c.Close, nil
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if name == "no permission" && os.Getuid() == 0 {
+				t.Skip("root may connect to any socket")
+			}
+			path := filepath.Join(shortDir(t), "s")
+			closing, err := open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer closing()
+			before, err := os.Lstat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			local, health, err := listeners("unix:"+path, "127.0.0.1:0")
+			if err == nil {
+				local.Close()
+				health.Close()
+				t.Fatal("a start took the socket")
+			}
+			if after, err := os.Lstat(path); err != nil || !os.SameFile(before, after) {
+				t.Fatal("the socket was removed: ", err)
+			}
+		})
+	}
+}
+
+// A start that is refused because the probe port is taken leaves the socket
+// of an earlier start where it is.
+func TestUnixListenerOpensTheProbeListenerFirst(t *testing.T) {
+	path := filepath.Join(shortDir(t), "s")
+	old, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.(*net.UnixListener).SetUnlinkOnClose(false)
+	old.Close()
+	taken, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer taken.Close()
+	if _, _, err := listeners("unix:"+path, taken.Addr().String()); err == nil {
+		t.Fatal("a probe listener on a taken port")
+	}
+	if _, err := os.Lstat(path); err != nil {
+		t.Fatal("the socket was removed for a start that was refused: ", err)
+	}
+}
+
+// Starts that find no token at the same moment end with one token, and
+// each of them reads that one.
+func TestTokenStartsAtOnceAgreeOnOneToken(t *testing.T) {
+	for round := 0; round < 50; round++ {
+		path := filepath.Join(t.TempDir(), "token")
+		read := make([]string, 8)
+		var starts sync.WaitGroup
+		for i := range read {
+			starts.Add(1)
+			go func() {
+				defer starts.Done()
+				file := &tokenFile{path: path}
+				if err := file.create(); err != nil {
+					t.Error(err)
+				}
+				read[i] = file.token()
+			}()
+		}
+		starts.Wait()
+		for _, got := range read {
+			if len(got) < 32 || got != read[0] {
+				t.Fatalf("round %d: the starts read %q", round, read)
+			}
 		}
 	}
 }
