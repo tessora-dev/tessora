@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -172,5 +173,147 @@ func TestUnixListenerChecksTheProbeAddressFirst(t *testing.T) {
 	}
 	if _, err := os.Lstat(path); err != nil {
 		t.Fatal("the socket was removed for a start that was refused: ", err)
+	}
+}
+
+// A start touches the token path and nothing else in the shared directory.
+// A file beside the token, whatever its name, keeps its content.
+func TestTokenStartKeepsOtherFiles(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "token")
+	for _, name := range []string{"token.new", "token.tmp", ".token"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("not yours"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := (&tokenFile{path: path}).create(); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 4 {
+		t.Fatal("files in the token directory after a start: ", entries)
+	}
+	for _, name := range []string{"token.new", "token.tmp", ".token"} {
+		if data, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(data) != "not yours" {
+			t.Fatalf("%s was changed: %q %v", name, data, err)
+		}
+	}
+}
+
+// A token that is a link, as a mounted Secret is, belongs to whoever made
+// the link. A start does not put a file of its own in its place, even while
+// the link's target is empty.
+func TestTokenStartKeepsALink(t *testing.T) {
+	dir := t.TempDir()
+	target, path := filepath.Join(dir, "current"), filepath.Join(dir, "token")
+	if err := os.WriteFile(target, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, path); err != nil {
+		t.Fatal(err)
+	}
+	file := &tokenFile{path: path}
+	if err := file.create(); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Lstat(path); err != nil || info.Mode()&os.ModeSymlink == 0 {
+		t.Fatal("the link was replaced: ", info, err)
+	}
+	if err := os.WriteFile(target, []byte("token-behind-the-link"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if file.token() != "token-behind-the-link" {
+		t.Fatal("the token behind the link was not read: ", file.token())
+	}
+}
+
+// The worker may run as another user, so it must be able to read the token
+// the sidecar wrote.
+func TestTokenIsReadableByTheWorker(t *testing.T) {
+	for _, before := range []func(string){
+		func(string) {},
+		func(path string) { os.WriteFile(path, nil, 0o600) },
+	} {
+		path := filepath.Join(t.TempDir(), "token")
+		before(path)
+		if err := (&tokenFile{path: path}).create(); err != nil {
+			t.Fatal(err)
+		}
+		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o644 {
+			t.Fatal("mode of the token file: ", info.Mode(), err)
+		}
+	}
+}
+
+// A pipe at the token path admits nobody and holds no request.
+func TestTokenPathThatIsAPipe(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "token")
+	if err := syscall.Mkfifo(path, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	answer := make(chan string, 1)
+	go func() { answer <- (&tokenFile{path: path}).token() }()
+	select {
+	case got := <-answer:
+		if got != "" {
+			t.Fatal("a pipe gave a token: ", got)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("reading the token waits on a pipe")
+	}
+}
+
+// The longest token is 4096 bytes. One more byte admits nobody.
+func TestTokenLengthLimit(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "token")
+	file := &tokenFile{path: path}
+	if err := os.WriteFile(path, []byte(strings.Repeat("x", 4096)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if len(file.token()) != 4096 {
+		t.Fatal("a token of 4096 bytes was refused")
+	}
+	if err := os.WriteFile(path, []byte(strings.Repeat("x", 4097)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if file.token() != "" {
+		t.Fatal("a token of 4097 bytes was accepted")
+	}
+}
+
+// dialable says whether something answers on a Unix socket.
+func dialable(path string) bool {
+	c, err := net.DialTimeout("unix", path, time.Second)
+	if err != nil {
+		return false
+	}
+	c.Close()
+	return true
+}
+
+// A second start on the addresses of a running sidecar is refused, and the
+// running one stays reachable, whether the second asks for the same probe
+// address or for another.
+func TestUnixListenerKeepsASocketInUse(t *testing.T) {
+	path := filepath.Join(shortDir(t), "s")
+	local, health, err := listeners("unix:"+path, "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer local.Close()
+	defer health.Close()
+	for _, probes := range []string{health.Addr().String(), "127.0.0.1:0"} {
+		second, third, err := listeners("unix:"+path, probes)
+		if err == nil {
+			second.Close()
+			third.Close()
+			t.Fatal("a second start took the socket, probes ", probes)
+		}
+		if !dialable(path) {
+			t.Fatal("the running sidecar is no longer reachable, probes ", probes)
+		}
 	}
 }
