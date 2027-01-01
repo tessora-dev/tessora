@@ -358,6 +358,18 @@ def sidecar(worker, pool):
     return doc
 
 
+def fit(docs):
+    """The base sized for this test's one node, as an operator sizes it for
+    theirs. Its pods ask for a quarter of a CPU each, 2.25 CPUs with the
+    custom pool's worker. The node offers two, as a hosted runner does, and
+    the brokers, the database and the cluster's own pods need a part of
+    them. The limits stay as the base states them."""
+    for doc in docs:
+        if doc["kind"] == "Deployment":
+            for container in doc["spec"]["template"]["spec"]["containers"]:
+                container["resources"]["requests"]["cpu"] = "100m"
+
+
 def finish(name):
     def complete():
         status = json.loads(d.k(d.T, "get", "job/" + name, "-ojson")).get("status", {})
@@ -391,6 +403,9 @@ def main():
         except BaseException:
             for ns in [d.D, d.T]:
                 sp.run([*d.K, "-n", ns, "get", "pods,jobs", "-owide"], check=False, timeout=60)
+                # Why a pod is Pending, or was killed, is an event and in no log.
+                sp.run([*d.K, "-n", ns, "get", "events", "--field-selector=type!=Normal",
+                        "--sort-by=.lastTimestamp"], check=False, timeout=60)
                 names = sp.run([*d.K, "-n", ns, "get", "pods", "-oname"], check=False, timeout=60,
                                capture_output=True, text=True).stdout.split()
                 for pod in names:
@@ -417,6 +432,7 @@ def exercise(tmp):
     for name in [d.D, d.T]:
         d.run(*d.K, "create", "namespace", name)
     docs = d.render()
+    fit(docs)
     accounts = [x["metadata"]["name"] for x in docs if x["kind"] == "ServiceAccount"]
     d.credentials(tmp, [*accounts, WORKER, "issuer"], pools={WORKER: "worker-" + pool})
     d.brokers(conf=nats_conf(tmp, pool))
