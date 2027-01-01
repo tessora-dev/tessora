@@ -9,13 +9,13 @@ import (
 	"crypto/rand"
 	"errors"
 	"flag"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
@@ -72,53 +72,45 @@ func loopback(address string) bool {
 
 // tokenFile is the bearer token that the worker container reads from a
 // volume it shares with the sidecar. The sidecar creates it when it is
-// missing, and reads it again when it changes.
+// missing or empty, and reads it at every request, so a rotation is seen
+// whatever it does to the file's size and time.
 type tokenFile struct {
 	path string
-	mu   sync.Mutex
-	at   time.Time
-	size int64
-	text string
 }
 
+// maxToken is the most bytes of the file that count as a token.
+const maxToken = 4096
+
 func (t *tokenFile) create() error {
-	if _, err := os.Stat(t.path); err == nil {
+	if info, err := os.Stat(t.path); err == nil && info.Size() > 0 {
 		return nil
 	}
-	// The worker may run as another user. The volume is shared with it alone.
-	f, err := os.OpenFile(t.path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
-	if errors.Is(err, os.ErrExist) {
-		return nil
-	}
-	if err != nil {
+	// The token is written beside its path and moved into place, so a start
+	// that is interrupted leaves no empty token behind. The worker may run as
+	// another user. The volume is shared with it alone.
+	next := t.path + ".new"
+	if err := os.WriteFile(next, []byte(rand.Text()+rand.Text()), 0644); err != nil {
 		return err
 	}
-	_, err = f.WriteString(rand.Text() + rand.Text())
-	if e := f.Close(); err == nil {
-		err = e
-	}
-	return err
+	return os.Rename(next, t.path)
 }
 
 func (t *tokenFile) token() string {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	info, err := os.Stat(t.path)
+	f, err := os.Open(t.path)
 	if err != nil {
 		return ""
 	}
-	if !info.ModTime().Equal(t.at) || info.Size() != t.size {
-		data, err := os.ReadFile(t.path)
-		if err != nil || len(data) > 4096 {
-			return ""
-		}
-		t.at, t.size, t.text = info.ModTime(), info.Size(), strings.TrimSpace(string(data))
-	}
-	// A short token is a broken rotation, not a credential.
-	if len(t.text) < 16 {
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxToken+1))
+	if err != nil || len(data) > maxToken {
 		return ""
 	}
-	return t.text
+	text := strings.TrimSpace(string(data))
+	// A short token is a broken rotation, not a credential.
+	if len(text) < 16 {
+		return ""
+	}
+	return text
 }
 
 func run() error {
@@ -242,14 +234,29 @@ func run() error {
 // listeners opens the local REST listener and the probe listener.
 func listeners(listen, probes string) (local, health net.Listener, err error) {
 	network, address := "tcp", listen
-	if path, ok := strings.CutPrefix(listen, "unix:"); ok {
+	path, socket := strings.CutPrefix(listen, "unix:")
+	if socket {
 		network, address = "unix", path
-		_ = os.Remove(path)
 	} else if !loopback(address) {
 		return nil, nil, errors.New("the local listener must be a loopback address or a Unix socket")
 	}
 	if !loopback(probes) {
 		return nil, nil, errors.New("the probe listener must be a loopback address")
+	}
+	if socket {
+		// A socket left by an earlier start is replaced. A file of another
+		// kind at the path is not the sidecar's to remove.
+		switch info, err := os.Lstat(path); {
+		case errors.Is(err, os.ErrNotExist):
+		case err != nil:
+			return nil, nil, err
+		case info.Mode()&os.ModeSocket == 0:
+			return nil, nil, errors.New("the path of the local listener holds a file that is not a socket")
+		default:
+			if err := os.Remove(path); err != nil {
+				return nil, nil, err
+			}
+		}
 	}
 	if local, err = net.Listen(network, address); err != nil {
 		return nil, nil, err

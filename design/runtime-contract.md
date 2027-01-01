@@ -251,11 +251,14 @@ Only the sidecar serves it. The worker is the client and needs no server.
 
 - Default listener `127.0.0.1:7410`. A Unix socket is selected with
   `--listen unix:/path/runtime.sock`. The sidecar refuses to start on an address that
-  is not loopback: the interface is for the containers of one pod.
+  is not loopback: the interface is for the containers of one pod. At a Unix socket
+  path it replaces a socket left by an earlier start, and refuses to start when the
+  path holds a file of another kind.
 - Every request carries `Authorization: Bearer <token>`. The token is the content of a
   file that both containers mount, by default `/var/run/tessora/token`. The sidecar
-  creates the file with a random token when it does not exist, and reads it again when
-  it changes, so a rotation needs no restart. A wrong or missing token gets `401`.
+  creates the file with a random token when it does not exist or is empty, and reads
+  it at every request, so a rotation needs no restart. A wrong or missing token gets
+  `401`.
 - Requests and responses are JSON. A request body may be empty where every field is
   optional. A body over 64 KiB gets `413`.
 - The worker holds this token and nothing else. Lease, epoch, attempt ID and broker

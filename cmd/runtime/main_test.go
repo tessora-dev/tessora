@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -64,5 +65,112 @@ func TestTokenFile(t *testing.T) {
 	}
 	if file.token() != "" {
 		t.Fatal("a removed file admits a caller")
+	}
+}
+
+// A rotation that keeps the length and the modification time is still a
+// rotation. The old token stops working and the new one works.
+func TestTokenRotationWithSameSizeAndTime(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "token")
+	at := time.Now().Add(-time.Hour).Truncate(time.Second)
+	write := func(text string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file := &tokenFile{path: path}
+	write("first-token-of-this-pod")
+	if file.token() != "first-token-of-this-pod" {
+		t.Fatal("the first token was not read: ", file.token())
+	}
+	write("other-token-of-the-pod!")
+	if file.token() != "other-token-of-the-pod!" {
+		t.Fatal("the sidecar still answers with: ", file.token())
+	}
+}
+
+// An empty file is what an interrupted start leaves behind. The next start
+// writes a token into it instead of admitting nobody for the life of the pod.
+func TestEmptyTokenFileIsRepairedAtStart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "token")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	file := &tokenFile{path: path}
+	if err := file.create(); err != nil {
+		t.Fatal(err)
+	}
+	if len(file.token()) < 32 {
+		t.Fatalf("no usable token after a start: %q", file.token())
+	}
+}
+
+// shortDir is a directory whose paths fit in a Unix socket address.
+func shortDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "rt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	return dir
+}
+
+// A unix: listener takes the place of a socket only. A file of another kind
+// at its path, such as the pod's token, stays and the start is refused.
+func TestUnixListenerKeepsAFileThatIsNotASocket(t *testing.T) {
+	path := filepath.Join(shortDir(t), "token")
+	if err := os.WriteFile(path, []byte("first-token-of-this-pod"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, probes := range []string{"127.0.0.1:0", "0.0.0.0:7411"} {
+		local, health, err := listeners("unix:"+path, probes)
+		if err == nil {
+			local.Close()
+			health.Close()
+			t.Fatal("listening on a path that held a file, probes ", probes)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || string(data) != "first-token-of-this-pod" {
+			t.Fatalf("the file was changed, probes %s: %q %v", probes, data, err)
+		}
+	}
+}
+
+// A socket left by an earlier sidecar of this pod is replaced, as before.
+func TestUnixListenerReplacesAStaleSocket(t *testing.T) {
+	path := filepath.Join(shortDir(t), "s")
+	old, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.(*net.UnixListener).SetUnlinkOnClose(false)
+	old.Close()
+	local, health, err := listeners("unix:"+path, "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	local.Close()
+	health.Close()
+}
+
+// A bad probe address is refused before anything at the socket path is touched.
+func TestUnixListenerChecksTheProbeAddressFirst(t *testing.T) {
+	path := filepath.Join(shortDir(t), "s")
+	old, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.(*net.UnixListener).SetUnlinkOnClose(false)
+	old.Close()
+	if _, _, err := listeners("unix:"+path, "0.0.0.0:7411"); err == nil {
+		t.Fatal("a probe listener outside loopback")
+	}
+	if _, err := os.Lstat(path); err != nil {
+		t.Fatal("the socket was removed for a start that was refused: ", err)
 	}
 }
