@@ -205,6 +205,8 @@ func TestChainCursorFork(t *testing.T) {
 	initial := l.page(r, obj{"action": "events", "limit": 1}, 200)
 	l.exec("UPDATE wf.history SET id='replacement' WHERE ns=$1 AND run_id=$2 AND sequence=1", r)
 	l.exec("UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Events,0,id}',to_jsonb('replacement'::text)) WHERE ns=$1 AND id=$2", r)
+	// The fork is consistent in its hash chain too.
+	l.rechain(r)
 	l.page(r, obj{"action": "events", "limit": 1}, 200)
 	l.page(r, obj{"action": "events", "limit": 1, "cursor": initial["cursor"]}, 409)
 }

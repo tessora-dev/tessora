@@ -29,6 +29,10 @@ func (l *lab) seedInline(r store.Run, n int) {
 	l.exec(`INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload)
  SELECT 'acme',$1,$2,i,'pad-'||i,'STEP','kernel',jsonb_build_object('i',i)
  FROM generate_series(1+(SELECT max(sequence) FROM wf.history WHERE ns=$1 AND run_id=$2),$3::bigint) i`, r.ID, n)
+	// The padding, and any event that the test edited before this call,
+	// is part of the run's hash chain as the kernel's own events are
+	// since work item 19.
+	l.rechain(r.ID)
 	l.exec(`UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Events}',(
  SELECT jsonb_agg(jsonb_build_object('sequence',sequence,'id',id,'type',event_type,'data',payload) ORDER BY sequence)
  FROM wf.history WHERE ns=$1 AND run_id=$2)) WHERE ns=$1 AND id=$2`, r.ID)

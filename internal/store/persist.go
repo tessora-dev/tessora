@@ -76,6 +76,10 @@ func (db Store) writeDelta(ctx context.Context, tx pgx.Tx, p Principal, run stri
 			return err
 		}
 	}
+	previous, err := chainDelta(old, s, base, proofs)
+	if err != nil {
+		return err
+	}
 	// Use a stable parent visit order before taking descendant locks.
 	for _, id := range slices.Sorted(maps.Keys(s.Visits)) {
 		v := s.Visits[id]
@@ -126,6 +130,21 @@ func (db Store) writeDelta(ctx context.Context, tx pgx.Tx, p Principal, run stri
 		}
 	}
 	traceparent := telemetry.Headers(ctx).Get("traceparent")
+	if len(proofs) > 0 && previous != "" {
+		// The chain continues from the event that the ledger holds last. A
+		// row from before work item 19 carries no proof and is not compared.
+		b.Queue(`SELECT EXISTS(SELECT FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND sequence=$4
+ AND (live_prefix IS NULL OR live_prefix=$5))`, tenant, ns, run, s.Events[len(old.Events)].Sequence-1, previous).QueryRow(func(row pgx.Row) error {
+			var linked bool
+			if err := row.Scan(&linked); err != nil {
+				return err
+			}
+			if !linked {
+				return ErrEvidence
+			}
+			return nil
+		})
+	}
 	for i, e := range s.Events[len(old.Events):] {
 		b.Queue("INSERT INTO wf.history(tenant,ns,run_id,sequence,id,event_type,actor,payload,traceparent,live_prefix) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)", tenant, ns, run, e.Sequence, e.ID, e.Type, p.Actor, e.Data, traceparent, proofs[i])
 	}

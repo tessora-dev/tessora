@@ -1512,5 +1512,61 @@
     "new": ""
    }
   ]
+ },
+ {
+  "id": "chain-every-event",
+  "breaks": "Every event of a run that is not live carries a proof in the hash chain",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\tif len(proofs) == 0 || proofs[0] != nil {\n\t\treturn previous, nil\n\t}",
+    "new": "\tif len(proofs) == 0 || proofs[0] != nil || base == nil {\n\t\treturn previous, nil\n\t}"
+   }
+  ]
+ },
+ {
+  "id": "chain-continues-on-append",
+  "breaks": "An append is refused when the chain does not continue from the last stored proof",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/persist.go",
+    "old": "\t\t\tif !linked {\n\t\t\t\treturn ErrEvidence\n\t\t\t}",
+    "new": "\t\t\tif !linked && previous == \"\" {\n\t\t\t\treturn ErrEvidence\n\t\t\t}"
+   }
+  ]
+ },
+ {
+  "id": "chain-read-verified",
+  "breaks": "The operator's reader refuses a history whose stored proofs do not match its events",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/frame.go",
+    "old": "if stored == nil && chained || stored != nil && *stored != proof.Proof {",
+    "new": "if stored == nil && chained {"
+   }
+  ]
+ },
+ {
+  "id": "chain-check-compares",
+  "breaks": "The history check compares every stored proof with the events",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/history_chain.go",
+    "old": "\t\t\tcase *stored != chain.Proof:\n\t\t\t\treturn ErrEvidence\n",
+    "new": "\t\t\tcase *stored == \"\":\n\t\t\t\treturn ErrEvidence\n"
+   }
+  ]
  }
 ]

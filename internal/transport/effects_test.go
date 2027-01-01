@@ -200,6 +200,12 @@ func TestT23(t *testing.T) {
 	if n, err := p.db.Application.(storage.Adapter).Provider.(*erp.Fixture).Count("pay"); err != nil || n != 1 {
 		t.Fatal(n, err)
 	}
+	// Work item 19. The service runs that carried the two effects have a
+	// hash chain from their first event.
+	p.count("runs WHERE ns=$1 AND service_run", 2)
+	if runs, _ := p.chained(); runs < 2 {
+		t.Fatal("runs: ", runs)
+	}
 }
 
 func TestRevokeBeforeSubmit(t *testing.T) {

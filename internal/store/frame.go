@@ -12,7 +12,7 @@ import (
 // including the neighbors of a paged span. Only row one carries a restart
 // image. Compare inline JSONB exactly, including order, nulls and extra
 // keys, without reconstructing a second event array.
-const frameSQL = `SELECT r.id, ledger.sequence, ledger.id, ledger.event_type, ledger.payload,
+const frameSQL = `SELECT r.id, ledger.sequence, ledger.id, ledger.event_type, ledger.payload, ledger.live_prefix,
  CASE WHEN ledger.sequence=1 THEN (SELECT jsonb_build_object(
  'business',r.business_key,'release',r.release_id,'revision',r.revision,'status',r.state,'owner',ledger.actor,
  'children',progress.total,'done',progress.done,'packed',parts.image ? 'HistoryRef','ref',parts.image->>'HistoryRef',
@@ -75,12 +75,14 @@ func scanFrame(rows pgx.Rows, w *eventWindow) (chainFrame, error) {
 	var meta frameHeader
 	var d *arrayHash
 	var proof livePrefix
+	var chained bool
 	for i := 1; ; i++ {
 		var run string
 		var ev kernel.Event
 		var header []byte
 		var payload []byte
-		if err := rows.Scan(&run, &ev.Sequence, &ev.ID, &ev.Type, &payload, &header); err != nil {
+		var stored *string
+		if err := rows.Scan(&run, &ev.Sequence, &ev.ID, &ev.Type, &payload, &stored, &header); err != nil {
 			return f, err
 		}
 		if len(header) > maxSegmentBytes || len(payload) > maxSegmentBytes {
@@ -122,11 +124,16 @@ func scanFrame(rows pgx.Rows, w *eventWindow) (chainFrame, error) {
 		if err := d.add(ev); err != nil {
 			return f, err
 		}
-		if meta.Image.Closed != nil || meta.Image.Live != nil {
-			if err := proof.extend([]kernel.Event{ev}); err != nil {
-				return f, err
-			}
+		// Every event of every run is one link of the run's hash chain:
+		// work item 19. Only a run from before it begins with rows that
+		// carry no proof, and no such row follows one that does.
+		if err := proof.extend([]kernel.Event{ev}); err != nil {
+			return f, err
 		}
+		if stored == nil && chained || stored != nil && *stored != proof.Proof {
+			return f, ErrEvidence
+		}
+		chained = stored != nil
 		if w != nil {
 			if err := w.observe(f.Generation, run, ev); err != nil {
 				return f, err

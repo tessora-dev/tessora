@@ -78,6 +78,40 @@ func canonicalZeros(value any) {
 	}
 }
 
+// chainDelta gives every new event of a run its place in the run's hash
+// chain: work item 19. Each proof covers every event of the run up to its
+// own. queueSnapshot has filled proofs for a run that is live. For every
+// other run, of any length and kind, the chain continues from the events in
+// the restart image, or from the live prefix of a run that is continued.
+// The first result is the proof of the event before the first new one,
+// which is empty before the first event of a run.
+func chainDelta(old, s kernel.State, base *livePrefix, proofs []any) (string, error) {
+	var head livePrefix
+	if base != nil {
+		head = *base
+	} else if err := head.extend(old.Events); err != nil {
+		return "", err
+	}
+	previous := ""
+	if head.Count > 0 {
+		previous = head.Proof
+	}
+	if len(proofs) == 0 || proofs[0] != nil {
+		return previous, nil
+	}
+	delta, err := normalized(s.Events[len(old.Events):])
+	if err != nil {
+		return "", err
+	}
+	for i := range delta {
+		if err = head.extend(delta[i : i+1]); err != nil {
+			return "", err
+		}
+		proofs[i] = head.Proof
+	}
+	return previous, nil
+}
+
 func (v livePrefix) matches(events []kernel.Event) bool {
 	var got livePrefix
 	return got.extend(events) == nil && got == v

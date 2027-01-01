@@ -204,6 +204,12 @@ impersonated without the mechanism.
 | Not built | An offline verification tool for auditors |
 | Release pipeline only | Signing of release artifacts, build provenance and image comparison. These run in CI and are not a runtime path |
 
+On `main` each event of every run carries the hash of the event and of the proof before
+it, from the first event of the run. An append is refused when the chain does not
+continue from the last stored proof, and the operator's reader refuses a history whose
+proofs do not match its events. See the
+[implementation status](implementation-status.md#kernel-state-and-storage).
+
 One point is open.
 
 - How tightly the hash chain and outside witnessing are coupled in the code has not been examined.
