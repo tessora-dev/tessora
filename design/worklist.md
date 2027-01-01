@@ -58,6 +58,13 @@ code and baseline differ, the difference is recorded in
 | 24 | Give the short load test a floor, and explain the drop in throughput | Left open when phase 2 closed. The short load test in the full suite records its rate and fails on nothing. The 30-minute load fell from 80.0 tasks per second at the end of phase 1 to 70.1, its lowest minute was 3168 against a floor of 3000, and its first run failed | The short test fails below a stated rate, and the cause of the drop is recorded or removed |
 | 25 | Let the binaries set the JetStream domain | Left open when phase 2 closed. `TestRuntimeInAnotherCluster` builds the Runtime's JetStream handle itself because no binary has the setting, so a worker in another cluster (form C of ADR 006) cannot be configured outside a test | The sidecar and the Go SDK take the domain from configuration, and the test uses it |
 | 26 | Run the suites in hosted CI | Left open when phase 2 closed. Item 2 asked for end-to-end tests in hosted CI. GitHub Actions jobs do not start on this account (payment or spending limit), so since 2026-12-30 every merge has rested on runs in a container. Waits on the owner's account | The workflow runs on a pull request and passes |
+| 27 | Make the sidecar's token file safe to rotate and to recover. From the sidecar review of 2027-01-01, findings 1, 2 and 14 | Reproduced on main `19e8303`. `tokenFile.token` in `cmd/runtime/main.go` reads the file again only when its size or modification time changes, so a new token of the same length and time is refused and the old one is still accepted. `tokenFile.create` keeps any existing file, so an empty file left by an interrupted start stays empty and `token` returns nothing. Read, not run: `bearer` in `internal/runtime/local.go` then answers every worker call with 401, and `Ready` in `internal/runtime/runtime.go` looks only at registration and the broker, so the ready probe would still answer 200 | A rotation is read whatever its size and time. A start that finds an unusable token file repairs it or fails, and a test covers both |
+| 28 | Stop the sidecar's Unix listener from deleting files, and let a worker under another user connect to it. From the same review, findings 3, 9 and 11 | Reproduced on main `19e8303`: `listeners` in `cmd/runtime/main.go` removes whatever is at the `unix:` path before it checks the probe address, so `-listen unix:/var/run/tessora/token` deletes the token file. Not checked: the socket keeps its default mode, which on Linux would refuse a worker running as another user, and `localhost` is accepted by name without looking at what it resolves to | The listener removes only a socket it may replace, after every argument is checked. A worker container under another user completes a task over the socket, on Linux |
+| 29 | Drain before the sidecar stops for an expiring certificate, and let requests in hand finish at shutdown. From the same review, findings 4 and 6 | Read, not run: one minute before the certificate expires the context ends, `Runtime.Run` in `internal/runtime/runtime.go` returns `context.DeadlineExceeded` without a call to `Drain`, and the sidecar exits with code 1. Not checked: both HTTP servers share one two-second shutdown limit and the errors of `Shutdown` are dropped, so a `complete` that is waiting for the broker may be cut off while the process exits 0 | A sidecar that stops for its certificate drains first and exits as planned. A `complete` in hand at the drain cutoff gets its answer, or the exit code says it did not |
+| 30 | Make the probe commands use the configured probe address. From the same review, findings 5 and 12 | Read, not run: the `-probe` flag moves the probe listener, but `runtime live` and `runtime ready` read only `TESSORA_RUNTIME_PROBE` and otherwise ask `127.0.0.1:7411`. Both binary tests set the variable for the probe command (`internal/transport/runtime_worker_test.go`, `internal/transport/agents_test.go`). Not checked: the probe command does not require a loopback address and follows redirects | A sidecar started with `-probe` alone passes its own `live` and `ready` commands, in a test |
+| 31 | Check the sidecar's relay and lab settings at start. From the same review, findings 7, 10 and 13. None of the three was checked | Reported by the reviewers only: relay mode does not validate `-agent` and `-instance`, so a name that is not one subject token makes every call fail while ready stays 200. A `-lab-broker` URL with its own user and password overrides the configured ones, and a malformed URL may put the password in the error log. A `-lab-session` file holding only white space counts as a password | Each of the three is confirmed or dismissed with a reason. A confirmed one is refused at start, with a test |
+| 32 | Report the built version from the sidecar. From the same review, finding 8 | Read, not run: `version` in `cmd/runtime/main.go` is a variable fixed at `0.1.0` and the build line of the `Dockerfile` sets no version, so every sidecar image reports the same version at registration | A sidecar built from a tagged commit reports that version, or the owner records that the field is not used to tell builds apart |
+| 33 | Remove the built `control` binary from the repository and add a `.gitignore`. Added on 2027-01-01 | `control` in the repository root is a Linux x86-64 executable of 36,514,979 bytes, tracked since PR #38 (`6d8386b`). The repository has no `.gitignore`, and `go build ./cmd/control` in the root writes a file of that name. In the sidecar review one reviewer's `go build ./cmd/runtime` left a `runtime` binary the same way | The binary is no longer tracked, and build outputs in the root and Python caches are ignored |
 | 41 | Count an abandoned task the same way on both sides. Found in the review of PR #58 and already on main `19e8303`, so not fixed in that PR. | When a worker gives up a task at its time limit, `Abandon` in `internal/runtime/runtime.go` marks the hold lost and `busy` stops counting it, while the Controller counts it against the session's slots until the lease ends. The Runtime then claims a dispatch that the Controller refuses with `RUNTIME_FULL`. Each refusal spends one of the ten deliveries of the dispatch, and a dispatch with none left is not handed out again, so a task can be stuck. The window is 15 seconds by default and item 12 lets it be set longer. Reproduced by the phase 3 thread with a test (`TestAbandonedTaskKeepsItsSlot`, kept outside the repository), read but not run for this list. The fix reverses what `TestEmbeddedHost` asserts today, that an abandoned task shows no lease | The reproduction test is in the repository and passes, and a session with one slot that abandons a task is handed its next task when the lease ends, with no delivery spent meanwhile |
 | 42 | Bound the renewal of a stored result and keep its expiry current. Found in the review of PR #58 and already on main `19e8303`, so not fixed in that PR. | Read from the code, not run. In `step`, a hold in the `stored` state is renewed without the deadline check that a running hold gets, so it is renewed without end while the broker does not take the result. The expiry written to the spool is the one at the time of `Complete` and is not updated by later renewals. After a restart the sidecar deletes a stored result that is more than two minutes past that expiry, so the result is dropped and the task runs again | A stored result stops being renewed at a stated limit, and a result whose lease was renewed survives a restart of the sidecar |
 | 43 | Decide what happens to a handler that ignores its deadline. Found in the review of PR #58 and already on main `19e8303`, so not fixed in that PR. | Read from the code, not run. `handle` in `sdk/go/worker.go` abandons the task and returns when the deadline passes. A handler that does not watch its context keeps running, beside the next task | The behaviour is stated in the SDK documentation and a test holds it: the slot stays taken until the handler returns, or the worker stops |
@@ -164,7 +171,7 @@ Not met or not done:
 
 The raw records are kept outside the repository by the implementation thread.
 
-Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3. Item 20 has no phase and waits for evaluation. Items 22 to 26 are what phase 2 left open. Their placement is proposed and the owner has not confirmed it: 24 in phase 3 beside item 12, 22 and 23 in phase 4 before the first tag, 25 after phase 4 with the multi-site work, and 26 has no phase because it waits on the account. Items 41 to 45 come from the review of PR #58 (numbers 27 to 40 are taken by PR #57 and PR #59, not yet merged). Their placement is proposed and the owner has not confirmed it: 41 and 42 in phase 4 before the first tag, because 41 can leave a task stuck and 42 runs a finished task again, and 43 to 45 after phase 4. Item 46 is in phase 4 before the first tag, by the owner's decision of 2027-01-01. Item 21 is placed after phase 4, with the Studio part of item 6. That placement is proposed and the owner has not confirmed it. The reason: Studio exists only in the lab server `cmd/server`, so before item 6 moves it nobody using the deployed product can reach it, and phases 3 and 4 keep their scope. The API part does not depend on which server hosts Studio and can be built first. If the developer acceptance in phase 4 is to include designing a flow in Studio, item 21 and the Studio part of item 6 have to move before it.
+Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3. Item 20 has no phase and waits for evaluation. Items 22 to 26 are what phase 2 left open. Their placement is proposed and the owner has not confirmed it: 24 in phase 3 beside item 12, 22 and 23 in phase 4 before the first tag, 25 after phase 4 with the multi-site work, and 26 has no phase because it waits on the account. Items 27 to 33 come from the sidecar review of 2027-01-01, described under "Sidecar review of 2027-01-01" below. The owner accepted them as work on 2027-01-01. Their placement is proposed and the owner has not confirmed it: 27 to 32 in phase 4 before the first tag, beside items 22 and 23 which concern the same sidecar, and 33 at any time, since it changes no product code. Items 41 to 45 come from the review of PR #58. Their placement is proposed and the owner has not confirmed it: 41 and 42 in phase 4 before the first tag, because 41 can leave a task stuck and 42 runs a finished task again, and 43 to 45 after phase 4. Item 46 is in phase 4 before the first tag, by the owner's decision of 2027-01-01. Item 21 is placed after phase 4, with the Studio part of item 6. That placement is proposed and the owner has not confirmed it. The reason: Studio exists only in the lab server `cmd/server`, so before item 6 moves it nobody using the deployed product can reach it, and phases 3 and 4 keep their scope. The API part does not depend on which server hosts Studio and can be built first. If the developer acceptance in phase 4 is to include designing a flow in Studio, item 21 and the Studio part of item 6 have to move before it.
 
 Since 2026-12-30 the merge condition is the full suite passing in a container,
 run with `tests/ci_local.py`. Each phase ends with `tests/mutation.py` and
@@ -231,6 +238,59 @@ non-Go client run on every pull request. Fault injection runs before merge and
 nightly. Mutation checks, long runs with measurements, and human acceptance run
 at the end of a phase. The deployed end-to-end, conformance and fault-injection
 layers do not exist yet. `tests/kubernetes.py` checks rendered manifests only.
+
+## Sidecar review of 2027-01-01
+
+Three coding agents reviewed the Runtime sidecar on main `19e8303`, each alone
+in its own copy of the repository and with the same instructions: Codex,
+Antigravity, and OpenCode with the Hy4 model. The files were
+`cmd/runtime/main.go`, `cmd/runtime/main_test.go` and the `runtime` stage of
+the `Dockerfile`. The reviewers were told to change nothing and to write only
+their report. None changed a tracked file. Two ran `go build ./cmd/runtime`,
+which wrote a `runtime` binary into the root of their copy. One removed it
+and one left it. This is
+agent review, not human acceptance, and nothing below was fixed when it was written. Items 27 to 32
+group the findings. The owner accepted items 27 to 33 as work on 2027-01-01.
+
+"Check" says what was done after the reviews, by the thread that ran them.
+Reproduced: a temporary test printed the result on `19e8303`, and the test was
+removed afterwards. Read: the code was read and agrees with the finding, and
+nothing was run. Not checked: only the reviewers say so.
+
+| # | Finding | Where | Found by | Check | Item |
+|---|---|---|---|---|---|
+| 1 | A new token with the same length and modification time as the old one is not read. The old token is still accepted | `main.go` `tokenFile.token` | all three | Reproduced | 27 |
+| 2 | An empty token file left by an interrupted start is kept at every restart. Every worker call gets 401 and ready stays 200 | `main.go` `tokenFile.create` | all three | Reproduced: `create` returns no error and `token` returns nothing. The probe was not run | 27 |
+| 3 | A `unix:` listener removes whatever is at its path before the other arguments are checked | `main.go` `listeners` | all three | Reproduced | 28 |
+| 4 | The sidecar stops one minute before its certificate expires without a drain. OpenCode and Antigravity add that it exits with code 1 | `main.go` `run`, `internal/runtime/runtime.go` `Run` | all three | Read | 29 |
+| 5 | `runtime live` and `runtime ready` ignore the `-probe` flag | `main.go` `probe` | Codex, OpenCode | Read | 30 |
+| 6 | Shutdown gives both HTTP servers one two-second limit and drops the errors, so a `complete` in hand may be cut off with exit code 0 | `main.go` `run`, `serveRelay` | all three | Not checked | 29 |
+| 7 | Relay mode does not validate `-agent` and `-instance`. A bad name fails every call while ready stays 200 | `main.go` `run` | OpenCode, Antigravity | Not checked | 31 |
+| 8 | The version is fixed at `0.1.0` and the image build sets none | `main.go` `version`, `Dockerfile` build line | OpenCode. Antigravity in a side note | Read | 32 |
+| 9 | The Unix socket keeps its default mode, so a worker under another user cannot connect | `main.go` `listeners` | Antigravity | Not checked, needs Linux | 28 |
+| 10 | A `-lab-broker` URL with its own credentials overrides the configured ones, and a malformed one may log the password | `main.go` `run` | Codex | Not checked | 31 |
+| 11 | `localhost` is accepted by name, whatever it resolves to | `main.go` `loopback` | Codex | Not checked. Needs an unusual hosts file | 28 |
+| 12 | The probe command does not require a loopback address and follows redirects | `main.go` `probe` | Antigravity | Not checked | 30 |
+| 13 | A `-lab-session` file holding only white space counts as a password | `main.go` `run` | Antigravity | Not checked | 31 |
+| 14 | `token` reads the whole file before it checks the size | `main.go` `tokenFile.token` | Antigravity | Read. Small effect | 27 |
+
+How the three were reproduced, each as a test in package `main` of
+`cmd/runtime` run with `go test ./cmd/runtime/`:
+
+- Finding 1. Write a token of 52 characters and set its time with
+  `os.Chtimes`. Call `token`. Write another 52 characters and set the same
+  time. `token` still returns the first.
+- Finding 2. Create an empty file at the token path. `create` returns no
+  error and `token` returns an empty string.
+- Finding 3. Write a token file, then call
+  `listeners("unix:"+path, "0.0.0.0:7411")`. It returns "the probe listener
+  must be a loopback address" and the token file is gone.
+
+Antigravity and OpenCode reported that `cmd/runtime` has two tests,
+`TestLoopback` and `TestTokenFile`, and that none of the behaviour above is
+covered by a test in that package. Codex said of single findings that the
+existing tests miss them. All three found no defect in the `runtime` stage of
+the `Dockerfile` itself.
 
 ## Owner decisions
 
