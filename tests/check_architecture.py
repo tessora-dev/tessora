@@ -9,8 +9,11 @@
    import both. An import rule does not see SQL, so every platform file that
    names a table of a module it is not part of is listed, with the tables.
 
+5. The gate of phase 3a runs on a composition that links neither module. Each
+   package listed under layers.alone links none, with its test files.
+
 An exception that no longer applies is an error too, so the list only shrinks.
-Test files are not checked: they may use the example fixtures.
+Outside rule 5, test files are not checked: they may use the example fixtures.
 """
 import json
 from pathlib import Path
@@ -91,6 +94,28 @@ def layering(found, named, layers, created=None):
     return errors + compare("file names a table of a module it is not part of", actual, listed)
 
 
+def test_deps(package):
+    """Every package of this repository that the test binary of a package links."""
+    out = subprocess.run(["go", "list", "-test", "-deps", "./" + package], cwd=ROOT, text=True,
+                         capture_output=True)
+    if out.returncode:
+        return None
+    return {line.split(" ")[0].removeprefix(MODULE) for line in out.stdout.splitlines() if line.startswith(MODULE)}
+
+
+def alone(layers, deps=test_deps):
+    """Problems under rule 5."""
+    errors = []
+    for package in layers.get("alone", []):
+        linked = deps(package)
+        if linked is None:
+            errors.append(f"a package that must link no module cannot be listed: {package}")
+            continue
+        errors += [f"a package that must link no module links one: {package} -> {used}"
+                   for used in sorted(linked) if owner(used, layers)]
+    return errors
+
+
 def named_tables(layers, root=ROOT):
     """Map each platform Go file to the module tables its source names."""
     tables = sorted({t for entry in layers["modules"].values() for t in entry["tables"]}, key=len, reverse=True)
@@ -125,6 +150,7 @@ def main():
     calls = worker_calls()
     found, layers = packages(), rules["layers"]
     errors = problems(found, calls, rules) + layering(found, named_tables(layers), layers, created_tables())
+    errors += alone(layers)
     for error in errors:
         print(error)
     if errors:
