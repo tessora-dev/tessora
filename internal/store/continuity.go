@@ -299,26 +299,20 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 	if next.Pending != "" && !c.barrier {
 		// Signal takes the correlation lock before the run lock. Never wait in
 		// the reverse order. A conflicting transfer rolls back in full.
-		var held bool
-		err := tx.QueryRow(ctx, `SELECT due_at,correlation,pg_try_advisory_xact_lock(hashtextextended(correlation,0))
- FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND kind='timeout' AND correlation IS NOT NULL AND NOT cancelled AND fired_at IS NULL FOR UPDATE`, p.Tenant, p.Namespace, c.run, c.visit).Scan(&due, &correlation, &held)
-		if err == pgx.ErrNoRows {
-			return "", ErrEvidence
-		}
-		if err != nil {
-			return "", err
-		}
-		source, name, ok := db.Pack.SignalBinding()
+		held := true
 		v := s.Visits[c.visit]
-		caseID, _ := s.Input["caseId"].(string)
-		revision, numeric := s.Input["revision"].(float64)
-		if !numeric || revision < 1 || revision >= 1<<53 || float64(int64(revision)) != revision {
-			return "", ErrEvidence
-		}
-		ref, _ := v.Input[name].(string)
-		expected, e := correlationKey(p, source, name, caseID, int64(revision), ref)
-		if !ok || name != c.plan.Step(v.Node).Correlate || ref == "" || caseID == "" || e != nil || correlation != expected {
-			return "", ErrEvidence
+		if c.plan.Step(v.Node).Reply != nil {
+			// A wait that an outside system answers has no correlation and no
+			// case. Its deadline moves to the successor unchanged.
+			err := tx.QueryRow(ctx, `SELECT due_at FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND kind='timeout' AND correlation IS NULL AND NOT cancelled AND fired_at IS NULL FOR UPDATE`, p.Tenant, p.Namespace, c.run, c.visit).Scan(&due)
+			if err == pgx.ErrNoRows {
+				return "", ErrEvidence
+			}
+			if err != nil {
+				return "", err
+			}
+		} else if err := db.signalCut(ctx, tx, p, c, s, &due, &correlation, &held); err != nil {
+			return "", err
 		}
 		if !held || !db.now().Before(due) {
 			if c.action == "automatic" {
@@ -388,7 +382,7 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 		if tag.RowsAffected() != 1 {
 			return "", ErrEvidence
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO wf.timers(tenant,ns,id,run_id,visit_id,kind,generation,due_at,correlation) VALUES($1,$2,$3,$4,$5,'timeout',$8,$6,$7)`, p.Tenant, p.Namespace, db.ID(), id, next.Pending, due, correlation, next.Visits[next.Pending].Ordinal)
+		_, err = tx.Exec(ctx, `INSERT INTO wf.timers(tenant,ns,id,run_id,visit_id,kind,generation,due_at,correlation) VALUES($1,$2,$3,$4,$5,'timeout',$8,$6,NULLIF($7,''))`, p.Tenant, p.Namespace, db.ID(), id, next.Pending, due, correlation, next.Visits[next.Pending].Ordinal)
 		if err != nil {
 			return "", err
 		}
@@ -421,6 +415,32 @@ func (db Store) commitCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, ol
 		return "", ErrEvidence
 	}
 	return id, db.persist(ctx, tx, p, id, kernel.State{}, next)
+}
+
+// signalCut checks the subscription of a wait on a correlation before its
+// run is cut: the timer, the Pack's binding and the case it is matched by.
+func (db Store) signalCut(ctx context.Context, tx pgx.Tx, p Principal, c cut, s kernel.State, due *time.Time, correlation *string, held *bool) error {
+	err := tx.QueryRow(ctx, `SELECT due_at,correlation,pg_try_advisory_xact_lock(hashtextextended(correlation,0))
+ FROM wf.timers WHERE tenant=$1 AND ns=$2 AND run_id=$3 AND visit_id=$4 AND kind='timeout' AND correlation IS NOT NULL AND NOT cancelled AND fired_at IS NULL FOR UPDATE`, p.Tenant, p.Namespace, c.run, c.visit).Scan(due, correlation, held)
+	if err == pgx.ErrNoRows {
+		return ErrEvidence
+	}
+	if err != nil {
+		return err
+	}
+	source, name, ok := db.Pack.SignalBinding()
+	v := s.Visits[c.visit]
+	caseID, _ := s.Input["caseId"].(string)
+	revision, numeric := s.Input["revision"].(float64)
+	if !numeric || revision < 1 || revision >= 1<<53 || float64(int64(revision)) != revision {
+		return ErrEvidence
+	}
+	ref, _ := v.Input[name].(string)
+	expected, e := correlationKey(p, source, name, caseID, int64(revision), ref)
+	if !ok || name != c.plan.Step(v.Node).Correlate || ref == "" || caseID == "" || e != nil || *correlation != expected {
+		return ErrEvidence
+	}
+	return nil
 }
 
 // Rebuild carried variables from the previous seal and the last successful
@@ -465,8 +485,9 @@ func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kern
 			latest[v.Node] = max(latest[v.Node], v.Ordinal)
 		}
 	}
-	rows, err := tx.Query(ctx, `SELECT v.id,v.node,v.ordinal,o.payload,o.digest,f.payload_ref,m.fired_at IS NOT NULL
+	rows, err := tx.Query(ctx, `SELECT v.id,v.node,v.ordinal,o.payload,o.digest,f.payload_ref,m.fired_at IS NOT NULL,a.payload,a.digest
  FROM wf.visits v
+ LEFT JOIN wf.wait_reply a ON (a.tenant,a.ns,a.run_id,a.visit_id)=(v.tenant,v.ns,v.run_id,v.id)
  LEFT JOIN wf.tasks t ON (t.tenant,t.ns,t.run_id,t.visit_id)=(v.tenant,v.ns,v.run_id,v.id)
  LEFT JOIN wf.outputs o ON (o.tenant,o.ns,o.task_id,o.epoch)=(t.tenant,t.ns,t.id,t.epoch)
  LEFT JOIN wf.signals f ON (f.tenant,f.ns,f.consumed_by)=(v.tenant,v.ns,v.id)
@@ -479,10 +500,10 @@ func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kern
 	for rows.Next() {
 		var id, node string
 		var ordinal int
-		var payload Object
-		var digest, ref *string
+		var payload, reply Object
+		var digest, ref, answer *string
 		var timedOut bool
-		if err = rows.Scan(&id, &node, &ordinal, &payload, &digest, &ref, &timedOut); err != nil {
+		if err = rows.Scan(&id, &node, &ordinal, &payload, &digest, &ref, &timedOut, &reply, &answer); err != nil {
 			return err
 		}
 		v, ok := remaining[id]
@@ -492,6 +513,13 @@ func verifyCarry(ctx context.Context, tx pgx.Tx, p Principal, run string, s kern
 		delete(remaining, id)
 		kind := plan.Step(node).Kind
 		switch {
+		case answer != nil:
+			// The answer of an outside system, as its row recorded it.
+			d, e := registry.Digest(reply)
+			if kind != "wait" || plan.Step(node).Reply == nil || digest != nil || ref != nil || timedOut || e != nil || *answer != d {
+				return ErrEvidence
+			}
+			outputs[node] = reply
 		case kind == "task" && digest != nil && ref == nil && !timedOut:
 			d, e := registry.Digest(payload)
 			if e != nil || *digest != d {

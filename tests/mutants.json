@@ -1751,5 +1751,75 @@
     "new": "\t\t\tif !held() {"
    }
   ]
+ },
+ {
+  "id": "reply-role",
+  "breaks": "Only a role that the flow names for the outcome answers a wait",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestReplyWait",
+  "edits": [
+   {
+    "file": "internal/compiler/reply.go",
+    "old": "if role == \"\" || !slices.Contains(n.Reply.Roles[role], outcome) || n.Edges[outcome] == \"\" {",
+    "new": "if role == \"\" || n.Edges[outcome] == \"\" {"
+   }
+  ]
+ },
+ {
+  "id": "reply-identity",
+  "breaks": "An answer needs a verified identity that has a role",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestReplyWait",
+  "edits": [
+   {
+    "file": "internal/transport/replies.go",
+    "old": "if !ok || !p.Valid() || p.Role == \"\" {",
+    "new": "if !p.Valid() && ok {"
+   }
+  ]
+ },
+ {
+  "id": "reply-contract",
+  "breaks": "An answer that does not fit the node's output contract is refused",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestReplyWait",
+  "edits": [
+   {
+    "file": "internal/compiler/reply.go",
+    "old": "\t\tif normal[key], ok = shape.Normalize(value); !ok {",
+    "new": "\t\tif normal[key], ok = shape.Normalize(value); false {"
+   }
+  ]
+ },
+ {
+  "id": "reply-deadline",
+  "breaks": "An answer at or after the deadline loses to it",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestReplyLoses",
+  "edits": [
+   {
+    "file": "internal/store/replies.go",
+    "old": "if err == pgx.ErrNoRows || err == nil && !now.Before(due) {",
+    "new": "if err == pgx.ErrNoRows {"
+   }
+  ]
+ },
+ {
+  "id": "reply-certificate",
+  "breaks": "In a deployed cell only a certificate of a listed reply role answers a wait",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestReplyDeployed",
+  "edits": [
+   {
+    "file": "internal/transport/replies.go",
+    "old": "if cell.Authorize(r, \"reply-\"+role) {",
+    "new": "if r.TLS != nil {"
+   }
+  ]
  }
 ]

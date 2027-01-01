@@ -206,7 +206,11 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		if typed && !(controlled && (control.IsStep(n.Kind) || n.Kind == "human" || n.Kind == "call" || n.Kind == "map")) && n.Kind != "task" && n.Kind != "wait" && n.Kind != "end" && n.Kind != "fork" && n.Kind != "join" {
 			return nil, n.invalid("/kind", "unsupported typed node")
 		}
-		if typed && (n.Kind == "wait" || n.Kind == "human") && !p.caseIdentity() {
+		if n.Reply != nil && (n.Kind != "wait" || !controlled || !typed) {
+			return nil, n.invalid("/reply", "requires a wait node of a typed control workflow")
+		}
+		// A wait that an outside system answers needs no case (ADR 008).
+		if typed && (n.Kind == "wait" || n.Kind == "human") && n.Reply == nil && !p.caseIdentity() {
 			return nil, n.invalid("/bind", n.Kind+" requires caseId and revision")
 		}
 		if _, ok := p.nodes[n.ID]; ok {

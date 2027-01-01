@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -43,6 +44,32 @@ func secret(name string) string {
 		log.Fatal("missing development credential")
 	}
 	return string(b)
+}
+
+var replyRole = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,62}$`)
+
+// replySessions gives each outside system that answers a wait its own
+// session (ADR 008, section 8). TESSORA_REPLY_ROLES lists the roles, and the
+// credential of a role is the file reply-ROLE. Such a session reaches the
+// reply entry only, and a flow decides which waits its role may answer.
+func replySessions(roles string, taken map[string]store.Principal, credential func(string) string) (map[string]store.Principal, error) {
+	out := map[string]store.Principal{}
+	if roles == "" {
+		return out, nil
+	}
+	for _, role := range strings.Split(roles, ",") {
+		token := ""
+		if replyRole.MatchString(role) {
+			token = credential("reply-" + role)
+		}
+		_, used := taken[token]
+		_, twice := out[token]
+		if token == "" || used || twice {
+			return nil, errors.New("invalid reply role or credential")
+		}
+		out[token] = store.Principal{Tenant: "acme", Namespace: "lab", Actor: "reply-" + role, Role: role}
+	}
+	return out, nil
 }
 
 func supportsShipment(p *domainpack.Pack) bool {
@@ -276,7 +303,11 @@ func main() {
 		log.Fatal("scheduler configuration failed")
 	}
 
-	core := transport.Traffic(db, sessions, transport.FlowObjects(db, sessions, transport.Handler(db, sessions)))
+	repliers, err := replySessions(os.Getenv("TESSORA_REPLY_ROLES"), sessions, secret)
+	if err != nil {
+		log.Fatal(err)
+	}
+	core := transport.Replies(db, repliers, transport.Traffic(db, sessions, transport.FlowObjects(db, sessions, transport.Handler(db, sessions))))
 	var access http.Handler
 	// The agent workers of the lab, each by its broker identity.
 	var agentDesk *transport.AgentDesk

@@ -199,6 +199,16 @@ part that is always installed. On `main` the process management module is the pa
 `internal/bpm`, which `cmd/control` and `cmd/server` register. The AI module and the
 separation of the tables are not done.
 
+A flow can also stop for an answer without that module. A `wait` node of a typed control
+workflow declares `reply`: the roles that may answer, the outcomes each may answer with,
+and the fields of the answer. It needs no case. An outside system answers through
+`POST /v1/namespaces/{namespace}/executions/{id}/replies` with the waiting visit, an
+outcome and the data. The core checks the caller's verified role, the visit and the data
+against the flow, and the run continues on the edge of that outcome. An answer, the
+deadline, a cancellation and a second answer have one winner, and an answer at or after
+the deadline loses. A `wait` on a correlation is still matched by a case, as the
+specification's durable input matching says.
+
 **Audit and evidence.** The test is whether the system would compute wrongly or could be
 impersonated without the mechanism.
 

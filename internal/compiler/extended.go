@@ -134,6 +134,14 @@ func (p *Plan) extension(n Node, profile Profile) ([]string, error) {
 		}
 		attrs = []string{"assign"}
 	case "wait":
+		if n.Reply != nil {
+			var err error
+			if c, err = replyContract(n); err != nil {
+				return nil, err
+			}
+			attrs = []string{"reply", "deadline"}
+			break
+		}
 		var ok bool
 		if c, ok = profile.Correlations[n.Correlate]; !ok {
 			return nil, n.invalid("/correlate", "unsupported correlation")

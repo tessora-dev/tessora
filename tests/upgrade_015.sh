@@ -150,6 +150,18 @@ DO $$ BEGIN
 END $$;
 SQL
 echo "PASS migration 038 lets the runtime role move a hold to another session and nothing else"
+apply_as_migration migrations/039_wait_reply.sql
+sql <<'SQL'
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT FROM wf_meta.migration WHERE version=39 AND name='wait_reply' AND NOT adopted)
+ OR NOT has_table_privilege('tessora_runtime','wf.wait_reply','SELECT')
+ OR NOT has_table_privilege('tessora_runtime','wf.wait_reply','INSERT')
+ OR has_table_privilege('tessora_runtime','wf.wait_reply','UPDATE,DELETE,TRUNCATE')
+ OR NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='wf.wait_reply'::regclass)
+ THEN RAISE EXCEPTION 'bad 039 upgrade'; END IF;
+END $$;
+SQL
+echo "PASS migration 039 adds the answer table of a wait, written once and scoped by row"
 sql <<'SQL'
 BEGIN;
 INSERT INTO wf.releases VALUES ('a','lab','new-release','new-digest','{}','{}');

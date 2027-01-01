@@ -43,6 +43,10 @@ services:
   init:
     build: {context: ., target: server}
     command: [init]
+    # The init step writes a credential for each outside system that may
+    # answer a wait, as reply-ROLE in the server volume.
+    environment:
+      TESSORA_REPLY_ROLES: "${TESSORA_REPLY_ROLES:-}"
     network_mode: none
     volumes: [server:/server, dbinit:/dbinit, broker:/broker, echo:/echo, length:/length, objects:/objects]
   objects:
@@ -99,6 +103,7 @@ services:
       - ./migrations/036_ledger.sql:/docker-entrypoint-initdb.d/036.sql:ro
       - ./migrations/037_runtime_sessions.sql:/docker-entrypoint-initdb.d/037.sql:ro
       - ./migrations/038_runtime_takeover.sql:/docker-entrypoint-initdb.d/038.sql:ro
+      - ./migrations/039_wait_reply.sql:/docker-entrypoint-initdb.d/039.sql:ro
       - ./deploy/tenant-isolation.sql:/docker-entrypoint-initdb.d/900.sql:ro
       - ./deploy/local/tenant-binding.sql:/docker-entrypoint-initdb.d/901.sql:ro
       - ./deploy/local/role.sh:/docker-entrypoint-initdb.d/009.sh:ro
@@ -134,6 +139,7 @@ services:
       TESSORA_OIDC_SECRET_FILE: "${TESSORA_OIDC_SECRET_FILE:-}"
       TESSORA_WORKFLOW_RECOVERY: "${TESSORA_WORKFLOW_RECOVERY:-0}"
       TESSORA_SIDECAR_ONLY_POOLS: "${TESSORA_SIDECAR_ONLY_POOLS:-}"
+      TESSORA_REPLY_ROLES: "${TESSORA_REPLY_ROLES:-}"
       TESSORA_POOL_LIMITS: "${TESSORA_POOL_LIMITS:-}"
       # Passed through only when set: an empty key is refused.
       TESSORA_RECONCILIATION_KEY:
@@ -161,6 +167,7 @@ services:
       TESSORA_OIDC_SECRET_FILE: "${TESSORA_OIDC_SECRET_FILE:-}"
       TESSORA_WORKFLOW_RECOVERY: "${TESSORA_WORKFLOW_RECOVERY:-0}"
       TESSORA_SIDECAR_ONLY_POOLS: "${TESSORA_SIDECAR_ONLY_POOLS:-}"
+      TESSORA_REPLY_ROLES: "${TESSORA_REPLY_ROLES:-}"
       TESSORA_POOL_LIMITS: "${TESSORA_POOL_LIMITS:-}"
       # Passed through only when set: an empty key is refused.
       TESSORA_RECONCILIATION_KEY:

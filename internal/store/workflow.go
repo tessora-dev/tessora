@@ -86,6 +86,9 @@ func (w transition) open(s kernel.State) (kernel.State, error) {
 		// A wait that a module serves. Without its handler the node cannot open.
 		return w.handle(s, func(h WaitHandler, wait *Wait) error { return h.Open(wait) })
 	case "wait":
+		if n.Reply != nil {
+			return w.openReply(s, n, v)
+		}
 		id, _ := s.Input["caseId"].(string)
 		rev, _ := s.Input["revision"].(float64)
 		var current int64
