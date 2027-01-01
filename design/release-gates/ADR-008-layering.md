@@ -194,6 +194,12 @@ raised by the second Codex review.
   is idempotent under its key, and its event carries the actor, the reason and the
   reference of the evidence.
 
+"No compensation is outstanding" is established under the run lock from the history,
+as `checkedStack` in `internal/store/stack.go` does for a compensation: every
+registered or carried compensation has its completion or its waiver. An empty list in
+the snapshot is not enough. This was raised by the third Codex review and belongs to
+the design of item 37.
+
 With BPM installed, closing takes two people and a signed statement, as the deployed
 composition does today when a key is set. One person cannot close there.
 
@@ -216,6 +222,19 @@ the root budget of a turn is read from `wf.case_record` (`agents.go`), so a
 composition with the AI module and without BPM would have no budget to reserve
 against. Funding therefore stays with the core, and only the provisioning of a case
 belongs to BPM.
+
+Whose budget a turn draws on when the AI module runs without BPM is not decided. It
+is settled before item 39. Until then nothing may open a new budget for each task,
+because that would remove the limit.
+
+The specification draws this boundary differently, and the difference is open.
+[Accounting](../../spec/tessora-0.6.1/spec/docs/accounting.md) separates the funding
+authority from the metering service, says that the controller cannot modify counters,
+and has the controller commit a `HELD` turn only after the whole metering transaction
+has committed and returned a verified reservation receipt. This record and D10 ask
+for the reservation in the same transaction as the dispatch, which is what
+`reserveUsage` in the store does today. Which of the two holds, and what moves if the
+specification's does, is settled with item 39.
 
 ### 8. Human intervention
 
@@ -437,10 +456,23 @@ were read in the code for this record. The others are recorded as Codex stated t
 | `TestRouteParity` does not compare OpenAPI | "Not verified" |
 | `reconciliation.go` cannot move whole. Read: `continuity.go`, `fleet.go`, `cmd/control/main.go` | Item 35 |
 
+A third review by Codex, of `59d7e31`, read only the two passages that were new: the
+four rules of section 5 and the funding of a budget. It found their statements about
+`main` true and asked for three sentences to be corrected: "To revert" now says that
+item 37 needs a migration and that its row policy outlives a code revert, the gate of
+phase 3a in the work list names its composition exactly, and section 7 marks the
+budget of a turn without BPM as undecided. It also raised two points for the design
+of the items, recorded in sections 5 and 7: the check for outstanding compensations
+(read: `stack.go`) and the boundary that the accounting specification draws (read:
+the cited lines of `accounting.md`).
+
 ## To revert
 
 Before item 35 there is nothing to revert but this record and the entries that point
-to it. Items 35 and 37 move code and add interfaces without a migration, so each can be
-reverted as a code change. Item 36 changes how a signal is stored. Items 38 to 40
-change a bundle format, a dispatch path and the database. Each of those four needs
-its own migration path when it is written.
+to it. Item 35 moves code and adds interfaces without a migration, so it can be
+reverted as a code change. Item 36 changes how a signal is stored. Item 37 needs a
+migration for the row policy that refuses the close event in a protected scope. That
+policy stays in place when the code of item 37 is reverted, for as long as any writer
+that can issue the close command may still be running. Items 38 to 40 change a bundle
+format, a dispatch path and the database. Each of those five needs its own migration
+path when it is written.
