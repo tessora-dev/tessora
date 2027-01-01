@@ -331,9 +331,9 @@ func (db Store) RecoverAgent(ctx context.Context, p Principal) error {
 	})
 }
 
-// AgentReview is the state of the agent turn that a Pack starts on a case's
+// agentReview is the state of the agent turn that a Pack starts on a case's
 // document, when agent turns are on and one exists.
-func (db Store) AgentReview(ctx context.Context, tx pgx.Tx, p Principal, caseID string, version int64) (string, bool, error) {
+func (db Store) agentReview(ctx context.Context, tx pgx.Tx, p Principal, caseID string, version int64) (string, bool, error) {
 	if !db.Agents {
 		return "", false, nil
 	}

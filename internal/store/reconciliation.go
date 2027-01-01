@@ -15,9 +15,9 @@ import (
 // What the core itself needs to know about an incident and about the scope's
 // review policy. The review by two people is a module, internal/bpm.
 
-// ReviewProposed is the event of a pending review by two people. The core
+// reviewProposed is the event of a pending review by two people. The core
 // refuses a waiver by one operator on a run that has one.
-const ReviewProposed = "INCIDENT_REVIEW_PROPOSED"
+const reviewProposed = "INCIDENT_REVIEW_PROPOSED"
 
 func ValidReconciliationKey(s string) bool {
 	if len(s) != 2*ed25519.PublicKeySize {

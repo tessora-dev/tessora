@@ -211,3 +211,24 @@ func (db Store) Decided(ctx context.Context, tx pgx.Tx, p Principal, caseID, kin
 	}
 	return nil
 }
+
+// ReviewProposed is the event of a pending review by two people. The module
+// writes it, and the core refuses a waiver by one operator while it stands.
+const ReviewProposed = reviewProposed
+
+// Reply answers a waiting visit on the named edge and continues the run, in
+// the caller's transaction. The release is the one the wait was opened under.
+func (db Store) Reply(ctx context.Context, tx pgx.Tx, p Principal, run, visit, release, edge string, out Object) error {
+	return db.reply(ctx, tx, p, run, visit, release, edge, out)
+}
+
+// Document is the committed request document of a case at a version.
+func Document(ctx context.Context, tx pgx.Tx, p Principal, id string, version int64) (DocumentRef, error) {
+	return document(ctx, tx, p, id, version)
+}
+
+// AgentReview is the state of the agent turn that a Pack starts on a case's
+// document, when agent turns are on and one exists.
+func (db Store) AgentReview(ctx context.Context, tx pgx.Tx, p Principal, caseID string, version int64) (string, bool, error) {
+	return db.agentReview(ctx, tx, p, caseID, version)
+}

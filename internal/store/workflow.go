@@ -119,9 +119,9 @@ func (w transition) handle(s kernel.State, call func(WaitHandler, *Wait) error) 
 	return wait.State, nil
 }
 
-// Reply answers a waiting visit on the named edge and continues the run, in
+// reply answers a waiting visit on the named edge and continues the run, in
 // the caller's transaction. The release is the one the wait was opened under.
-func (db Store) Reply(ctx context.Context, tx pgx.Tx, p Principal, run, visit, release, edge string, out Object) error {
+func (db Store) reply(ctx context.Context, tx pgx.Tx, p Principal, run, visit, release, edge string, out Object) error {
 	r, err := lockState(ctx, tx, p, run, execution)
 	if err != nil {
 		return err

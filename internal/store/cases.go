@@ -30,8 +30,3 @@ func document(ctx context.Context, tx pgx.Tx, p Principal, id string, version in
 	}
 	return d, err
 }
-
-// Document is the committed request document of a case at a version.
-func Document(ctx context.Context, tx pgx.Tx, p Principal, id string, version int64) (DocumentRef, error) {
-	return document(ctx, tx, p, id, version)
-}
