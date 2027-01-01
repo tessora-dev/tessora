@@ -8,6 +8,12 @@ day. The wording of this record was written by an agent after the decision. It r
 owner decision D10 of the [work list](../worklist.md#owner-decisions) and is recorded
 there as D11. No code has changed. The work is items 34 to 40 of the work list.
 
+Two read-only reviews by Codex on the same day found that the first version of this
+record described `main` wrongly in several places and missed some of the coupling.
+This version corrects them. One of the seven recommendations rested on such an error:
+section 5 says what the owner accepted, what `main` really does, and that the point
+waits for the owner again. "Review of 1 January 2027" at the end lists what changed.
+
 ## Context
 
 The specification already separates the two. Its overview draws "Case and human tasks"
@@ -27,19 +33,33 @@ On `main` at `19e8303` the state machine is clean and the layer around it is not
 | `internal/store/workflow.go` | Opening a `human` or a `wait` node requires a `wf.case_record` and the member's unit. Amount, currency, reminder and escalation come from `Pack.HumanPolicy()` |
 | `internal/store/signals.go` | A signal has a fixed receipt shape with a case and a correlation. There is no general reply to a wait |
 | `internal/store/timers.go` | Reminder and escalation to the manager's manager |
-| `internal/store/incidents.go`, `reconciliation.go`, `effect_review.go`, `operator.go` | The role names `workflow-operator` and `effect-reconciler` are written in the code. The initiator cannot review or recover their own run. Two people and a signed statement close an incident when a reconciliation key is set, and one operator may waive when it is not |
+| `internal/store/incidents.go`, `reconciliation.go`, `effect_review.go`, `operator.go` | The role names `workflow-operator` and `effect-reconciler` are written in the code. The initiator cannot review or recover their own run. Incident review (`propose`, then `approve` or `reject` by a second person, with a signed statement) is mounted only when a reconciliation key is set, and it is the only path to `INCIDENT_CLOSED_FAILED`. Without a key one operator can restart a failed task or waive one compensation at a time. The waiver leaves the run in `INCIDENT` (`operator.go`, `TestRecoveryWaiver`). No path lets one person close an incident |
+| `internal/store/effect_series.go` | The ledger of external writes. `PrepareEffects`, `AdvanceEffects` and `SealEffect` call `effectPolicy`, which refuses unless recovery is on and a valid reconciliation key is set, and then applies `reviewPolicy` of `reconciliation.go`. A deployment without a key accepts no effect series |
 | `migrations/018_incident_review.sql` | A restrictive row policy on `wf.history` that names `COMPENSATION_WAIVED` and `incident_policy` |
 | `internal/store/cases.go`, `purchase.go`, `grants.go`, `review_flow.go` | Cases and documents, purchase commands, bid grants |
 | `internal/store/agents.go`, `budget.go` | An agent turn bound to a case, with its own lease and the subject `agent.v1.*`. Budgets of two fixed levels with limits written in the code |
 | `internal/domainpack/runtime.go` | `HumanPolicy` and `AssignmentPolicy` with amount, currency and threshold. The extension name `procurement.purchase`. `CompareOnApproval`, `InvitationHandle` and `AgentFlow` on the Pack interface |
 | Schema `wf` | Run, history, member, authority, delegation, human task, decision, case, purchase, budget and agent turn tables side by side |
+| 17 other files of `internal/store` | They read or write those tables directly: `timers.go`, `continuity.go`, `trigger_control.go`, `scheduler_binding.go`, `chain.go`, `workflow.go`, `store.go`, `signals.go`, `retention.go`, `recovery.go`, `persist.go`, `packages.go`, `lifecycle.go`, `children.go`, `checkpoint.go`, `barrier.go` and `artifacts.go`. So cancellation, tree reads, continuation, the checkpoint, retention and the chain all assume that the tables of both modules exist |
+| `deploy/core/install.psql` | Installs every migration, including human tasks, cases, agents and budgets. There is no installation of the core alone |
 
-`internal/store` is one Go package of 13,980 lines with one `Store` type. About 2,200
-of them are the files above: roughly 1,700 for approval, cases, incident review and
-purchase, and the rest for agent turns and budgets. Six events are appended by the
-store and not by the kernel: `HUMAN_OPENED`, `HUMAN_NOTIFICATION`,
+`internal/store` is one Go package of 13,980 lines with one `Store` type. Ten of its
+files are named above as a whole: `human.go`, `cases.go`, `incidents.go`,
+`reconciliation.go`, `effect_review.go`, `review_flow.go`, `purchase.go` and
+`grants.go` are 1,610 lines by `wc -l`, and `agents.go` and `budget.go` are 454. That
+is 2,064 lines. The parts of `workflow.go`, `timers.go`, `signals.go`, `operator.go`
+and `effect_series.go` that belong with them were not counted, nor were the lines in
+the 17 files that touch the tables.
+
+The store appends many kinds of event itself, not only the kernel: `TASK_CLAIMED`,
+`SIGNAL_CONSUMED`, `TIMER_FIRED` and `TASK_EXPIRED` among some thirty. Six of them
+belong to approval and incident review: `HUMAN_OPENED`, `HUMAN_NOTIFICATION`,
 `INCIDENT_REVIEW_PROPOSED`, `INCIDENT_REVIEW_REJECTED`, `INCIDENT_CLOSED_FAILED` and
 `COMPENSATION_WAIVED`.
+
+The approval code and the agent code call each other. `human.go` starts an agent turn
+when an approval is given. `agents.go` reads the case and calls `reviewFlow`.
+`dependencies.go` asks the Pack's `CompareOnApproval` when it checks cancellation.
 
 Three things are already as the target wants them.
 
@@ -47,15 +67,21 @@ Three things are already as the target wants them.
   no approval content. `examples/maintenance` has no human task. The compiler already
   refuses a `human` node when the Pack supplies no assignments
   (`internal/compiler/extended.go`).
-- Identity is verified in one place. `NewSession` in `internal/store/identity.go`
-  accepts a verified OIDC issuer and subject, does not create members, and takes no
-  role from a claim. A request cannot name its actor or tenant
-  (`internal/policy/principal.go`). Every allow and deny is written to `wf.audit`.
+- A person's session does not depend on the business layer. `NewSession` in
+  `internal/store/identity.go` accepts a verified OIDC issuer and subject, does not
+  create members, and takes no role from a claim. A request cannot name its actor or
+  tenant (`internal/policy/principal.go`). `access` writes an allow or a deny to
+  `wf.audit` for a request from an authenticated session. Two limits: a request that
+  fails authentication, which includes a CSRF mismatch, returns before that row is
+  written, and other callers are verified elsewhere: lab bearer tokens, client
+  certificates and the Runtime's subjects.
 - Pause, resume and cancel are in the core (`internal/store/actions.go`).
 
-The deployed composition `cmd/control` mounts recovery, incident review, Runtime and
-Pack routes. Human tasks, cases and procurement are mounted only by the lab server
-`cmd/server` (`internal/transport/access.go`).
+The deployed composition `cmd/control` always mounts the Runtime route. It mounts
+recovery when recovery is enabled, incident review when a reconciliation key is also
+set, and the routes that a Pack declares. Human tasks, cases and procurement are
+mounted only by the lab server `cmd/server` (`internal/transport/access.go`), and
+`TestDeployedOperator` requires `404` for them on the deployed handler.
 
 ## Decision
 
@@ -80,16 +106,27 @@ commands, so a later move to a service does not start again.
 The core does not import BPM or the AI module. BPM and the AI module do not import
 each other. A module may only narrow what the core allows.
 
+An import rule does not see every dependency. A core file can still name a module's
+table in SQL or a module's subject on the broker, and 17 files do the first today. So
+the guard of item 34 also lists each core file that names a table of a module, and
+that list may only shrink.
+
+**External writes without BPM.** The ledger of external writes is in the core, and
+its policy today needs the reconciliation key and `reviewPolicy`, which belong with
+BPM. Until the owner decides otherwise, a composition without BPM accepts no effect
+series, as a deployment without a key does today. Whether the core alone may accept
+them under a policy of its own is open. A financial write fails closed.
+
 ### 2. Interfaces of the core
 
 | Interface | The core provides | A module uses it to | On `main` today |
 |---|---|---|---|
-| Wait and reply | A node opens a wait and records the handler's name and the input. A reply is checked against the node's output contract and the run continues on the named edge. The core handles the timeout | BPM turns a wait into a human task and replies when it is decided. Without BPM an outside system calls the reply API | The kernel has it (`Resume` in `reducer.go`). The reply is not checked against a contract, and no general entry exists outside the store |
+| Wait and reply | A node opens a wait and records the handler's name and the input. A reply is authorized on its own terms: which identity may answer this wait, for which visit, and with which outcomes. It is checked against the node's output contract, and the run continues on the named edge. The core handles the timeout. A reply, a timeout, a cancellation and a repeated reply have one winner | BPM turns a wait into a human task and replies when it is decided. Without BPM an outside system calls the reply API | The kernel has it (`Resume` in `reducer.go`), and checks the plan, the waiting visit and the edge only. The reply is not checked against a contract, and no general entry exists outside the store. A continuation rebuilds a wait's output only as a receipt or a timeout (`continuity.go`), and `wf.signals` requires a case and a revision (`migrations/006_workflow.sql`) |
 | Timer callback | A handler sets a named timer on a wait and is told when it is due | BPM sends reminders and escalates | `wf.timers` has `reminder`, `escalate` and `timeout` |
-| Incident policy | The core defines the legal actions: restart, waive compensation, close as failed. It asks the policy before each | The default policy is one person with the operator role, and a record. BPM replaces it with two people and a signed statement | Both exist, chosen by whether a reconciliation key is set |
+| Incident policy | The core defines the legal actions: restart, waive compensation, close as failed. It asks the policy before each | BPM supplies two people and a signed statement. What the default policy allows is section 5 | Two fixed paths, chosen by whether a reconciliation key is set. Without a key: restart, and waiver of one compensation by one operator. With a key: review by two people, which alone can close |
 | Authorization | One entry. The core's own check first, then the conditions a module adds | BPM adds manager, limit, delegation and the ban on approving one's own request | `policy.Access` is an interface. Role names are also written in several functions |
 | One transaction | A handler runs in the core's transaction | The decision record of BPM commits or fails with the state transition | True today, with no boundary |
-| Decision reference | An event carries the digest of a module's decision record | A record of BPM can be found from the history | The whole statement is written into the event |
+| Decision reference | An event carries the digest of a module's decision record | A record of BPM can be found from the history | An incident proposal writes its whole signed statement into the event. A human decision is a row in `wf.decision`. How its events refer to that row was not compared |
 | Capability declaration | Loading a Pack checks that the modules it declares are installed. Compiling checks that each node's handler is registered | A Pack declares `bpm`, `ai`, both or neither in its bundle | The compile check exists. The declaration does not |
 | Metering | Reserve before dispatch, settle on completion, keep the hold when the outcome is unknown | The AI module supplies rates and quotes | Exists, bound to a case and with fixed limits |
 
@@ -115,9 +152,23 @@ There is no separate audit layer. Only BPM would feed it today.
 
 ### 5. An incident with the core alone
 
-One person with the operator role closes an incident, and the action is recorded. This
-is what `main` does when no reconciliation key is set. With BPM installed, closing
-takes two people and a signed statement, as the deployed composition does today.
+**Waits for the owner.** The proposal recommended that one person with the operator
+role closes an incident, with a record, and said that `main` already does this when no
+reconciliation key is set. The owner accepted that. The statement about `main` was
+wrong. Without a key one operator can restart a failed task or waive one compensation,
+and the run stays `INCIDENT`. `TestRecoveryWaiver` requires exactly that. Closing an
+incident as failed exists only in the review by two people.
+
+So the recommendation adds a privileged action that `main` does not have. The agent
+still recommends it, in a narrower form: with the core alone, one operator may close
+an incident as failed only when no compensation is outstanding, and the event records
+the actor and the reason. Without it a composition that has no BPM can restart a run
+but can never end one that cannot be repaired. The action needs its own tests and a
+mutant in `tests/mutants.json`. The alternative is that the core alone keeps today's
+two actions and closing requires BPM.
+
+With BPM installed, closing takes two people and a signed statement, as the deployed
+composition does today when a key is set. That part is not in question.
 
 ### 6. Recovering one's own run
 
@@ -141,8 +192,12 @@ the work and how it is signed: assignment, inbox, claim, forms, sign-off rules,
 delegation, reminder, escalation and cases.
 
 Without BPM a run stops at a wait node and an outside system answers it with its own
-identity: a sign-off system, a ticket system or a chat bot. The core checks only that
-this identity may reply to this wait. Opening a wait no longer requires a case record.
+identity: a sign-off system, a ticket system or a chat bot. The core checks that this
+identity may reply to this wait, that the reply names the visit that is waiting now,
+and that its outcome is one the node allows. A late or repeated reply loses to
+whatever settled the wait first. Opening a wait no longer requires a case record.
+That last point reaches further than the check in `workflow.go`: continuation and
+`wf.signals` assume a case too, and item 36 has to change both.
 
 ### 9. Agents
 
@@ -158,6 +213,14 @@ node of the core, and uses a human task of BPM only when it needs roles and sign
 rules. "Start an agent after approval", which is code in `human.go` today, becomes an
 edge in the Pack's flow.
 
+Two consequences have to be designed before item 39. A task is dispatched again after
+a lost lease or a retryable failure, up to three claims. For an agent that can repeat
+a model call that was already paid for. Today a lost reply of an agent turn stops in
+an incident and keeps its hold. An agent task therefore needs a rule of its own: an
+attempt whose outcome is unknown is not dispatched again by itself. And the calls
+between approval code and agent code have to be cut before the files move, so the
+callback that runs inside the core's transaction is part of item 35, not of item 38.
+
 ### 10. Authentication and authorization
 
 | Subject | Owner | On `main` today |
@@ -168,7 +231,7 @@ edge in the Pack's flow.
 | Members of the core roles | Core, the smallest table that does it | In `wf.member` together with unit and manager |
 | Business authorization: who may approve, amount thresholds, no approval of one's own request, delegation | BPM | In `human.go` and in incident review |
 | An agent's identity and tool permissions | The agent uses a worker identity. The grant that the core issues at claim is the upper bound. Tool permissions are set in the AI module and cannot exceed it | An agent has its own role. A worker cannot choose its grant (`workerGrant` in `grants.go`) |
-| Access record | Core | Exists. Every allow and deny is written to `wf.audit` |
+| Access record | Core | `access` writes an allow or a deny to `wf.audit` for an authenticated session. A request that fails authentication returns before the row is written |
 
 The core authenticates the person. BPM adds conditions in the same transaction, and the
 actor on the event is the person the core verified. BPM does not call the core under a
@@ -194,21 +257,22 @@ store.
 
 ### 12. Order
 
-Item 34 can be done at any time. Items 35 to 37 start after phase 3 is merged and are
-finished before the first tag of phase 4. The reason is that the first release fixes
+Items 34 to 37 are phase 3a. They start after phase 3 is merged and are finished
+before the first tag of phase 4. Item 34 lands before or with item 35, so that the
+guard exists while the files move. The reason is that the first release fixes
 what people take the product to be, and by then the core should assemble and pass its
 gate alone. Phase 4 moves later by the time these take. That time was not estimated.
 Items 38 to 40 wait until after phase 4.
 
 | Item | Step | Changes behaviour |
 |---|---|---|
-| 34 | A rule in the architecture check: the core does not import BPM or the AI module, and those two do not import each other | No |
-| 35 | Draw the boundary. The core defines the wait, timer, incident policy and authorization interfaces. The approval, case, incident review and external write review files move to a BPM package that the binary registers | No |
-| 36 | The generic wait. `wait` needs no case. A general reply entry with a contract check. `human` becomes a handler that BPM registers | Adds behaviour |
-| 37 | A replaceable incident policy. The written role names move into policy | Adds behaviour |
+| 34 | Two rules in the architecture check. The core does not import BPM or the AI module, and those two do not import each other. Each core file that names a table of a module is listed, and the list only shrinks | No |
+| 35 | Draw the boundary. The core defines the wait, timer, incident policy and authorization interfaces and a callback inside its transaction. The approval, case, incident review and external write review files move to a BPM package that the binary registers. No route is added or removed: the deployed composition still answers `404` for human tasks and cases | No |
+| 36 | The generic wait. `wait` needs no case, in `workflow.go`, in continuation and in the signal table. A general reply entry with its own authorization and a contract check. `human` becomes a handler that BPM registers | Adds behaviour, and needs a migration |
+| 37 | A replaceable incident policy. The written role names move into policy. The default policy of the core is what section 5 settles | Adds behaviour |
 | 38 | The Domain Pack interface: capability declaration, the approval and purchase parts leave the Pack interface and the store, and a Pack grants only its own resources | Yes |
-| 39 | Agent turns become ordinary tasks. Metering no longer knows about cases | Yes |
-| 40 | Tables move apart. `wf.member` is split into core members and organization data, and the tables of BPM and of the AI module move to their own schemas. Not done until a user needs it. It is the hardest step to take back | Yes |
+| 39 | Agent turns become ordinary tasks, with a rule that an attempt of unknown outcome is not dispatched again by itself. Metering no longer knows about cases | Yes |
+| 40 | Tables move apart. `wf.member` is split into core members and organization data, and the tables of BPM and of the AI module move to their own schemas, with an installation of the core alone. The row policies that isolate tenants are installed on schema `wf` today and have to cover the new schemas. Not done until a user needs it. It is the hardest step to take back | Yes |
 
 ## What stays as it is
 
@@ -221,7 +285,9 @@ Items 38 to 40 wait until after phase 4.
 - The six events that the store appends keep their names, so the history and the hash
   chain of existing runs are not affected. The chain is computed for each event and
   does not look at its type.
-- URLs of the control API, through items 35 and 37.
+- URLs of the control API through item 35, which mounts nothing new. Item 36 adds the
+  reply entry. Mounting human tasks and cases in the deployed composition is a step of
+  its own that the owner has not asked for.
 - ADR 001 to 007.
 - The candidate editions 0.6.2 and 0.6.3.
 
@@ -237,12 +303,17 @@ Items 38 to 40 wait until after phase 4.
   reservation and settlement are core metering, and liability review is BPM. Item 16
   is split: agent turns are the AI module, which is item 39, and the review of an
   external write is BPM. The audit explanation of item 18 is a read-only report of BPM.
-- **Human tasks and cases in the deployed composition.** They reach `cmd/control` with
-  BPM, not as a move of lab routes under item 6.
+- **Human tasks and cases in the deployed composition.** When the owner asks for them,
+  they are mounted by registering routes of BPM, not by moving lab routes under item 6.
+  No item of this record mounts them.
 - **The row policy of migration 018** is a rule of BPM on a table of the core. It
   stays through items 35 to 37, and item 40 settles where it lives.
 - **The phase 1 gate** reviews an incident with two people on Kubernetes. The deployed
-  composition keeps BPM for that gate, and a second gate runs with the core alone.
+  composition keeps BPM for that gate, and a second gate runs with a composition that
+  does not link the BPM package. That second gate also has to show that the approval
+  behaviour is absent there, for example that a flow with a `human` node is refused,
+  because a gate that only passes with the core alone would also pass if the behaviour
+  had stayed in the core.
 - **`tests/mutants.json`.** Six of its 94 mutants point at files that move:
   `incident-second-person`, `incident-initiator`, `incident-signature`,
   `approval-owner`, `approval-evidence` and `budget-limit`. Their paths change in the
@@ -255,8 +326,12 @@ Items 38 to 40 wait until after phase 4.
 - The largest cost is in item 35. The files that move call unexported functions of the
   store to lock a run, build a transition, append history and authenticate. Those have
   to become interfaces of the core first. How many there are was not counted. Of 112
-  test files in `internal/store`, `internal/transport` and `cmd/server`, 21 use the
-  functions that move.
+  test files in `internal/store`, `internal/transport` and `cmd/server`, between 14
+  and 20 call the functions that move: a text match on the exported method names of
+  the ten files gives 20, and the Codex review counted 14 direct callers. The first
+  version of this record said 21, which could not be reproduced.
+- Whether a run in `INCIDENT` can be cancelled was not read.
+- How the events of a human decision refer to its row in `wf.decision` was not read.
 - Whether the reply route of item 36 falls under the pinned client contract was not
   checked. [`contracts/openapi.json`](../../contracts/openapi.json) is pinned by
   `profiles/legacy-supported-v4.json` and compared by `tests/parity.py` and
@@ -273,9 +348,35 @@ Items 38 to 40 wait until after phase 4.
   waits for phase 3 to merge.
 - The package names are not chosen. `internal/bpm` and `internal/ai` are a suggestion.
 
+## Review of 1 January 2027
+
+Two independent read-only reviews by Codex of the first version of this record
+(`26dae2a`). Nothing was built or run by them or for the corrections. Each point below
+was then read in the code by the agent that wrote this record, unless it says
+otherwise.
+
+| Finding | What changed here |
+|---|---|
+| One operator cannot close an incident on `main`. A waiver removes one compensation and the run stays `INCIDENT` | Context, the incident policy row, section 5 and item 37. The point waits for the owner |
+| The store appends some thirty kinds of event, not six | Context |
+| "About 2,200 lines" was not reproducible | Context now gives the ten files and 2,064 lines and says what is not counted |
+| Item 35 said that no URL changes and also that human tasks reach the deployed composition | Item 35 mounts nothing. Mounting is a separate step |
+| The ledger of external writes needs `ValidReconciliationKey` and `reviewPolicy` | "External writes without BPM" in section 1. Open for the owner, closed until then |
+| The guard was outside phase 3a, and an import rule misses SQL and broker dependencies | Item 34 is in phase 3a and has a second rule. The gate of the core alone must show that approval is absent |
+| A reply to a wait needs its own authorization and one winner | The wait and reply row, section 8 and item 36 |
+| A wait with no case fails at continuation, and a signal needs a case | The wait and reply row and item 36, which now needs a migration |
+| Approval code and agent code call each other | Context and section 9. The callback moves to item 35 |
+| An agent as an ordinary task can repeat a paid model call on retry | Section 9 and item 39 |
+| Installation, cancellation, tree reads, compaction and restore assume both modules | Context, with the 17 files, and item 40. Only the table references were read, not each code path |
+| "Identity is verified in one place" and "every allow and deny is written" were too broad | Context |
+| `cmd/control` mounts recovery and incident review only on conditions, and a bundle declares no route | Context. That a bundle Pack declares no route was not read |
+| The decision record description fits only an incident proposal, and "21" test files was not reproducible | The decision reference row and "Not verified" |
+| The work list gave case provisioning to the engine | Work list, "M2 capabilities to carry over" |
+
 ## To revert
 
 Before item 35 there is nothing to revert but this record and the entries that point
-to it. Items 35 to 37 move code and add interfaces without a migration, so each can be
-reverted as a code change. Items 38 to 40 change a bundle format, a dispatch path and
-the database, and each needs its own migration path when it is written.
+to it. Items 35 and 37 move code and add interfaces without a migration, so each can be
+reverted as a code change. Item 36 changes how a signal is stored. Items 38 to 40
+change a bundle format, a dispatch path and the database. Each of those four needs
+its own migration path when it is written.
