@@ -207,7 +207,9 @@ impersonated without the mechanism.
 On `main` each event of every run carries the hash of the event and of the proof before
 it, from the first event of the run. An append is refused when the chain does not
 continue from the last stored proof, and the operator's reader refuses a history whose
-proofs do not match its events. See the
+proofs do not match its events: the whole run when it reads from the first event, and
+each page from the proof before it when it reads on from a cursor. A run from
+before this has proofs for some events only, and is read as it is. See the
 [implementation status](implementation-status.md#kernel-state-and-storage).
 
 One point is open.

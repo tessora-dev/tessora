@@ -152,8 +152,10 @@ func TestHistoryChain(t *testing.T) {
 	l.applyItem("failed", "failure")
 	l.count("runs WHERE ns=$1 AND id='"+failed.ID+"' AND state='INCIDENT'", 1)
 	short := l.startFlow(undoChild, obj{"text": "short"})
-	short, err = l.flip(short, rand.Text())
-	check(t, err)
+	for range 2 {
+		short, err = l.flip(short, rand.Text())
+		check(t, err)
+	}
 	runs, events := l.chained()
 	if runs != 7 {
 		t.Fatal("runs: ", runs)
@@ -165,10 +167,20 @@ func TestHistoryChain(t *testing.T) {
 	l.page(short.ID, read, 200)
 	var count int
 	check(t, l.admin.QueryRow(ctx, "SELECT count(*) FROM wf.history WHERE ns=$1 AND run_id=$2", l.scope.Namespace, short.ID).Scan(&count))
-	if count < 3 || count > 9 {
+	if count < 4 || count > 9 {
 		t.Fatal("events of the short run: ", count)
 	}
 	last, second := l.proofOf(short.ID, count), l.proofOf(short.ID, 2)
+	// A reader that continues after the second event reads the rest of
+	// the run without the events before it.
+	rest := obj{"action": "events", "limit": 32, "cursor": l.page(short.ID, obj{"action": "events", "limit": 2}, 200)["cursor"]}
+	continued := func(what string) {
+		t.Helper()
+		if got := l.page(short.ID, rest, 200)["events"].([]any); len(got) != count-2 {
+			t.Fatal(what, ": the continued page: ", got)
+		}
+	}
+	continued("untouched")
 	refused := func(what string, writer bool) {
 		t.Helper()
 		l.db.Pool.Reset()
@@ -177,6 +189,11 @@ func TestHistoryChain(t *testing.T) {
 		}
 		if l.page(short.ID, read, 409)["code"] != "MISSING_EVIDENCE" {
 			t.Fatal(what, ": the operator's reader passed")
+		}
+		// The first event is before the continued page, and only a
+		// reader of the whole run sees a change to it.
+		if what != "rewritten history and image" && l.page(short.ID, rest, 409)["code"] != "MISSING_EVIDENCE" {
+			t.Fatal(what, ": the operator's reader passed a continued page")
 		}
 		if !writer {
 			return
@@ -190,13 +207,30 @@ func TestHistoryChain(t *testing.T) {
 	refused("changed proof", false)
 	l.rewrite(short.ID, 2, "live_prefix=NULL")
 	refused("missing proof", false)
+	// A proof inside the continued page, as a review of this work did it.
+	fourth := l.proofOf(short.ID, 4)
+	l.rewrite(short.ID, 2, "live_prefix='"+second+"'")
+	l.rewrite(short.ID, 4, "live_prefix=repeat('0',64)")
+	refused("changed proof in a continued page", false)
+	l.rewrite(short.ID, 4, "live_prefix='"+fourth+"'")
 	l.rewrite(short.ID, 2, "live_prefix='"+second+"'")
 	l.chained()
+	continued("restored")
 	// The proof of the last event. The next append continues from it.
 	l.rewrite(short.ID, count, "live_prefix=repeat('0',64)")
 	refused("changed head", true)
 	l.rewrite(short.ID, count, "live_prefix='"+last+"'")
 	l.chained()
+	continued("restored")
+	// The last event loses its proof. The run's first event has one, so
+	// the run is chained throughout, and the next append is refused as
+	// well: it would leave an event without a proof in the middle.
+	l.rewrite(short.ID, count, "live_prefix=NULL")
+	refused("missing head", true)
+	l.count("history WHERE ns=$1 AND run_id='"+short.ID+"'", count)
+	l.rewrite(short.ID, count, "live_prefix='"+last+"'")
+	l.chained()
+	continued("restored")
 	// The first event is rewritten in the history and in the restart
 	// image alike, so the two still agree with each other.
 	l.quiet(`UPDATE wf.history SET payload=payload||'{"forged":true}' WHERE ns=$1 AND run_id='` + short.ID + `' AND sequence=1`)
@@ -237,5 +271,85 @@ func TestHistoryChainOlderRun(t *testing.T) {
 	l.quiet(`UPDATE wf.runs SET snapshot=jsonb_set(snapshot,'{Events,0,data}',(snapshot#>'{Events,0,data}')||'{"forged":true}') WHERE ns=$1`)
 	if _, err = l.db.VerifyHistory(t.Context(), l.scope, r.ID); !errors.Is(err, store.ErrEvidence) {
 		t.Fatal("a rewritten unproven event passed: ", err)
+	}
+}
+
+// A root run that the mainline wrote before work item 19 and closed as
+// continued has proofs only in the middle: none for its first 256 events,
+// and none for the events that closed the segment. Its successor has none
+// at all. Both are read, checked and continued as they are.
+func TestHistoryChainMainlineRun(t *testing.T) {
+	l := operatorLab(t)
+	ctx := t.Context()
+	l.db.ContinueAfter = 256
+	r := l.startFlow(`- {id: first, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: second}}
+- {id: second, kind: task, uses: text.echo@1.0.0, bind: {text: $input.text}, edges: {ok: done}}
+- {id: done, kind: end, outcome: COMPLETED, edges: {}, bind: {saved: $nodes.first.output.text}}
+`, obj{"text": "mainline"})
+	for range 260 {
+		var e error
+		r, e = l.flip(r, rand.Text())
+		check(t, e)
+	}
+	l.count("runs WHERE ns=$1 AND live_epoch IS NOT NULL", 1)
+	events := func(run string) (n int) {
+		check(t, l.admin.QueryRow(ctx, "SELECT count(*) FROM wf.history WHERE ns=$1 AND run_id=$2", l.scope.Namespace, run).Scan(&n))
+		return n
+	}
+	live := events(r.ID)
+	l.applyItem("mainline", "success")
+	tail, ok := l.segmentStatus(r.ID)["next"].(string)
+	if !ok || tail == "" {
+		t.Fatal("no continuation")
+	}
+	closed, begun := events(r.ID), events(tail)
+	if closed <= live || begun == 0 {
+		t.Fatal("events of the closed segment and of its successor: ", live, closed, begun)
+	}
+	// As the mainline left them.
+	l.quiet("UPDATE wf.history SET live_prefix=NULL WHERE ns=$1 AND (run_id='" + tail + "' OR sequence<=256 OR sequence>" + strconv.Itoa(live) + ")")
+	l.db.Pool.Reset()
+	got, err := l.db.VerifyHistory(ctx, l.scope, r.ID)
+	if err != nil || got.Events != closed || got.Unproven != 256+closed-live || len(got.Head) != 64 {
+		t.Fatalf("the closed segment: %+v: %v", got, err)
+	}
+	if got, err = l.db.VerifyHistory(ctx, l.scope, tail); err != nil || got.Events != begun || got.Unproven != begun || got.Head != "" {
+		t.Fatalf("the successor: %+v: %v", got, err)
+	}
+	page := l.page(r.ID, obj{"action": "events", "limit": 256}, 200)
+	if len(page["events"].([]any)) != 256 || page["more"] != true {
+		t.Fatal("the operator's reader: ", len(page["events"].([]any)), page["more"])
+	}
+	// The successor goes on, and its new events are chained.
+	l.applyItem("mainline", "success")
+	l.count("runs WHERE ns=$1 AND state='COMPLETED'", 1)
+	if got, err = l.db.VerifyHistory(ctx, l.scope, tail); err != nil || got.Events <= begun || got.Unproven != begun || len(got.Head) != 64 {
+		t.Fatalf("the successor at its end: %+v: %v", got, err)
+	}
+	// The proofs that the mainline did store are still compared.
+	stored := l.proofOf(r.ID, 258)
+	l.rewrite(r.ID, 258, "live_prefix=repeat('0',64)")
+	l.db.Pool.Reset()
+	if _, err = l.db.VerifyHistory(ctx, l.scope, r.ID); !errors.Is(err, store.ErrEvidence) {
+		t.Fatal("a changed proof of an older run passed: ", err)
+	}
+	if l.page(r.ID, obj{"action": "events", "limit": 256}, 409)["code"] != "MISSING_EVIDENCE" {
+		t.Fatal("the operator's reader passed a changed proof of an older run")
+	}
+	l.rewrite(r.ID, 258, "live_prefix='"+stored+"'")
+	// The closed segment's events move to an archive. Its image then
+	// names no head and holds no events, and the history must still end
+	// with the event that closed the segment.
+	trace := l.chainTrace(tail, 200)
+	l.call("ops", "registry/runs/"+tail+"/recovery", retentionBody(trace, 0), 200)
+	l.count("runs WHERE ns=$1 AND id='"+r.ID+"' AND snapshot ? 'HistoryRef'", 1)
+	l.db.Pool.Reset()
+	if got, err = l.db.VerifyHistory(ctx, l.scope, r.ID); err != nil || got.Events != closed || got.Unproven != 256+closed-live {
+		t.Fatalf("the archived segment: %+v: %v", got, err)
+	}
+	l.quiet("DELETE FROM wf.history WHERE ns=$1 AND run_id='" + r.ID + "' AND sequence=" + strconv.Itoa(closed))
+	l.db.Pool.Reset()
+	if _, err = l.db.VerifyHistory(ctx, l.scope, r.ID); !errors.Is(err, store.ErrEvidence) {
+		t.Fatal("a continued run without its closing event passed: ", err)
 	}
 }

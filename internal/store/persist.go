@@ -131,13 +131,16 @@ func (db Store) writeDelta(ctx context.Context, tx pgx.Tx, p Principal, run stri
 	}
 	traceparent := telemetry.Headers(ctx).Get("traceparent")
 	if len(proofs) > 0 && previous != "" {
-		// The chain continues from the event that the ledger holds last. A
-		// row from before work item 19 carries no proof and is not compared.
-		// The statement asks for the run's last row in order. Asked for by
-		// its sequence alone, a database without statistics, as a new cell
-		// has for its first minute, read every event of the namespace.
-		b.Queue(`SELECT coalesce((SELECT sequence=$4 AND (live_prefix IS NULL OR live_prefix=$5) FROM wf.history
- WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence DESC LIMIT 1),false)`, tenant, ns, run, s.Events[len(old.Events)].Sequence-1, previous).QueryRow(func(row pgx.Row) error {
+		// The chain continues from the event that the ledger holds last.
+		// That event may be without a proof only in a run from before work
+		// item 19, which is a run whose first event has none: see
+		// chainRule. The statement asks for the run's last row in order.
+		// Asked for by its sequence alone, a database without statistics,
+		// as a new cell has for its first minute, read every event of the
+		// namespace.
+		b.Queue(`SELECT coalesce((SELECT sequence=$4 AND (live_prefix=$5 OR live_prefix IS NULL AND
+ (SELECT f.live_prefix IS NULL FROM wf.history f WHERE f.tenant=$1 AND f.ns=$2 AND f.run_id=$3 ORDER BY f.sequence LIMIT 1))
+ FROM wf.history WHERE tenant=$1 AND ns=$2 AND run_id=$3 ORDER BY sequence DESC LIMIT 1),false)`, tenant, ns, run, s.Events[len(old.Events)].Sequence-1, previous).QueryRow(func(row pgx.Row) error {
 			var linked bool
 			if err := row.Scan(&linked); err != nil {
 				return err

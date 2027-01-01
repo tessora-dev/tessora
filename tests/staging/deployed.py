@@ -403,6 +403,42 @@ def query(stmt):
     return d.sql("\\connect tessora\n" + stmt)
 
 
+def chained(rows):
+    """Check the hash chain of every run and return the number of events.
+
+    The proof of an event is the SHA-256, in hex, of the proof before it
+    followed by the event as the kernel writes it in JSON: the keys id,
+    type, sequence and data in that order, the keys of data sorted, no
+    spaces, and the characters <, > and & escaped. The proof before a
+    run's first event is the hash of a fixed label.
+    """
+    def whole(value):
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        if isinstance(value, dict):
+            return {k: whole(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [whole(v) for v in value]
+        return value
+
+    previous, count = {}, 0
+    for run, sequence, event, kind, data, stored in rows:
+        before, last = previous.get(run, (hashlib.sha256(b"tessora/active-history/v1").hexdigest(), 0))
+        assert sequence == last + 1, (run, sequence)
+        text = json.dumps({"id": event, "type": kind, "sequence": sequence, "data": whole(data)},
+                          ensure_ascii=False, separators=(",", ":"))
+        head, _, body = text.partition(',"data":')
+        body = json.dumps(whole(data), ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        text = head + ',"data":' + body + "}"
+        for plain, escaped in (("&", "\\u0026"), ("<", "\\u003c"), (">", "\\u003e"),
+                               ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
+            text = text.replace(plain, escaped)
+        proof = hashlib.sha256((before + text).encode()).hexdigest()
+        assert stored == proof, (run, sequence, stored, proof)
+        previous[run], count = (proof, sequence), count + 1
+    return count
+
+
 def main():
     d.K = [str(K3S / "bin/kubectl"), "--kubeconfig=" + str(K3S / "kubeconfig"), "--request-timeout=100s"]
     d.TENANT, d.NAMESPACE = TENANT, NAMESPACE
@@ -636,10 +672,12 @@ def exercise(tmp):
         assert query(attempts % took) == "1 success", (asset, query(attempts % took))
     assert query("SELECT count(*) FROM wf.outbox WHERE published_at IS NULL") == "0"
     # Work item 19. Every event that this deployment wrote is a link of
-    # its run's hash chain.
-    links = query("SELECT count(*)||' '||count(*) FILTER(WHERE live_prefix IS NULL) FROM wf.history").split()
-    assert int(links[0]) > 20 and links[1] == "0", links
-    print("PASS: three tasks ran at once for over a minute each in one pool, and all", links[0],
+    # its run's hash chain. The chain is computed here, not by the store.
+    links = chained(json.loads(query(
+        "SELECT json_agg(json_build_array(run_id,sequence,id,event_type,payload,live_prefix) ORDER BY run_id,sequence)"
+        " FROM wf.history")))
+    assert links > 20, links
+    print("PASS: three tasks ran at once for over a minute each in one pool, and all", links,
           "events are chained", flush=True)
 
 

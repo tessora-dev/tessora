@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -158,5 +159,172 @@ func TestWorkerSlots(t *testing.T) {
 		if got, err := SlotsFrom(raw); err == nil {
 			t.Fatal("accepted", raw, got)
 		}
+	}
+}
+
+// The worker asks whether it is ready once a slot is free, just before each
+// pull. An answer from before the wait for a slot would be as old as the
+// task that held the slot.
+func TestWorkerReadyBeforePull(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var mu sync.Mutex
+	handed, ended, asked, early := 0, 0, 0, 0
+	free := make(chan struct{})
+	ready := func(context.Context) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		asked++
+		if handed != ended {
+			early++
+		}
+		return true
+	}
+	next := func(context.Context, time.Duration) (*worker.Task, string) {
+		mu.Lock()
+		defer mu.Unlock()
+		if handed == 3 {
+			cancel()
+			return nil, "active"
+		}
+		handed++
+		return &worker.Task{ID: fmt.Sprint(handed)}, "active"
+	}
+	handle := func(task *worker.Task) {
+		if task.ID == "1" {
+			// Long enough for the loop to come round while the only
+			// slot is busy.
+			<-free
+		}
+		mu.Lock()
+		ended++
+		mu.Unlock()
+	}
+	go func() {
+		time.Sleep(300 * time.Millisecond)
+		close(free)
+	}()
+	w := Worker{Capacity: CapacityFor(1)}
+	if err := w.serve(ctx, make(chan error, 1), ready, next, handle); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	if early != 0 || asked != 4 || ended != 3 {
+		t.Fatalf("asked %d times, %d of them while a task held the only slot, and %d tasks ended", asked, early, ended)
+	}
+}
+
+// Work item 12 lets a task run far longer than a lease. The work on a task
+// stops when the Runtime holds the task no longer, and not when the Runtime
+// ends the hold with the worker's own result.
+func TestWatchHold(t *testing.T) {
+	for _, mode := range []string{"lost", "result", "held"} {
+		work, cancel := context.WithCancel(t.Context())
+		var held, finished atomic.Bool
+		held.Store(true)
+		stopped := make(chan struct{})
+		go func() {
+			watchHold(work, 5*time.Millisecond, held.Load, &finished, cancel)
+			close(stopped)
+		}()
+		time.Sleep(30 * time.Millisecond)
+		if work.Err() != nil {
+			t.Fatal(mode, ": stopped while the task was held")
+		}
+		switch mode {
+		case "lost":
+			held.Store(false)
+			select {
+			case <-work.Done():
+			case <-time.After(5 * time.Second):
+				t.Fatal("the work went on after the lease was lost")
+			}
+		case "result":
+			finished.Store(true)
+			held.Store(false)
+			time.Sleep(50 * time.Millisecond)
+			if work.Err() != nil {
+				t.Fatal("the work was stopped while its result was handed over")
+			}
+		}
+		cancel()
+		select {
+		case <-stopped:
+		case <-time.After(5 * time.Second):
+			t.Fatal(mode, ": the watch outlived the work")
+		}
+	}
+}
+
+// heldTask is a Runtime that holds one task until lose is called.
+type heldTask struct {
+	mu                  sync.Mutex
+	lost                bool
+	abandoned, finished int
+}
+
+func (h *heldTask) lose() { h.mu.Lock(); h.lost = true; h.mu.Unlock() }
+func (h *heldTask) Held(string) (worker.Held, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return worker.Held{Epoch: 1}, !h.lost
+}
+func (h *heldTask) Abandon(string) { h.mu.Lock(); h.abandoned++; h.mu.Unlock() }
+func (h *heldTask) Input(context.Context, string, string) ([]byte, error) {
+	return nil, errors.New("no input port")
+}
+func (h *heldTask) Complete(context.Context, string, map[string]any) (bool, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.finished++
+	return true, nil
+}
+func (h *heldTask) Fail(context.Context, string, bool) (bool, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.finished++
+	return true, nil
+}
+
+// A handler whose task has a day left is stopped within moments of the
+// Runtime losing the task's lease. Its slot is free for the task's next
+// attempt, and it sends no result.
+func TestHandlerStopsWhenLeaseIsLost(t *testing.T) {
+	was := holdCheck
+	holdCheck = 10 * time.Millisecond
+	defer func() { holdCheck = was }()
+	task := pack.Task{Uses: "equipment.inspect@1.0.0", Effect: "pure", Inputs: pack.Ports{"fault": "boolean"}, Outputs: pack.Ports{"stop": "boolean"}}
+	began, stopped := make(chan struct{}), make(chan struct{})
+	w, err := Worker{}.WithTask(task, func(ctx context.Context, in Object) (Object, error) {
+		close(began)
+		<-ctx.Done()
+		close(stopped)
+		return nil, ctx.Err()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rt := new(heldTask)
+	returned := make(chan struct{})
+	go func() {
+		w.handle(t.Context(), rt, &worker.Task{ID: "a", Input: Object{"fault": true}, Deadline: time.Now().Add(24 * time.Hour)}, w.catalog.Providers[task.Uses])
+		close(returned)
+	}()
+	<-began
+	time.Sleep(50 * time.Millisecond)
+	select {
+	case <-stopped:
+		t.Fatal("the handler was stopped while its task was held")
+	default:
+	}
+	rt.lose()
+	for what, c := range map[string]chan struct{}{"the handler": stopped, "the slot": returned} {
+		select {
+		case <-c:
+		case <-time.After(5 * time.Second):
+			t.Fatal(what, " went on after the lease was lost")
+		}
+	}
+	if rt.finished != 0 {
+		t.Fatal("a result was sent for a task whose lease was lost")
 	}
 }

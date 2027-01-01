@@ -170,11 +170,11 @@ services:
       PORT: "8081"
   echo:
     <<: *worker
-    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", POOL: echo, M1_FAILURES: "${M1_FAILURES:-0}"}
+    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", POOL: echo, M1_FAILURES: "${M1_FAILURES:-0}", TESSORA_WORKER_SLOTS: "${TESSORA_WORKER_SLOTS:-}"}
     volumes: [echo:/worker:ro]
   length:
     <<: *worker
-    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", POOL: length, M1_FAILURES: "${M1_FAILURES:-0}"}
+    environment: {OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318", POOL: length, M1_FAILURES: "${M1_FAILURES:-0}", TESSORA_WORKER_SLOTS: "${TESSORA_WORKER_SLOTS:-}"}
     volumes: [length:/worker:ro]
 
 volumes:

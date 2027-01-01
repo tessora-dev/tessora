@@ -354,7 +354,9 @@ first sent the request that was granted, so its view never outlasts the Controll
 The first send counts, and not the one whose reply arrived, because the Controller
 answers a repeated request with the lease it granted the first time. This holds for a
 claim that is repeated after the broker delivered its dispatch again. Once that time
-is over the sidecar answers `409 TASK_LOST` and stores nothing.
+is over the sidecar answers `409 TASK_LOST` and stores nothing. A grant that arrives
+when its lease is already over by that count is not handed to the worker at all, also
+where the pool's task time is longer than its lease.
 
 **In another cluster.** The same holds for a Runtime whose own NATS server stays up
 while the link to the Controller's cluster is cut, which is form C of
@@ -507,9 +509,10 @@ object with one entry for each pool that departs from the defaults:
 | `taskSeconds` | The task time: how long a Runtime keeps renewing a task whose worker sends no heartbeat. `deadline` in the claim reply and in `next` is the claim time plus this | 1 to 86400 | 45 |
 | `slots` | How many tasks the pool's Runtimes are meant to hold at once, all together. The pool's work consumer hands out at most twice as many dispatches that no Runtime has claimed yet | 1 to 512 | 1 |
 
-- Both Controller binaries read the setting at startup. An unknown field, a value out
-  of range, an entry that sets nothing, a pool named twice and a name that is not a
-  pool of the cell stop the start. Every role of a cell must read the same value, so a
+- Both Controller binaries read the setting at startup. A field is left out or is a
+  whole number in its range. An unknown field, a value out of range, which includes
+  zero and `null`, an entry that sets nothing, a pool or a field named twice and a
+  name that is not a pool of the cell stop the start. Every role of a cell must read the same value, so a
   change is a restart of the whole cell.
 - `slots` sizes the broker's consumer. The lab server applies it when it sets the
   broker up. In a deployed cell the broker's operator creates the consumers and the
@@ -592,6 +595,12 @@ A worker started through `sdk/go/cell`, and the lab worker, read the count from
   claimed.
 - **Readiness.** A worker is ready when its Runtime is connected, registered and not
   `unreachable`. It does not ask the control API.
+- **A lost lease.** A handler's context ends at the task's deadline, and within a
+  second of the Runtime losing the task's lease, which a long task time can leave
+  hours before the deadline. The worker sends no result for that task.
+- **Stopping.** A worker that is told to stop pulls no more and waits for its tasks in
+  hand. A task that outlasts the Pod's termination grace is cut off with the Pod and
+  is dispatched again when its lease ends.
 - **Names.** Tenant, namespace, pool and instance are subject tokens and must match the
   patterns under [Identity and addressing](#identity-and-addressing). A worker whose namespace has an upper-case
   letter does not start.

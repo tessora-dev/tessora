@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -296,11 +297,19 @@ func (w Worker) serve(ctx context.Context, done chan error, ready func(context.C
 			return err
 		default:
 		}
+		select {
+		case slots <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		// Asked once a slot is free, just before the pull: an answer from
+		// before the wait for a slot may be as old as a task.
 		if ready != nil {
 			probe, stop := context.WithTimeout(ctx, 2*time.Second)
 			ok := ready(probe)
 			stop()
 			if !ok {
+				<-slots
 				select {
 				case <-ctx.Done():
 					return ctx.Err()
@@ -308,11 +317,6 @@ func (w Worker) serve(ctx context.Context, done chan error, ready func(context.C
 				}
 				continue
 			}
-		}
-		select {
-		case slots <- struct{}{}:
-		case <-ctx.Done():
-			return ctx.Err()
 		}
 		release, ok := w.Capacity.Reserve(taskResources)
 		if !ok {
@@ -342,7 +346,41 @@ func (w Worker) serve(ctx context.Context, done chan error, ready func(context.C
 	return ctx.Err()
 }
 
-func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task, cap registry.Capability) {
+// holdCheck is how often a worker asks its Runtime whether a task in hand is
+// still held.
+var holdCheck = time.Second
+
+// watchHold stops the work on a task, with cancel, when held says that the
+// Runtime holds the task no longer: its lease was lost, and the Controller
+// dispatches the task again. It returns when the work ends. finished is set
+// before the worker hands the result to the Runtime, which ends the hold as
+// well and is no reason to stop.
+func watchHold(work context.Context, every time.Duration, held func() bool, finished *atomic.Bool, cancel func()) {
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		select {
+		case <-work.Done():
+			return
+		case <-tick.C:
+			if !held() && !finished.Load() {
+				cancel()
+				return
+			}
+		}
+	}
+}
+
+// taskRuntime is what a worker needs of its Runtime for a task in hand.
+type taskRuntime interface {
+	Held(id string) (runtime.Held, bool)
+	Abandon(id string)
+	Input(ctx context.Context, id, port string) ([]byte, error)
+	Complete(ctx context.Context, id string, output map[string]any) (bool, error)
+	Fail(ctx context.Context, id string, retryable bool) (bool, error)
+}
+
+func (w Worker) handle(ctx context.Context, rt taskRuntime, t *runtime.Task, cap registry.Capability) {
 	held, ok := rt.Held(t.ID)
 	if !ok {
 		return
@@ -363,6 +401,11 @@ func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task
 	// The Runtime renews the lease until this deadline and no longer.
 	work, cancel := context.WithDeadline(work, t.Deadline)
 	defer cancel()
+	// A pool's task time may be far longer than a lease. The handler is
+	// stopped as soon as the Runtime no longer holds the task, and not
+	// only at the deadline.
+	var finished atomic.Bool
+	go watchHold(work, holdCheck, func() bool { _, ok := rt.Held(t.ID); return ok }, &finished, cancel)
 	done := make(chan execution, 1)
 	go func() {
 		if w.execute != nil {
@@ -380,6 +423,8 @@ func (w Worker) handle(ctx context.Context, rt *runtime.Runtime, t *runtime.Task
 	case <-work.Done():
 		rt.Abandon(t.ID)
 	case result := <-done:
+		// From here on the Runtime ends the hold itself, with the result.
+		finished.Store(true)
 		if work.Err() != nil {
 			rt.Abandon(t.ID)
 			return

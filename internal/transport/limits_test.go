@@ -2,6 +2,7 @@ package transport
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -109,5 +110,55 @@ func TestPoolDefaults(t *testing.T) {
 	}
 	if l.open("echo", 60) != 1 || l.open("echo", 50) != 0 {
 		t.Fatal("the lease is not one minute")
+	}
+}
+
+// A pool may set a lease that is shorter than its task time. A grant that
+// reaches the Runtime when that lease is over, counted from the first send
+// of the request, is not handed to the worker, although the task's time is
+// not over: the kernel dispatches a task whose lease ended again, and the
+// worker would run it beside the next one.
+func TestGrantAfterLease(t *testing.T) {
+	l := newRuntimeLab(t)
+	l.b.DB.PoolLimits = map[string]store.PoolLimits{"length": {LeaseSeconds: 15, TaskSeconds: 120}}
+	var mu sync.Mutex
+	var ahead time.Duration
+	clock := func() time.Time {
+		mu.Lock()
+		defer mu.Unlock()
+		return time.Now().Add(ahead)
+	}
+	h := l.host(clock)
+	l.results()
+	rt := l.runtime("length", "pod-a", l.url, func(o *runtime.Options) { o.Now, o.Renew = clock, 20*time.Second })
+	l.active(rt)
+	// The Controller grants the first send, and the three replies of the
+	// first delivery are lost.
+	h.set(func() { h.lose["claim"] = 3 })
+	l.start()
+	sends := func() int {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		return len(h.seen["claim"])
+	}
+	l.until("three lost grants", func() bool {
+		if task, _ := rt.Next(l.ctx, time.Second); task != nil {
+			t.Fatal("a task without a grant")
+		}
+		return sends() == 3
+	})
+	// The dispatch comes again 20 seconds after the first send: past the
+	// lease of 15 seconds and long before the task time of 120.
+	mu.Lock()
+	ahead = 20 * time.Second
+	mu.Unlock()
+	l.until("the repeated claim", func() bool {
+		if task, _ := rt.Next(l.ctx, time.Second); task != nil {
+			t.Fatal("the Runtime handed out a task whose lease was over, with ", time.Until(task.Deadline), " of task time left")
+		}
+		return h.count(h.done, "claim") >= 4
+	})
+	if task, _ := rt.Next(l.ctx, time.Second); task != nil || len(rt.Metadata().Tasks) != 0 {
+		t.Fatal("the Runtime holds a task whose lease was over: ", rt.Metadata().Tasks)
 	}
 }

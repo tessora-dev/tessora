@@ -949,20 +949,25 @@ func (r *Runtime) take(ctx context.Context, left time.Duration) (task *Task, aga
 	// The task's time counts from the claim, as the lease does. It is the
 	// pool's setting and may be longer than a lease: the Runtime renews
 	// until then.
-	limit := r.lease - out.Expires.Sub(out.Deadline)
+	r.mu.Lock()
+	lease := r.lease
+	r.mu.Unlock()
+	limit := lease - out.Expires.Sub(out.Deadline)
 	if out.Attempt == "" || out.Epoch < 1 || limit <= 0 || limit > MaxTaskTime {
 		return nil, true
 	}
-	if !r.o.Now().Before(sent.Add(limit)) {
+	if now := r.o.Now(); !now.Before(sent.Add(limit)) || !now.Before(sent.Add(lease)) {
 		// The grant may be as old as the first send, and by that count
-		// the task's time is over. The kernel dispatches it again.
+		// the task's time or its lease is over. A pool may set a lease
+		// shorter than the task's time, so each is compared. The kernel
+		// dispatches the task again.
 		return nil, true
 	}
 	r.mu.Lock()
 	delete(r.asked, id)
 	r.mu.Unlock()
 	h := &hold{id: newID("t"), d: d, trace: msg.Headers().Get("traceparent"), tracing: msg.Headers().Get("tracestate"), attempt: out.Attempt, epoch: out.Epoch,
-		claimed: sent, renewed: sent, expires: sent.Add(r.lease), deadline: sent.Add(limit), sent: make(chan struct{})}
+		claimed: sent, renewed: sent, expires: sent.Add(lease), deadline: sent.Add(limit), sent: make(chan struct{})}
 	r.mu.Lock()
 	r.holds[h.id] = h
 	r.notify()

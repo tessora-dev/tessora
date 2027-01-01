@@ -1508,8 +1508,36 @@
   "edits": [
    {
     "file": "internal/store/pools.go",
-    "old": "\td.DisallowUnknownFields()\n",
-    "new": ""
+    "old": "\t\t\tdefault:\n\t\t\t\treturn nil, ErrPoolLimits\n",
+    "new": "\t\t\tdefault:\n\t\t\t\tto, hi = new(int), 1<<30\n"
+   }
+  ]
+ },
+ {
+  "id": "pool-limits-field-once",
+  "breaks": "A pool limit that names a field twice stops the start",
+  "lane": "go",
+  "packages": "./internal/store",
+  "tests": "TestParsePoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/pools.go",
+    "old": "\t\t\tif !ok || set[field] {\n",
+    "new": "\t\t\tif !ok {\n"
+   }
+  ]
+ },
+ {
+  "id": "pool-limits-range",
+  "breaks": "A pool limit of zero beside a valid one stops the start",
+  "lane": "go",
+  "packages": "./internal/store",
+  "tests": "TestParsePoolLimits",
+  "edits": [
+   {
+    "file": "internal/store/pools.go",
+    "old": "e != nil || v < lo || v > hi {",
+    "new": "e != nil || v < lo-1 || v > hi {"
    }
   ]
  },
@@ -1550,8 +1578,8 @@
   "edits": [
    {
     "file": "internal/store/frame.go",
-    "old": "if stored == nil && chained || stored != nil && *stored != proof.Proof {",
-    "new": "if stored == nil && chained {"
+    "old": "\t\tif err := rule.check(i, stored, proof.Proof); err != nil {\n",
+    "new": "\t\tif err := rule.check(i, stored, proof.Proof); err != nil && false {\n"
    }
   ]
  },
@@ -1564,8 +1592,158 @@
   "edits": [
    {
     "file": "internal/store/history_chain.go",
-    "old": "\t\t\tcase *stored != chain.Proof:\n\t\t\t\treturn ErrEvidence\n",
-    "new": "\t\t\tcase *stored == \"\":\n\t\t\t\treturn ErrEvidence\n"
+    "old": "\t\t\tif err = rule.check(chain.Count, stored, chain.Proof); err != nil {\n",
+    "new": "\t\t\tif err = rule.check(chain.Count, stored, chain.Proof); err != nil && false {\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-no-gap",
+  "breaks": "A run whose first event has a proof is refused when a later event has none",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\tcase stored == nil && c.strict:\n",
+    "new": "\tcase stored == nil && c.strict && false:\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-append-needs-head",
+  "breaks": "An append is refused when the last event of a chained run has lost its proof",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/persist.go",
+    "old": " (SELECT f.live_prefix IS NULL FROM wf.history f WHERE",
+    "new": " (SELECT true FROM wf.history f WHERE"
+   }
+  ]
+ },
+ {
+  "id": "chain-older-run-read",
+  "breaks": "A run from before the chain, with proofs only in its middle, is still read",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChainMainlineRun",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\t\tc.strict = stored != nil\n",
+    "new": "\t\tc.strict = true\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-continued-page-verified",
+  "breaks": "A reader that continues a history with a cursor refuses a page whose stored proofs do not match its events",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\t\tif link.Proof != *stored {\n",
+    "new": "\t\tif link.Proof != *stored && false {\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-continued-page-no-gap",
+  "breaks": "A reader that continues a history with a cursor refuses a page that follows an event which lost its proof",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChain",
+  "edits": [
+   {
+    "file": "internal/store/live.go",
+    "old": "\tcase c.strict && (stored == nil || !known):\n",
+    "new": "\tcase c.strict && stored == nil:\n"
+   }
+  ]
+ },
+ {
+  "id": "chain-continued-ends-closed",
+  "breaks": "The history check refuses a continued run whose history does not end with the closing of its segment",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestHistoryChainMainlineRun",
+  "edits": [
+   {
+    "file": "internal/store/history_chain.go",
+    "old": " || (last == \"SEGMENT_CLOSED\") != (state == \"CONTINUED\") {",
+    "new": " || (last == \"SEGMENT_CLOSED\") != (state == \"CONTINUED\") && false {"
+   }
+  ]
+ },
+ {
+  "id": "grant-after-lease",
+  "breaks": "A Runtime does not hand out a task whose grant arrives after its lease is over",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestGrantAfterLease",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": " || !now.Before(sent.Add(lease)) {",
+    "new": " {"
+   }
+  ]
+ },
+ {
+  "id": "worker-ready-before-pull",
+  "breaks": "A worker asks whether it is ready once a slot is free, just before it pulls",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestWorkerReadyBeforePull",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "\t\tselect {\n\t\tcase slots <- struct{}{}:\n\t\tcase <-ctx.Done():\n\t\t\treturn ctx.Err()\n\t\t}\n\t\t// Asked once a slot is free",
+    "new": "\t\t// Asked once a slot is free"
+   },
+   {
+    "file": "sdk/go/worker.go",
+    "old": "\t\t\tif !ok {\n\t\t\t\t<-slots\n\t\t\t\tselect {",
+    "new": "\t\t\tif !ok {\n\t\t\t\tselect {"
+   },
+   {
+    "file": "sdk/go/worker.go",
+    "old": "\t\trelease, ok := w.Capacity.Reserve(taskResources)\n",
+    "new": "\t\tselect {\n\t\tcase slots <- struct{}{}:\n\t\tcase <-ctx.Done():\n\t\t\treturn ctx.Err()\n\t\t}\n\t\trelease, ok := w.Capacity.Reserve(taskResources)\n"
+   }
+  ]
+ },
+ {
+  "id": "handler-stops-on-lost-lease",
+  "breaks": "A worker stops a handler when its Runtime has lost the task's lease",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestHandlerStopsWhenLeaseIsLost",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "func() bool { _, ok := rt.Held(t.ID); return ok }, &finished, cancel)",
+    "new": "func() bool { return true }, &finished, cancel)"
+   }
+  ]
+ },
+ {
+  "id": "handler-result-not-stopped",
+  "breaks": "A worker does not stop the work on a task while the Runtime takes its result",
+  "lane": "go",
+  "packages": "./sdk/go",
+  "tests": "TestWatchHold",
+  "edits": [
+   {
+    "file": "sdk/go/worker.go",
+    "old": "\t\t\tif !held() && !finished.Load() {",
+    "new": "\t\t\tif !held() {"
    }
   ]
  }
