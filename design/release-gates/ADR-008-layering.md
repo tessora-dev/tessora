@@ -408,7 +408,7 @@ Items 38 to 40 wait until after phase 4.
   changed no file of `internal/kernel` and none of the files that move. It and item 35
   both edit `store.go`, `persist.go`, `recovery.go` and `live.go`, which is why item 35
   waits for phase 3 to merge.
-- The package names are not chosen. `internal/bpm` and `internal/ai` are a suggestion.
+- The package names were not chosen by this record. Item 34 took `internal/bpm` and `internal/ai`, in `tests/architecture.json`.
 
 ## Review of 1 January 2027
 

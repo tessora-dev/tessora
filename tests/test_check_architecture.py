@@ -1,7 +1,9 @@
 import copy
+from pathlib import Path
+import tempfile
 import unittest
 
-from check_architecture import problems
+from check_architecture import layering, named_tables, problems
 
 FOUND = {
     "cmd/server": (True, {"internal/a", "examples/x"}, {"internal/a", "examples/x"}),
@@ -16,6 +18,64 @@ RULES = {
     "example_imports": {"cmd/server": {"imports": ["examples/x"]}},
     "worker_http": {"enforced": False},
 }
+LAYERS = {
+    "modules": {"bpm": {"packages": ["internal/bpm"], "tables": ["human_task", "decision"]},
+                "ai": {"packages": ["internal/ai"], "tables": ["agent_turn"]}},
+    "tables_named_outside": {"internal/store/timers.go": ["human_task"]},
+}
+NAMED = {"internal/store/timers.go": {"human_task"}, "internal/bpm/task.go": {"human_task", "decision"}}
+PARTS = {
+    "cmd/control": (True, {"internal/store", "internal/bpm", "internal/ai"}, set()),
+    "internal/store": (False, {"internal/kernel"}, set()),
+    "internal/kernel": (False, set(), set()),
+    "internal/bpm": (False, {"internal/store", "internal/bpm/inbox"}, set()),
+    "internal/bpm/inbox": (False, set(), set()),
+    "internal/ai": (False, {"internal/store"}, set()),
+}
+
+
+class Layering(unittest.TestCase):
+    def check(self, found=PARTS, named=NAMED, created=None, **change):
+        return layering(found, named, {**copy.deepcopy(LAYERS), **change}, created)
+
+    def test_composition(self):
+        self.assertEqual(self.check(created={"human_task", "decision", "agent_turn", "runs"}), [])
+
+    def test_core_imports_module(self):
+        found = dict(PARTS, **{"internal/store": (False, {"internal/bpm/inbox"}, set())})
+        self.assertEqual(self.check(found), ["the core imports a module: internal/store -> internal/bpm/inbox"])
+
+    def test_module_imports_the_other(self):
+        found = dict(PARTS, **{"internal/ai": (False, {"internal/bpm"}, set())})
+        self.assertEqual(self.check(found), ["a module imports the other: internal/ai -> internal/bpm"])
+
+    def test_command_inside_a_module(self):
+        found = dict(PARTS, **{"internal/bpm/tool": (True, {"internal/ai"}, set())})
+        self.assertEqual(self.check(found), ["a module imports the other: internal/bpm/tool -> internal/ai"])
+
+    def test_table_named_outside(self):
+        named = {"internal/store/chain.go": {"decision"}, "internal/bpm/task.go": {"agent_turn", "decision"}}
+        self.assertEqual(self.check(named=named), [
+            "file names a table of a module it is not part of: internal/bpm/task.go: wf.agent_turn",
+            "file names a table of a module it is not part of: internal/store/chain.go: wf.decision",
+            "remove the exception, no longer true: file names a table of a module it is not part of: "
+            "internal/store/timers.go: wf.human_task"])
+
+    def test_unknown_table(self):
+        self.assertEqual(self.check(created={"human_task", "agent_turn"}),
+                         ["no migration creates the module table: decision"])
+
+    def test_named_tables(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "internal/store").mkdir(parents=True)
+            (root / "internal/store/a.go").write_text(
+                'q := "SELECT FROM wf.human_task JOIN wf.human_tasks"\nkind := "decision"\n', encoding="utf-8")
+            (root / "internal/store/b.go").write_text(
+                'for _, t := range []string{"runs", "decision"} { q := "FROM wf." + t }\n', encoding="utf-8")
+            (root / "internal/store/a_test.go").write_text('"wf.agent_turn"', encoding="utf-8")
+            self.assertEqual(named_tables(LAYERS, root), {
+                "internal/store/a.go": {"human_task"}, "internal/store/b.go": {"decision"}})
 
 
 class Architecture(unittest.TestCase):
