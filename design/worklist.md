@@ -63,9 +63,46 @@ passes in hosted CI against the deployed composition.
 |---|---|---|
 | 0 Clear the ground. **Complete 2026-12-31**, main then at `649cf69`. All passed in a container, because GitHub Actions jobs do not start on this account. The runs were on the commits just before it: full suite of 540 tests with none skipped on `c1de015` (same content as `649cf69`), 41 of 41 mutants caught, 30-minute mixed load, write traces and fairness on `be19f4b`, and the 30-minute load at 78.9 tasks per second on `9af5840`. Between those commits only documents, tests and tools changed, not product code | 1, 4, 5, 13, and a migration ledger | The CI summary has no UNVERIFIED entry. No new internal package is unlinked from every binary, and each existing exception is listed with its reason in `tests/architecture.json` (today `internal/dataflow`, `internal/floweditor` and `internal/rollout`) |
 | 1 Deployable control plane | 6 | A worker on a custom pool completes a run on Kubernetes, and a failed task's incident is reviewed there |
-| 2 Runtime | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
+| 2 Runtime. **Built and verified in a container 2027-01-01, not closed.** See "Phase 2 status" below | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
 | 3 Execution semantics | 3, 12, 19 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
 | 4 Human acceptance and first release | 7 | An operator and a developer outside development finish without help, and the first tag is cut |
+
+## Phase 2 status
+
+Recorded 2027-01-01 from the implementation thread's results and checked
+against main `23b7e07`. Whether item 2 is closed is the owner's decision and
+has not been made.
+
+Merged: PR #44, #45, #46, #49, #50 and #51. The design is ADR 005, with ADR
+007 for the retired worker HTTP binding.
+
+Passed, all in a container:
+
+- The phase gate on the deployed composition (`tests/staging/deployed.py`): a
+  worker that is a shell loop with `curl` completes a run through the
+  sidecar, an operator's pause holds the next task while the loop keeps
+  asking, and the two retired task routes (claim and renew) return 404.
+- Full suite on `0ea3b19`, reported as the same content as main: 582 tests,
+  10 listed exceptions, offline checks and 14 suites, nothing skipped.
+- Phase-end runs: 94 of 94 mutants caught. 30-minute load at 70.1 tasks per
+  second, lowest minute 3168 against a floor of 3000. This passed on the
+  second run, the first run failed, and phase 1 measured 80.0. 30-minute
+  mixed load, write traces, and fairness at a ratio of 1.05.
+- The two multi-site checks (`TestSiteBehindLeaf` in
+  `internal/transport/site_test.go`).
+
+Not met or not done:
+
+- The item asks for end-to-end tests in hosted CI. GitHub Actions jobs do not
+  start on this account, so nothing ran there.
+- `deploy/kubernetes` has no sidecar pod. Only the test fixture deploys one.
+- No test builds the `runtime` stage of the `Dockerfile`.
+- The short load test inside the full suite records its rate and has no
+  floor.
+- No test was found for the cross-cluster worker check listed below (worker
+  in another cluster, connection cut and restored).
+
+The raw records are kept outside the repository by the implementation thread.
 
 Items 8 to 11 and 14 to 18 wait until after phase 4. Item 19 is in phase 3. Item 20 has no phase and waits for evaluation.
 
