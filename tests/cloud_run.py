@@ -18,9 +18,11 @@ deleting it. Three things keep a server from being left behind:
 Money. Nothing is created unless the estimate, which is the hourly price with
 VAT times the time limit rounded up to whole hours, fits under --run-cap, and
 this month's recorded spending plus the estimate fits under --month-cap.
-Neither has a default. The record is a file on this machine (--ledger). It
-is this program's own count, not Hetzner's invoice, and Hetzner enforces no
-such limit. Use a project that holds nothing but these servers.
+Neither has a default. The record is a file on this machine (--ledger). A
+run writes its estimate there, under a lock, before it rents anything, so two
+runs started together cannot both fit under the same cap. It is this
+program's own count, not Hetzner's invoice, and Hetzner enforces no such
+limit. Use a project that holds nothing but these servers.
 
 The token is read from HCLOUD_TOKEN, or from the file named by
 HCLOUD_TOKEN_FILE (default ~/.config/tessora/hcloud-token), which nobody else
@@ -31,8 +33,11 @@ git bundle, so only committed work is tested. Its SSH host key is made here
 and handed over through cloud-init, so the first connection is already
 checked. tests/cloud_bootstrap.sh installs what tests/ci_local.py needs.
 
-The default COMMAND is the whole suite. COMMAND runs in the checkout, as
-root, with TESSORA_CLOUD_OUT naming a directory that is copied back to --out.
+The default COMMAND is the whole suite. COMMAND runs in the checkout, as an
+ordinary user that has sudo and Docker, as on a hosted runner, because Chrome
+refuses to start as root. TESSORA_CLOUD_OUT names a directory that is copied
+back to --out. Copying, installing and the command each get only the time
+that is left before the deadline.
 Its output is kept in --out/command.log and its exit code becomes this one's.
 Exit 2 means refused before anything was created. Exit 70 means a server or
 key may be left: read the message and run `sweep --all`.
@@ -42,7 +47,9 @@ SSH. A cloud session that reaches the internet only through an HTTPS proxy
 can run `estimate`, `status` and `sweep`, not `run`.
 """
 import argparse
+import contextlib
 from decimal import Decimal
+import fcntl
 import json
 import math
 import os
@@ -66,6 +73,7 @@ MARK, RUN, EXPIRES = "tessora-test", "tessora-run", "tessora-expires"
 TYPES = "cx43,cax31,cpx42"
 LOCATIONS = "nbg1,hel1,fsn1"
 IMAGE = "ubuntu-24.04"
+USER, WORK, OUT = "tessora", "/srv/tessora", "/srv/out"  # On the server. Chrome refuses root.
 DEFAULT_COMMAND = 'python3 -B tests/ci_local.py --logs "$TESSORA_CLOUD_OUT"'
 # Codes of POST /servers that mean "not this type here, now". Anything else stops the run.
 SOLD_OUT = {"resource_unavailable", "placement_error", "unavailable"}
@@ -196,19 +204,49 @@ class Ledger:
         tmp.chmod(0o600)
         os.replace(tmp, self.path)
 
-    def opened(self, run, server, offer, now, minutes):
-        self.write(self.read() + [{"run": run, "server": server, "type": offer["type"], "location": offer["location"],
-                                   "hourly": str(offer["hourly"]), "created": int(now), "minutes": minutes,
-                                   "deleted": None, "cost": None}])
+    @contextlib.contextmanager
+    def locked(self):
+        """One change at a time across every process that uses this file."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path.with_suffix(".lock"), "w") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            yield
 
-    def closed(self, run, now):
-        entries = self.read()
-        for e in entries:
-            if e["run"] == run and e["deleted"] is None:
-                e["deleted"] = int(now)
-                # Counted by the started hour, so never less than an invoice by the hour.
-                e["cost"] = str(Decimal(e["hourly"]) * max(1, math.ceil((now - e["created"]) / 3600)))
-        self.write(entries)
+    def reserve(self, run, hourly, now, minutes, cap):
+        """Count a run that is about to rent, at its dearest price, unless the month cap forbids it."""
+        with self.locked():
+            spent, worst = self.month(now), estimate(hourly, minutes)
+            if spent + worst > cap:
+                raise Refused(f"EUR {spent:.2f} spent plus EUR {worst:.2f} is over the month cap EUR {cap:.2f}")
+            self.write(self.read() + [{"run": run, "server": None, "type": None, "location": None,
+                                       "hourly": str(hourly), "created": int(now), "minutes": minutes,
+                                       "deleted": None, "cost": None}])
+
+    def opened(self, run, server, offer, now):
+        """The reserved run has its server, so count from now at that server's price."""
+        with self.locked():
+            entries = self.read()
+            for e in entries:
+                if e["run"] == run and e["deleted"] is None:
+                    e.update(server=server, type=offer["type"], location=offer["location"],
+                             hourly=str(offer["hourly"]), created=int(now))
+            self.write(entries)
+
+    def closed(self, run, now, used=True):
+        """The run is over. `used` is False only when it is known that no server ever existed."""
+        with self.locked():
+            kept = []
+            for e in self.read():
+                if e["run"] == run and e["deleted"] is None:
+                    if e["server"] is None and not used:
+                        continue
+                    # Counted by the started hour, so never less than an invoice by the hour.
+                    hours = max(1, math.ceil((now - e["created"]) / 3600))
+                    if e["server"] is None:  # Nothing is known of it, so its whole time limit counts.
+                        hours = max(1, math.ceil(e["minutes"] / 60))
+                    e["deleted"], e["cost"] = int(now), str(Decimal(e["hourly"]) * hours)
+                kept.append(e)
+            self.write(kept)
 
     def month(self, now):
         start = time.strftime("%Y-%m", time.gmtime(now))
@@ -262,14 +300,17 @@ class Remote:
 
     def wait(self, deadline, clock=time.time, pause=time.sleep):
         while clock() < deadline:
-            if self.ssh("cloud-init status --wait >/dev/null 2>&1; true", 120) == 0:
+            if self.ssh("cloud-init status --wait >/dev/null 2>&1; true", min(120, max(1, int(deadline - clock())))) == 0:
                 return True
             pause(5)
         return False
 
     def send(self, local, remote, timeout=300):
-        return subprocess.run(["scp", "-q", *self.options(), str(local), f"root@{self.ip}:{remote}"],
-                              timeout=timeout, stdin=subprocess.DEVNULL).returncode == 0
+        try:
+            return subprocess.run(["scp", "-q", *self.options(), str(local), f"root@{self.ip}:{remote}"],
+                                  timeout=timeout, stdin=subprocess.DEVNULL).returncode == 0
+        except subprocess.TimeoutExpired:
+            return False
 
     def fetch(self, remote, local, timeout=300):
         """Copy the contents of a remote directory into a local one."""
@@ -321,10 +362,12 @@ def create(api, found, run, key_id, user_data, expires, say):
 
 
 def remove(api, run, pause=time.sleep):
-    """Delete everything of one run and prove it. Raises Leak when the proof fails."""
+    """Delete everything of one run and prove it. Returns how many servers it had.
+    Raises Leak when the proof fails."""
     problems = []
     addresses = []
-    for server in api.every("/servers", "servers", {"label_selector": f"{RUN}=={run}"}):
+    seen = api.every("/servers", "servers", {"label_selector": f"{RUN}=={run}"})
+    for server in seen:
         for version in ("ipv4", "ipv6"):
             address = (server.get("public_net") or {}).get(version)
             if address and address.get("id"):
@@ -356,6 +399,7 @@ def remove(api, run, pause=time.sleep):
                 problems.append(f"key {key['id']}: {error}")
     if problems:
         raise Leak("; ".join(problems))
+    return len(seen)
 
 
 def run(args, api, ledger, remote, clock=time.time, pause=time.sleep, say=print, pack=bundle, shield=lambda: None):
@@ -367,7 +411,8 @@ def run(args, api, ledger, remote, clock=time.time, pause=time.sleep, say=print,
     if best is None:
         raise Refused("no wanted server type is available in the wanted locations")
     # The dearest one that could be picked, since the cheapest may fail at creation.
-    worst = max(estimate(o["hourly"], args.ttl_minutes) for o in found if o["available"])
+    dearest = max(o["hourly"] for o in found if o["available"])
+    worst = estimate(dearest, args.ttl_minutes)
     spent = ledger.month(clock())
     say(f"estimate up to EUR {worst:.2f}, this month so far EUR {spent:.2f}, "
         f"caps EUR {args.run_cap:.2f} a run and EUR {args.month_cap:.2f} a month")
@@ -382,12 +427,22 @@ def run(args, api, ledger, remote, clock=time.time, pause=time.sleep, say=print,
     out.mkdir(parents=True, exist_ok=True)
     login, user_data, host_public = remote.keys()
     expires = clock() + args.ttl_minutes * 60
-    code = 1
+
+    def left(most=None):
+        """Seconds a step may take, so that nothing outlasts the deadline less the margin."""
+        seconds = int(expires - MARGIN - clock())
+        if seconds <= 0:
+            raise Refused("no time left before the deadline")
+        return seconds if most is None else min(most, seconds)
+    # The check above can pass in two runs at once. This one cannot, and it counts the run from here on.
+    ledger.reserve(run_id, dearest, clock(), args.ttl_minutes, args.month_cap)
+    code, rented = 1, False
     try:
         key = api.call("POST", "/ssh_keys", {"name": f"tessora-test-{run_id}", "public_key": login,
                                              "labels": {MARK: "1", RUN: run_id, EXPIRES: str(int(expires))}})["ssh_key"]
         server, offer = create(api, found, run_id, key["id"], user_data, expires, say)
-        ledger.opened(run_id, server["id"], offer, clock(), args.ttl_minutes)
+        rented = True
+        ledger.opened(run_id, server["id"], offer, clock())
         say(f"run {run_id}: server {server['id']} {offer['type']} in {offer['location']}, "
             f"must be gone by {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(expires))}")
         while server["status"] != "running" or not (server.get("public_net") or {}).get("ipv4"):
@@ -399,24 +454,23 @@ def run(args, api, ledger, remote, clock=time.time, pause=time.sleep, say=print,
         if not remote.wait(expires - MARGIN):
             raise Refused("no SSH connection with the expected host key in time")
         steps = [
-            (lambda: remote.send(path, "/root/tessora.bundle"), "copy the commit"),
-            (lambda: remote.ssh("git clone -q /root/tessora.bundle /root/tessora && mkdir -p /root/out", 300,
+            (lambda: remote.send(path, "/root/tessora.bundle", left(300)), "copy the commit"),
+            (lambda: remote.ssh(f"git clone -q /root/tessora.bundle {WORK} && mkdir -p {OUT}", left(300),
                                 out / "bootstrap.log") == 0, "unpack the commit"),
-            (lambda: remote.ssh("cd /root/tessora && sh tests/cloud_bootstrap.sh", 1800, out / "bootstrap.log") == 0,
-             "install the tools (see bootstrap.log)"),
+            (lambda: remote.ssh(f"cd {WORK} && sh tests/cloud_bootstrap.sh {USER} && chown -R {USER}: {OUT}",
+                                left(1800), out / "bootstrap.log") == 0, "install the tools (see bootstrap.log)"),
         ]
         for step, name in steps:
             if not step():
                 raise Refused(f"could not {name}")
-        left = int(expires - MARGIN - clock())
-        if left <= 0:
-            raise Refused("no time left for the command")
+        seconds = left()
         command = " ".join(shlex.quote(part) for part in args.command) if args.command else DEFAULT_COMMAND
-        say(f"running for at most {left // 60} min: {command}")
-        code = remote.ssh("cd /root/tessora && export TESSORA_CLOUD_OUT=/root/out && "
-                          f"timeout --signal=TERM --kill-after=30 {left} sh -c {shlex.quote(command)}",
-                          left + 60, out / "command.log")
-        if not remote.fetch("/root/out", out):
+        say(f"running for at most {seconds // 60} min: {command}")
+        inner = (f"cd {WORK} && export TESSORA_CLOUD_OUT={OUT} && "
+                 f"exec timeout --signal=TERM --kill-after=30 {seconds} sh -c {shlex.quote(command)}")
+        # A login shell of the test user, which has the tools on its PATH.
+        code = remote.ssh(f"runuser -l {USER} -c {shlex.quote(inner)}", seconds + 60, out / "command.log")
+        if not remote.fetch(OUT, out, max(30, min(300, int(expires - clock()) - 30))):
             say("the output directory could not be copied back")
     except (Refused, APIError) as error:
         say(f"FAIL: {error}")
@@ -424,8 +478,8 @@ def run(args, api, ledger, remote, clock=time.time, pause=time.sleep, say=print,
         # Reached on Ctrl-C and on a kill too, see main(). A second one must not stop the deleting.
         shield()
         try:
-            remove(api, run_id, pause)
-            ledger.closed(run_id, clock())
+            had = remove(api, run_id, pause)
+            ledger.closed(run_id, clock(), used=rented or had > 0)
             say(f"deleted, nothing of run {run_id} is left. Logs in {out}")
         except (Leak, APIError) as error:
             raise Leak(f"run {run_id}: {error}") from None
@@ -463,7 +517,9 @@ def sweep(api, ledger, everything=False, clock=time.time, pause=time.sleep, say=
         if key["labels"].get(RUN) not in alive and (everything or overdue(key, now)):
             api.call("DELETE", f"/ssh_keys/{key['id']}")
     for entry in ledger.read():
-        if entry["deleted"] is None and entry["run"] not in alive:
+        # A run that has reserved its money and not rented yet is left alone until its time is up.
+        waiting = entry["server"] is None and entry["created"] + entry["minutes"] * 60 > now
+        if entry["deleted"] is None and entry["run"] not in alive and not waiting:
             ledger.closed(entry["run"], now)
     loose = [a for a in api.every("/primary_ips", "primary_ips") if a.get("assignee_id") is None]
     for address in loose:

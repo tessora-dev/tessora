@@ -9,6 +9,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 import threading
+import time
 import unittest
 import urllib.request
 
@@ -31,7 +32,7 @@ class Cloud:
         self.types = [server_type("cx43", "x86", "0.0264", {"nbg1": False, "hel1": False}),
                       server_type("cax31", "arm", "0.0344", {"nbg1": False, "hel1": True}),
                       server_type("cpx42", "x86", "0.0953", {"nbg1": True, "hel1": True})]
-        self.next, self.keep_addresses = 100, False
+        self.next, self.keep_addresses, self.ghost = 100, False, False
 
     @staticmethod
     def match(item, query):
@@ -74,6 +75,8 @@ class Cloud:
         self.servers[self.next] = {"id": self.next, "name": body["name"], "status": "running", "labels": body["labels"],
                                    "server_type": body["server_type"], "location": body["location"],
                                    "public_net": {"ipv4": {"id": self.next + 1000, "ip": "192.0.2.7"}, "ipv6": None}}
+        if self.ghost:  # The server exists and the answer is lost.
+            raise c.APIError(504, "timeout", "no answer")
         return {"server": self.servers[self.next]}
 
     def every(self, path, key, query=None):
@@ -81,10 +84,12 @@ class Cloud:
 
 
 class Box:
-    """Stands in for SSH. `code` is what the test command exits with."""
+    """Stands in for SSH. `code` is what the test command exits with. `boot` and `took` are how long
+    the first connection and each later step take, and a command that `hangs` uses up its whole limit."""
 
-    def __init__(self, work, code=0, boom=None):
+    def __init__(self, work, code=0, boom=None, now=None, boot=0, took=0, hangs=False):
         self.work, self.code, self.boom, self.ran, self.ip = Path(work), code, boom, [], None
+        self.now, self.boot, self.took, self.hangs, self.limits = now, boot, took, hangs, []
 
     def keys(self):
         return "ssh-ed25519 LOGIN", "#cloud-config\n", "ssh-ed25519 HOST"
@@ -93,20 +98,33 @@ class Box:
         self.ip = ip
 
     def wait(self, deadline):
+        if self.now:
+            self.now[0] += self.boot
         return True
 
-    def send(self, local, remote):
-        return True
+    def spend(self, timeout):
+        self.limits.append(timeout)
+        if self.now:
+            self.now[0] += min(self.took, timeout)
+        return self.took <= timeout
+
+    def send(self, local, remote, timeout):
+        return self.spend(timeout)
 
     def ssh(self, command, timeout, log=None):
         self.ran.append(command)
         if "timeout --signal" in command:
+            self.limits.append(timeout)
             if self.boom:
                 raise self.boom
+            if self.hangs:
+                self.now[0] += timeout
+                return 124
             return self.code
-        return 0
+        return 0 if self.spend(timeout) else 124
 
-    def fetch(self, remote, local):
+    def fetch(self, remote, local, timeout):
+        self.limits.append(timeout)
         (Path(local) / "summary.txt").write_text("PASS\n")
         return True
 
@@ -124,10 +142,11 @@ class Case(unittest.TestCase):
                     month_cap=Decimal("5"), out=self.tmp / "out", command=[])
         return argparse.Namespace(**dict(base, **changes))
 
-    def run_once(self, box=None, **changes):
+    def run_once(self, box=None, pack=None, **changes):
         box = box or Box(self.tmp)
         code = c.run(self.args(**changes), self.cloud, self.ledger, box, clock=lambda: self.now[0],
-                     pause=lambda s: None, say=self.said.append, pack=lambda work: (self.tmp / "b", "abc123", False))
+                     pause=lambda s: None, say=self.said.append,
+                     pack=pack or (lambda work: (self.tmp / "b", "abc123", False)))
         return code, box
 
 
@@ -158,10 +177,12 @@ class Run(Case):
         entry, = self.ledger.read()
         self.assertEqual((entry["type"], entry["location"], entry["cost"]), ("cax31", "hel1", "0.0352"))
         self.assertIsNotNone(entry["deleted"])
-        self.assertIn("tests/cloud_bootstrap.sh", " ".join(box.ran))
+        self.assertIn(f"sh tests/cloud_bootstrap.sh {c.USER}", " ".join(box.ran))
         # The command gets the time limit less the margin, and the default is the whole suite.
         self.assertIn(f"timeout --signal=TERM --kill-after=30 {3600 - c.MARGIN} sh -c", box.ran[-1])
         self.assertIn("tests/ci_local.py", box.ran[-1])
+        # Chrome refuses root, so the command runs in a login shell of the test user.
+        self.assertTrue(box.ran[-1].startswith(f"runuser -l {c.USER} -c "))
         self.assertEqual((self.tmp / "out/summary.txt").read_text(), "PASS\n")
         self.assertIn("exit 0", (self.tmp / "out/cloud.txt").read_text())
 
@@ -223,6 +244,81 @@ class Run(Case):
             self.run_once(month_cap=Decimal("0.10"))
         self.assertEqual(len([call for call in self.cloud.calls if call == ("POST", "/servers")]), 1)
 
+    def test_two_runs_at_once_cannot_both_fit_under_the_month_cap(self):
+        # The other run reserves after this one's first check and before this one rents.
+        def pack(work):
+            self.ledger.reserve("other", Decimal("0.0961"), self.now[0], 60, Decimal("5"))
+            return self.tmp / "b", "abc123", False
+        with self.assertRaisesRegex(c.Refused, "month cap"):
+            self.run_once(pack=pack, month_cap=Decimal("0.10"))
+        self.assertEqual([call for call in self.cloud.calls if call[0] == "POST"], [])
+        self.assertEqual([entry["run"] for entry in self.ledger.read()], ["other"])
+
+    def test_the_reservation_is_one_at_a_time(self):
+        slow = c.Ledger.month
+
+        def month(ledger, now):  # Widens the gap between reading the total and writing the entry.
+            total = slow(ledger, now)
+            time.sleep(0.02)
+            return total
+        c.Ledger.month = month
+        self.addCleanup(setattr, c.Ledger, "month", slow)
+        refused = []
+
+        def reserve(number):
+            try:
+                c.Ledger(self.ledger.path).reserve(f"run-{number}", Decimal("0.0961"), self.now[0], 60, Decimal("0.10"))
+            except c.Refused:
+                refused.append(number)
+        threads = [threading.Thread(target=reserve, args=(number,)) for number in range(6)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual((len(self.ledger.read()), len(refused)), (1, 5))
+
+    def test_a_reservation_counts_until_the_server_is_known(self):
+        self.ledger.reserve("a", Decimal("0.0961"), self.now[0], 90, Decimal("5"))
+        self.assertEqual(self.ledger.month(self.now[0]), Decimal("0.1922"))  # Two started hours at the dearest price.
+        self.ledger.opened("a", 7, {"type": "cax31", "location": "hel1", "hourly": Decimal("0.0352")}, self.now[0] + 30)
+        self.assertEqual(self.ledger.month(self.now[0]), Decimal("0.0704"))
+        self.ledger.closed("a", self.now[0] + 600)
+        self.assertEqual(self.ledger.month(self.now[0]), Decimal("0.0352"))
+
+    def test_a_server_made_without_an_answer_is_deleted_and_counted(self):
+        self.cloud.ghost = True
+        code, _ = self.run_once()
+        self.assertEqual((code, self.cloud.servers, self.cloud.keys), (1, {}, {}))
+        entry, = self.ledger.read()
+        self.assertEqual((entry["server"], entry["cost"]), (None, "0.0961"))
+
+    def test_every_step_fits_in_the_time_that_is_left(self):
+        # Ten minutes less the margin leaves five, so installing may not take its usual thirty.
+        box = Box(self.tmp, now=self.now, boot=40, took=70)
+        code, _ = self.run_once(box, ttl_minutes=10)
+        self.assertEqual(code, 0)
+        # Copy, unpack and install each get what is left. The command gets the last 50 seconds and a minute to report.
+        self.assertEqual(box.limits[:4], [260, 190, 120, 110])
+        self.assertIn("--kill-after=30 50 sh -c", box.ran[-1])
+
+    def test_a_command_that_hangs_leaves_time_to_copy_back_and_delete(self):
+        start = self.now[0]
+        box = Box(self.tmp, now=self.now, boot=40, took=70, hangs=True)
+        code, _ = self.run_once(box, ttl_minutes=10)
+        self.assertEqual(code, 124)
+        self.assertEqual(box.limits[4], 210)  # Less than the usual five minutes for copying back.
+        self.assertLessEqual(self.now[0] + box.limits[4], start + 600)
+        self.assertEqual((self.cloud.servers, self.cloud.keys), ({}, {}))
+
+    def test_a_slow_install_stops_at_the_deadline_and_deletes(self):
+        box = Box(self.tmp, now=self.now, took=250)
+        code, _ = self.run_once(box, ttl_minutes=10)
+        self.assertEqual(code, 1)
+        self.assertEqual(box.limits, [300, 50])  # The copy took 250 of the 300 seconds, the next step got the rest.
+        self.assertTrue([line for line in self.said if "unpack the commit" in line])
+        self.assertEqual((self.cloud.servers, self.cloud.keys), ({}, {}))
+        self.assertLessEqual(self.now[0], 1_800_000_000.0 + 600 - c.MARGIN)
+
     def test_refused_when_nothing_is_available(self):
         with self.assertRaisesRegex(c.Refused, "available"):
             self.run_once(types="cx43")
@@ -252,11 +348,15 @@ class Sweep(Case):
         self.plant("old", now - 1)
         self.plant("fresh", now + 600)
         self.plant("someone-elses", 0, mark=False)
-        self.ledger.opened("old", 1, {"type": "cpx42", "location": "nbg1", "hourly": Decimal("0.1")}, now - 7000, 60)
+        self.ledger.reserve("old", Decimal("0.1"), now - 7000, 60, Decimal("5"))
+        self.ledger.opened("old", 1, {"type": "cpx42", "location": "nbg1", "hourly": Decimal("0.1")}, now - 7000)
+        self.ledger.reserve("about-to-rent", Decimal("0.1"), now - 60, 60, Decimal("5"))
+        self.ledger.reserve("died-before-renting", Decimal("0.1"), now - 4000, 60, Decimal("5"))
         self.assertEqual(self.sweep(), 3)
         self.assertEqual(sorted(s["name"] for s in self.cloud.servers.values()), ["fresh", "someone-elses"])
         self.assertEqual([k["labels"][c.RUN] for k in self.cloud.keys.values()], ["fresh"])
-        self.assertEqual(self.ledger.read()[0]["cost"], "0.2")  # Two started hours.
+        # Two started hours. A run still inside its time is left alone. One past it counts its whole limit.
+        self.assertEqual([entry["cost"] for entry in self.ledger.read()], ["0.2", None, "0.1"])
         self.assertEqual(self.sweep(), 0)
 
     def test_all_deletes_every_labelled_one(self):
@@ -332,7 +432,7 @@ class Keys(unittest.TestCase):
         out = self.remote.work / "out"
         out.mkdir()
         self.remote.ip = "192.0.2.7"
-        self.assertTrue(self.remote.fetch("/root/out", out))
+        self.assertTrue(self.remote.fetch("/srv/out", out))
         self.assertEqual(sorted(p.name for p in self.remote.work.rglob("*.txt")), ["summary.txt"])
         self.assertFalse(Path("/tmp/tessora-escaped.txt").exists())
 
