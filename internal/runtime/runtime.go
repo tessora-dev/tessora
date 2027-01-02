@@ -450,20 +450,17 @@ func (r *Runtime) renewable(h *hold, now time.Time) bool {
 // lease is valid, and would drop a result whose spool entry still named the
 // lease of the time when the worker handed it over. The caller holds mu, as
 // the delete of a delivered result does, so that a result which the broker
-// has taken is not written back.
+// has taken is not written back. It reads and writes that one result: many
+// results may wait at once, and every other call of the worker waits for mu.
 func (r *Runtime) respool(h *hold) {
-	all, err := r.o.Spool.All()
-	if err != nil {
+	s, ok, err := r.o.Spool.Get(h.attempt)
+	if err != nil || !ok || s.Expires.Equal(h.expires) {
 		return
 	}
-	for _, s := range all {
-		if s.ID == h.attempt && !s.Expires.Equal(h.expires) {
-			s.Expires = h.expires
-			// A spool that cannot be written keeps the older time. The
-			// result is then dropped earlier after a restart, as before.
-			_ = r.o.Spool.Put(s)
-		}
-	}
+	s.Expires = h.expires
+	// A spool that cannot be written keeps the older time. The result is
+	// then dropped earlier after a restart, as before.
+	_ = r.o.Spool.Put(s)
 }
 
 // lose ends a hold whose lease is gone. The caller holds mu.

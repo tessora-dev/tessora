@@ -27,6 +27,9 @@ type Stored struct {
 type Spool interface {
 	Put(Stored) error
 	Delete(id string) error
+	// Get reads one result and reports whether the spool holds it. It
+	// reads no other result.
+	Get(id string) (Stored, bool, error)
 	All() ([]Stored, error)
 }
 
@@ -52,6 +55,13 @@ func (s *Memory) Delete(id string) error {
 	defer s.mu.Unlock()
 	delete(s.m, id)
 	return nil
+}
+
+func (s *Memory) Get(id string) (Stored, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	v, ok := s.m[id]
+	return v, ok, nil
 }
 
 func (s *Memory) All() ([]Stored, error) {
@@ -115,6 +125,25 @@ func (d Dir) Delete(id string) error {
 		return nil
 	}
 	return err
+}
+
+func (d Dir) Get(id string) (Stored, bool, error) {
+	if !spoolName.MatchString(id) {
+		return Stored{}, false, errors.New("runtime: invalid spool ID")
+	}
+	data, err := os.ReadFile(filepath.Join(string(d), id+".json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return Stored{}, false, nil
+	}
+	if err != nil {
+		return Stored{}, false, err
+	}
+	var v Stored
+	// As in All, a file that does not parse was not written by Put.
+	if json.Unmarshal(data, &v) != nil || v.ID != id {
+		return Stored{}, false, nil
+	}
+	return v, true, nil
 }
 
 func (d Dir) All() ([]Stored, error) {

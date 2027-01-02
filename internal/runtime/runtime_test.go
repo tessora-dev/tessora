@@ -43,6 +43,13 @@ func TestSpool(t *testing.T) {
 			if got := all(); !reflect.DeepEqual(got, []Stored{a, b}) {
 				t.Fatal(got)
 			}
+			// One result is read by its ID.
+			if got, ok, err := s.Get(b.ID); err != nil || !ok || !reflect.DeepEqual(got, b) {
+				t.Fatal(got, ok, err)
+			}
+			if got, ok, err := s.Get("ATTEMPT-c"); err != nil || ok {
+				t.Fatal(got, ok, err)
+			}
 			// Deleting is safe to repeat: a crash may come between the
 			// broker's acknowledgement and the delete.
 			for range 2 {
@@ -66,6 +73,9 @@ func TestSpool(t *testing.T) {
 		if d.Put(Stored{ID: id}) == nil || d.Delete(id) == nil {
 			t.Fatal("accepted the ID ", id)
 		}
+		if _, ok, err := d.Get(id); ok || err == nil {
+			t.Fatal("read the ID ", id)
+		}
 	}
 	if err := d.Put(Stored{ID: "kept", Data: []byte("secret")}); err != nil {
 		t.Fatal(err)
@@ -83,6 +93,11 @@ func TestSpool(t *testing.T) {
 	got, err := d.All()
 	if err != nil || len(got) != 1 || got[0].ID != "kept" || string(got[0].Data) != "secret" {
 		t.Fatal(got, err)
+	}
+	for _, id := range []string{"broken", "renamed", "absent"} {
+		if v, ok, err := d.Get(id); ok || err != nil {
+			t.Fatal("read ", id, ": ", v, err)
+		}
 	}
 	if _, err = Dir(filepath.Join(dir, "missing")).All(); err != nil {
 		t.Fatal("an empty spool is not an error: ", err)
@@ -198,6 +213,51 @@ func (p *publisher) PublishMsg(_ context.Context, m *nats.Msg, _ ...jetstream.Pu
 // Work item 42. A result that the broker does not take is renewed until the
 // task's deadline and no longer. Each renewal is written to the spool, so
 // that a process which starts later knows how long the result still counts.
+// counting counts the reads of a spool.
+type counting struct {
+	Dir
+	all, gets int
+}
+
+func (s *counting) All() ([]Stored, error) { s.all++; return s.Dir.All() }
+
+func (s *counting) Get(id string) (Stored, bool, error) { s.gets++; return s.Dir.Get(id) }
+
+// A renewal of one stored result reads and writes that result alone. Many
+// may wait for the broker at once, and the write is made under the lock
+// that every call of the worker takes.
+func TestRespool(t *testing.T) {
+	now := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
+	spool := &counting{Dir: Dir(t.TempDir())}
+	r := clock(&now)
+	r.o.Spool = spool
+	for _, id := range []string{"A", "B"} {
+		if err := spool.Put(Stored{ID: id, Data: []byte(id), Expires: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := &hold{attempt: "A", state: stored, expires: now.Add(time.Minute)}
+	respool := func() { r.mu.Lock(); r.respool(h); r.mu.Unlock() }
+	respool()
+	if spool.all != 0 || spool.gets != 1 {
+		t.Fatalf("a renewal read the spool %d times as a whole and %d times by ID", spool.all, spool.gets)
+	}
+	a, _, _ := spool.Dir.Get("A")
+	b, _, _ := spool.Dir.Get("B")
+	if !a.Expires.Equal(now.Add(time.Minute)) || string(a.Data) != "A" || !b.Expires.Equal(now) {
+		t.Fatal("after the renewal the spool holds ", a, b)
+	}
+	// A result that the broker took is not written back.
+	if err := spool.Delete("A"); err != nil {
+		t.Fatal(err)
+	}
+	h.expires = now.Add(2 * time.Minute)
+	respool()
+	if _, ok, err := spool.Dir.Get("A"); ok || err != nil {
+		t.Fatal("a delivered result is in the spool again: ", err)
+	}
+}
+
 func TestStoredResult(t *testing.T) {
 	start := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
 	now := start
