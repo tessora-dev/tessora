@@ -85,7 +85,7 @@ passes in hosted CI against the deployed composition.
 | 1 Deployable control plane | 6 | A worker on a custom pool completes a run on Kubernetes, and a failed task's incident is reviewed there |
 | 2 Runtime. **Closed by the owner 2027-01-01.** Verified in a container only, hosted CI did not run. The open points are items 22 to 26. See "Phase 2 status" below | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
 | 3 Execution semantics | 3, 12, 19 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
-| 3a Layering, before the first tag. Added by the owner on 2027-01-01 with ADR 008. Starts after phase 3 is merged. **Items 34 to 37 merged 2027-01-01, item 48 on 2027-01-02. Not closed by the owner.** Item 49 is what it left open, placed in phase 4. See "Phase 3a status" below | 34, 35, 36, 37, 48 | Three checks on a composition that links neither module. It completes a run whose wait is answered by an outside system. It refuses a flow with a `human` node because no handler is registered. In a scope that has no `wf.incident_policy` row, with no proposal pending and no compensation outstanding, one operator closes an incident as failed, and the event records the actor and the reason. Two checks on a composition with the BPM module. The same `human` flow is accepted, and the phase 1 gate still passes. And one check on both: in a scope that requires two people, one person cannot close. The checks are tests: `tests/layers/core`, whose test binary links neither module (`tests/check_architecture.py` fails otherwise), has `TestOutsideAnswer`, `TestHumanRefused`, `TestOperatorCloses` and `TestProtectedScope`. `internal/transport` has `TestLayersHumanPair`, which runs the same flow on the same case with and without the module, and `TestLayersProtectedScope`. The phase 1 gate is the `deployed` suite. Since item 48 that suite also runs the checks of the core alone on a cluster: its cell starts on the image `core`, and process management is added afterwards |
+| 3a Layering, before the first tag. Added by the owner on 2027-01-01 with ADR 008. Starts after phase 3 is merged. **Closed by the owner 2027-01-02**, main then at `e07b40b`. Items 34 to 37 merged 2027-01-01, item 48 on 2027-01-02. Item 49 is what it left open, placed in phase 4. See "Phase 3a status" below | 34, 35, 36, 37, 48 | Three checks on a composition that links neither module. It completes a run whose wait is answered by an outside system. It refuses a flow with a `human` node because no handler is registered. In a scope that has no `wf.incident_policy` row, with no proposal pending and no compensation outstanding, one operator closes an incident as failed, and the event records the actor and the reason. Two checks on a composition with the BPM module. The same `human` flow is accepted, and the phase 1 gate still passes. And one check on both: in a scope that requires two people, one person cannot close. The checks are tests: `tests/layers/core`, whose test binary links neither module (`tests/check_architecture.py` fails otherwise), has `TestOutsideAnswer`, `TestHumanRefused`, `TestOperatorCloses` and `TestProtectedScope`. `internal/transport` has `TestLayersHumanPair`, which runs the same flow on the same case with and without the module, and `TestLayersProtectedScope`. The phase 1 gate is the `deployed` suite. Since item 48 that suite also runs the checks of the core alone on a cluster: its cell starts on the image `core`, and process management is added afterwards |
 | 4 Human acceptance and first release | 7 | An operator and a developer outside development finish without help, and the first tag is cut |
 
 ## Layering, ADR 008
@@ -248,7 +248,8 @@ layers do not exist yet. `tests/kubernetes.py` checks rendered manifests only.
 ## Phase 3a status
 
 Recorded 2027-01-01 by the implementation thread and checked against main
-`3128b30`. The owner has not closed the phase.
+`3128b30`. The owner had not closed the phase then. The owner closed it on
+2027-01-02, after item 48: see the end of this section.
 
 Merged: PR #65 (item 34), #66 (item 35), #67 (item 36), #68 (item 37) and #69
 (the gate). The design is ADR 008. Each was reviewed by Codex and merged on the
@@ -348,6 +349,23 @@ Not shown on the cluster:
 
 The long runs of `tests/phase_end.sh` and the full mutation run were not
 repeated for this item.
+
+### Closed, 2027-01-02
+
+The owner closed phase 3a on 2027-01-02, with main at `e07b40b`, the merge
+of PR #71. Hosted CI passed its 16 checks on that pull request, the
+`deployed` check among them with the cell started on the core alone.
+
+Known when it was closed, and still open:
+
+- The three points under "Not shown on the cluster" above. The first is a
+  part of the gate: on a cluster a flow with a `human` node is refused when
+  it is published, and that the core alone has no handler for it is shown
+  by the test packages only.
+- The points of 2027-01-01 above other than item 48. Item 49 is in phase 4,
+  before the first tag.
+- The long runs and the full mutation run were on main `3128b30` and
+  `12d1285`, before item 48.
 
 ## Sidecar review of 2027-01-01
 
