@@ -174,6 +174,17 @@ func TestStudioBrowserMarksProblems(t *testing.T) {
  await $('preview').onclick()
  if(!node('lone')) return fail('second staged node: '+$('report').textContent.slice(0,300))
  await node('lone').onclick()
+ // The same staged node in the next answer keeps its button and the
+ // inspector, with the value being typed and the focus.
+ const kept=node('lone'), typed=field('text')
+ typed.value='"typing again"'
+ typed.focus()
+ await $('preview').onclick()
+ if(node('lone')!==kept || !kept.classList.contains('selected') || !kept.classList.contains('problem') || field('text')!==typed ||
+    typed.value!=='"typing again"' || document.activeElement!==typed) return fail('an answer replaced the inspector of a staged node')
+ kept.focus()
+ await $('preview').onclick()
+ if(node('lone')!==kept || document.activeElement!==kept) return fail('an answer took the focus from a staged node')
 
  // A preview that passes removes every mark.
  ops([set('done','length','$nodes.count.output.price'),set('echo','text','$input.price')])

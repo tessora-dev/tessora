@@ -154,18 +154,21 @@ function stagedAdditions(ops) {
 // marked on. It is not part of the draft or of its layout.
 function drawStaged() {
   const canvas = $('canvas');
-  for (const b of canvas.querySelectorAll('.node.staged')) b.remove();
-  if (!draft) return;
-  const pos = draft.layout.positions || {}, at = draft.graph.nodes.map(n => pos[n.id]).filter(Boolean);
+  // A node that stays keeps its button, and with it the focus.
+  const old = new Map([...canvas.querySelectorAll('.node.staged')].map(b => [b.dataset.id, b]));
+  const pos = draft?.layout.positions || {}, at = (draft?.graph.nodes || []).map(n => pos[n.id]).filter(Boolean);
   const dx = 30-Math.min(0,...at.map(v => v[0])), dy = 30-Math.min(0,...at.map(v => v[1]));
   const top = Math.max(-112,...at.map(v => v[1]))+148;
-  stagedNodes.forEach((n, i) => {
-    const b = button('',()=>choose(n));
+  (draft ? stagedNodes : []).forEach((n, i) => {
+    const b = old.get(n.id) || document.createElement('button');
+    old.delete(n.id);
+    b.onclick = action(()=>choose(n));
     b.dataset.id = n.id; b.className = 'node staged'; markNode(b, n);
     b.classList.toggle('selected', selected?.id === n.id);
     b.style.left = 32+dx+200*i+'px'; b.style.top = top+dy+'px';
-    canvas.append(b);
+    if (!b.isConnected) canvas.append(b);
   });
+  for (const b of old.values()) b.remove();
 }
 function showProblems(list, ops) {
   // The inspector shows the draft. Name the staged value a problem is about.
@@ -180,10 +183,13 @@ function showProblems(list, ops) {
     if (n) markNode(b, n);
   }
   drawStaged();
-  // The inspector was on a staged node of the answer before this one.
+  // The inspector is on a staged node. If the node is in this answer too, the
+  // inspector stays as it is, with what is being typed in it. If it is gone,
+  // the inspector moves to a node of the draft.
   if (selected && !known(selected.id)) {
-    const next = stagedNodes.find(n => n.id === selected.id) || draft.graph.nodes[0];
-    if (next) return choose(next);
+    const same = stagedNodes.find(n => n.id === selected.id);
+    if (same) selected = same;
+    else if (draft.graph.nodes.length) return choose(draft.graph.nodes[0]);
   }
   markFields();
 }
