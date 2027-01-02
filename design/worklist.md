@@ -85,7 +85,7 @@ passes in hosted CI against the deployed composition.
 | 1 Deployable control plane | 6 | A worker on a custom pool completes a run on Kubernetes, and a failed task's incident is reviewed there |
 | 2 Runtime. **Closed by the owner 2027-01-01.** Verified in a container only, hosted CI did not run. The open points are items 22 to 26. See "Phase 2 status" below | 2 | A worker using only `curl` completes a task through the sidecar, pause works on a worker that does not cooperate, and no worker HTTP route to the control API remains |
 | 3 Execution semantics | 3, 12, 19 | A task that fails twice and then succeeds completes unattended, a task runs longer than a minute, and a pool runs more than two tasks at once |
-| 3a Layering, before the first tag. Added by the owner on 2027-01-01 with ADR 008. Starts after phase 3 is merged | 34, 35, 36, 37 | Three checks on a composition that links neither module. It completes a run whose wait is answered by an outside system. It refuses a flow with a `human` node because no handler is registered. In a scope that has no `wf.incident_policy` row, with no proposal pending and no compensation outstanding, one operator closes an incident as failed, and the event records the actor and the reason. Two checks on a composition with the BPM module. The same `human` flow is accepted, and the phase 1 gate still passes. And one check on both: in a scope that requires two people, one person cannot close. The checks are tests: `tests/layers/core`, whose test binary links neither module (`tests/check_architecture.py` fails otherwise), has `TestOutsideAnswer`, `TestHumanRefused`, `TestOperatorCloses` and `TestProtectedScope`. `internal/transport` has `TestLayersHumanPair`, which runs the same flow on the same case with and without the module, and `TestLayersProtectedScope`. The phase 1 gate is the `deployed` suite |
+| 3a Layering, before the first tag. Added by the owner on 2027-01-01 with ADR 008. Starts after phase 3 is merged. **Items merged and gate passed 2027-01-01. Not closed by the owner.** The open points are items 41 and 42. See "Phase 3a status" below | 34, 35, 36, 37 | Three checks on a composition that links neither module. It completes a run whose wait is answered by an outside system. It refuses a flow with a `human` node because no handler is registered. In a scope that has no `wf.incident_policy` row, with no proposal pending and no compensation outstanding, one operator closes an incident as failed, and the event records the actor and the reason. Two checks on a composition with the BPM module. The same `human` flow is accepted, and the phase 1 gate still passes. And one check on both: in a scope that requires two people, one person cannot close. The checks are tests: `tests/layers/core`, whose test binary links neither module (`tests/check_architecture.py` fails otherwise), has `TestOutsideAnswer`, `TestHumanRefused`, `TestOperatorCloses` and `TestProtectedScope`. `internal/transport` has `TestLayersHumanPair`, which runs the same flow on the same case with and without the module, and `TestLayersProtectedScope`. The phase 1 gate is the `deployed` suite |
 | 4 Human acceptance and first release | 7 | An operator and a developer outside development finish without help, and the first tag is cut |
 
 ## Layering, ADR 008
@@ -108,13 +108,16 @@ The evidence was read from main `19e8303`. Nothing was run.
 | 38 | Clean the Domain Pack interface and add the capability declaration | `internal/domainpack/runtime.go` carries `HumanPolicy`, `AssignmentPolicy`, `CompareOnApproval`, `InvitationHandle` and the name `procurement.purchase`. `internal/store/purchase.go` carries purchase commands. A bundle cannot say which modules it needs, and `Parse` in `sdk/go/pack/pack.go` accepts one `apiVersion`. A built-in Pack's grants enter the permission matrix when each has three fields that are not empty and Casbin accepts them. Nothing checks whose resource a grant names (`internal/policy/access.go`) | A bundle declares `bpm`, `ai`, both or neither under a new `apiVersion`, and a bundle of today loads unchanged. A Pack that declares a missing module is refused at load. The approval and purchase parts are out of `internal/domainpack` and the store. A Pack can grant only resources under its own namespace |
 | 39 | Agent turns as ordinary tasks. Overlaps item 16 | `internal/store/agents.go` binds a turn to a case, starts it from a document upload or an approval (`human.go`), and gives it its own lease and the subject `agent.v1.*`. The relay mode of the sidecar has no session, so pause and drain do not reach an agent (`internal/runtime/agent.go`). `budget.go` has two fixed levels and limits written in the code, and a turn's root budget is read from `wf.case_record` | A flow sends work to an agent through a task node, and the agent's Runtime claims it like any worker. Pause and drain reach it. The second lease and the `agent.v1.*` dispatch are gone. An agent attempt whose outcome is unknown is not dispatched again by itself, so that the retry of item 3 cannot repeat a paid model call. Metering does not know about cases: a budget is created and funded through the core, so that a composition with the AI module and without BPM has one. Whose budget a turn draws on without BPM is decided before this item starts, and no new budget is opened for each task. The item also settles the difference with `spec/tessora-0.6.1/spec/docs/accounting.md`, where metering commits before the controller commits the held turn. Rates and quotes come from the AI module |
 | 40 | Move the tables apart | Run, history, member, authority, delegation, human task, decision, case, purchase, budget and agent turn tables are all in schema `wf`. `wf.member` holds the core role beside unit and manager. `migrations/018_incident_review.sql` puts a rule of BPM on `wf.history` | `wf.member` is split into core members and organization data, and the tables of BPM and the AI module are in their own schemas, with row policies that isolate tenants there as they do in `wf`, grants, an installation of the core alone (`deploy/core/install.psql` installs everything today), a restore rehearsal and retention. Not started until a user needs it, because it is the hardest step to take back |
+| 41 | A composition of the core alone that is a binary. Proposed by the implementation thread on 2027-01-01. The owner has not placed it | `cmd/control` and `cmd/server` both call `bpm.Install`, and ADR 008 has one person unable to close where BPM is installed. So the close by one operator of item 37 runs only on a test store without the module, and the half of the phase 3a gate for the core alone is the test package `tests/layers/core`, not a deployed composition | A command under `cmd/`, or a setting of `cmd/control`, composes the core without BPM. The deployed suite runs the three checks of the core alone against it, and one operator closes an incident there |
+| 42 | An outside system's certificate for the reply entry. Proposed by the implementation thread on 2027-01-01. The owner has not placed it | With `TESSORA_REPLY_ROLES`, `cmd/control` accepts a certificate of the cell whose role is `reply-` followed by a listed name (`internal/transport/replies.go`). No manifest of `deploy/kubernetes` issues such a certificate, and `tests/staging/deployed.py` does not call the entry. `TestReplyDeployed` synthesizes the certificate at the handler | A manifest issues the certificate to an outside system, and the deployed suite answers a wait with it on a cluster. The owner decides first how an outside system is enrolled |
 
 Placement, decided by the owner on 2027-01-01. Items 34 to 37 are phase 3a:
 they start after phase 3 is merged and end before the first tag of phase 4, so that the first release is a core that
 assembles and passes its gate alone. Phase 4 moves later by the time they
 take, which was not estimated. Items 38 to 40 wait until after phase 4. The
 second half of item 38 is the cleaning of the lab composition that was already
-placed there.
+placed there. Items 41 and 42 are what phase 3a left open. They are proposed,
+and the owner has not placed them.
 
 Human tasks and cases are mounted only by the lab server `cmd/server`. No
 item here mounts them in the deployed composition. When the owner asks for
@@ -239,6 +242,65 @@ non-Go client run on every pull request. Fault injection runs before merge and
 nightly. Mutation checks, long runs with measurements, and human acceptance run
 at the end of a phase. The deployed end-to-end, conformance and fault-injection
 layers do not exist yet. `tests/kubernetes.py` checks rendered manifests only.
+
+## Phase 3a status
+
+Recorded 2027-01-01 by the implementation thread and checked against main
+`3128b30`. The owner has not closed the phase.
+
+Merged: PR #65 (item 34), #66 (item 35), #67 (item 36), #68 (item 37) and #69
+(the gate). The design is ADR 008. Each was reviewed by Codex and merged on the
+owner's answer.
+
+Passed:
+
+- Hosted CI: the 16 checks of `.github/workflows/verify.yml` on the last commit
+  of each of the five pull requests. The `deployed` check among them is the
+  phase 1 gate, with BPM installed.
+- The gate. On a composition that links neither module, `tests/layers/core`:
+  an outside system answers a wait and the run completes, a flow with a
+  `human` node stops with an incident and no approval route is mounted, one
+  operator closes an incident as failed with the actor and the reason in the
+  event, and one person cannot close in a scope that requires two people.
+  With BPM, `internal/transport`: `TestLayersHumanPair` runs the same flow on
+  the same case, refused without the module and accepted with it, and
+  `TestLayersProtectedScope`.
+- Phase-end runs, in a container, one at a time. The four long runs were on
+  `e5e43a5`, whose tree is the tree of main `3128b30`. 30-minute load at 67.3
+  tasks per second, lowest minute 3371 against a floor of 3000, ready to
+  dispatch p95 1.36 s. Phase 2 measured 70.1 and phase 1 80.0. 30-minute mixed
+  load: 599 cycles, 5990 roots, cycle p99 1.41 s, two receiver kills. Write
+  traces: 6000 writes on a root of 100,000 events, p99 21.9 ms. Fairness over
+  four periods of 30 minutes at a ratio of 1.06.
+- 133 of 133 mutants caught. That run was on `12d1285`, which differs from
+  main in the migration range that `tests/pilot/run.py` and
+  `tests/recovery046/handoff.py` expect and in two rows of this list, and in
+  no product code. It ran while other tests used the machine.
+
+Not met or not done:
+
+- Item 41. No binary composes the core without BPM. The close by one operator
+  is reachable in no binary, and the gate for the core alone is a test
+  package. The rule above says a phase ends when its gate passes against the
+  deployed composition, and for the core alone there is none.
+- Item 42. No manifest issues the certificate with which an outside system
+  answers a wait in a deployed cell, and the entry is not exercised on a
+  cluster.
+- A `wait` with `reply` is not matched by a correlation, and an early answer
+  is refused and not buffered, which differs from "Durable input matching" of
+  the specification (`docs/implementation-status.md`, "Waiting for an outside
+  answer"). A member's session cannot answer a wait.
+- The role name `workflow-operator` is still written in `runtimes.go`,
+  `runtime.go`, `trigger_control.go`, `trigger_governance.go` and
+  `auto_upgrade.go`. Item 37 named the four files about incidents.
+- 23 core files still name a table of a module. Items 38 to 40 remove them.
+- Three questions of ADR 008 are open for the owner: whether the core alone
+  may accept an external write, whose budget an agent turn draws on without
+  BPM, and where metering commits against `accounting.md`. Items 38 and 39
+  need the answers.
+
+The raw records of the runs are kept outside the repository by the
+implementation thread.
 
 ## Sidecar review of 2027-01-01
 
