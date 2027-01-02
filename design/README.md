@@ -14,7 +14,7 @@ original paths because tests and checksum manifests refer to them.
 | [`studio/`](studio/README.md) | Studio visual design handoffs v0.3 to v0.9 | `wf/v1` |
 | [`stabilization/`](stabilization/README.md) | One record per product release, 0.6.4 to 0.48.0 | `wf/v1` |
 | [`phase1/`](phase1/Gap-Analysis.md) to [`phase6/`](phase6/Operations.md) | Evidence for the v0.6.1 plan, Phases 1 to 6, built in isolation from the server | specification |
-| [`release-gates/`](release-gates/Verification.md) | Edition verification, ADR 001 to 008, issuer procedures for the 0.6.2 and 0.6.3 candidates | specification |
+| [`release-gates/`](release-gates/Verification.md) | Edition verification, ADR 001 to 009, issuer procedures for the 0.6.2 and 0.6.3 candidates | specification |
 
 ## Phase reports
 
@@ -43,6 +43,7 @@ for the isolated specification line described in
 | [ADR 006](release-gates/ADR-006-multi-site-deployment.md) | Several sites joined by a global NATS: one complete Tessora per site, leaf nodes with their own JetStream domain, cross-site work as a call between workflows. Accepted by the owner, 31 December 2026. No code |
 | [ADR 007](release-gates/ADR-007-worker-http-retired.md) | The worker HTTP binding is retired: `claimWorkerTask`, `renewWorkerTask`, `claimAgent` and `completeAgent` are unmounted, and the supported API profile is `legacy-supported-v4` with 39 operations |
 | [ADR 008](release-gates/ADR-008-layering.md) | Layering: an orchestration core that is always installed, with process management (approval, cases, incident review, accountability) and agents as optional modules in the same process. Domain Packs sit on the core. Revises owner decision D10. No code yet |
+| [ADR 009](release-gates/ADR-009-diagnostic-list.md) | A source's diagnostics are a list: every error in a field of a node's `bind`, up to 100, then the error of another kind that ended validation. Revises one sentence of authoring in 0.6.1. Decided by the owner, 2 January 2027. The `wf/v1` compiler does it since item 47 |
 | [Worker Runtime contract](runtime-contract.md) | The local REST interface and the Runtime protocol over NATS that ADR 005 left open. The Controller's side of the protocol is implemented, the Runtime and the local interface are not |
 
 These numbers are local to `design/release-gates`. They are unrelated to ADR-01 to
