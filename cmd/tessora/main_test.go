@@ -28,6 +28,51 @@ func TestValidate(t *testing.T) {
 	}
 }
 
+// Item 47: a flow with three bind problems gives three, in a fixed order.
+func TestValidateReportsEveryBindProblem(t *testing.T) {
+	src, err := os.ReadFile("../../examples/fork.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pair := range [][2]string{
+		{"length: $nodes.count.output.length", "length: $nodes.count.output.price"},
+		{"text: $input.text", "text: $input.price"},
+		{"text: $input.text", "text: $nodes.count.output.length"},
+	} {
+		if !bytes.Contains(src, []byte(pair[0])) {
+			t.Fatal("fixture has no", pair[0])
+		}
+		src = bytes.Replace(src, []byte(pair[0]), []byte(pair[1]), 1)
+	}
+	path := filepath.Join(t.TempDir(), "three.yaml")
+	if err := os.WriteFile(path, src, 0600); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"count /nodes/1/bind/text", "echo /nodes/2/bind/text", "done /nodes/4/bind/length"}
+	for range 20 {
+		var out, stderr bytes.Buffer
+		var r report
+		if status := run([]string{"validate", "--json", path}, &out, &stderr); status != 2 || stderr.Len() != 0 || json.Unmarshal(out.Bytes(), &r) != nil || len(r.Diagnostics) != len(want) {
+			t.Fatal(status, out.String(), stderr.String())
+		}
+		for i, d := range r.Diagnostics {
+			if d.Node+" "+d.Pointer != want[i] || d.Code == "" || d.Message == "" {
+				t.Fatal(i, out.String())
+			}
+		}
+	}
+	// Without --json each problem is one line.
+	var out, stderr bytes.Buffer
+	if status := run([]string{"validate", path}, &out, &stderr); status != 2 || out.Len() != 0 || bytes.Count(stderr.Bytes(), []byte("\n")) != len(want) {
+		t.Fatal(status, out.String(), stderr.String())
+	}
+	for i, line := range bytes.Split(bytes.TrimSpace(stderr.Bytes()), []byte("\n")) {
+		if !bytes.Contains(line, []byte("node="+want[i]+" ")) {
+			t.Fatal(i, stderr.String())
+		}
+	}
+}
+
 func TestShipmentProfile(t *testing.T) {
 	for _, name := range []string{"", "maintenance", "unknown"} {
 		t.Setenv("TESSORA_DOMAIN_PACK", name)

@@ -44,6 +44,7 @@ type Plan struct {
 	nodes                                map[string]Node
 	lock                                 map[string]string
 	graph                                []byte
+	found                                *problems // only during compilation
 }
 
 // Triggerable permits pure leaf tasks including structured Domain Pack inputs.
@@ -142,7 +143,20 @@ func CompileWithProfile(src []byte, profile Profile) (*Plan, error) {
 func CompileCatalog(src []byte, cat *registry.Catalog) (*Plan, error) {
 	return compileCatalog(src, cat, Profile{}, true)
 }
+
+// A bind problem does not stop the check. Each one is recorded, and any
+// other problem ends the check as before and is reported after them.
 func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external bool) (*Plan, error) {
+	found := &problems{}
+	p, err := compileGraph(src, cat, profile, external, found)
+	if err = found.result(err); err != nil {
+		return nil, err
+	}
+	p.found = nil
+	return p, nil
+}
+
+func compileGraph(src []byte, cat *registry.Catalog, profile Profile, external bool, found *problems) (*Plan, error) {
 	m, err := parse(src)
 	if err != nil {
 		return nil, err
@@ -165,6 +179,7 @@ func compileCatalog(src []byte, cat *registry.Catalog, profile Profile, external
 		catalog: cat, start: m["start"].(string), namespace: m["namespace"].(string),
 		nodes: map[string]Node{}, lock: map[string]string{},
 		contracts: map[string]Contract{}, decisions: map[string]Decision{}, required: Ports{},
+		found: found,
 	}
 	if controlled {
 		p.variables = spec.(map[string]any)["vars"].(map[string]any)
@@ -399,9 +414,7 @@ func (p *Plan) walk(cat *registry.Catalog, id, stop string, seen, available map[
 			return n.invalid("/pair", "join entered outside its fork")
 		}
 		seen[id] = true
-		if err := p.bind(cat, n, available); err != nil {
-			return err
-		}
+		p.bind(cat, n, available)
 		switch n.Kind {
 		case "end":
 			return nil
@@ -432,7 +445,9 @@ func (p *Plan) walk(cat *registry.Catalog, id, stop string, seen, available map[
 	return nil
 }
 
-func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) error {
+// bind records every problem of one node's bindings: each field once, by
+// name, then each required input that is not bound.
+func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) {
 	in := cat.Providers[n.Uses].Inputs
 	for _, key := range slices.Sorted(maps.Keys(n.Bind)) {
 		v := n.Bind[key]
@@ -441,7 +456,8 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 		if in != nil {
 			target = in.Properties[key]
 			if target == nil {
-				return issue("UNKNOWN_PORT", n.ID, path, "unknown task input", slices.Sorted(maps.Keys(in.Properties))...)
+				p.found.add(issue("UNKNOWN_PORT", n.ID, path, "unknown task input", slices.Sorted(maps.Keys(in.Properties))...))
+				continue
 			}
 		}
 		s, _ := v.(string)
@@ -450,7 +466,7 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 				v = s[1:]
 			}
 			if target != nil && target.Validate(v) != nil {
-				return issue("INVALID_SCHEMA", n.ID, path, "literal violates input schema")
+				p.found.add(issue("INVALID_SCHEMA", n.ID, path, "literal violates input schema"))
 			}
 			continue
 		}
@@ -462,10 +478,12 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 			name := parts[1]
 			typ := target.Types.ToStrings()[0]
 			if name == "" || name == "caseId" || name == "revision" || (name == "text" && typ != "string") || name == "items" || (p.required[name] != "" && p.required[name] != typ) {
-				return n.invalid("/bind/"+key, "incompatible run input")
+				p.found.add(n.invalid("/bind/"+key, "incompatible run input"))
+				continue
 			}
 			if typ != "string" && typ != "boolean" {
-				return n.invalid("/bind/"+key, "unsupported run input")
+				p.found.add(n.invalid("/bind/"+key, "unsupported run input"))
+				continue
 			}
 			p.required[name] = typ
 			continue
@@ -478,10 +496,12 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 		case s == "$input" && target == nil:
 			continue
 		case parts[0] == "$input":
-			return issue("UNKNOWN_PORT", n.ID, path, "unknown run input", "$input.text")
+			p.found.add(issue("UNKNOWN_PORT", n.ID, path, "unknown run input", "$input.text"))
+			continue
 		case len(parts) >= 3 && parts[0] == "$nodes" && parts[2] == "output":
 			if !available[parts[1]] {
-				return issue("PATH_UNAVAILABLE", n.ID, path, "output unavailable in this branch", slices.Sorted(maps.Keys(available))...)
+				p.found.add(issue("PATH_UNAVAILABLE", n.ID, path, "output unavailable in this branch", slices.Sorted(maps.Keys(available))...))
+				continue
 			}
 			producer := p.nodes[parts[1]]
 			if p.extended && producer.Kind != "task" && len(parts) == 4 && p.contracts[producer.ID].Outputs[parts[3]] == "string" {
@@ -490,7 +510,8 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 			}
 			out := cat.Providers[producer.Uses].Outputs
 			if out == nil {
-				return n.invalid("/bind/"+key, "expected typed task output")
+				p.found.add(n.invalid("/bind/"+key, "expected typed task output"))
+				continue
 			}
 			if len(parts) == 3 {
 				source = out
@@ -498,25 +519,26 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) er
 				source = out.Properties[parts[3]]
 			}
 			if source == nil {
-				return issue("UNKNOWN_PORT", n.ID, path, "unknown or optional output", out.Required...)
+				p.found.add(issue("UNKNOWN_PORT", n.ID, path, "unknown or optional output", out.Required...))
+				continue
 			}
 		default:
-			return issue("PATH_UNAVAILABLE", n.ID, path, "unsupported M1 binding", "$input.text", "$nodes.NAME.output.PORT")
+			p.found.add(issue("PATH_UNAVAILABLE", n.ID, path, "unsupported M1 binding", "$input.text", "$nodes.NAME.output.PORT"))
+			continue
 		}
 		// M1 and pack/v1 expose required scalar ports with identical constraints.
 		if target != nil && !compatibleScalar(source, target) {
-			return issue("INVALID_SCHEMA", n.ID, path, "incompatible port types")
+			p.found.add(issue("INVALID_SCHEMA", n.ID, path, "incompatible port types"))
 		}
 	}
 	if in != nil {
 		for _, k := range in.Required {
 			if _, ok := n.Bind[k]; !ok {
-				return n.invalid(child("/bind", k), "missing required input", k)
+				p.found.add(n.invalid(child("/bind", k), "missing required input", k))
 			}
 		}
 	}
 	p.nodes[n.ID] = n
-	return nil
 }
 
 func compatibleScalar(source, target *schema.Schema) bool {

@@ -35,6 +35,94 @@ func (d *Diagnostic) Error() string {
 func issue(code, node, path, msg string, legal ...string) *Diagnostic {
 	return &Diagnostic{code, node, path, msg, legal}
 }
+
+// MaxProblems bounds the bind problems of one compilation. A source of 1 MiB
+// can hold tens of thousands of bindings, and one problem can list every
+// node whose output is available.
+const MaxProblems = 100
+
+// Diagnostics is what a compilation returns for more than one problem. The
+// first entry is the problem the compiler stopped at before it reported
+// every bind problem, so errors.As for a *Diagnostic still finds that one.
+type Diagnostics []*Diagnostic
+
+func (l Diagnostics) Error() string {
+	lines := make([]string, len(l))
+	for i, d := range l {
+		lines[i] = d.Error()
+	}
+	return strings.Join(lines, "; ")
+}
+
+func (l Diagnostics) Unwrap() []error {
+	out := make([]error, len(l))
+	for i, d := range l {
+		out[i] = d
+	}
+	return out
+}
+
+// Problems returns every problem of a failed compilation, in the order the
+// compiler checks them: all bind problems up to MaxProblems, then the
+// problem of another kind that stopped the check, if one did. It returns nil
+// for an error that is not the compiler's own.
+func Problems(err error) []*Diagnostic {
+	switch e := err.(type) {
+	case *Diagnostic:
+		return []*Diagnostic{e}
+	case Diagnostics:
+		return slices.Clone(e)
+	}
+	return nil
+}
+
+// problems collects the bind problems of one compilation.
+type problems struct {
+	list []*Diagnostic
+	seen map[[2]string]bool
+	over bool
+}
+
+// add records a bind problem, and the check goes on. One place is reported
+// once: an input that is missing is found where the node is read and again
+// where its bindings are checked.
+func (f *problems) add(err error) {
+	d, ok := err.(*Diagnostic)
+	if !ok {
+		return
+	}
+	place := [2]string{d.Node, d.Pointer}
+	if f.seen[place] {
+		return
+	}
+	if len(f.list) == MaxProblems {
+		f.over = true
+		return
+	}
+	if f.seen == nil {
+		f.seen = map[[2]string]bool{}
+	}
+	f.seen[place] = true
+	f.list = append(f.list, d)
+}
+
+// result joins the bind problems with the error that ended the check. A
+// problem of another kind comes last. Any other failure is returned alone.
+func (f *problems) result(err error) error {
+	all := slices.Clone(f.list)
+	switch d, ok := err.(*Diagnostic); {
+	case len(all) == 0 || err != nil && !ok:
+		return err
+	case f.over:
+		all = append(all, issue("LIMIT_EXCEEDED", "", "/nodes", fmt.Sprintf("more than %d bind problems, the first %d are listed", MaxProblems, MaxProblems)))
+	case ok:
+		all = append(all, d)
+	}
+	if len(all) == 1 {
+		return all[0]
+	}
+	return Diagnostics(all)
+}
 func child(path, key string) string {
 	return path + "/" + strings.NewReplacer("~", "~0", "/", "~1").Replace(key)
 }

@@ -4,7 +4,7 @@ const modal = document.querySelector('dialog');
 const namespace = decodeURIComponent(location.pathname.split('/')[3]);
 const print = x => JSON.stringify(x, null, 2);
 $('scope').textContent = namespace;
-let draft, selected, manifests = [], overlay = [], preview;
+let draft, selected, manifests = [], overlay = [], preview, problems = [];
 let editorEpoch=0, sessionEpoch=0, panelEpoch=0, savedDraft, cleanLayout;
 const pendingKeys=new Map();
 async function api(path, body, key) {
@@ -38,7 +38,11 @@ async function api(path, body, key) {
   }
   const data = await res.json();
   if (session!==sessionEpoch) throw Error("Session changed");
-  if (!res.ok) throw Error(res.status+' '+(data.code || print(data.diagnostics)));
+  if (!res.ok) {
+    const failure=Error(res.status+' '+(data.code || print(data.diagnostics)));
+    if (Array.isArray(data.diagnostics)) failure.diagnostics=data.diagnostics;
+    throw failure;
+  }
   return data;
 }
 function action(fn) {
@@ -62,6 +66,73 @@ function resetPreview() {
   $('apply').disabled = true;
   $('report').textContent = '';
 }
+// The problems of the last preview stay marked while fixes are staged. The
+// next preview, another draft or a sign-out replaces them. Marking changes
+// the nodes and fields in place, so a value being typed and the focus stay.
+const problemsOf = id => problems.filter(d => d.node === id);
+const problemText = d => (Object.hasOwn(d,'staged') ? 'Staged '+JSON.stringify(d.staged)+': ' : '')+
+  d.message+(d.legal?.length ? ' (expected '+d.legal.join(', ')+')' : '');
+// The part of a pointer after /nodes/N. The candidate orders nodes by ID, so N is not a position in the draft.
+const problemPlace = d => String(d.pointer).replace(/^\/nodes\/\d+/, '');
+function problemField(d) {
+  const place = problemPlace(d);
+  return place.startsWith('/bind/') ? place.slice(6).replace(/~1/g,'/').replace(/~0/g,'~') : null;
+}
+function nodeTitle(n) {
+  const ports = Object.keys(n.edges), wrong = problemsOf(n.id).length;
+  return n.id+' · '+n.kind+'\n'+(n.uses||n.sourceType||n.outcome||'')+'\n'+
+    (wrong ? wrong+(wrong>1 ? ' problems' : ' problem')+' in preview' :
+     overlay.filter(v=>v.node===n.id).at(-1)?.state || ports.length+' out · '+ports.join(', '));
+}
+function markNode(b, n) {
+  b.textContent = b.title = nodeTitle(n);
+  b.classList.toggle('problem', problemsOf(n.id).length > 0);
+}
+function markFields() {
+  const fields = $('fields');
+  for (const el of fields.querySelectorAll('.problem')) el.remove();
+  for (const input of fields.querySelectorAll('[aria-invalid]')) {
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+  }
+  if (!selected || !draft || draft.evidence) return;
+  const inputs = new Map();
+  for (const label of fields.querySelectorAll('label[data-field]')) inputs.set(label.dataset.field, label);
+  // A problem with no field here: the whole bind, an input that is not bound, an edge.
+  const rest = document.createElement('ul');
+  rest.className = 'problem';
+  problemsOf(selected.id).forEach((d, i) => {
+    const label = inputs.get(problemField(d));
+    const text = document.createElement(label ? 'small' : 'li');
+    if (!label) {
+      text.textContent = (problemPlace(d).slice(1) || 'node')+': '+problemText(d);
+      rest.append(text);
+      return;
+    }
+    const input = label.querySelector('input');
+    text.className = 'problem';
+    text.id = 'problem-'+i;
+    text.textContent = problemText(d);
+    input.setAttribute('aria-invalid','true');
+    input.setAttribute('aria-describedby',((input.getAttribute('aria-describedby') || '')+' '+text.id).trim());
+    label.append(text);
+  });
+  if (rest.childElementCount) fields.prepend(rest);
+}
+function showProblems(list, ops) {
+  // The inspector shows the draft. Name the staged value a problem is about.
+  const staged = Array.isArray(ops) ? ops : [];
+  problems = list.map(d => {
+    const op = staged.findLast(o => o?.op==='setBinding' && o.id===d.node && o.field===problemField(d));
+    return op ? {...d, staged:op.value} : d;
+  });
+  if (!draft) return;
+  for (const b of document.querySelectorAll('.node')) {
+    const n = draft.graph.nodes.find(n => n.id === b.dataset.id);
+    if (n) markNode(b, n);
+  }
+  markFields();
+}
 function stage(op) {
   const ops = JSON.parse($('ops').value);
   ops.push(op);
@@ -78,6 +149,7 @@ function choose(node) {
   for (const [field,value] of Object.entries(node.bind || {})) {
     const label = document.createElement('label'), input = document.createElement('input');
     label.textContent = field+' · '+(spec?.inputs.properties[field]?.type || 'JSON');
+    label.dataset.field = field;
     input.value = print(value);
     label.append(input);
     $('fields').append(label,button('Stage binding',()=>stage({op:'setBinding',id:node.id,field,value:JSON.parse(input.value)})));
@@ -88,6 +160,7 @@ function choose(node) {
     for (const n of draft.graph.nodes) select.add(new Option(n.id,n.id,false,n.id===target));
     $('fields').append(select,button('Redirect '+outcome,()=>stage({op:'redirectEdge',source:node.id,outcome,oldTarget:target,target:select.value})));
   }
+  markFields();
 }
 function draw() {
   const canvas = $('canvas'), pos = draft.layout.positions ||= {};
@@ -115,12 +188,8 @@ function draw() {
   }
   for (const n of nodes) {
     const [x,y]=pos[n.id];
-    const visits=overlay.filter(v=>v.node===n.id);
-    const ports=Object.keys(n.edges);
-    const title=n.id+' · '+n.kind+'\n'+(n.uses||n.sourceType||n.outcome||'')+'\n'+
-      (visits.at(-1)?.state || ports.length+' out · '+ports.join(', '));
-    const b=button(title,()=>choose(n));
-    b.dataset.id=n.id; b.className='node'; b.title=title;
+    const b=button('',()=>choose(n));
+    b.dataset.id=n.id; b.className='node'; markNode(b,n);
     b.style.left=x+dx+'px'; b.style.top=y+dy+'px';
     b.onkeydown=e=>{
       const move={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key];
@@ -146,7 +215,7 @@ function load(d) {
   savedDraft=structuredClone(d);
   $('versions').disabled=!!d.evidence;
   clearInspection();
-  draft=d; overlay=[]; selected=null; resetPreview();
+  draft=d; overlay=[]; selected=null; problems=[]; resetPreview();
   $('draft').value=d.id; $('ops').value='[]'; $('zoom').value=d.layout.zoom||1;
   $('title').textContent=(d.graph.name||'Import')+' · v'+d.revision+' · Disabled';
   $('status').textContent='Draft loaded';
@@ -170,7 +239,7 @@ $('run').oninput = clearInspection;
 function signOut(keepInput=false) {
   if (keepInput!==true) $('csrf').value='';
   sessionEpoch++; editorEpoch++; panelEpoch++;
-  draft=savedDraft=selected=undefined; overlay=[]; manifests=[];
+  draft=savedDraft=selected=undefined; overlay=[]; manifests=[]; problems=[];
   clearPack(); resetPreview(); pendingKeys.clear();
   if (modal.open) modal.close();
   for (const id of ['canvas','palette','packages','fields']) $(id).replaceChildren();
@@ -274,8 +343,15 @@ function patch() {
 $('preview').onclick=action(async()=>{
   resetPreview();
   const current=draft, body=patch(), key=print(body);
-  const result=await api('drafts/'+draft.id+'/patch',{...body,preview:true});
+  let result;
+  try { result=await api('drafts/'+draft.id+'/patch',{...body,preview:true}); }
+  catch (e) {
+    // Mark every problem on its node and field. The report still lists them all.
+    if(current===draft && key===print(patch())) showProblems(e.diagnostics || [], body.operations);
+    throw e;
+  }
   if(current!==draft || key!==print(patch())) return;
+  showProblems([]);
   preview=key; $('apply').disabled=false;
   $('report').textContent=print({diff:result.diff,graph:result.graph});
 });

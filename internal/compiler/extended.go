@@ -204,11 +204,12 @@ func (p *Plan) extension(n Node, profile Profile) ([]string, error) {
 		}
 	}
 	if len(n.Bind) != len(inputs) {
-		return nil, n.invalid("/bind", "expected declared inputs", inputs...)
+		p.found.add(n.invalid("/bind", "expected declared inputs", inputs...))
+		return attrs, nil
 	}
 	for _, k := range inputs {
 		if n.Bind[k] == nil {
-			return nil, n.invalid("/bind/"+k, "missing input")
+			p.found.add(n.invalid("/bind/"+k, "missing input"))
 		}
 	}
 	return attrs, nil
@@ -288,30 +289,22 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			}
 		}
 		if n.Control && (n.Kind == "call" || n.Kind == "map") {
-			if err := p.bindChild(n); err != nil {
-				return err
-			}
+			p.found.add(p.bindChild(n))
 			continue
 		}
 		if n.Typed && n.Kind == "end" && n.Outcome == "COMPLETED" {
 			p.captureExports(n)
 		}
 		if n.Control && (control.IsStep(n.Kind) || n.Kind == "join") {
-			if err := p.checkControl(n); err != nil {
-				return err
-			}
+			p.found.add(p.checkControl(n))
 			continue
 		}
 		if p.data != nil {
-			if err := p.bindData(n, avail[id]); err != nil {
-				return err
-			}
+			p.bindData(n, avail[id])
 			continue
 		}
 		if n.Kind == "task" {
-			if err := p.bind(cat, n, avail[id]); err != nil {
-				return err
-			}
+			p.bind(cat, n, avail[id])
 			continue
 		}
 		for _, key := range slices.Sorted(maps.Keys(n.Bind)) {
@@ -320,7 +313,7 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			s, _ := value.(string)
 			if !strings.HasPrefix(s, "$") || strings.HasPrefix(s, "$$") {
 				if n.Kind != "end" && !matches(expected, value) {
-					return n.invalid("/bind/"+key, "invalid literal")
+					p.found.add(n.invalid("/bind/"+key, "invalid literal"))
 				}
 				continue
 			}
@@ -339,7 +332,8 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 					typ = "array"
 				}
 				if typ == "" {
-					return n.invalid("/bind/"+key, "unavailable binding")
+					p.found.add(n.invalid("/bind/"+key, "unavailable binding"))
+					continue
 				}
 				p.required[keyName] = typ
 			case (len(parts) == 3 || len(parts) == 4) && parts[0] == "$nodes" && parts[2] == "output" && avail[id][parts[1]]:
@@ -352,14 +346,17 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 					}
 					typ = outputs[parts[3]]
 					if typ == "" {
-						return n.invalid("/bind/"+key, "unknown output")
+						p.found.add(n.invalid("/bind/"+key, "unknown output"))
+						continue
 					}
 				}
 			default:
-				return n.invalid("/bind/"+key, "unavailable binding")
+				p.found.add(n.invalid("/bind/"+key, "unavailable binding"))
+				continue
 			}
 			if n.Kind != "end" && typ != expected {
-				return n.invalid("/bind/"+key, "incompatible port types")
+				p.found.add(n.invalid("/bind/"+key, "incompatible port types"))
+				continue
 			}
 			n.Reads = append(n.Reads, s)
 		}
