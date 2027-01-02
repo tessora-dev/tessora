@@ -3,6 +3,7 @@ package transport
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -30,6 +31,10 @@ func TestDeployedOperator(t *testing.T) {
 		t.Fatal(got)
 	}
 	l.call("john", recovery, obj{"action": "tree"}, 200)
+	// The close by one operator is offered here and refused by the store:
+	// this composition has the review by two people.
+	l.recover("ops", failed.Run, rand.Text(), l.closing(failed.Run), 403)
+	l.closed(0)
 	approve := l.propose(key, failed.Run)
 	l.call("ops", reviews, approve, 403)
 	if got := l.call("john", reviews, approve, 200); got["status"] != "FAILED" {

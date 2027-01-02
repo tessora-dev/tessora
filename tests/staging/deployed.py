@@ -19,6 +19,17 @@ failures for one asset, sleeps past a minute for another, and works on
 four tasks side by side. The cell's configuration gives the pool a task
 time of three minutes.
 
+Phase 3a (ADR 008) is done when the core runs without the process
+management module. The cell therefore starts as the core alone: the
+control plane is the build of cmd/control with the tag "core", which
+links no module, and the scope does not require two people. There an
+outside system answers a wait and the run completes, a flow with a human
+node is refused, and one operator closes an incident as failed. Then the
+operator adds process management, as an operator would who started with
+the core: the scope is made to require two people, which the core alone
+refuses to serve, and the control plane becomes the default build with a
+reconciliation key. The phases above run on that.
+
 Run from the repository root, on Linux, with Docker and Go:
 
     sh tests/ci_suite.sh deployed
@@ -53,6 +64,14 @@ REDIRECT = "https://api.tessora.svc:8444/auth/callback"
 # Not the values of the checked-in cell.yaml, and not a default anywhere.
 TENANT, NAMESPACE = "northwind", "pilot"
 WORKER = "worker-inspection"
+CONTROL = "tessora-staging-control:drill"
+# The same command built with the tag "core": the control plane without
+# the process management module.
+CORE = "tessora-staging-core:drill"
+ROLES = ["api", "scheduler", "dispatcher"]
+# The outside system that answers a wait, as the cell's TESSORA_REPLY_ROLES
+# names it. Its certificate has the role reply-ticket.
+OUTSIDE = "ticket"
 RUNTIME = "tessora-staging-runtime:drill"
 # The whole worker of the phase 2 gate. The tag is fixed so that a run is
 # repeatable; the image has a shell, curl, sed and nothing of Tessora.
@@ -112,6 +131,13 @@ def images(tmp):
         env=dict(os.environ, CGO_ENABLED="0", GOOS="linux"),
         timeout=900,
     )
+    if host == "host":
+        sp.run(
+            ["go", "build", "-tags", "core", "-trimpath", "-ldflags=-s -w", "-o", str(out / "core"), "./cmd/control"],
+            check=True,
+            env=dict(os.environ, CGO_ENABLED="0", GOOS="linux"),
+            timeout=900,
+        )
 
     def assemble(tag, lines, files):
         ctx = Path(tempfile.mkdtemp(dir=tmp))
@@ -133,19 +159,21 @@ def images(tmp):
         migrations = Path(tempfile.mkdtemp(dir=tmp))
         for f in ROOT.glob("migrations/0[1-9]?_*.sql"):
             sp.run(["cp", str(f), str(migrations)], check=True)
-        assemble(
-            "tessora-staging-control:drill",
-            "COPY roots.crt /etc/ssl/certs/ca-certificates.crt\n"
-            "COPY control /control\nCOPY demo /demo\nCOPY fork.yaml /fork.yaml\n"
-            'COPY migrations /migrations/\nENTRYPOINT ["/control"]\n',
-            {
-                "roots.crt": "/etc/ssl/certs/ca-certificates.crt",
-                "control": out / "control",
-                "demo": out / "demo",
-                "fork.yaml": ROOT / "examples/fork.yaml",
-                "migrations": migrations,
-            },
-        )
+        # The two builds differ in the one binary, at the same path.
+        for tag, binary in [(CONTROL, "control"), (CORE, "core")]:
+            assemble(
+                tag,
+                "COPY roots.crt /etc/ssl/certs/ca-certificates.crt\n"
+                "COPY control /control\nCOPY demo /demo\nCOPY fork.yaml /fork.yaml\n"
+                'COPY migrations /migrations/\nENTRYPOINT ["/control"]\n',
+                {
+                    "roots.crt": "/etc/ssl/certs/ca-certificates.crt",
+                    "control": out / binary,
+                    "demo": out / "demo",
+                    "fork.yaml": ROOT / "examples/fork.yaml",
+                    "migrations": migrations,
+                },
+            )
         assemble(
             "tessora-staging-worker:drill",
             'COPY worker /worker-bin\nENTRYPOINT ["/worker-bin"]\n',
@@ -153,7 +181,7 @@ def images(tmp):
         )
         assemble(RUNTIME, 'COPY runtime /runtime\nENTRYPOINT ["/runtime"]\n', {"runtime": out / "runtime"})
     else:
-        for target in ["control", "worker", "runtime"]:
+        for target in ["control", "core", "worker", "runtime"]:
             sp.run(
                 ["docker", "build", "-q", "--target", target, "-t",
                  "tessora-staging-%s:drill" % target, str(ROOT)],
@@ -164,7 +192,7 @@ def images(tmp):
         sp.run(["docker", "pull", "-q", image], check=True, timeout=600)
     cluster(
         "import", d.PG, d.NATS, CURL, FIXTURE,
-        "tessora-staging-control:drill", "tessora-staging-worker:drill", RUNTIME,
+        CONTROL, CORE, "tessora-staging-worker:drill", RUNTIME,
     )
     return out / "fixture", d.run("docker", "image", "inspect", "--format", "{{.Id}}", FIXTURE)
 
@@ -248,7 +276,10 @@ def workload(docs, release, files):
         "TESSORA_OIDC_SECRET_FILE": "/oidc/client-secret",
         "TESSORA_OIDC_CA_FILE": "/oidc/ca.crt",
         "TESSORA_WORKFLOW_RECOVERY": "1",
-        "TESSORA_RECONCILIATION_KEY": release["reconciliation"],
+        # The cell starts as the core alone, which has no review by two
+        # people and refuses a reconciliation key. The operator adds the
+        # key with the process management module, in exercise below.
+        "TESSORA_REPLY_ROLES": OUTSIDE,
     }
     d.k(d.T, "create", "configmap", "pack",
         "--from-file=pack.json=" + files + "/pack.json",
@@ -351,7 +382,27 @@ def workload(docs, release, files):
         return job(name, fixture(name, {}, ["runtimes", action, pool], volumes),
                    {"app": "review", "operator-gateway": "allowed"})
 
-    return objects, worker, flow, review, runtimes
+    def wait(name, asset):
+        return job(name, fixture(name, {}, ["wait", asset], [identity("canary"), pack]),
+                   {"app": "canary", "api-client": "allowed"})
+
+    def human(name):
+        return job(name, fixture(name, {}, ["human"], [identity("canary"), pack]),
+                   {"app": "canary", "api-client": "allowed"})
+
+    def reply(name, run, visit):
+        # The outside system. It has its own certificate and no Pack, no
+        # member session and no other identity of the cell.
+        return job(name, fixture(name, {}, ["reply", run, visit], [identity("reply-" + OUTSIDE)]),
+                   {"app": "outside", "api-client": "allowed"})
+
+    def close(name, run, mode):
+        # One operator at the same gateway as the review.
+        volumes = [{"name": "authority", "configMap": {"name": "authority"}}]
+        return job(name, fixture(name, {}, ["close", run, mode], volumes),
+                   {"app": "review", "operator-gateway": "allowed"})
+
+    return objects, worker, flow, review, runtimes, (wait, human, reply, close)
 
 
 def sidecar(worker, pool):
@@ -507,8 +558,15 @@ def exercise(tmp):
         d.run(*d.K, "create", "namespace", name)
     docs = d.render()
     fit(docs)
+    # Phase 3a. The cell starts as the core alone: every pod of the control
+    # plane, the migration included, runs the build without a module.
+    for doc in docs:
+        if doc["kind"] in ["Deployment", "Job"]:
+            for container in doc["spec"]["template"]["spec"]["containers"]:
+                if container["image"] == CONTROL:
+                    container["image"] = CORE
     accounts = [x["metadata"]["name"] for x in docs if x["kind"] == "ServiceAccount"]
-    d.credentials(tmp, [*accounts, WORKER, "issuer"], pools={WORKER: "worker-" + pool})
+    d.credentials(tmp, [*accounts, WORKER, "issuer", "reply-" + OUTSIDE], pools={WORKER: "worker-" + pool})
     d.brokers(conf=nats_conf(tmp, pool))
     d.database(standbys=lambda remote: None)
     d.k(d.D, "rollout", "status", "sts/js", "--timeout=120s")
@@ -519,7 +577,7 @@ def exercise(tmp):
               tmp + "/bootstrap.crt", tmp + "/bootstrap.key", TENANT, "echo", "length", "%s:%d" % (pool, SLOTS))
     print("streams ready", flush=True)
 
-    objects, worker, flow, review, runtimes = workload(docs, release, tmp)
+    objects, worker, flow, review, runtimes, (wait, human, reply, close) = workload(docs, release, tmp)
     deployments = [x for x in docs if x["kind"] == "Deployment"] + [worker]
     for doc in docs + objects:
         suspended = doc["kind"] == "Job" and doc["spec"].get("suspend")
@@ -527,7 +585,8 @@ def exercise(tmp):
             d.create(d.T, doc)
     d.k(d.T, "wait", "--for=condition=complete", "job/migrate-r03", "--timeout=120s")
     # The database operator: runtime scope, the developer's registration,
-    # the approved build, the reconciliation authority and two memberships.
+    # the approved build and two memberships. The scope does not require
+    # two people yet.
     publisher = Path("deploy/pack-publisher.sql").read_text()
     query(
         Path("deploy/tenant-isolation.sql").read_text()
@@ -538,8 +597,6 @@ def exercise(tmp):
             ("digest", "permit"), ("source", "source"), ("release", "release")])
         + "\\set reference PACK-1\n\\set action enroll\n" + publisher
         + "\\set action approve\n" + publisher
-        + "INSERT INTO wf.incident_policy(tenant,ns,public_key) VALUES('%s','%s','%s');\n"
-        % (TENANT, NAMESPACE, release["reconciliation"])
         + "".join(
             "INSERT INTO wf.member(tenant,ns,actor,issuer,subject,role,unit) "
             "VALUES('%s','%s','%s','%s','%s','workflow-operator','operations');\n"
@@ -552,7 +609,83 @@ def exercise(tmp):
         d.create(d.T, doc)
     for doc in deployments:
         d.k(d.T, "rollout", "status", "deployment/" + doc["metadata"]["name"], "--timeout=240s")
-    print("deployed composition ready", flush=True)
+    started = lambda role: d.k(d.T, "logs", "deployment/" + role, "-c", "main", "--tail=200")
+    for role in ROLES:
+        assert '"composition":"core"' in started(role), (role, started(role))
+    print("deployed composition ready: the core alone", flush=True)
+
+    scope = "tenant='%s' AND ns='%s'" % (TENANT, NAMESPACE)
+    in_run = scope + " AND run_id='%s'"
+    # A flow with a human node is refused when it is published. That is the
+    # cell's compiler and not the missing module: a signed Pack declares no
+    # assignment, so the flow is refused the same way after the module is
+    # added, below. That the core alone has no handler for such a node is
+    # shown where a Pack written in Go supplies the assignment, in
+    # tests/layers/core.
+    d.create(d.T, human("human-core"))
+    assert finish("human-core") == ["refused", "human", "INVALID_SCHEMA"]
+    # An outside system answers a wait, and the run completes. No case, no
+    # member and no human task is involved.
+    d.create(d.T, wait("wait-core", "valve-3"))
+    word, asked, visit = finish("wait-core")
+    assert word == "waiting", word
+    assert query("SELECT state FROM wf.runs WHERE %s AND id='%s'" % (scope, asked)) == "WAITING"
+    d.create(d.T, reply("reply-core", asked, visit))
+    assert finish("reply-core") == ["replied", asked, "COMPLETED"]
+    # A task fails on purpose, and one operator closes the incident as failed.
+    d.create(d.T, flow("flow-breaks", "unreadable"))
+    _, broken, state, claimed, code = finish("flow-breaks")
+    assert state == "INCIDENT" and claimed == "worker-" + pool, (state, claimed, code)
+    d.create(d.T, close("close-alone", broken, "alone"))
+    assert finish("close-alone") == ["closed", broken, "FAILED"]
+    for stmt, want in [
+        ("SELECT state FROM wf.runs WHERE %s AND id='%s'" % (scope, asked), "COMPLETED"),
+        ("SELECT actor||' '||role||' '||outcome FROM wf.wait_reply WHERE " + in_run % asked,
+         "reply-%s %s approved" % (OUTSIDE, OUTSIDE)),
+        ("SELECT string_agg(event_type||':'||actor,',' ORDER BY sequence) FROM wf.history WHERE %s "
+         "AND event_type IN ('WAIT_OPENED','WAIT_REPLIED')" % in_run % asked,
+         "WAIT_OPENED:canary,WAIT_REPLIED:reply-" + OUTSIDE),
+        ("SELECT payload->'output'->>'ticket' FROM wf.history WHERE %s AND event_type='RUN_COMPLETED'"
+         % in_run % asked, "T-1"),
+        ("SELECT state FROM wf.runs WHERE %s AND id='%s'" % (scope, broken), "FAILED"),
+        # The event of the close names the one operator and the reason,
+        # and no proposal came before it.
+        ("SELECT string_agg(event_type||':'||actor||':'||coalesce(payload->>'actor','')||':'||"
+         "coalesce(payload->>'reason','')||':'||coalesce(payload->>'reference',''),',' ORDER BY sequence) "
+         "FROM wf.history WHERE %s AND event_type IN ('INCIDENT_REVIEW_PROPOSED','INCIDENT_CLOSED_FAILED')"
+         % in_run % broken, "INCIDENT_CLOSED_FAILED:ops:ops:unrecoverable:OPS-7"),
+        # Nothing of the process management module was written.
+        ("SELECT (SELECT count(*) FROM wf.human_task WHERE %s)+(SELECT count(*) FROM wf.case_record WHERE %s)"
+         "+(SELECT count(*) FROM wf.incident_policy WHERE %s)+(SELECT count(*) FROM wf.reconciliation_record WHERE %s)"
+         % (scope, scope, scope, scope), "0"),
+        ("SELECT count(*) FROM wf.outbox WHERE published_at IS NULL", "0"),
+    ]:
+        got = query(stmt)
+        assert got == want, (stmt, got, want)
+    print("PASS: on the core alone an outside system answered the wait of", asked,
+          "and one operator closed the incident of", broken, flush=True)
+
+    # The operator adds process management. First the database operator
+    # makes the scope require two people. The core alone does not serve
+    # such a scope: every replica of its control plane stops being ready.
+    query("INSERT INTO wf.incident_policy(tenant,ns,public_key) VALUES('%s','%s','%s')"
+          % (TENANT, NAMESPACE, release["reconciliation"]))
+    ready = lambda role: d.k(d.T, "get", "deployment/" + role, "-ojsonpath={.status.readyReplicas}")
+    d.wait("the core alone left the scope that requires two people",
+           lambda: all(ready(role) in ("", "0") for role in ROLES), 120)
+    # Then the cell's configuration gets the reconciliation key, and the
+    # control plane becomes the default build, which has the review.
+    d.k(d.T, "patch", "configmap/cell", "--type=merge", "-p",
+        json.dumps({"data": {"TESSORA_RECONCILIATION_KEY": release["reconciliation"]}}))
+    for role in ROLES:
+        d.k(d.T, "set", "image", "deployment/" + role, "main=" + CONTROL)
+    for role in ROLES:
+        d.k(d.T, "rollout", "status", "deployment/" + role, "--timeout=240s")
+        assert '"composition":"bpm"' in started(role), (role, started(role))
+    print("deployed composition ready: with process management", flush=True)
+    # The same flow with a human node, refused the same way.
+    d.create(d.T, human("human-bpm"))
+    assert finish("human-bpm") == ["refused", "human", "INVALID_SCHEMA"]
 
     # A worker on the custom pool completes a run.
     d.create(d.T, flow("flow-completes", "pump-7"))
@@ -563,6 +696,10 @@ def exercise(tmp):
     d.create(d.T, flow("flow-fails", "unreadable"))
     _, failed, state, claimed, code = finish("flow-fails")
     assert state == "INCIDENT" and claimed == "worker-" + pool, (state, claimed, code)
+    # Here one operator cannot close: the status offers no event to close
+    # and the command that closed an incident on the core alone is refused.
+    d.create(d.T, close("close-refused", failed, "refused"))
+    assert finish("close-refused") == ["refused", failed, "INCIDENT"]
     # The reconciliation authority records its evidence, then two operators
     # review and close the incident through the deployed control plane.
     reference, evidence = "OPS-1", hashlib.sha256(b"inspection of the unreadable tag").hexdigest()
@@ -573,7 +710,6 @@ def exercise(tmp):
     d.create(d.T, review(failed, reference, evidence))
     assert finish("review")[:3] == ["reviewed", failed, "FAILED"]
 
-    scope = "tenant='%s' AND ns='%s'" % (TENANT, NAMESPACE)
     for stmt, want in [
         ("SELECT state FROM wf.runs WHERE %s AND id='%s'" % (scope, done), "COMPLETED"),
         ("SELECT state FROM wf.runs WHERE %s AND id='%s'" % (scope, failed), "FAILED"),

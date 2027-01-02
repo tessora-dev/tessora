@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/sdk/go/pack"
 )
@@ -137,11 +136,12 @@ func TestDeploymentConfiguration(t *testing.T) {
 	if err != nil || !d.recovery || d.oidc.Issuer != "https://issuer.example" || d.reconciliation != "" {
 		t.Fatal(err)
 	}
-	if rules := bpm.Install(d.store(store.Store{})).IncidentRules(); !rules.Operator("workflow-operator") || rules.Own() || rules.Alone(store.IncidentClose) || !rules.Alone(store.IncidentWaive) {
+	// One operator closes an incident only in the build without the review.
+	if rules := compose(d.store(store.Store{})).IncidentRules(); !rules.Operator("workflow-operator") || rules.Own() || rules.Alone(store.IncidentClose) == reviews || !rules.Alone(store.IncidentWaive) {
 		t.Fatal("the default incident policy changed")
 	}
 	env["TESSORA_RECOVER_OWN_RUN"] = "1"
-	if d, err = load(env); err != nil || !bpm.Install(d.store(store.Store{})).IncidentRules().Own() {
+	if d, err = load(env); err != nil || !compose(d.store(store.Store{})).IncidentRules().Own() {
 		t.Fatal("recovering one's own run", err)
 	}
 	delete(env, "TESSORA_RECOVER_OWN_RUN")
@@ -170,8 +170,16 @@ func TestDeploymentConfiguration(t *testing.T) {
 	}
 	env["TESSORA_RECONCILIATION_KEY"] = env["TESSORA_PACK_PUBLISHER"]
 	d, err = load(env)
+	if !reviews {
+		// The core alone has no review for the key to turn on.
+		if err == nil {
+			t.Fatal("a build without the review accepted a reconciliation key")
+		}
+		delete(env, "TESSORA_RECONCILIATION_KEY")
+		d, err = load(env)
+	}
 	configured := d.store(store.Store{})
-	if err != nil || configured.ReconciliationKey == "" || !configured.WorkflowRecovery || configured.PackCatalog == nil || configured.Pack != d.pack {
+	if err != nil || (configured.ReconciliationKey == "") == reviews || !configured.WorkflowRecovery || configured.PackCatalog == nil || configured.Pack != d.pack {
 		t.Fatal(err)
 	}
 	// The files that only the api role mounts.

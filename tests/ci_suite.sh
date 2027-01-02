@@ -54,6 +54,8 @@ case "${1:?suite name}" in
   deployed)
     # deploy/kubernetes as an operator would configure it, on one real cluster.
     go test -v -count=1 ./cmd/control ./internal/workload ./internal/domainpack
+    # The build of the core alone, which the cell below starts on.
+    go test -v -count=1 -tags core ./cmd/control
     python3 -B tests/staging/deployed.py ;;
   *) echo "unknown suite $1" >&2; exit 2 ;;
 esac

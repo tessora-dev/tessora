@@ -39,6 +39,8 @@ jobs:
       - run: python -B -m unittest discover -s tests/recovery046 -v
       - run: python -B -m unittest discover -s tests/developer047 -v
       - run: go vet ./...
+      # The build of the core alone has files that the line above does not compile.
+      - run: go vet -tags core ./cmd/control
       - run: go run ./cmd/tessora validate examples/fork.yaml
       # Last, because a source change waits here for review of its pin.
       - run: python tests/parity.py --known

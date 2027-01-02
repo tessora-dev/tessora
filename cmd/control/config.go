@@ -109,7 +109,9 @@ func configure(getenv func(string) string, now time.Time) (deployment, error) {
 		return deployment{}, errConfiguration
 	}
 	if key := getenv("TESSORA_RECONCILIATION_KEY"); key != "" {
-		if !d.recovery || !store.ValidReconciliationKey(key) {
+		// The review by two people is the process management module's. A
+		// build without it would hold the key and review nothing.
+		if !reviews || !d.recovery || !store.ValidReconciliationKey(key) {
 			return deployment{}, errConfiguration
 		}
 		d.reconciliation = key

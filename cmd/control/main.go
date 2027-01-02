@@ -1,6 +1,11 @@
 // Command control runs one mutually authenticated role of a deployed cell.
 // Tenant, namespace, Domain Pack and operator features are deployment
 // configuration. The cell has no financial adapter or development issuer.
+//
+// The command has two builds (ADR 008). The default links the process
+// management module. With -tags core it is the orchestration core alone.
+// compose.go and compose_core.go hold the difference, and nothing else in
+// this package may depend on the build.
 package main
 
 import (
@@ -24,7 +29,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/nats-io/nats.go/jetstream"
 
-	"example.com/tessora/internal/bpm"
 	"example.com/tessora/internal/store"
 	"example.com/tessora/internal/telemetry"
 	"example.com/tessora/internal/transport"
@@ -87,7 +91,7 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 	if role == "migration" {
 		return migrate(ctx, pool, "/migrations")
 	}
-	db := bpm.Install(d.store(store.Store{Pool: pool, ID: rand.Text}))
+	db := compose(d.store(store.Store{Pool: pool, ID: rand.Text}))
 	service := store.Principal{Tenant: d.cell.Tenant, Namespace: d.cell.Namespace, Actor: role}
 	if err = db.CheckBinding(ctx, service, role); err != nil {
 		return err
@@ -172,7 +176,7 @@ func run(parent context.Context, role string, cfg *tls.Config, d deployment) err
 		case <-time.After(2 * time.Second):
 		}
 	}
-	slog.Info("control role started")
+	slog.Info("control role started", "composition", composition)
 	switch role {
 	case "api":
 		// The worker Runtime protocol of ADR 005, served over NATS. A

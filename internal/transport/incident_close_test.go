@@ -72,6 +72,22 @@ func (l *lab) closed(want int) {
 	l.count("runs WHERE ns=$1 AND state='FAILED'", want)
 }
 
+// The operators' surface of a deployed cell offers the close, and on the
+// core alone one operator closes there. This is the handler that cmd/control
+// mounts. The other tests of this file use the lab's.
+func TestDeployedClose(t *testing.T) {
+	l := closeLab(t)
+	l.api = OperatorHandler(l.db, l.scope, nil, nil)
+	_, f := l.failedRun("failure")
+	body := l.closing(f.Run)
+	l.recover("peter", f.Run, rand.Text(), body, 403)
+	if got := l.recover("ops", f.Run, rand.Text(), body, 200); got["status"] != "FAILED" || got["remaining"] != float64(0) {
+		t.Fatal(got)
+	}
+	l.closed(1)
+	l.count("history WHERE ns=$1 AND event_type='INCIDENT_CLOSED_FAILED' AND actor='ops' AND payload->>'reason'='unrecoverable'", 1)
+}
+
 // With the core alone, one operator closes an incident as failed. The
 // command names the revision it was decided on and is idempotent, and the
 // event records who closed and why.
