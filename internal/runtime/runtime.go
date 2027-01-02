@@ -153,6 +153,10 @@ type hold struct {
 	final    bool // a renewal was refused: the lease ends at expires
 	sending  bool
 	done     time.Time
+	// given: the worker gave the task up. The Controller knows nothing of
+	// that and counts the task against the session's slots until the lease
+	// ends, so the Runtime does too.
+	given bool
 }
 
 // unacked is a dispatch whose acknowledgement the broker did not confirm.
@@ -347,6 +351,13 @@ func (r *Runtime) step(ctx context.Context) bool {
 				go r.send(ctx, h)
 			}
 		default:
+			if h.given && !now.Before(h.expires) {
+				// The lease of a task that the worker gave up is over. Its
+				// slot is free, and a caller of Next that waits for one
+				// hears of it.
+				h.given = false
+				r.notify()
+			}
 			if now.Sub(h.done) > 5*time.Minute {
 				delete(r.holds, id)
 			}
@@ -608,8 +619,10 @@ func (r *Runtime) register(ctx context.Context) {
 	}
 	// Claims of the older session are repeated under another request ID.
 	clear(r.asked)
-	// A new session cannot renew what an older one claimed.
+	// A new session cannot renew what an older one claimed. The Controller
+	// counts nothing of the older session against this one.
 	for _, h := range r.holds {
+		h.given = false
 		if h.state == running {
 			r.lose(h, "lease_lost")
 		}
@@ -709,10 +722,15 @@ func (r *Runtime) slots() int {
 	return r.o.Slots
 }
 
+// busy is how many of the session's slots are taken, counted as the
+// Controller counts them: a task in hand, a result that the broker has not
+// taken yet, and a task that the worker gave up, until its lease ends. A
+// claim beyond the slots would be refused as full, and a refusal that lasts
+// spends a delivery of the dispatch.
 func (r *Runtime) busy() int {
-	n := 0
+	n, now := 0, r.o.Now()
 	for _, h := range r.holds {
-		if h.state == running || h.state == stored {
+		if h.state == running || h.state == stored || h.given && now.Before(h.expires) {
 			n++
 		}
 	}
@@ -1137,10 +1155,13 @@ func (r *Runtime) Input(ctx context.Context, id, port string) ([]byte, error) {
 
 // Abandon gives up a running task without a result. The Runtime stops
 // renewing it, and the Controller dispatches it again when the lease ends.
+// Until then the task keeps its slot, here as at the Controller: the worker
+// has no lease to show for it and is handed no task in its place.
 func (r *Runtime) Abandon(id string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if h := r.holds[id]; h != nil && h.state == running {
+		h.given = true
 		r.lose(h, "abandoned")
 	}
 }

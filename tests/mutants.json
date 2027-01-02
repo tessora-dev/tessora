@@ -1905,5 +1905,19 @@
     "new": "if child || service {"
    }
   ]
+ },
+ {
+  "id": "abandoned-task-slot",
+  "breaks": "A task that the worker gave up keeps its slot in the Runtime until its lease ends",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestEmbeddedHost",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\th.given = true\n",
+    "new": ""
+   }
+  ]
  }
 ]

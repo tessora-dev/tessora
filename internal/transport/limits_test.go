@@ -162,3 +162,61 @@ func TestGrantAfterLease(t *testing.T) {
 		t.Fatal("the Runtime holds a task whose lease was over: ", rt.Metadata().Tasks)
 	}
 }
+
+// Work item 41. A worker gives up a task at the end of the task's time, and
+// the Controller counts the task against the session's slots until its
+// lease ends. The Runtime counts it as long, so that it claims no dispatch
+// which the Controller would refuse as full: a refusal that lasts spends one
+// of the ten deliveries of the dispatch, and a dispatch with none left is
+// not handed out again.
+func TestAbandonedTaskKeepsItsSlot(t *testing.T) {
+	l := newRuntimeLab(t)
+	const lease = 14
+	l.b.DB.PoolLimits = map[string]store.PoolLimits{"echo": {LeaseSeconds: lease, TaskSeconds: 2}}
+	_, err := l.b.Setup(l.ctx)
+	check(t, err)
+	l.service()
+	l.results()
+	l.start()
+	echo := l.runtime("echo", "pod-a", l.url, func(o *runtime.Options) { o.Slots = 1 })
+	l.active(echo)
+	first := l.take(echo)
+	began := time.Now()
+	echo.Abandon(first.ID)
+	l.start()
+	// The second task waits for the slot. Both are done once the lease of
+	// the first has ended and it was dispatched again.
+	seen := map[string]bool{}
+	for time.Since(began) < (lease+10)*time.Second && len(seen) < 2 {
+		// As the scheduler does: a task whose lease ended is dispatched
+		// again.
+		check(t, l.b.DB.Expire(l.ctx, l.b.Service))
+		for range 4 {
+			check(t, l.b.Relay(l.ctx, nil))
+		}
+		task, _ := echo.Next(l.ctx, time.Second)
+		if task == nil {
+			continue
+		}
+		if len(seen) == 0 && time.Since(began) < (lease-1)*time.Second {
+			t.Fatal("a task was granted while the abandoned one held the only slot, after ", time.Since(began))
+		}
+		seen[task.Context.TaskID] = true
+		if delivered, err := echo.Complete(l.ctx, task.ID, map[string]any{"text": "hello"}); err != nil || !delivered {
+			t.Fatal("complete: ", delivered, err)
+		}
+	}
+	if len(seen) != 2 || !seen[first.Context.TaskID] {
+		t.Fatalf("%d of 2 tasks were handed out within %s of a lease of %d seconds: %v", len(seen), time.Since(began).Round(time.Second), lease, seen)
+	}
+	// The pool had three dispatches: one for each task, and one more for
+	// the task that was given up. The broker handed each out once, so no
+	// delivery was spent on a claim that the Controller refused.
+	c, err := l.b.JS.Consumer(l.ctx, "WORK", "work-"+l.b.Service.Tenant+"-echo")
+	check(t, err)
+	info, err := c.Info(l.ctx)
+	check(t, err)
+	if info.Delivered.Consumer != 3 || info.NumRedelivered != 0 {
+		t.Fatalf("the broker made %d deliveries of 3 dispatches, %d of them again", info.Delivered.Consumer, info.NumRedelivered)
+	}
+}

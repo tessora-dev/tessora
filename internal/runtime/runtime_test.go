@@ -232,7 +232,9 @@ func TestLeaseEnds(t *testing.T) {
 }
 
 // An embedded host reads the lease of a task in hand, and may give a task up
-// without a result. Neither is served to a sidecar's worker.
+// without a result. Neither is served to a sidecar's worker. A task that was
+// given up keeps its slot until its lease ends, as it does at the
+// Controller (work item 41).
 func TestEmbeddedHost(t *testing.T) {
 	now := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
 	r := clock(&now)
@@ -255,8 +257,26 @@ func TestEmbeddedHost(t *testing.T) {
 	if _, err := r.Complete(context.Background(), "a", map[string]any{}); !errors.Is(err, ErrTaskLost) {
 		t.Fatal("a result for an abandoned task: ", err)
 	}
+	if r.busy() != 1 {
+		t.Fatal("an abandoned task holds no slot while its lease runs")
+	}
+	// A caller of Next that waits for the slot hears when the lease ends.
+	changed := r.changed
+	now = now.Add(time.Minute - time.Millisecond)
+	r.step(context.Background())
+	if r.busy() != 1 || changed != r.changed {
+		t.Fatal("the slot is free before the lease ends")
+	}
+	now = now.Add(time.Millisecond)
 	if r.busy() != 0 {
-		t.Fatal("an abandoned task holds a slot")
+		t.Fatal("an abandoned task holds a slot after its lease ended")
+	}
+	r.step(context.Background())
+	if r.busy() != 0 || changed == r.changed {
+		t.Fatal("nobody hears that the slot is free")
+	}
+	if cancelled, reason := r.Heartbeat("a"); !cancelled || reason != "abandoned" {
+		t.Fatal(cancelled, reason)
 	}
 }
 
