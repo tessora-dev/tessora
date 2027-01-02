@@ -319,9 +319,13 @@ func compileGraph(src []byte, cat *registry.Catalog, profile Profile, external b
 		p.nodes[n.ID] = n
 	}
 	if p.structured && !typed {
-		for _, n := range p.nodes {
+		// In a fixed order: two fields of different types on one run input
+		// are a problem, and which one is blamed must not vary.
+		for _, id := range slices.Sorted(maps.Keys(p.nodes)) {
+			n := p.nodes[id]
 			if n.Kind == "task" {
-				for k, v := range n.Bind {
+				for _, k := range slices.Sorted(maps.Keys(n.Bind)) {
+					v := n.Bind[k]
 					s, _ := v.(string)
 					if name, ok := strings.CutPrefix(s, "$input."); ok {
 						in := cat.Providers[n.Uses].Inputs.Properties[k]
@@ -478,11 +482,11 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) {
 			name := parts[1]
 			typ := target.Types.ToStrings()[0]
 			if name == "" || name == "caseId" || name == "revision" || (name == "text" && typ != "string") || name == "items" || (p.required[name] != "" && p.required[name] != typ) {
-				p.found.add(n.invalid("/bind/"+key, "incompatible run input"))
+				p.found.add(n.invalid(child("/bind", key), "incompatible run input"))
 				continue
 			}
 			if typ != "string" && typ != "boolean" {
-				p.found.add(n.invalid("/bind/"+key, "unsupported run input"))
+				p.found.add(n.invalid(child("/bind", key), "unsupported run input"))
 				continue
 			}
 			p.required[name] = typ
@@ -510,7 +514,7 @@ func (p *Plan) bind(cat *registry.Catalog, n Node, available map[string]bool) {
 			}
 			out := cat.Providers[producer.Uses].Outputs
 			if out == nil {
-				p.found.add(n.invalid("/bind/"+key, "expected typed task output"))
+				p.found.add(n.invalid(child("/bind", key), "expected typed task output"))
 				continue
 			}
 			if len(parts) == 3 {

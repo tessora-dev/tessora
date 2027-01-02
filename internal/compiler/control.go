@@ -218,6 +218,30 @@ func (p *Plan) source(n Node, s string) (pack.Shape, bool) {
 	return src, true
 }
 
+// controlEdges reports whether a control step has the edges of its kind. A
+// wrong edge set is not a bind problem: it ends the check. checkControl
+// reports both kinds at the step's bind.
+func controlEdges(n Node) bool {
+	switch n.Kind {
+	case "if":
+		return hasKeys(n.Edges, "then", "else")
+	case "set":
+		return hasKeys(n.Edges, "ok")
+	case "switch":
+		cases, ok := n.Bind["cases"].(map[string]any)
+		if !ok {
+			return true
+		}
+		for label := range cases {
+			if n.Edges[label] == "" {
+				return false
+			}
+		}
+		return n.Edges["default"] != "" && len(n.Edges) == len(cases)+1
+	}
+	return true
+}
+
 func (p *Plan) checkControl(n Node) error {
 	bad := func() error { return n.invalid("/bind", "invalid control expression, edge set or variable scope") }
 	lookup := func(s string) (pack.Shape, bool) {

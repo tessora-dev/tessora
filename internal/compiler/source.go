@@ -3,6 +3,7 @@ package compiler
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -64,23 +65,27 @@ func (l Diagnostics) Unwrap() []error {
 
 // Problems returns every problem of a failed compilation, in the order the
 // compiler checks them: all bind problems up to MaxProblems, then the
-// problem of another kind that stopped the check, if one did. It returns nil
-// for an error that is not the compiler's own.
+// problem of another kind that stopped the check, if one did, then a
+// LIMIT_EXCEEDED if bind problems were left out. It returns nil for an error
+// that holds no problem of the compiler.
 func Problems(err error) []*Diagnostic {
-	switch e := err.(type) {
-	case *Diagnostic:
-		return []*Diagnostic{e}
-	case Diagnostics:
-		return slices.Clone(e)
+	var all Diagnostics
+	if errors.As(err, &all) {
+		return slices.Clone(all)
+	}
+	var one *Diagnostic
+	if errors.As(err, &one) {
+		return []*Diagnostic{one}
 	}
 	return nil
 }
 
 // problems collects the bind problems of one compilation.
 type problems struct {
-	list []*Diagnostic
-	seen map[[2]string]bool
-	over bool
+	list  []*Diagnostic
+	seen  map[[2]string]bool
+	nodes map[string]bool
+	over  bool
 }
 
 // add records a bind problem, and the check goes on. One place is reported
@@ -95,34 +100,43 @@ func (f *problems) add(err error) {
 	if f.seen[place] {
 		return
 	}
+	if f.seen == nil {
+		f.seen, f.nodes = map[[2]string]bool{}, map[string]bool{}
+	}
+	f.nodes[d.Node] = true
 	if len(f.list) == MaxProblems {
 		f.over = true
 		return
-	}
-	if f.seen == nil {
-		f.seen = map[[2]string]bool{}
 	}
 	f.seen[place] = true
 	f.list = append(f.list, d)
 }
 
-// result joins the bind problems with the error that ended the check. A
-// problem of another kind comes last. Any other failure is returned alone.
+// at reports whether a bind problem of this node is recorded.
+func (f *problems) at(node string) bool { return f.nodes[node] }
+
+// result joins the bind problems with the error that ended the check: the
+// bind problems, then a problem of another kind, then the notice that the
+// list was cut. A failure that is not a problem of the source is returned
+// alone, unless bind problems were found before it: the check used to stop
+// at the first of those and never reached the failure.
 func (f *problems) result(err error) error {
-	all := slices.Clone(f.list)
-	switch d, ok := err.(*Diagnostic); {
-	case len(all) == 0 || err != nil && !ok:
+	if len(f.list) == 0 {
 		return err
-	case f.over:
-		all = append(all, issue("LIMIT_EXCEEDED", "", "/nodes", fmt.Sprintf("more than %d bind problems, the first %d are listed", MaxProblems, MaxProblems)))
-	case ok:
+	}
+	all := slices.Clone(f.list)
+	if d, ok := err.(*Diagnostic); ok {
 		all = append(all, d)
+	}
+	if f.over {
+		all = append(all, issue("LIMIT_EXCEEDED", "", "/nodes", fmt.Sprintf("more than %d bind problems, the first %d are listed", MaxProblems, MaxProblems)))
 	}
 	if len(all) == 1 {
 		return all[0]
 	}
 	return Diagnostics(all)
 }
+
 func child(path, key string) string {
 	return path + "/" + strings.NewReplacer("~", "~0", "/", "~1").Replace(key)
 }

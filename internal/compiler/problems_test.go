@@ -7,6 +7,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"example.com/tessora/internal/registry"
+	"example.com/tessora/sdk/go/pack"
 )
 
 // found compiles src and names each problem as "CODE node pointer".
@@ -21,6 +24,22 @@ func found(t *testing.T, src string, profile Profile) []string {
 		t.Fatalf("not a diagnostic: %v", err)
 	}
 	return out
+}
+
+// told names each problem as "pointer: message".
+func told(err error) []string {
+	var out []string
+	for _, d := range Problems(err) {
+		out = append(out, d.Pointer+": "+d.Message)
+	}
+	return out
+}
+
+func same(t *testing.T, got []string, want ...string) {
+	t.Helper()
+	if !slices.Equal(got, want) {
+		t.Fatalf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
 }
 
 func change(src string, pairs ...string) string {
@@ -198,4 +217,118 @@ func TestProblemLimit(t *testing.T) {
 	if slices.Index(got, "LIMIT_EXCEEDED  /nodes") != MaxProblems {
 		t.Fatal("the limit is named once, last")
 	}
+}
+
+// A failure that is no problem of the source (a number too large for the
+// node) used to be out of reach behind the first bind problem. It still is:
+// the bind problems come back, and the first is the one from before.
+func TestFailureAfterBindProblem(t *testing.T) {
+	src := change(station, "bind: {station: $input.sensor}", "bind: {}", "kind: human,", "kind: human, maxVisits: 1e30,")
+	_, err := CompileWithProfile([]byte(src), stationProfile)
+	same(t, told(err), "/nodes/0/bind: expected declared inputs", "/nodes/0/bind/station: missing input")
+	if _, err = CompileWithProfile([]byte(change(station, "kind: human,", "kind: human, maxVisits: 1e30,")), stationProfile); err == nil || Problems(err) != nil {
+		t.Fatal("alone it is not a problem of the source", err)
+	}
+	wrapped := fmt.Errorf("pack: %w", issue("INVALID_SCHEMA", "a", "/x", "m"))
+	if got := Problems(wrapped); len(got) != 1 || got[0].Pointer != "/x" {
+		t.Fatal("a wrapped problem is still one", got)
+	}
+	if got := Problems(fmt.Errorf("pack: %w", Diagnostics{issue("A", "", "/1", ""), issue("B", "", "/2", "")})); len(got) != 2 {
+		t.Fatal("a wrapped list keeps its entries", got)
+	}
+}
+
+// The problem that stops the check is reported even when the list is cut.
+func TestProblemLimitKeepsTheStop(t *testing.T) {
+	src := "apiVersion: wf/v1\nkind: Workflow\nnamespace: lab\nname: many\nversion: v1\nstart: done\nnodes:\n- id: done\n  kind: end\n  outcome: COMPLETED\n  edges: {}\n  bind:\n"
+	for i := range MaxProblems + 1 {
+		src += fmt.Sprintf("    f%03d: $bad\n", i)
+	}
+	got := found(t, src+"- {id: spare, kind: end, edges: {}, outcome: COMPLETED}\n", Profile{})
+	if len(got) != MaxProblems+2 || got[MaxProblems] != "INVALID_SCHEMA spare /nodes/1/id" || got[MaxProblems+1] != "LIMIT_EXCEEDED  /nodes" {
+		t.Fatal(len(got), got[max(0, len(got)-3):])
+	}
+}
+
+// The inputs of a Pack's task are a map. Neither the order of the inputs a
+// node lacks nor the field blamed for two types on one run input may
+// follow it.
+func TestPackOrder(t *testing.T) {
+	src := func(bind string) []byte {
+		return []byte("apiVersion: wf/v1\nkind: Workflow\nnamespace: lab\nname: two\nversion: 1.0.0\nstart: verify\nnodes:\n" +
+			"- {id: verify, kind: task, uses: demo.two@1.0.0, bind: " + bind + ", edges: {ok: done}}\n- {id: done, kind: end, outcome: COMPLETED, edges: {}}\n")
+	}
+	for range 60 {
+		cat, err := registry.Extend([]pack.Task{{Uses: "demo.two@1.0.0", Effect: "pure",
+			Inputs: pack.Ports{"asset": "string", "broken": "boolean", "crew": "string", "defect": "boolean"}, Outputs: pack.Ports{"hold": "boolean"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = CompileCatalog(src("{}"), cat)
+		same(t, told(err), "/nodes/0/bind/asset: missing required input", "/nodes/0/bind/broken: missing required input",
+			"/nodes/0/bind/crew: missing required input", "/nodes/0/bind/defect: missing required input")
+		_, err = CompileCatalog(src("{asset: $input.shared, broken: $input.shared, crew: $input.shared, defect: $input.shared}"), cat)
+		same(t, told(err), "/nodes/0/bind/asset: incompatible run input", "/nodes/0/bind/crew: incompatible run input")
+	}
+}
+
+// Two branches break the same rule. Which one is named does not vary.
+func TestBranchOrder(t *testing.T) {
+	a := strings.Repeat("a", 64)
+	src := "apiVersion: wf/v1\nkind: Workflow\nnamespace: lab\nname: recover\nversion: 1.0.0\nstart: fork\nnodes:\n" +
+		"- {id: fork, kind: fork, pair: merge, edges: {a: one, b: two}}\n" +
+		"- {id: one, kind: call, uses: 'release:" + a + "', bind: {input: $input, restarts: 1}, edges: {ok: merge}}\n" +
+		"- {id: two, kind: call, uses: 'release:" + a + "', bind: {input: $input, restarts: 1}, edges: {ok: merge}}\n" +
+		"- {id: merge, kind: join, pair: fork, edges: {ok: done}}\n- {id: done, kind: end, edges: {}, outcome: COMPLETED}\n"
+	for range 60 {
+		_, err := Compile([]byte(src))
+		same(t, told(err), "/nodes/1/bind/restarts: restart requires a sequential root")
+	}
+}
+
+// Going on after a bind problem must not check a field against nothing, lose
+// the inputs a node lacks, or say one thing twice.
+func TestGoingOn(t *testing.T) {
+	compile := func(src string, profile Profile) []string {
+		_, err := CompileWithProfile([]byte(src), profile)
+		return told(err)
+	}
+	t.Run("a field a profile node does not declare", func(t *testing.T) {
+		same(t, compile(change(station, "station: $input.sensor", "other: $input.sensor"), stationProfile),
+			"/nodes/0/bind/station: missing input", "/nodes/0/bind/other: undeclared input")
+		same(t, compile(change(station, "station: $input.sensor", "other: hello"), stationProfile),
+			"/nodes/0/bind/station: missing input", "/nodes/0/bind/other: undeclared input")
+	})
+	t.Run("a profile node with the wrong number of fields", func(t *testing.T) {
+		same(t, compile(change(station, "bind: {signal: $nodes.alert.output.signal, grade: $input.grade}", "bind: {other: 1}"), stationProfile),
+			"/nodes/1/bind: expected declared inputs", "/nodes/1/bind/grade: missing input", "/nodes/1/bind/signal: missing input", "/nodes/1/bind/other: undeclared input")
+	})
+	t.Run("a typed node with a field renamed", func(t *testing.T) {
+		same(t, compile(change(dataGraph, "bind: {text: $input.profile.name}", "bind: {other: $input.profile.name}"), Profile{}),
+			"/nodes/0/bind/other: unknown port", "/nodes/0/bind/text: missing input")
+	})
+	t.Run("a child call without its input, once", func(t *testing.T) {
+		same(t, compile(change(example(t, "ordered-batch"), "input: {text: begin, position: -1}", "input: null"), Profile{}),
+			"/nodes/0/bind/input: missing input")
+	})
+	t.Run("a field name with a slash or a tilde", func(t *testing.T) {
+		same(t, compile(change(station, "bind: {sensor: $input.sensor}", `bind: {"a~1b": $input.nope, "a/b": $input.sensor}`), stationProfile),
+			"/nodes/2/bind/a~01b: unavailable binding")
+		same(t, compile(change(fixture(t), "text: $input.text", `text: $input.text`+"\n    \"a/b\": 1"), Profile{}),
+			"/nodes/1/bind/a~1b: unknown task input")
+	})
+}
+
+// A control step with the wrong edges is not a bind problem. It ends the
+// check as before, though the compiler reports it at the step's bind.
+func TestControlEdgesStop(t *testing.T) {
+	src := change(example(t, "control"),
+		"edges: {skip: next, stop: leave, default: work}", "edges: {skip: next, stop: leave, default: work, more: work}",
+		"count: $vars.count, last", "count: $vars.nope, last")
+	_, err := Compile([]byte(src))
+	same(t, told(err), "/nodes/1/bind: invalid control expression, edge set or variable scope")
+	// The same step with a wrong value goes on to the end node.
+	src = change(example(t, "control"), "value: $item,", "value: $vars.nope,", "count: $vars.count, last", "count: $vars.nope, last")
+	_, err = Compile([]byte(src))
+	same(t, told(err), "/nodes/1/bind: invalid control expression, edge set or variable scope", "/nodes/6/bind/count: reference outside producer scope")
 }

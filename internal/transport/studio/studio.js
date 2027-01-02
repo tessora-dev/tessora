@@ -119,13 +119,25 @@ function markFields() {
   });
   if (rest.childElementCount) fields.prepend(rest);
 }
+// The value each staged operation leaves in a field, as the server applies
+// them: a removed node takes its staged values with it, and a node that is
+// added brings its own.
+function stagedValues(ops) {
+  const values = new Map(), key = (id, field) => JSON.stringify([id, field]);
+  for (const o of Array.isArray(ops) ? ops : []) {
+    if (o?.op === 'setBinding') values.set(key(o.id, o.field), o.value);
+    else if (o?.op === 'removeNode') {
+      for (const k of [...values.keys()]) if (JSON.parse(k)[0] === o.id) values.delete(k);
+    } else if ((o?.op === 'addNode' || o?.op === 'insertBefore') && o.node && typeof o.node.bind === 'object') {
+      for (const [field, value] of Object.entries(o.node.bind || {})) values.set(key(o.node.id, field), value);
+    }
+  }
+  return {has:(id, field) => values.has(key(id, field)), get:(id, field) => values.get(key(id, field))};
+}
 function showProblems(list, ops) {
   // The inspector shows the draft. Name the staged value a problem is about.
-  const staged = Array.isArray(ops) ? ops : [];
-  problems = list.map(d => {
-    const op = staged.findLast(o => o?.op==='setBinding' && o.id===d.node && o.field===problemField(d));
-    return op ? {...d, staged:op.value} : d;
-  });
+  const staged = stagedValues(ops);
+  problems = list.map(d => staged.has(d.node, problemField(d)) ? {...d, staged:staged.get(d.node, problemField(d))} : d);
   if (!draft) return;
   for (const b of document.querySelectorAll('.node')) {
     const n = draft.graph.nodes.find(n => n.id === b.dataset.id);
@@ -343,14 +355,21 @@ function patch() {
 $('preview').onclick=action(async()=>{
   resetPreview();
   const current=draft, body=patch(), key=print(body);
+  // An answer is for this draft and these operations, or it is dropped: the
+  // operations may have changed, or be half typed, while it was on its way.
+  const stale=()=>{
+    if(current!==draft) return true;
+    try { return key!==print(patch()); } catch { return true; }
+  };
   let result;
   try { result=await api('drafts/'+draft.id+'/patch',{...body,preview:true}); }
   catch (e) {
+    if(stale()) return;
     // Mark every problem on its node and field. The report still lists them all.
-    if(current===draft && key===print(patch())) showProblems(e.diagnostics || [], body.operations);
+    showProblems(e.diagnostics || [], body.operations);
     throw e;
   }
-  if(current!==draft || key!==print(patch())) return;
+  if(stale()) return;
   showProblems([]);
   preview=key; $('apply').disabled=false;
   $('report').textContent=print({diff:result.diff,graph:result.graph});

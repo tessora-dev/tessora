@@ -95,7 +95,11 @@ func TestStudioBrowserMarksProblems(t *testing.T) {
  // Three bind problems on three nodes come back from one preview.
  ops([set('done','length','$nodes.count.output.price'),set('echo','text','$input.price'),
       set('count','text','$nodes.echo.output.text')])
- node('count').focus()
+ // A value being typed in the inspector, with the focus in it, while the answer arrives.
+ await node('echo').onclick()
+ const typing=field('text')
+ typing.value='"typing"'
+ typing.focus()
  await $('preview').onclick()
  if(!$('apply').disabled || !$('report').textContent.startsWith('422')) return fail('accepted')
  for(const place of ['/bind/length','/bind/text','UNKNOWN_PORT','PATH_UNAVAILABLE'])
@@ -105,7 +109,8 @@ func TestStudioBrowserMarksProblems(t *testing.T) {
    if(!node(id).textContent.includes('1 problem in preview') || node(id).title!==node(id).textContent) return fail('node '+id)
  for(const id of ['split','join'])
    if(node(id).classList.contains('problem') || node(id).textContent.includes('problem')) return fail('clean node '+id)
- if(document.activeElement!==node('count')) return fail('marking moved the focus')
+ if(field('text')!==typing || typing.value!=='"typing"' || document.activeElement!==typing ||
+    typing.getAttribute('aria-invalid')!=='true') return fail('marking replaced the field being typed in')
 
  // The field carries the message, and a field without a problem carries none.
  await node('done').onclick()
@@ -151,6 +156,43 @@ func TestStudioBrowserMarksProblems(t *testing.T) {
  await $('preview').onclick()
  if($('apply').disabled || document.querySelector('.problem') || document.querySelector('[aria-invalid]') ||
     node('echo').textContent.includes('problem')) return fail('marks outlived a good preview')
+
+ // The staged value named on a field is the one the server checked: a node
+ // that is removed and added again does not keep the value staged before.
+ ops([set('echo','text','VALID'),{op:'removeNode',id:'echo'},
+      {op:'addNode',node:{id:'echo',kind:'task',uses:'text.echo@1.0.0',edges:{ok:'join'},bind:{text:'$input.price'}}}])
+ await $('preview').onclick()
+ await node('echo').onclick()
+ const again=document.getElementById(field('text').getAttribute('aria-describedby'))
+ if(!again || !again.textContent.startsWith('Staged "$input.price": unknown run input')) return fail('staged value of a node added again: '+again?.textContent)
+
+ // An answer that arrives after the operations changed is dropped, whole.
+ const real=window.fetch
+ const hold=()=>{
+   let release
+   window.fetch=(...a)=>String(a[0]).includes('/patch') && !release ? new Promise(ok=>{release=()=>ok(real(...a))}) : real(...a)
+   return ()=>{window.fetch=real;release()}
+ }
+ let release=hold()
+ ops([set('echo','text','$input.price')])
+ let slow=$('preview').onclick()
+ ops([])
+ await $('preview').onclick()
+ const good=$('report').textContent
+ if($('apply').disabled || good.startsWith('422')) return fail('second preview')
+ $('status').textContent='as it was'
+ release()
+ await slow
+ if($('apply').disabled || $('report').textContent!==good || $('status').textContent!=='as it was' ||
+    document.querySelector('.problem')) return fail('a late answer replaced a newer one')
+ release=hold()
+ ops([set('echo','text','$input.price')])
+ slow=$('preview').onclick()
+ $('ops').value='['
+ $('ops').oninput()
+ release()
+ await slow
+ if($('report').textContent!=='' || document.querySelector('.problem')) return fail('a late answer met half typed operations: '+$('report').textContent)
 
  // Opening another draft does not carry marks over.
  ops([set('echo','text','$input.price')])

@@ -179,6 +179,13 @@ func (p *Plan) bindData(n Node, available map[string]bool) {
 		}
 		n.Reads = append(n.Reads, s)
 	}
+	if n.Kind != "end" {
+		for _, name := range slices.Sorted(maps.Keys(targets)) {
+			if _, bound := n.Bind[name]; !bound {
+				p.found.add(n.invalid(child("/bind", name), "missing input"))
+			}
+		}
+	}
 	p.nodes[n.ID] = n
 }
 
