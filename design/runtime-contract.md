@@ -194,12 +194,16 @@ Rules the Controller enforces on its own side, whatever the Runtime does:
   then does it give the dispatch back to the broker. The Controller counts the tasks in
   hand from the pool's running tasks, so the cost of a claim does not grow with the
   number of tasks that a session has finished. A task that has no result counts until
-  its lease ends, whatever the worker does. An embedded worker that gives a task up,
-  at the end of the task's time for one, sends no message about it, and the
-  Controller counts the task until then. The Runtime counts it as long and claims
-  nothing in its place (work item 41): a claim in that time would be refused as full
-  until the dispatch had been delivered ten times, after which the broker hands it out
-  no more.
+  its lease ends, whatever the Runtime does. An embedded worker that gives a task up,
+  at the end of the task's time for one, sends no message about it. A Runtime whose
+  renewal is refused, because the pool is `DISABLED` or the run is paused, lets the
+  task go at once. In both cases the Controller counts the task until the lease that
+  it granted ends. The Runtime counts it as long and claims nothing in its place (work
+  item 41): a claim in that time would be refused as full until the dispatch had been
+  delivered ten times, after which the broker hands it out no more. A refusal does not
+  say whether the lease is over, so the Runtime also waits where the Controller has
+  closed the attempt, as for a run that was cancelled: that slot is empty until the
+  lease would have ended.
 - **Renew.** Allowed while the session is open, also when it is `PAUSED` or `DRAINING`.
   Refused once the session is closed, or while the pool or instance is `DISABLED`. Only the
   session that claimed an attempt renews it. Another session gets `409 STALE_LEASE`.
@@ -612,9 +616,10 @@ A worker started through `sdk/go/cell`, and the lab worker, read the count from
 - **A lost lease.** A handler's context ends at the task's deadline, and within a
   second of the Runtime losing the task's lease, which a long task time can leave
   hours before the deadline. The worker sends no result for that task.
-- **A task given up.** A task whose handler is stopped at the deadline keeps its slot
-  in the Runtime until its lease ends, as it does at the Controller. The worker pulls
-  no task for that slot until then. With the defaults that is at most 15 seconds: the
+- **A task given up.** A task whose handler is stopped at the deadline, or because
+  the Controller refused a renewal, keeps its slot in the Runtime until its lease
+  ends, as it does at the Controller. The worker pulls no task for that slot until
+  then. With the defaults that is at most 15 seconds: the
   task time is 45 seconds and the lease 60. A pool whose lease is much longer than
   its task time waits up to one lease.
 - **Stopping.** A worker that is told to stop pulls no more and waits for its tasks in

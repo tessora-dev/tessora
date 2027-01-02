@@ -1915,8 +1915,22 @@
   "edits": [
    {
     "file": "internal/runtime/runtime.go",
-    "old": "\t\th.given = true\n",
-    "new": ""
+    "old": "\t\th.counted = true\n\t\tr.lose(h, \"abandoned\")\n",
+    "new": "\t\tr.lose(h, \"abandoned\")\n"
+   }
+  ]
+ },
+ {
+  "id": "refused-renewal-slot",
+  "breaks": "A task whose renewal was refused keeps its slot in the Runtime until its lease ends",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRefusedRenewalKeepsItsSlot",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\t\t\th.counted = true\n\t\t\t\tr.lose(h, \"lease_lost\")\n",
+    "new": "\t\t\t\tr.lose(h, \"lease_lost\")\n"
    }
   ]
  }
