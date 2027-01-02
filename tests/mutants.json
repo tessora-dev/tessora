@@ -990,8 +990,8 @@
   "edits": [
    {
     "file": "internal/runtime/runtime.go",
-    "old": "\tsent := r.o.Now()\n\tfor ctx.Err() == nil {\n\t\terr := r.client().Call(ctx, \"renew\"",
-    "new": "\tfor ctx.Err() == nil {\n\t\tsent := r.o.Now()\n\t\terr := r.client().Call(ctx, \"renew\""
+    "old": "\tsent := r.o.Now()\n\task := r.ask\n\tif ask == nil {\n\t\task = r.client().Call\n\t}\n\tfor ctx.Err() == nil {\n\t\terr := ask(ctx, \"renew\"",
+    "new": "\task := r.ask\n\tif ask == nil {\n\t\task = r.client().Call\n\t}\n\tfor ctx.Err() == nil {\n\t\tsent := r.o.Now()\n\t\terr := ask(ctx, \"renew\""
    }
   ]
  },
