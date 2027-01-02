@@ -287,13 +287,7 @@ func (r *Runtime) Run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	r.mu.Lock()
-	for _, s := range kept {
-		// Results of an earlier process. Their sessions are gone, but each is
-		// accepted for as long as its attempt's lease is valid.
-		r.orphans[s.ID] = &hold{attempt: s.ID, state: stored, expires: s.Expires, sent: make(chan struct{})}
-	}
-	r.mu.Unlock()
+	r.adopt(kept)
 	hint, err := r.o.NC.Subscribe(Hint(r.o.Tenant, r.o.Namespace, r.o.Pool), func(*nats.Msg) { r.poke() })
 	if err != nil {
 		return err
@@ -323,6 +317,18 @@ func (r *Runtime) Run(ctx context.Context) error {
 	}
 }
 
+// adopt takes over the results that an earlier process left in the spool.
+// Their sessions are gone, but each is accepted for as long as its
+// attempt's lease is valid. The spool holds the end of the lease as it was
+// last renewed.
+func (r *Runtime) adopt(kept []Stored) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, s := range kept {
+		r.orphans[s.ID] = &hold{attempt: s.ID, state: stored, expires: s.Expires, sent: make(chan struct{})}
+	}
+}
+
 // step renews, expires and resends. It reports whether a drain is over.
 func (r *Runtime) step(ctx context.Context) bool {
 	now := r.o.Now()
@@ -341,9 +347,10 @@ func (r *Runtime) step(ctx context.Context) bool {
 				continue
 			}
 			busy++
-			// A stored result is renewed until the broker has it, so that
-			// it still counts when it arrives.
-			if !h.renewing && !h.final && r.registered && now.Sub(h.renewed) >= r.renew && (h.state == stored || r.renewable(h, now)) {
+			// A stored result is renewed while the broker does not have
+			// it, so that it still counts when it arrives, and no longer
+			// than the task's deadline.
+			if !h.renewing && !h.final && r.registered && now.Sub(h.renewed) >= r.renew && r.renewable(h, now) {
 				h.renewing = true
 				go r.renewHold(ctx, h)
 			}
@@ -425,14 +432,38 @@ func (r *Runtime) reack(ctx context.Context) {
 	r.mu.Unlock()
 }
 
-// renewable says whether a running task is still to be renewed: until its
-// deadline when the worker never sent a heartbeat, and after one for as long
-// as heartbeats keep coming.
+// renewable says whether a task is still to be renewed. A running task is,
+// until its deadline when the worker never sent a heartbeat, and after one
+// for as long as heartbeats keep coming. A result that waits for the broker
+// is, until the task's deadline: the worker is done and sends no heartbeat,
+// and a broker that never takes the result must not keep the task from
+// being dispatched again for ever (work item 42).
 func (r *Runtime) renewable(h *hold, now time.Time) bool {
-	if h.beat.IsZero() {
+	if h.state == stored || h.beat.IsZero() {
 		return now.Before(h.deadline)
 	}
 	return now.Sub(h.beat) <= HeartbeatSilence
+}
+
+// respool writes the end of a stored result's lease to the spool after a
+// renewal. A process that starts later sends the result for as long as that
+// lease is valid, and would drop a result whose spool entry still named the
+// lease of the time when the worker handed it over. The caller holds mu, as
+// the delete of a delivered result does, so that a result which the broker
+// has taken is not written back.
+func (r *Runtime) respool(h *hold) {
+	all, err := r.o.Spool.All()
+	if err != nil {
+		return
+	}
+	for _, s := range all {
+		if s.ID == h.attempt && !s.Expires.Equal(h.expires) {
+			s.Expires = h.expires
+			// A spool that cannot be written keeps the older time. The
+			// result is then dropped earlier after a restart, as before.
+			_ = r.o.Spool.Put(s)
+		}
+	}
 }
 
 // lose ends a hold whose lease is gone. The caller holds mu.
@@ -467,8 +498,12 @@ func (r *Runtime) renewHold(ctx context.Context, h *hold) {
 	// send was granted. The Controller counted that lease from no earlier
 	// than the first send, so the first send bounds it from below.
 	sent := r.o.Now()
+	ask := r.ask
+	if ask == nil {
+		ask = r.client().Call
+	}
 	for ctx.Err() == nil {
-		err := r.client().Call(ctx, "renew", id, map[string]string{"task": h.d.TaskID}, map[string]any{"attemptId": h.attempt, "epoch": h.epoch}, nil)
+		err := ask(ctx, "renew", id, map[string]string{"task": h.d.TaskID}, map[string]any{"attemptId": h.attempt, "epoch": h.epoch}, nil)
 		r.mu.Lock()
 		switch {
 		case h.state == delivered || h.state == lost:
@@ -476,6 +511,9 @@ func (r *Runtime) renewHold(ctx context.Context, h *hold) {
 			return
 		case err == nil:
 			h.renewed, h.expires = sent, sent.Add(r.lease)
+			if h.state == stored {
+				r.respool(h)
+			}
 			r.mu.Unlock()
 			return
 		case !transient(err):
