@@ -358,7 +358,10 @@ func (r *Runtime) step(ctx context.Context) bool {
 				h.counted = false
 				r.notify()
 			}
-			if now.Sub(h.done) > 5*time.Minute {
+			// A hold that still counts is kept, however long the pool's
+			// lease is: forgotten, it would free its slot here and not at
+			// the Controller.
+			if !h.counted && now.Sub(h.done) > 5*time.Minute {
 				delete(r.holds, id)
 			}
 		}

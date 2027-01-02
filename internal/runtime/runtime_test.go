@@ -278,6 +278,26 @@ func TestEmbeddedHost(t *testing.T) {
 	if cancelled, reason := r.Heartbeat("a"); !cancelled || reason != "abandoned" {
 		t.Fatal(cancelled, reason)
 	}
+	// A pool may set a lease of an hour. What is over is forgotten after
+	// five minutes, and a task that still counts is not: its slot would be
+	// free here and taken at the Controller.
+	r.holds["long"] = &hold{id: "long", attempt: "LONG", epoch: 1, d: dispatch{TaskID: "U"},
+		expires: now.Add(time.Hour), deadline: now.Add(time.Minute), sent: make(chan struct{})}
+	r.Abandon("long")
+	now = now.Add(5*time.Minute + time.Second)
+	r.step(context.Background())
+	if _, kept := r.holds["a"]; kept || r.holds["long"] == nil || r.busy() != 1 {
+		t.Fatal("forgotten after five minutes of a lease of an hour: ", len(r.holds), r.busy())
+	}
+	now = now.Add(time.Hour)
+	r.step(context.Background())
+	if r.busy() != 0 {
+		t.Fatal("the slot is taken after the lease of an hour")
+	}
+	r.step(context.Background())
+	if len(r.holds) != 0 {
+		t.Fatal("holds are kept for ever")
+	}
 }
 
 // Only a claim that can never succeed finishes its dispatch. A refusal that

@@ -1933,5 +1933,19 @@
     "new": "\t\t\t\tr.lose(h, \"lease_lost\")\n"
    }
   ]
+ },
+ {
+  "id": "counted-hold-kept",
+  "breaks": "A task that still counts against the slots is not forgotten before its lease ends",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestEmbeddedHost",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "if !h.counted && now.Sub(h.done) > 5*time.Minute {",
+    "new": "if now.Sub(h.done) > 5*time.Minute {"
+   }
+  ]
  }
 ]
