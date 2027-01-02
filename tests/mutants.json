@@ -1905,5 +1905,47 @@
     "new": "if child || service {"
    }
   ]
+ },
+ {
+  "id": "abandoned-task-slot",
+  "breaks": "A task that the worker gave up keeps its slot in the Runtime until its lease ends",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestEmbeddedHost",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\th.counted = true\n\t\tr.lose(h, \"abandoned\")\n",
+    "new": "\t\tr.lose(h, \"abandoned\")\n"
+   }
+  ]
+ },
+ {
+  "id": "refused-renewal-slot",
+  "breaks": "A task whose renewal was refused keeps its slot in the Runtime until its lease ends",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestRefusedRenewalKeepsItsSlot",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\t\t\th.counted = true\n\t\t\t\tr.lose(h, \"lease_lost\")\n",
+    "new": "\t\t\t\tr.lose(h, \"lease_lost\")\n"
+   }
+  ]
+ },
+ {
+  "id": "counted-hold-kept",
+  "breaks": "A task that still counts against the slots is not forgotten before its lease ends",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestEmbeddedHost",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "if !h.counted && now.Sub(h.done) > 5*time.Minute {",
+    "new": "if now.Sub(h.done) > 5*time.Minute {"
+   }
+  ]
  }
 ]

@@ -153,6 +153,11 @@ type hold struct {
 	final    bool // a renewal was refused: the lease ends at expires
 	sending  bool
 	done     time.Time
+	// counted: the Runtime let the task go while its lease ran on, because
+	// the worker gave it up or the Controller refused a renewal. The
+	// Controller counts the task against the session's slots until that
+	// lease ends, so the Runtime does too.
+	counted bool
 }
 
 // unacked is a dispatch whose acknowledgement the broker did not confirm.
@@ -347,7 +352,16 @@ func (r *Runtime) step(ctx context.Context) bool {
 				go r.send(ctx, h)
 			}
 		default:
-			if now.Sub(h.done) > 5*time.Minute {
+			if h.counted && !now.Before(h.expires) {
+				// The lease of a task that was let go is over. Its slot is
+				// free, and a caller of Next that waits for one hears of it.
+				h.counted = false
+				r.notify()
+			}
+			// A hold that still counts is kept, however long the pool's
+			// lease is: forgotten, it would free its slot here and not at
+			// the Controller.
+			if !h.counted && now.Sub(h.done) > 5*time.Minute {
 				delete(r.holds, id)
 			}
 		}
@@ -474,6 +488,10 @@ func (r *Runtime) renewHold(ctx context.Context, h *hold) {
 				// so keep sending it and ask for no more time.
 				h.final = true
 			} else {
+				// The refusal does not say whether the lease is over. Where
+				// a pool is disabled or a run is paused, the Controller
+				// counts the task until the lease that it granted ends.
+				h.counted = true
 				r.lose(h, "lease_lost")
 			}
 			r.mu.Unlock()
@@ -608,8 +626,10 @@ func (r *Runtime) register(ctx context.Context) {
 	}
 	// Claims of the older session are repeated under another request ID.
 	clear(r.asked)
-	// A new session cannot renew what an older one claimed.
+	// A new session cannot renew what an older one claimed. The Controller
+	// counts nothing of the older session against this one.
 	for _, h := range r.holds {
+		h.counted = false
 		if h.state == running {
 			r.lose(h, "lease_lost")
 		}
@@ -709,10 +729,15 @@ func (r *Runtime) slots() int {
 	return r.o.Slots
 }
 
+// busy is how many of the session's slots are taken, counted as the
+// Controller counts them: a task in hand, a result that the broker has not
+// taken yet, and a task that was let go while its lease ran on, until that
+// lease ends. A claim beyond the slots would be refused as full, and a
+// refusal that lasts spends a delivery of the dispatch.
 func (r *Runtime) busy() int {
-	n := 0
+	n, now := 0, r.o.Now()
 	for _, h := range r.holds {
-		if h.state == running || h.state == stored {
+		if h.state == running || h.state == stored || h.counted && now.Before(h.expires) {
 			n++
 		}
 	}
@@ -1137,10 +1162,13 @@ func (r *Runtime) Input(ctx context.Context, id, port string) ([]byte, error) {
 
 // Abandon gives up a running task without a result. The Runtime stops
 // renewing it, and the Controller dispatches it again when the lease ends.
+// Until then the task keeps its slot, here as at the Controller: the worker
+// has no lease to show for it and is handed no task in its place.
 func (r *Runtime) Abandon(id string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if h := r.holds[id]; h != nil && h.state == running {
+		h.counted = true
 		r.lose(h, "abandoned")
 	}
 }

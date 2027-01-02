@@ -232,7 +232,9 @@ func TestLeaseEnds(t *testing.T) {
 }
 
 // An embedded host reads the lease of a task in hand, and may give a task up
-// without a result. Neither is served to a sidecar's worker.
+// without a result. Neither is served to a sidecar's worker. A task that was
+// given up keeps its slot until its lease ends, as it does at the
+// Controller (work item 41).
 func TestEmbeddedHost(t *testing.T) {
 	now := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
 	r := clock(&now)
@@ -255,8 +257,46 @@ func TestEmbeddedHost(t *testing.T) {
 	if _, err := r.Complete(context.Background(), "a", map[string]any{}); !errors.Is(err, ErrTaskLost) {
 		t.Fatal("a result for an abandoned task: ", err)
 	}
+	if r.busy() != 1 {
+		t.Fatal("an abandoned task holds no slot while its lease runs")
+	}
+	// A caller of Next that waits for the slot hears when the lease ends.
+	changed := r.changed
+	now = now.Add(time.Minute - time.Millisecond)
+	r.step(context.Background())
+	if r.busy() != 1 || changed != r.changed {
+		t.Fatal("the slot is free before the lease ends")
+	}
+	now = now.Add(time.Millisecond)
 	if r.busy() != 0 {
-		t.Fatal("an abandoned task holds a slot")
+		t.Fatal("an abandoned task holds a slot after its lease ended")
+	}
+	r.step(context.Background())
+	if r.busy() != 0 || changed == r.changed {
+		t.Fatal("nobody hears that the slot is free")
+	}
+	if cancelled, reason := r.Heartbeat("a"); !cancelled || reason != "abandoned" {
+		t.Fatal(cancelled, reason)
+	}
+	// A pool may set a lease of an hour. What is over is forgotten after
+	// five minutes, and a task that still counts is not: its slot would be
+	// free here and taken at the Controller.
+	r.holds["long"] = &hold{id: "long", attempt: "LONG", epoch: 1, d: dispatch{TaskID: "U"},
+		expires: now.Add(time.Hour), deadline: now.Add(time.Minute), sent: make(chan struct{})}
+	r.Abandon("long")
+	now = now.Add(5*time.Minute + time.Second)
+	r.step(context.Background())
+	if _, kept := r.holds["a"]; kept || r.holds["long"] == nil || r.busy() != 1 {
+		t.Fatal("forgotten after five minutes of a lease of an hour: ", len(r.holds), r.busy())
+	}
+	now = now.Add(time.Hour)
+	r.step(context.Background())
+	if r.busy() != 0 {
+		t.Fatal("the slot is taken after the lease of an hour")
+	}
+	r.step(context.Background())
+	if len(r.holds) != 0 {
+		t.Fatal("holds are kept for ever")
 	}
 }
 
