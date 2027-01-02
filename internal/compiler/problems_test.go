@@ -119,7 +119,7 @@ func TestEveryBindProblem(t *testing.T) {
 			"last: $nodes.work.output.text", "last: $nodes.nope.output.text",
 			"count: $vars.count, last", "count: $vars.nope, last"), Profile{}, []string{
 			"PATH_UNAVAILABLE finish /nodes/6/bind/count",
-			"INVALID_SCHEMA save /nodes/5/bind",
+			"INVALID_SCHEMA save /nodes/5/bind/last",
 			"INVALID_SCHEMA work /nodes/4/bind/text",
 		}},
 		{"nodes of a profile", change(station,
@@ -272,7 +272,7 @@ func TestPackOrder(t *testing.T) {
 	}
 }
 
-// Two branches break the same rule. Which one is named does not vary.
+// Two branches break the same rule. Both are named, in a fixed order.
 func TestBranchOrder(t *testing.T) {
 	a := strings.Repeat("a", 64)
 	src := "apiVersion: wf/v1\nkind: Workflow\nnamespace: lab\nname: recover\nversion: 1.0.0\nstart: fork\nnodes:\n" +
@@ -282,7 +282,7 @@ func TestBranchOrder(t *testing.T) {
 		"- {id: merge, kind: join, pair: fork, edges: {ok: done}}\n- {id: done, kind: end, edges: {}, outcome: COMPLETED}\n"
 	for range 60 {
 		_, err := Compile([]byte(src))
-		same(t, told(err), "/nodes/1/bind/restarts: restart requires a sequential root")
+		same(t, told(err), "/nodes/1/bind/restarts: restart requires a sequential root", "/nodes/2/bind/restarts: restart requires a sequential root")
 	}
 }
 
@@ -330,5 +330,59 @@ func TestControlEdgesStop(t *testing.T) {
 	// The same step with a wrong value goes on to the end node.
 	src = change(example(t, "control"), "value: $item,", "value: $vars.nope,", "count: $vars.count, last", "count: $vars.nope, last")
 	_, err = Compile([]byte(src))
-	same(t, told(err), "/nodes/1/bind: invalid control expression, edge set or variable scope", "/nodes/6/bind/count: reference outside producer scope")
+	same(t, told(err), "/nodes/1/bind/value: invalid control expression or variable scope", "/nodes/6/bind/count: reference outside producer scope")
+}
+
+// An option written under bind has its problem recorded like a field, and
+// the check goes on to the other options, the other fields and the other
+// nodes.
+func TestOptionsUnderBind(t *testing.T) {
+	batch := example(t, "ordered-batch")
+	compile := func(src string) []string {
+		_, err := Compile([]byte(src))
+		return told(err)
+	}
+	const size = "require integral limit (1..256) and window (1..min(limit,16))"
+	same(t, compile(change(batch, "limit: 8", "limit: 0", "window: 2", "window: 0",
+		"header: $nodes.first.output.result.text", "header: $input.missing")),
+		"/nodes/1/bind/limit: "+size, "/nodes/1/bind/window: "+size, "/nodes/2/bind/header: unknown field or unsafe traversal")
+	same(t, compile(change(batch, "restarts: 1", "restarts: 9", "project: {text: $item.label, position: $index}", "project: {text: label, position: 5}")),
+		"/nodes/1/bind/restarts: expected an integer from 1 to 3", "/nodes/1/bind/project/position: expected a path", "/nodes/1/bind/project/text: expected a path")
+	same(t, compile(change(batch, "input: {text: begin, position: -1}", "input: {text: begin, position: -1}\n    inheritCase: yes\n    compensate: nope\n    restarts: 1.5")),
+		"/nodes/0/bind/restarts: expected an integer from 1 to 3", "/nodes/0/bind/compensate: expected a distinct pinned workflow",
+		"/nodes/0/bind/inheritCase: require true, a case-bound parent and no child replay")
+	// A result that cannot be read is one problem here and one where it is used.
+	same(t, compile(change(batch, "returns: {text: {type: string, minLength: 1}, position: {type: integer}}\n  edges: {ok: batch}", "returns: 5\n  edges: {ok: batch}")),
+		"/nodes/0/bind/returns: expected closed result fields without defaults or artifacts", "/nodes/2/bind/header: no typed output")
+	// A good option next to a bad one is still taken out of the inputs.
+	same(t, compile(change(batch, "window: 2", "window: 99")), "/nodes/1/bind/window: "+size)
+}
+
+// A control step names each field of its bind that has a problem: one it
+// lacks, one it does not take, and a value that is not right.
+func TestControlFields(t *testing.T) {
+	flow := example(t, "control")
+	compile := func(src string) []string {
+		_, err := Compile([]byte(src))
+		return told(err)
+	}
+	const wrong = "invalid control expression or variable scope"
+	same(t, compile(change(flow, "bind: {last: $nodes.work.output.text, count: {add: [$vars.count, 1]}}", "bind: {last: $vars.absent, count: $vars.unknown, other: 1}")),
+		"/nodes/5/bind/count: "+wrong, "/nodes/5/bind/last: "+wrong, "/nodes/5/bind/other: "+wrong)
+	same(t, compile(change(flow, "cases: {skip: skip, stop: stop}", "cases: {skip: 5, stop: stop}", "value: $item,", "extra: 1, value: $item,")),
+		"/nodes/1/bind/extra: not a field of this step", "/nodes/1/bind/cases/skip: "+wrong)
+	same(t, compile(change(flow, "bind: {value: $item, cases: {skip: skip, stop: stop}}", "bind: {cases: {skip: skip, stop: stop}}")),
+		"/nodes/1/bind/value: missing field")
+	// A loop's limit is found where the loops are walked, before the fields.
+	same(t, compile(change(flow, "bind: {items: $input.items, limit: 12}", "bind: {items: $input.items, limit: 0}", "last: $vars.last,", "last: $vars.nope,")),
+		"/nodes/0/bind/limit: expected an integer limit from 1 to 100", "/nodes/6/bind/last: reference outside producer scope")
+	// A join that must choose between branches names the variable.
+	same(t, compile(change(flowControl+parallelBody, "bind: {picked: left},", "")),
+		"/nodes/5/bind/picked: concurrent writes require explicit selection")
+	same(t, compile(change(flowControl+parallelBody, "picked: left", "picked: missing", "winner: $vars.picked", "winner: $vars.nope")),
+		"/nodes/5/bind/picked: selected branch never writes variable", "/nodes/6/bind/winner: reference outside producer scope")
+	for range 40 {
+		same(t, compile(change(flow, "cases: {skip: skip, stop: stop}", "cases: {skip: 5, stop: 6}")),
+			"/nodes/1/bind/cases/skip: "+wrong, "/nodes/1/bind/cases/stop: "+wrong)
+	}
 }

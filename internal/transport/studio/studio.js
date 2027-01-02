@@ -4,7 +4,7 @@ const modal = document.querySelector('dialog');
 const namespace = decodeURIComponent(location.pathname.split('/')[3]);
 const print = x => JSON.stringify(x, null, 2);
 $('scope').textContent = namespace;
-let draft, selected, manifests = [], overlay = [], preview, problems = [];
+let draft, selected, manifests = [], overlay = [], preview, problems = [], stagedNodes = [];
 let editorEpoch=0, sessionEpoch=0, panelEpoch=0, savedDraft, cleanLayout;
 const pendingKeys=new Map();
 async function api(path, body, key) {
@@ -70,17 +70,20 @@ function resetPreview() {
 // next preview, another draft or a sign-out replaces them. Marking changes
 // the nodes and fields in place, so a value being typed and the focus stay.
 const problemsOf = id => problems.filter(d => d.node === id);
-const problemText = d => (Object.hasOwn(d,'staged') ? 'Staged '+JSON.stringify(d.staged)+': ' : '')+
-  d.message+(d.legal?.length ? ' (expected '+d.legal.join(', ')+')' : '');
 // The part of a pointer after /nodes/N. The candidate orders nodes by ID, so N is not a position in the draft.
 const problemPlace = d => String(d.pointer).replace(/^\/nodes\/\d+/, '');
-function problemField(d) {
+// The names under /bind: the field, then where in its value the problem is.
+function problemPath(d) {
   const place = problemPlace(d);
-  return place.startsWith('/bind/') ? place.slice(6).replace(/~1/g,'/').replace(/~0/g,'~') : null;
+  return place.startsWith('/bind/') ? place.slice(6).split('/').map(v => v.replace(/~1/g,'/').replace(/~0/g,'~')) : [];
 }
+const problemField = d => problemPath(d)[0] ?? null;
+const problemText = d => (Object.hasOwn(d,'staged') ? 'Staged '+JSON.stringify(d.staged)+': ' : '')+
+  (problemPath(d).length > 1 ? problemPath(d).slice(1).join('/')+': ' : '')+
+  d.message+(d.legal?.length ? ' (expected '+d.legal.join(', ')+')' : '');
 function nodeTitle(n) {
   const ports = Object.keys(n.edges), wrong = problemsOf(n.id).length;
-  return n.id+' · '+n.kind+'\n'+(n.uses||n.sourceType||n.outcome||'')+'\n'+
+  return n.id+' · '+n.kind+(stagedNodes.includes(n) ? ' · staged' : '')+'\n'+(n.uses||n.sourceType||n.outcome||'')+'\n'+
     (wrong ? wrong+(wrong>1 ? ' problems' : ' problem')+' in preview' :
      overlay.filter(v=>v.node===n.id).at(-1)?.state || ports.length+' out · '+ports.join(', '));
 }
@@ -134,14 +137,53 @@ function stagedValues(ops) {
   }
   return {has:(id, field) => values.has(key(id, field)), get:(id, field) => values.get(key(id, field))};
 }
+// The nodes the staged operations add, as they are after every operation.
+function stagedAdditions(ops) {
+  const added = new Map();
+  for (const o of Array.isArray(ops) ? ops : []) {
+    const n = o?.node;
+    if ((o?.op === 'addNode' || o?.op === 'insertBefore') && typeof n?.id === 'string' && n.edges && typeof n.edges === 'object')
+      added.set(n.id, structuredClone(n));
+    else if (o?.op === 'removeNode') added.delete(o.id);
+    else if (o?.op === 'setBinding' && added.has(o.id)) (added.get(o.id).bind ||= {})[o.field] = o.value;
+  }
+  return [...added.values()];
+}
+// A node with problems that exists only in the staged operations is drawn
+// under the draft's nodes, so that its problems have a node and fields to be
+// marked on. It is not part of the draft or of its layout.
+function drawStaged() {
+  const canvas = $('canvas');
+  for (const b of canvas.querySelectorAll('.node.staged')) b.remove();
+  if (!draft) return;
+  const pos = draft.layout.positions || {}, at = draft.graph.nodes.map(n => pos[n.id]).filter(Boolean);
+  const dx = 30-Math.min(0,...at.map(v => v[0])), dy = 30-Math.min(0,...at.map(v => v[1]));
+  const top = Math.max(-112,...at.map(v => v[1]))+148;
+  stagedNodes.forEach((n, i) => {
+    const b = button('',()=>choose(n));
+    b.dataset.id = n.id; b.className = 'node staged'; markNode(b, n);
+    b.classList.toggle('selected', selected?.id === n.id);
+    b.style.left = 32+dx+200*i+'px'; b.style.top = top+dy+'px';
+    canvas.append(b);
+  });
+}
 function showProblems(list, ops) {
   // The inspector shows the draft. Name the staged value a problem is about.
   const staged = stagedValues(ops);
   problems = list.map(d => staged.has(d.node, problemField(d)) ? {...d, staged:staged.get(d.node, problemField(d))} : d);
+  stagedNodes = [];
   if (!draft) return;
-  for (const b of document.querySelectorAll('.node')) {
+  const known = id => draft.graph.nodes.some(n => n.id === id);
+  stagedNodes = stagedAdditions(ops).filter(n => !known(n.id) && problemsOf(n.id).length);
+  for (const b of document.querySelectorAll('.node:not(.staged)')) {
     const n = draft.graph.nodes.find(n => n.id === b.dataset.id);
     if (n) markNode(b, n);
+  }
+  drawStaged();
+  // The inspector was on a staged node of the answer before this one.
+  if (selected && !known(selected.id)) {
+    const next = stagedNodes.find(n => n.id === selected.id) || draft.graph.nodes[0];
+    if (next) return choose(next);
   }
   markFields();
 }
@@ -218,7 +260,8 @@ function draw() {
       if(match) wire(match[1],n.id,field,true);
     }
   }
-  if(nodes.length) choose(nodes.find(n=>n.id===selected?.id)||nodes[0]);
+  drawStaged();
+  if(nodes.length) choose(nodes.find(n=>n.id===selected?.id)||stagedNodes.find(n=>n.id===selected?.id)||nodes[0]);
   else { $('fields').replaceChildren(); $('details').textContent=''; selected=null; }
 }
 function load(d) {
@@ -227,7 +270,7 @@ function load(d) {
   savedDraft=structuredClone(d);
   $('versions').disabled=!!d.evidence;
   clearInspection();
-  draft=d; overlay=[]; selected=null; problems=[]; resetPreview();
+  draft=d; overlay=[]; selected=null; problems=[]; stagedNodes=[]; resetPreview();
   $('draft').value=d.id; $('ops').value='[]'; $('zoom').value=d.layout.zoom||1;
   $('title').textContent=(d.graph.name||'Import')+' · v'+d.revision+' · Disabled';
   $('status').textContent='Draft loaded';
@@ -251,7 +294,7 @@ $('run').oninput = clearInspection;
 function signOut(keepInput=false) {
   if (keepInput!==true) $('csrf').value='';
   sessionEpoch++; editorEpoch++; panelEpoch++;
-  draft=savedDraft=selected=undefined; overlay=[]; manifests=[]; problems=[];
+  draft=savedDraft=selected=undefined; overlay=[]; manifests=[]; problems=[]; stagedNodes=[];
   clearPack(); resetPreview(); pendingKeys.clear();
   if (modal.open) modal.close();
   for (const id of ['canvas','palette','packages','fields']) $(id).replaceChildren();

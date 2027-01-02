@@ -240,9 +240,7 @@ func compileGraph(src []byte, cat *registry.Catalog, profile Profile, external b
 			allowed = append(allowed, "bind")
 		case "agent", "decision", "human", "wait", "map", "call":
 			p.extended = true
-			if err := p.options(&n, profile); err != nil {
-				return nil, err
-			}
+			p.options(&n, profile)
 			if controlled && (n.Kind == "call" || n.Kind == "map") {
 				if err := p.childOptions(&n); err != nil {
 					return nil, err

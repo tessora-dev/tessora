@@ -46,15 +46,22 @@ func (p *Plan) checkBlocks(owner map[string]branch) error {
 		}
 		n.MaxVisits = weight
 		if loop {
-			v, _ := n.Bind["limit"].(float64)
-			if v < 1 || v > 100 || float64(int(v)) != v || len(stack) >= 8 || !hasKeys(n.Edges, "body", "done") {
+			if len(stack) >= 8 || !hasKeys(n.Edges, "body", "done") {
 				return n.invalid("/bind", "expected body, done and an integer limit from 1 to 100")
 			}
-			n.Limit = int(v)
-			n.MaxVisits = weight * (n.Limit + 1)
-			if n.MaxVisits > 1024 {
-				return n.invalid("/bind/limit", "nested loop exceeds visit budget")
+			// A limit with a problem counts as 1, so that it is not found
+			// again in every loop inside this one.
+			v, _ := n.Bind["limit"].(float64)
+			n.Limit = 1
+			switch {
+			case v < 1 || v > 100 || float64(int(v)) != v:
+				p.found.add(n.invalid("/bind/limit", "expected an integer limit from 1 to 100"))
+			case weight*(int(v)+1) > 1024:
+				p.found.add(n.invalid("/bind/limit", "nested loop exceeds visit budget"))
+			default:
+				n.Limit = int(v)
 			}
+			n.MaxVisits = weight * (n.Limit + 1)
 		}
 		p.nodes[id] = n
 		if n.Kind == "end" && len(stack) != 0 {
@@ -134,18 +141,18 @@ func (p *Plan) checkBranchWrites(owner map[string]branch) error {
 		}
 		fork := p.nodes[join.Pair]
 		seen := map[string]bool{}
-		for label := range fork.Edges {
-			for name := range writes[branch{fork.ID, label}] {
+		for _, label := range slices.Sorted(maps.Keys(fork.Edges)) {
+			for _, name := range slices.Sorted(maps.Keys(writes[branch{fork.ID, label}])) {
 				if seen[name] && join.Bind[name] == nil {
-					return join.invalid("/bind", "concurrent writes require explicit selection")
+					p.found.add(join.invalid(child("/bind", name), "concurrent writes require explicit selection"))
 				}
 				seen[name] = true
 			}
 		}
-		for name, raw := range join.Bind {
-			label, _ := raw.(string)
+		for _, name := range slices.Sorted(maps.Keys(join.Bind)) {
+			label, _ := join.Bind[name].(string)
 			if !writes[branch{fork.ID, label}][name] {
-				return join.invalid("/bind", "selected branch never writes variable")
+				p.found.add(join.invalid(child("/bind", name), "selected branch never writes variable"))
 			}
 		}
 	}
@@ -219,8 +226,8 @@ func (p *Plan) source(n Node, s string) (pack.Shape, bool) {
 }
 
 // controlEdges reports whether a control step has the edges of its kind. A
-// wrong edge set is not a bind problem: it ends the check. checkControl
-// reports both kinds at the step's bind.
+// wrong edge set is not a bind problem: it ends the check, and is reported
+// at the step's bind as it always was.
 func controlEdges(n Node) bool {
 	switch n.Kind {
 	case "if":
@@ -242,8 +249,12 @@ func controlEdges(n Node) bool {
 	return true
 }
 
-func (p *Plan) checkControl(n Node) error {
-	bad := func() error { return n.invalid("/bind", "invalid control expression, edge set or variable scope") }
+// checkControl records every problem of a control step's bind, each at its
+// field: a field the step lacks, one it does not take, and a value that is
+// not an expression of the right type over what is in scope.
+func (p *Plan) checkControl(n Node) {
+	const wrong = "invalid control expression or variable scope"
+	bad := func(field string) { p.found.add(n.invalid(child("/bind", field), wrong)) }
 	lookup := func(s string) (pack.Shape, bool) {
 		x, ok := p.source(n, s)
 		if ok {
@@ -251,60 +262,83 @@ func (p *Plan) checkControl(n Node) error {
 		}
 		return x, ok
 	}
+	fields := func(want ...string) {
+		for _, k := range want {
+			if _, ok := n.Bind[k]; !ok {
+				p.found.add(n.invalid(child("/bind", k), "missing field"))
+			}
+		}
+		for _, k := range slices.Sorted(maps.Keys(n.Bind)) {
+			if !slices.Contains(want, k) {
+				p.found.add(n.invalid(child("/bind", k), "not a field of this step", want...))
+			}
+		}
+	}
 	switch n.Kind {
 	case "if", "while", "doWhile":
 		if n.Kind == "if" {
-			if !hasKeys(n.Edges, "then", "else") || !hasKeys(n.Bind, "when") {
-				return bad()
-			}
-		} else if !hasKeys(n.Bind, "when", "limit") {
-			return bad()
+			fields("when")
+		} else {
+			fields("when", "limit")
 		}
-		typ, ok := control.Infer(n.Bind["when"], lookup)
-		if !ok || typ.Type != "boolean" || typ.Nullable {
-			return bad()
+		if raw, ok := n.Bind["when"]; ok {
+			typ, ok := control.Infer(raw, lookup)
+			if !ok || typ.Type != "boolean" || typ.Nullable {
+				bad("when")
+			}
 		}
 	case "forEach":
-		path, _ := n.Bind["items"].(string)
-		list, ok := lookup(path)
-		if !hasKeys(n.Bind, "items", "limit") || !ok || list.Type != "array" || list.Nullable || list.Items == nil || list.Items.Type == "artifact" {
-			return bad()
+		fields("items", "limit")
+		if raw, ok := n.Bind["items"]; ok {
+			path, _ := raw.(string)
+			list, ok := lookup(path)
+			if !ok || list.Type != "array" || list.Nullable || list.Items == nil || list.Items.Type == "artifact" {
+				bad("items")
+			}
 		}
 	case "switch":
-		cases, _ := n.Bind["cases"].(map[string]any)
-		typ, ok := control.Infer(n.Bind["value"], lookup)
-		if !hasKeys(n.Bind, "value", "cases") || !ok || len(cases) < 1 || len(cases) > 32 || len(n.Edges) != len(cases)+1 || n.Edges["default"] == "" {
-			return bad()
-		}
-		seen := map[any]bool{}
-		for label, value := range cases {
-			t, valid := control.Scalar(value)
-			if label == "default" || n.Edges[label] == "" || !valid || !control.Comparable(typ, t) || seen[value] {
-				return bad()
+		fields("value", "cases")
+		typ, typed := pack.Shape{}, false
+		if raw, ok := n.Bind["value"]; ok {
+			if typ, typed = control.Infer(raw, lookup); !typed {
+				bad("value")
 			}
-			seen[value] = true
+		}
+		if raw, ok := n.Bind["cases"]; ok {
+			cases, _ := raw.(map[string]any)
+			if len(cases) < 1 || len(cases) > 32 {
+				bad("cases")
+			}
+			seen := map[any]bool{}
+			for _, label := range slices.Sorted(maps.Keys(cases)) {
+				value := cases[label]
+				t, valid := control.Scalar(value)
+				if label == "default" || !valid || typed && !control.Comparable(typ, t) || seen[value] {
+					p.found.add(n.invalid(child("/bind/cases", label), wrong))
+					continue
+				}
+				seen[value] = true
+			}
 		}
 	case "set":
-		if len(n.Bind) == 0 || !hasKeys(n.Edges, "ok") {
-			return bad()
+		if len(n.Bind) == 0 {
+			p.found.add(n.invalid("/bind", "expected a variable to set"))
 		}
 		for _, key := range slices.Sorted(maps.Keys(n.Bind)) {
 			want, known := control.Scalar(p.variables[key])
 			got, ok := control.Infer(n.Bind[key], lookup)
 			if !known || !ok || !compatibleShape(got, want) {
-				return bad()
+				bad(key)
 			}
 		}
 	case "join":
-		for key, raw := range n.Bind {
-			label, _ := raw.(string)
-			_, known := p.variables[key]
-			fork := p.nodes[n.Pair]
-			if !known || fork.Edges[label] == "" || n.Threshold != len(fork.Edges) {
-				return bad()
+		fork := p.nodes[n.Pair]
+		for _, key := range slices.Sorted(maps.Keys(n.Bind)) {
+			label, _ := n.Bind[key].(string)
+			if _, known := p.variables[key]; !known || fork.Edges[label] == "" || n.Threshold != len(fork.Edges) {
+				bad(key)
 			}
 		}
 	}
 	p.nodes[n.ID] = n
-	return nil
 }

@@ -2,6 +2,7 @@ package compiler
 
 import (
 	"maps"
+	"slices"
 	"strings"
 
 	"example.com/tessora/internal/control"
@@ -38,32 +39,37 @@ func (p *Plan) childOptions(n *Node) error {
 		return n.invalid("/uses", "typed children require a pinned release")
 	}
 	if n.Compensate != "" && n.Restarts != 0 {
-		return n.invalid("/bind/restarts", "compensated calls cannot replay")
+		p.found.add(n.invalid("/bind/restarts", "compensated calls cannot replay"))
 	}
 	if raw, present := n.Bind["inheritCase"]; present {
 		if raw != true || !p.caseIdentity() || n.Restarts != 0 {
-			return n.invalid("/bind/inheritCase", "require true, a case-bound parent and no child replay")
+			p.found.add(n.invalid("/bind/inheritCase", "require true, a case-bound parent and no child replay"))
+		} else {
+			n.InheritCase = true
 		}
-		n.InheritCase = true
 		delete(n.Bind, "inheritCase")
 	}
 	result, ok := pack.Inputs(n.Bind["returns"])
 	if !ok || !plainResult(result) {
-		return n.invalid("/bind/returns", "expected closed result fields without defaults or artifacts")
+		p.found.add(n.invalid("/bind/returns", "expected closed result fields without defaults or artifacts"))
 	}
 	delete(n.Bind, "returns")
 	if raw, exists := n.Bind["project"]; exists {
 		fields, ok := raw.(map[string]any)
 		if n.Kind != "map" || !ok || len(fields) == 0 || len(fields) > 64 {
-			return n.invalid("/bind/project", "expected map item fields")
-		}
-		n.Project = map[string]string{}
-		for k, v := range fields {
-			path, ok := v.(string)
-			if !ok || !strings.HasPrefix(path, "$") {
-				return n.invalid("/bind/project", "expected a path")
+			p.found.add(n.invalid("/bind/project", "expected map item fields"))
+			p.found.doubt(n.ID)
+		} else {
+			n.Project = map[string]string{}
+			for _, k := range slices.Sorted(maps.Keys(fields)) {
+				path, ok := fields[k].(string)
+				if !ok || !strings.HasPrefix(path, "$") {
+					p.found.add(n.invalid(child("/bind/project", k), "expected a path"))
+					p.found.doubt(n.ID)
+					continue
+				}
+				n.Project[k] = path
 			}
-			n.Project[k] = path
 		}
 		delete(n.Bind, "project")
 	}

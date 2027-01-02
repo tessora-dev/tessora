@@ -101,9 +101,8 @@ func (f *problems) add(err error) {
 		return
 	}
 	if f.seen == nil {
-		f.seen, f.nodes = map[[2]string]bool{}, map[string]bool{}
+		f.seen = map[[2]string]bool{}
 	}
-	f.nodes[d.Node] = true
 	if len(f.list) == MaxProblems {
 		f.over = true
 		return
@@ -112,8 +111,14 @@ func (f *problems) add(err error) {
 	f.list = append(f.list, d)
 }
 
-// at reports whether a bind problem of this node is recorded.
-func (f *problems) at(node string) bool { return f.nodes[node] }
+// doubt marks a node whose child binding cannot be checked any more: the
+// input, the projection or the limit it is checked against has a problem.
+func (f *problems) doubt(node string) {
+	if f.nodes == nil {
+		f.nodes = map[string]bool{}
+	}
+	f.nodes[node] = true
+}
 
 // result joins the bind problems with the error that ended the check: the
 // bind problems, then a problem of another kind, then the notice that the

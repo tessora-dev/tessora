@@ -205,10 +205,12 @@ func (p *Plan) extension(n Node, profile Profile) ([]string, error) {
 	}
 	if len(n.Bind) != len(inputs) {
 		p.found.add(n.invalid("/bind", "expected declared inputs", inputs...))
+		p.found.doubt(n.ID)
 	}
 	for _, k := range inputs {
 		if n.Bind[k] == nil {
 			p.found.add(n.invalid(child("/bind", k), "missing input"))
+			p.found.doubt(n.ID)
 		}
 	}
 	return attrs, nil
@@ -235,10 +237,10 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 	for _, id := range owned {
 		b := owner[id]
 		if p.nodes[id].Restarts > 0 && !p.nodes[id].Control && b.fork != "" {
-			return p.nodes[id].invalid("/bind/restarts", "restart requires a sequential root")
+			p.found.add(p.nodes[id].invalid("/bind/restarts", "restart requires a sequential root"))
 		}
 		if p.nodes[id].Compensate != "" && b.fork != "" {
-			return p.nodes[id].invalid("/bind/compensate", "compensated calls must be sequential")
+			p.found.add(p.nodes[id].invalid("/bind/compensate", "compensated calls must be sequential"))
 		}
 	}
 	p.early = map[string]bool{}
@@ -248,7 +250,7 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			fork := p.nodes[b.fork]
 			if p.nodes[fork.Pair].Threshold < len(fork.Edges) {
 				if p.nodes[id].Restarts > 0 {
-					return p.nodes[id].invalid("/bind/restarts", "restart requires an all-of join")
+					p.found.add(p.nodes[id].invalid("/bind/restarts", "restart requires an all-of join"))
 				}
 				p.early[id] = true
 				break
@@ -291,8 +293,9 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			}
 		}
 		if n.Control && (n.Kind == "call" || n.Kind == "map") {
-			// An input that is missing is recorded where the node is read.
-			if !p.found.at(id) {
+			// What the child binding is checked against has a problem of its
+			// own, recorded where the node is read.
+			if !p.found.nodes[id] {
 				p.found.add(p.bindChild(n))
 			}
 			continue
@@ -301,11 +304,10 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			p.captureExports(n)
 		}
 		if n.Control && (control.IsStep(n.Kind) || n.Kind == "join") {
-			err := p.checkControl(n)
-			if err != nil && !controlEdges(n) {
-				return err
+			if !controlEdges(n) {
+				return n.invalid("/bind", "invalid control expression, edge set or variable scope")
 			}
-			p.found.add(err)
+			p.checkControl(n)
 			continue
 		}
 		if p.data != nil {

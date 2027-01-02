@@ -35,6 +35,7 @@ textarea,#palette button,aside input{display:block;width:100%;margin:6px 0}
 #suggestions button:focus-visible{outline:2px solid #076b5c;outline-offset:2px}
 #report,#error,#fields .problem{color:#8d4015}
 .node.problem{border-left-color:#8d4015}
+.node.staged{border-style:dashed}
 #fields small.problem{display:block}
 #fields ul.problem{margin:0 0 10px;padding-left:18px}
 #fields [aria-invalid=true]{border-color:#8d4015}

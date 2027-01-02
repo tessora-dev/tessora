@@ -140,18 +140,46 @@ func TestStudioBrowserMarksProblems(t *testing.T) {
  await node('echo').onclick()
  if(document.querySelector('#fields .problem') || document.querySelector('#fields [aria-invalid]')) return fail('echo still marked')
 
- // A problem of a node that exists only in the staged operations stays in the report.
+ // A node that exists only in the staged operations is drawn under the
+ // draft's nodes, with its problems on it and on its fields.
  ops([{op:'insertBefore',id:'echo',incoming:[{source:'split',outcome:'left'}],
        node:{id:'extra',kind:'task',uses:'text.echo@1.0.0',edges:{ok:'echo'},bind:{other:1}}}])
  await $('preview').onclick()
- if(document.querySelector('.node.problem') || !$('report').textContent.includes('extra') ||
-    !$('report').textContent.includes('missing required input') || !$('report').textContent.includes('unknown task input'))
-   return fail('staged node')
+ const extra=node('extra')
+ if(!$('report').textContent.includes('missing required input') || !$('report').textContent.includes('unknown task input'))
+   return fail('staged node report')
+ if(document.querySelectorAll('.node').length!==6 || document.querySelectorAll('.node.problem').length!==1 || !extra ||
+    !extra.classList.contains('staged') || !extra.classList.contains('problem') ||
+    !extra.textContent.includes('extra · task · staged') || !extra.textContent.includes('2 problems in preview'))
+   return fail('staged node: '+extra?.textContent)
+ await extra.onclick()
+ const other=field('other'), why=other && document.getElementById(other.getAttribute('aria-describedby'))
+ if(!why || !why.textContent.startsWith('Staged 1: unknown task input') || !extra.classList.contains('selected'))
+   return fail('staged field: '+why?.textContent)
+ const lack=document.querySelector('#fields ul.problem')
+ if(!lack || lack.children.length!==1 || !lack.textContent.startsWith('bind/text: missing required input')) return fail('staged missing input')
+ if(draft.graph.nodes.some(n=>n.id==='extra') || Object.hasOwn(draft.layout.positions,'extra')) return fail('staged node in the draft')
+ // A redraw keeps it, selected.
+ draw()
+ if(!node('extra') || !node('extra').classList.contains('selected') || !field('other')) return fail('redraw lost the staged node')
+
+ // A problem inside a field's value is marked on the field and says where.
+ await node('echo').onclick()
+ showProblems([{code:'INVALID_SCHEMA',node:'echo',pointer:'/nodes/1/bind/text/a~1b/c',message:'wrong'}],[])
+ const deep=document.getElementById(field('text').getAttribute('aria-describedby'))
+ if(!deep || deep.textContent!=='a/b/c: wrong' || node('extra')) return fail('deep pointer: '+deep?.textContent)
+
+ // The next answer takes the staged node away, also with the inspector on it.
+ ops([{op:'addNode',node:{id:'lone',kind:'task',uses:'text.echo@1.0.0',edges:{ok:'done'},bind:{text:'$input.price'}}}])
+ await $('preview').onclick()
+ if(!node('lone')) return fail('second staged node: '+$('report').textContent.slice(0,300))
+ await node('lone').onclick()
 
  // A preview that passes removes every mark.
  ops([set('done','length','$nodes.count.output.price'),set('echo','text','$input.price')])
  await $('preview').onclick()
- if(document.querySelectorAll('.node.problem').length!==2) return fail('two marks')
+ if(document.querySelectorAll('.node.problem').length!==2 || document.querySelectorAll('.node').length!==5 ||
+    document.querySelectorAll('.node.selected').length!==1 || document.querySelector('.node.staged')) return fail('two marks')
  ops([])
  await $('preview').onclick()
  if($('apply').disabled || document.querySelector('.problem') || document.querySelector('[aria-invalid]') ||
