@@ -45,6 +45,8 @@ const MaxProblems = 100
 // Diagnostics is what a compilation returns for more than one problem. The
 // first entry is the problem the compiler stopped at before it reported
 // every bind problem, so errors.As for a *Diagnostic still finds that one.
+// A control step, a loop's limit and a project path name their field now,
+// where that problem was reported at the whole bind.
 type Diagnostics []*Diagnostic
 
 func (l Diagnostics) Error() string {
