@@ -53,6 +53,7 @@ Decided by the owner on 1 January 2027, [ADR 008](design/release-gates/ADR-008-l
 - A flow that must stop for an answer without BPM uses a `wait` node with `reply`. Its one entry is `ReplyWait` in `internal/store/replies.go`. Do not add a second way to answer a wait, and do not let a request name its actor or role.
 - What one operator may do to an incident is `IncidentPolicy` in `internal/store/module.go`. A policy can only refuse. Do not move into it the rules of ADR 008 section 5 that the core keeps: no close by one operator in a scope with a `wf.incident_policy` row, beside a proposal, or while the history shows a compensation outstanding.
 - `tests/layers/core` is the gate of phase 3a on a composition that links neither module. Import no module there, in a test file either: the architecture check reads `layers.alone` in `tests/architecture.json`.
+- `cmd/control` has two builds. The default registers BPM. With the Go build tag `core` it is the core alone, the image `core`. Only `compose.go` and `compose_core.go` may differ between them, and a test file of that package imports no module. After a change there, run `go vet -tags core ./cmd/control` and `go test -tags core ./cmd/control` as well: the plain commands do not compile the second build. `tests/staging/deployed.py` starts its cell on the core alone and then adds BPM.
 - `internal/ai` does not exist yet. Agent turns are still in `internal/store` (item 39).
 
 ## Engineering loop

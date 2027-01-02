@@ -12,6 +12,29 @@ pool and incident review, on a real cluster. Run it with `sh tests/ci_suite.sh d
 This is the `wf/v1` line. See [implementation status](../../docs/implementation-status.md)
 for what the deployed composition does not have.
 
+## Two images of the control plane
+
+The control plane is one command in two builds
+([ADR 008](../../design/release-gates/ADR-008-layering.md)). Each is a target of the
+[`Dockerfile`](../../Dockerfile), and both put the binary at `/control`, so these manifests
+run either one. Choose by replacing the image `registry.invalid/tessora/control` in an
+overlay, everywhere it appears: the three Deployments, the `migrate` Job and the canary.
+
+| Target | What the cell has |
+|---|---|
+| `control` | The orchestration core with the process management module. With `TESSORA_RECONCILIATION_KEY`, two people and a signed statement close an incident. One operator cannot close |
+| `core` | The orchestration core alone. No human task, no case and no review by two people. One operator closes an incident as failed with the recovery action `close`, when nothing is outstanding on the run. The build refuses `TESSORA_RECONCILIATION_KEY`: a role with that key does not start |
+
+Each role logs which build it is when it starts, as `"composition":"core"` or
+`"composition":"bpm"`.
+
+A scope that requires two people has a row in `wf.incident_policy`. The image `core` does
+not serve such a scope: its roles stop being ready. To add process management to a cell
+that started on the core, insert that row, add `TESSORA_RECONCILIATION_KEY` to the
+ConfigMap `cell`, and change the image to `control`. The end-to-end test does exactly
+this. The way back is not supported while the scope has reconciliation records, which
+refer to the row.
+
 ## Configuration
 
 Every role reads the ConfigMap `cell` once at startup. A missing or invalid required
@@ -28,7 +51,7 @@ value stops the role. Nothing has a default.
 | `TESSORA_OIDC_SECRET_FILE` | The client secret, mounted from the Secret `oidc` at `/oidc` |
 | `TESSORA_OIDC_CA_FILE` | The only authority trusted for a private issuer. Without it the public roots apply |
 | `TESSORA_WORKFLOW_RECOVERY` | `1` mounts the operator's status and recovery routes. Needs sign-in |
-| `TESSORA_RECONCILIATION_KEY` | The reconciliation authority's public key. Mounts incident review. Needs recovery |
+| `TESSORA_RECONCILIATION_KEY` | The reconciliation authority's public key. Mounts incident review. Needs recovery. Only the image `control`: the image `core` refuses it |
 | `TESSORA_RECOVER_OWN_RUN` | `1` lets the person who started a run recover it, when that person has the operator role. Off by default. Needs recovery. The review of an incident by two people keeps refusing the initiator |
 | `TESSORA_SIDECAR_ONLY_POOLS` | Pool names separated by commas, without spaces. The Controller refuses an embedded Runtime for these pools. A name that is not a pool of the cell stops the start |
 | `TESSORA_REPLY_ROLES` | Role names separated by commas, without spaces. Each names an outside system that may answer a wait of a flow ([ADR 008](../../design/release-gates/ADR-008-layering.md), section 8). The system calls `POST /v1/namespaces/NS/executions/RUN/replies` on the API with a certificate of the cell's authority whose role is `reply-` followed by the name. A flow decides which of its waits a role may answer, and with which outcomes. Without the setting the route is not mounted. The manifests here issue no such certificate and open no network path for it |

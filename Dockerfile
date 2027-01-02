@@ -7,7 +7,12 @@ COPY sdk sdk
 COPY internal internal
 COPY contracts contracts
 COPY examples examples
-RUN --mount=type=tmpfs,target=/tmp GOCACHE=/tmp/go-cache CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /bin/ ./cmd/control ./cmd/demo ./cmd/runtime ./cmd/server ./cmd/worker
+# The control command twice. /bin/control links the process management
+# module. /bin/core is the same command built with the tag "core", the
+# orchestration core alone (ADR 008).
+RUN --mount=type=tmpfs,target=/tmp export GOCACHE=/tmp/go-cache CGO_ENABLED=0 && \
+    go build -trimpath -ldflags="-s -w" -o /bin/ ./cmd/control ./cmd/demo ./cmd/runtime ./cmd/server ./cmd/worker && \
+    go build -tags core -trimpath -ldflags="-s -w" -o /bin/core ./cmd/control
 
 FROM scratch AS worker
 COPY --from=build /bin/worker /worker-bin
@@ -27,6 +32,19 @@ FROM scratch AS control
 # Public roots, for an OIDC issuer that is not behind a private authority.
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /bin/control /control
+COPY --from=build /bin/demo /demo
+COPY examples/fork.yaml /fork.yaml
+COPY migrations/0[1-9]?_*.sql /migrations/
+USER 65532
+ENTRYPOINT ["/control"]
+
+# The control plane of the core alone: no human task, no case and no review
+# by two people. The binary is at the same path as in the control image, so
+# deploy/kubernetes runs either image unchanged. An operator chooses the
+# composition by choosing the image.
+FROM scratch AS core
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /bin/core /control
 COPY --from=build /bin/demo /demo
 COPY examples/fork.yaml /fork.yaml
 COPY migrations/0[1-9]?_*.sql /migrations/

@@ -20,8 +20,8 @@
     "reason": "The Go SDK and the Runtime reach the Controller over NATS only: claim, renewal and the read of an input object. The check covers cmd/worker, cmd/runtime, internal/runtime and sdk/go."
   },
   "layers": {
-    "reason": "ADR 008, work list item 34. The core is every platform package outside the packages below. tables_named_outside lists each file that names a table of a module it is not part of, found as wf.NAME, or as \"NAME\" in a file that builds a table name at run time. It shrinks as items 35, 39 and 40 move code and tables. alone lists the packages of the phase 3a gate, which link no module, test files included.",
-    "alone": ["tests/layers/core"],
+    "reason": "ADR 008, work list item 34. The core is every platform package outside the packages below. tables_named_outside lists each file that names a table of a module it is not part of, found as wf.NAME, or as \"NAME\" in a file that builds a table name at run time. It shrinks as items 35, 39 and 40 move code and tables. alone lists what must link no module, test files included: the test package of the phase 3a gate, and the build of cmd/control with the tag core, which is the control plane of the core alone.",
+    "alone": ["tests/layers/core", {"package": "cmd/control", "tags": "core"}],
     "modules": {
       "bpm": {
         "packages": ["internal/bpm"],

@@ -10,7 +10,9 @@
    names a table of a module it is not part of is listed, with the tables.
 
 5. The gate of phase 3a runs on a composition that links neither module. Each
-   package listed under layers.alone links none, with its test files.
+   package listed under layers.alone links none, with its test files. An entry
+   with build tags is that build of the package: cmd/control with the tag
+   "core" is the control plane of the core alone.
 
 An exception that no longer applies is an error too, so the list only shrinks.
 Outside rule 5, test files are not checked: they may use the example fixtures.
@@ -94,25 +96,37 @@ def layering(found, named, layers, created=None):
     return errors + compare("file names a table of a module it is not part of", actual, listed)
 
 
-def test_deps(package):
-    """Every package of this repository that the test binary of a package links."""
-    out = subprocess.run(["go", "list", "-test", "-deps", "./" + package], cwd=ROOT, text=True,
+def test_deps(package, tags=""):
+    """Every package of this repository that the test binary of a package
+    links, or None if the package cannot be listed or has no Go file in
+    that build."""
+    out = subprocess.run(["go", "list", "-test", "-deps", "-tags", tags, "./" + package], cwd=ROOT, text=True,
                          capture_output=True)
-    if out.returncode:
+    linked = {line.split(" ")[0].removeprefix(MODULE) for line in out.stdout.splitlines() if line.startswith(MODULE)}
+    if out.returncode or package not in linked:
         return None
-    return {line.split(" ")[0].removeprefix(MODULE) for line in out.stdout.splitlines() if line.startswith(MODULE)}
+    return linked
 
 
 def alone(layers, deps=test_deps):
-    """Problems under rule 5."""
+    """Problems under rule 5. An entry is a package, or a package with the
+    build tags of the build that is meant."""
     errors = []
-    for package in layers.get("alone", []):
-        linked = deps(package)
+    for entry in layers.get("alone", []):
+        package, tags = (entry, "") if isinstance(entry, str) else (entry["package"], entry["tags"])
+        name = package + (f" with -tags {tags}" if tags else "")
+        linked = deps(package, tags)
         if linked is None:
-            errors.append(f"a package that must link no module cannot be listed: {package}")
+            errors.append(f"a package that must link no module cannot be listed: {name}")
             continue
-        errors += [f"a package that must link no module links one: {package} -> {used}"
+        errors += [f"a package that must link no module links one: {name} -> {used}"
                    for used in sorted(linked) if owner(used, layers)]
+        if tags:
+            # The tag must be what keeps the module out. If the build without
+            # it links none either, the entry no longer says anything.
+            plain = deps(package, "")
+            if plain is not None and not any(owner(used, layers) for used in plain):
+                errors.append(f"the build tags of an entry change nothing: {name}")
     return errors
 
 

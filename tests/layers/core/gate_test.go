@@ -226,7 +226,8 @@ func TestHumanRefused(t *testing.T) {
 // records the actor and the reason.
 func TestOperatorCloses(t *testing.T) {
 	l := open(t)
-	api := transport.AccessHandler(l.db, l.scope, nil)
+	// The operators' surface of a deployed cell, as cmd/control mounts it.
+	api := transport.OperatorHandler(l.db, l.scope, nil, nil)
 	run := l.failed()
 	body := l.closing(api, run)
 	path := "registry/runs/" + run + "/recovery"
@@ -247,7 +248,7 @@ func TestOperatorCloses(t *testing.T) {
 // this process has no key and links no review.
 func TestProtectedScope(t *testing.T) {
 	l := open(t)
-	api := transport.AccessHandler(l.db, l.scope, nil)
+	api := transport.OperatorHandler(l.db, l.scope, nil, nil)
 	run := l.failed()
 	body := l.closing(api, run)
 	pub, _, err := ed25519.GenerateKey(rand.Reader)

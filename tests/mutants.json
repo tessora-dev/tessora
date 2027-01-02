@@ -612,8 +612,22 @@
   "edits": [
    {
     "file": "internal/transport/operator.go",
-    "old": "var basicRecovery = []string{\"status\", \"tree\", \"restart\", \"waive\"}",
-    "new": "var basicRecovery = []string{\"status\", \"tree\", \"restart\", \"waive\", \"events\"}"
+    "old": "var basicRecovery = []string{\"status\", \"tree\", \"restart\", \"waive\", \"close\"}",
+    "new": "var basicRecovery = []string{\"status\", \"tree\", \"restart\", \"waive\", \"close\", \"events\"}"
+   }
+  ]
+ },
+ {
+  "id": "operator-close-surface",
+  "breaks": "The deployed operator listener offers the close of an incident by one operator",
+  "lane": "lab",
+  "packages": "./internal/transport",
+  "tests": "TestDeployedClose",
+  "edits": [
+   {
+    "file": "internal/transport/operator.go",
+    "old": "var basicRecovery = []string{\"status\", \"tree\", \"restart\", \"waive\", \"close\"}",
+    "new": "var basicRecovery = []string{\"status\", \"tree\", \"restart\", \"waive\"}"
    }
   ]
  },

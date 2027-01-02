@@ -81,19 +81,39 @@ class Layering(unittest.TestCase):
 class Alone(unittest.TestCase):
     LAYERS = {**LAYERS, "alone": ["tests/layers/core"]}
 
+    TAGGED = {**LAYERS, "alone": [{"package": "cmd/control", "tags": "core"}]}
+
     def test_links_no_module(self):
-        self.assertEqual(alone(self.LAYERS, lambda p: {p, "internal/store", "examples/pack"}), [])
+        self.assertEqual(alone(self.LAYERS, lambda p, tags: {p, "internal/store", "examples/pack"}), [])
 
     def test_links_a_module(self):
-        self.assertEqual(alone(self.LAYERS, lambda p: {p, "internal/store", "internal/bpm"}),
+        self.assertEqual(alone(self.LAYERS, lambda p, tags: {p, "internal/store", "internal/bpm"}),
                          ["a package that must link no module links one: tests/layers/core -> internal/bpm"])
 
     def test_missing_package(self):
-        self.assertEqual(alone(self.LAYERS, lambda p: None),
+        self.assertEqual(alone(self.LAYERS, lambda p, tags: None),
                          ["a package that must link no module cannot be listed: tests/layers/core"])
 
     def test_nothing_listed(self):
-        self.assertEqual(alone(LAYERS, lambda p: self.fail("asked")), [])
+        self.assertEqual(alone(LAYERS, lambda p, tags: self.fail("asked")), [])
+
+    def test_a_build(self):
+        # The build with the tag links no module, and the build without it does.
+        builds = {"core": {"cmd/control", "internal/store"}, "": {"cmd/control", "internal/store", "internal/bpm"}}
+        self.assertEqual(alone(self.TAGGED, lambda p, tags: builds[tags]), [])
+
+    def test_a_build_that_links_a_module(self):
+        linked = {"cmd/control", "internal/store", "internal/bpm"}
+        self.assertEqual(alone(self.TAGGED, lambda p, tags: linked),
+                         ["a package that must link no module links one: cmd/control with -tags core -> internal/bpm"])
+
+    def test_a_tag_that_changes_nothing(self):
+        self.assertEqual(alone(self.TAGGED, lambda p, tags: {"cmd/control", "internal/store"}),
+                         ["the build tags of an entry change nothing: cmd/control with -tags core"])
+
+    def test_a_build_that_cannot_be_listed(self):
+        self.assertEqual(alone(self.TAGGED, lambda p, tags: None),
+                         ["a package that must link no module cannot be listed: cmd/control with -tags core"])
 
 
 class Architecture(unittest.TestCase):

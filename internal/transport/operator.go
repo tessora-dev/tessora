@@ -13,8 +13,10 @@ import (
 )
 
 // The deployed control plane offers these recovery actions. Upgrade, traffic,
-// continuation and history maintenance stay with the lab server.
-var basicRecovery = []string{"status", "tree", "restart", "waive"}
+// continuation and history maintenance stay with the lab server. The store
+// decides who may close: one operator on the core alone, nobody alone where
+// the review by two people is installed or the scope requires it.
+var basicRecovery = []string{"status", "tree", "restart", "waive", "close"}
 
 // OperatorHandler is the human surface of a deployed cell: OIDC login,
 // workflow status and recovery, incident review, and the routes that the

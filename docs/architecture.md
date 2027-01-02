@@ -199,6 +199,14 @@ part that is always installed. On `main` the process management module is the pa
 `internal/bpm`, which `cmd/control` and `cmd/server` register. The AI module and the
 separation of the tables are not done.
 
+`cmd/control` has a second build, with the Go build tag `core`, which registers no
+module: the control plane of the orchestration core alone. It is the image target `core`
+of the Dockerfile, with the binary at the same path as in the image `control`, so an
+operator chooses the composition by choosing the image. That build refuses a
+reconciliation key, because it has no review for the key to turn on, and it does not
+become ready in a scope that requires two people. The architecture check fails if the
+build links a module.
+
 A flow can also stop for an answer without that module. A `wait` node of a typed control
 workflow declares `reply`: the roles that may answer, the outcomes each may answer with,
 and the fields of the answer. It needs no case. An outside system answers through
@@ -215,7 +223,9 @@ role recovers a run, whether the person who started a run may recover it, and wh
 operator may restart a failed child run, waive a compensation or close the incident as
 failed. The policy of the core alone answers yes to the three actions for the role
 `workflow-operator`, and no to recovering one's own run. The process management module
-puts its own in place: closing takes two people and a signed statement. Four rules are
+puts its own in place: closing takes two people and a signed statement. The operators'
+surface of a deployed cell offers the close as a recovery action in both builds, and the
+store refuses it where the module is installed. Four rules are
 not the policy's to change. One operator cannot close in a scope that has a row in
 `wf.incident_policy`, whichever binary serves the request, and a row policy of
 `migrations/040_incident_close.sql` refuses the event there. One operator cannot close a

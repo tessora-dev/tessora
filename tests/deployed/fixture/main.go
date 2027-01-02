@@ -1,6 +1,7 @@
 // Command fixture holds the parts of the deployed end-to-end test that are
-// not Tessora itself: a Pack publisher, a Pack worker, an OIDC issuer and
-// the two clients, one a workload and one a pair of operators.
+// not Tessora itself: a Pack publisher, a Pack worker, an OIDC issuer, the
+// two clients, one a workload and one a pair of operators, and an outside
+// system that answers a wait.
 // tests/staging/deployed.py runs it. Nothing here ships in a release image.
 package main
 
@@ -48,6 +49,14 @@ func main() {
 		flow(os.Args[2:])
 	case "review":
 		review(os.Args[2:])
+	case "wait":
+		wait(os.Args[2:])
+	case "reply":
+		reply(os.Args[2:])
+	case "human":
+		human(os.Args[2:])
+	case "close":
+		closeAlone(os.Args[2:])
 	case "runtimes":
 		runtimes(os.Args[2:])
 	default:
