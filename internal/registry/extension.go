@@ -4,6 +4,7 @@ import (
 	"errors"
 	"example.com/tessora/sdk/go/pack"
 	"maps"
+	"slices"
 )
 
 // Extend makes a host-private catalog. Development remains immutable.
@@ -36,7 +37,9 @@ func Extend(tasks []pack.Task) (*Catalog, error) {
 func portDocument(ports pack.Ports) any {
 	props := map[string]any{}
 	required := []any{}
-	for key, typ := range ports {
+	// Sorted: the compiler reports missing inputs in the order of required.
+	for _, key := range slices.Sorted(maps.Keys(ports)) {
+		typ := ports[key]
 		shape, _ := pack.ParsePort(typ)
 		props[key] = shape.Schema()
 		required = append(required, key)

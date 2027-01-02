@@ -3,6 +3,7 @@ package compiler
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -35,6 +36,114 @@ func (d *Diagnostic) Error() string {
 func issue(code, node, path, msg string, legal ...string) *Diagnostic {
 	return &Diagnostic{code, node, path, msg, legal}
 }
+
+// MaxProblems bounds the bind problems of one compilation. A source of 1 MiB
+// can hold tens of thousands of bindings, and one problem can list every
+// node whose output is available.
+const MaxProblems = 100
+
+// Diagnostics is what a compilation returns for more than one problem. The
+// first entry is the problem the compiler stopped at before it reported
+// every bind problem, so errors.As for a *Diagnostic still finds that one.
+// A control step, a loop's limit and a project path name their field now,
+// where that problem was reported at the whole bind.
+type Diagnostics []*Diagnostic
+
+func (l Diagnostics) Error() string {
+	lines := make([]string, len(l))
+	for i, d := range l {
+		lines[i] = d.Error()
+	}
+	return strings.Join(lines, "; ")
+}
+
+func (l Diagnostics) Unwrap() []error {
+	out := make([]error, len(l))
+	for i, d := range l {
+		out[i] = d
+	}
+	return out
+}
+
+// Problems returns every problem of a failed compilation, in the order the
+// compiler checks them: all bind problems up to MaxProblems, then the
+// problem of another kind that stopped the check, if one did, then a
+// LIMIT_EXCEEDED if bind problems were left out. It returns nil for an error
+// that holds no problem of the compiler.
+func Problems(err error) []*Diagnostic {
+	var all Diagnostics
+	if errors.As(err, &all) {
+		return slices.Clone(all)
+	}
+	var one *Diagnostic
+	if errors.As(err, &one) {
+		return []*Diagnostic{one}
+	}
+	return nil
+}
+
+// problems collects the bind problems of one compilation.
+type problems struct {
+	list  []*Diagnostic
+	seen  map[[2]string]bool
+	nodes map[string]bool
+	over  bool
+}
+
+// add records a bind problem, and the check goes on. One place is reported
+// once: an input that is missing is found where the node is read and again
+// where its bindings are checked.
+func (f *problems) add(err error) {
+	d, ok := err.(*Diagnostic)
+	if !ok {
+		return
+	}
+	place := [2]string{d.Node, d.Pointer}
+	if f.seen[place] {
+		return
+	}
+	if f.seen == nil {
+		f.seen = map[[2]string]bool{}
+	}
+	if len(f.list) == MaxProblems {
+		f.over = true
+		return
+	}
+	f.seen[place] = true
+	f.list = append(f.list, d)
+}
+
+// doubt marks a node whose child binding cannot be checked any more: the
+// input, the projection or the limit it is checked against has a problem.
+func (f *problems) doubt(node string) {
+	if f.nodes == nil {
+		f.nodes = map[string]bool{}
+	}
+	f.nodes[node] = true
+}
+
+// result joins the bind problems with the error that ended the check: the
+// bind problems, then a problem of another kind, then the notice that the
+// list was cut. A failure that is not a problem of the source is returned
+// alone, unless bind problems were found before it: the check used to stop
+// at the first of those and never reached the failure.
+func (f *problems) result(err error) error {
+	if len(f.list) == 0 {
+		return err
+	}
+	all := slices.Clone(f.list)
+	if d, ok := err.(*Diagnostic); ok {
+		all = append(all, d)
+	}
+	if f.over {
+		all = append(all, issue("LIMIT_EXCEEDED", "", "/nodes", fmt.Sprintf("more than %d bind problems, the first %d are listed", MaxProblems, MaxProblems)))
+	}
+	if len(all) == 1 {
+		return all[0]
+	}
+	return Diagnostics(all)
+}
+
 func child(path, key string) string {
 	return path + "/" + strings.NewReplacer("~", "~0", "/", "~1").Replace(key)
 }

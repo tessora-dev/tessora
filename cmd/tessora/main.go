@@ -3,7 +3,6 @@ package main
 import (
 	"crypto/rand"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -64,11 +63,15 @@ func run(args []string, out, stderr io.Writer) int {
 	}
 	p, err := pack.Compile(b)
 	if err != nil {
-		var d *compiler.Diagnostic
-		if errors.As(err, &d) {
-			return fail(2, d)
+		all := compiler.Problems(err)
+		if len(all) == 0 {
+			return fail(4, &compiler.Diagnostic{Code: "UNAVAILABLE", Message: "compiler unavailable"})
 		}
-		return fail(4, &compiler.Diagnostic{Code: "UNAVAILABLE", Message: "compiler unavailable"})
+		// Every bind problem of the flow, then what else stopped the check.
+		for _, d := range all {
+			fail(2, d)
+		}
+		return 2
 	}
 	r.Nodes, r.Digest, r.LockDigest, r.Lock = p.Len(), p.Digest(), p.LockDigest(), p.Lock()
 	if !machine {

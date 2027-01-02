@@ -204,11 +204,13 @@ func (p *Plan) extension(n Node, profile Profile) ([]string, error) {
 		}
 	}
 	if len(n.Bind) != len(inputs) {
-		return nil, n.invalid("/bind", "expected declared inputs", inputs...)
+		p.found.add(n.invalid("/bind", "expected declared inputs", inputs...))
+		p.found.doubt(n.ID)
 	}
 	for _, k := range inputs {
 		if n.Bind[k] == nil {
-			return nil, n.invalid("/bind/"+k, "missing input")
+			p.found.add(n.invalid(child("/bind", k), "missing input"))
+			p.found.doubt(n.ID)
 		}
 	}
 	return attrs, nil
@@ -231,21 +233,24 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 	if err != nil {
 		return err
 	}
-	for id, b := range owner {
+	owned := slices.Sorted(maps.Keys(owner))
+	for _, id := range owned {
+		b := owner[id]
 		if p.nodes[id].Restarts > 0 && !p.nodes[id].Control && b.fork != "" {
-			return p.nodes[id].invalid("/bind/restarts", "restart requires a sequential root")
+			p.found.add(p.nodes[id].invalid("/bind/restarts", "restart requires a sequential root"))
 		}
 		if p.nodes[id].Compensate != "" && b.fork != "" {
-			return p.nodes[id].invalid("/bind/compensate", "compensated calls must be sequential")
+			p.found.add(p.nodes[id].invalid("/bind/compensate", "compensated calls must be sequential"))
 		}
 	}
 	p.early = map[string]bool{}
-	for id, b := range owner {
+	for _, id := range owned {
+		b := owner[id]
 		for b.fork != "" {
 			fork := p.nodes[b.fork]
 			if p.nodes[fork.Pair].Threshold < len(fork.Edges) {
 				if p.nodes[id].Restarts > 0 {
-					return p.nodes[id].invalid("/bind/restarts", "restart requires an all-of join")
+					p.found.add(p.nodes[id].invalid("/bind/restarts", "restart requires an all-of join"))
 				}
 				p.early[id] = true
 				break
@@ -288,8 +293,10 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			}
 		}
 		if n.Control && (n.Kind == "call" || n.Kind == "map") {
-			if err := p.bindChild(n); err != nil {
-				return err
+			// What the child binding is checked against has a problem of its
+			// own, recorded where the node is read.
+			if !p.found.nodes[id] {
+				p.found.add(p.bindChild(n))
 			}
 			continue
 		}
@@ -297,30 +304,31 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 			p.captureExports(n)
 		}
 		if n.Control && (control.IsStep(n.Kind) || n.Kind == "join") {
-			if err := p.checkControl(n); err != nil {
-				return err
+			if !controlEdges(n) {
+				return n.invalid("/bind", "invalid control expression, edge set or variable scope")
 			}
+			p.checkControl(n)
 			continue
 		}
 		if p.data != nil {
-			if err := p.bindData(n, avail[id]); err != nil {
-				return err
-			}
+			p.bindData(n, avail[id])
 			continue
 		}
 		if n.Kind == "task" {
-			if err := p.bind(cat, n, avail[id]); err != nil {
-				return err
-			}
+			p.bind(cat, n, avail[id])
 			continue
 		}
 		for _, key := range slices.Sorted(maps.Keys(n.Bind)) {
 			value := n.Bind[key]
-			expected := p.contracts[id].Inputs[key]
+			expected, declared := p.contracts[id].Inputs[key]
+			if n.Kind != "end" && !declared {
+				p.found.add(n.invalid(child("/bind", key), "undeclared input", slices.Sorted(maps.Keys(p.contracts[id].Inputs))...))
+				continue
+			}
 			s, _ := value.(string)
 			if !strings.HasPrefix(s, "$") || strings.HasPrefix(s, "$$") {
 				if n.Kind != "end" && !matches(expected, value) {
-					return n.invalid("/bind/"+key, "invalid literal")
+					p.found.add(n.invalid(child("/bind", key), "invalid literal"))
 				}
 				continue
 			}
@@ -339,7 +347,8 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 					typ = "array"
 				}
 				if typ == "" {
-					return n.invalid("/bind/"+key, "unavailable binding")
+					p.found.add(n.invalid(child("/bind", key), "unavailable binding"))
+					continue
 				}
 				p.required[keyName] = typ
 			case (len(parts) == 3 || len(parts) == 4) && parts[0] == "$nodes" && parts[2] == "output" && avail[id][parts[1]]:
@@ -352,14 +361,17 @@ func (p *Plan) checkExtended(cat *registry.Catalog, ids []string, inputs Ports) 
 					}
 					typ = outputs[parts[3]]
 					if typ == "" {
-						return n.invalid("/bind/"+key, "unknown output")
+						p.found.add(n.invalid(child("/bind", key), "unknown output"))
+						continue
 					}
 				}
 			default:
-				return n.invalid("/bind/"+key, "unavailable binding")
+				p.found.add(n.invalid(child("/bind", key), "unavailable binding"))
+				continue
 			}
 			if n.Kind != "end" && typ != expected {
-				return n.invalid("/bind/"+key, "incompatible port types")
+				p.found.add(n.invalid(child("/bind", key), "incompatible port types"))
+				continue
 			}
 			n.Reads = append(n.Reads, s)
 		}

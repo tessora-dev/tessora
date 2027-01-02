@@ -128,23 +128,29 @@ func compatibleShape(a, b pack.Shape) bool {
 	return true
 }
 
-func (p *Plan) bindData(n Node, available map[string]bool) error {
+// bindData records every problem of one node's bindings in a typed graph,
+// by field name.
+func (p *Plan) bindData(n Node, available map[string]bool) {
 	if n.Kind == "join" || n.Kind == "fork" {
 		if len(n.Bind) > 0 {
-			return n.invalid("/bind", "no barrier bindings")
+			p.found.add(n.invalid("/bind", "no barrier bindings"))
 		}
-		return nil
+		return
 	}
 	targets := p.ports(n, false)
 	if n.Kind != "end" && len(n.Bind) != len(targets) || len(n.Bind) > 64 {
-		return n.invalid("/bind", "expected declared input fields")
+		p.found.add(n.invalid("/bind", "expected declared input fields"))
+		if len(n.Bind) > 64 {
+			return
+		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(n.Bind)) {
 		v := n.Bind[name]
 		path := child("/bind", name)
 		target, declared := targets[name]
 		if n.Kind != "end" && !declared {
-			return n.invalid(path, "unknown port")
+			p.found.add(n.invalid(path, "unknown port"))
+			continue
 		}
 		s, _ := v.(string)
 		if !strings.HasPrefix(s, "$") || strings.HasPrefix(s, "$$") {
@@ -152,42 +158,56 @@ func (p *Plan) bindData(n Node, available map[string]bool) error {
 				v = s[1:]
 			}
 			if target.Type == "artifact" {
-				return n.invalid(path, "expected direct artifact input")
+				p.found.add(n.invalid(path, "expected direct artifact input"))
+				continue
 			}
 			if declared {
 				if _, ok := target.Normalize(v); !ok {
-					return n.invalid(path, "invalid literal")
+					p.found.add(n.invalid(path, "invalid literal"))
 				}
 			}
 			continue
 		}
 		source, ok := p.source(n, s)
 		if !ok {
-			parts := strings.Split(s, ".")
-			switch parts[0] {
-			case "$input":
-				if len(parts) == 1 && len(p.Artifacts()) != 0 {
-					return n.invalid(path, "project artifact fields explicitly")
-				}
-			case "$nodes":
-				if len(parts) < 3 || parts[2] != "output" || !available[parts[1]] {
-					return issue("PATH_UNAVAILABLE", n.ID, n.Path+path, "reference outside producer scope")
-				}
-				if kind := p.nodes[parts[1]].Kind; kind != "task" && kind != "wait" {
-					return n.invalid(path, "no typed output")
-				}
-			default:
-				return issue("PATH_UNAVAILABLE", n.ID, n.Path+path, "reference outside producer scope")
-			}
-			return issue("UNKNOWN_PORT", n.ID, n.Path+path, "unknown field or unsafe traversal")
+			p.found.add(p.unresolved(n, path, s, available))
+			continue
 		}
 		if declared && !compatibleShape(source, target) {
-			return n.invalid(path, "incompatible data types")
+			p.found.add(n.invalid(path, "incompatible data types"))
+			continue
 		}
 		n.Reads = append(n.Reads, s)
 	}
+	if n.Kind != "end" {
+		for _, name := range slices.Sorted(maps.Keys(targets)) {
+			if _, bound := n.Bind[name]; !bound {
+				p.found.add(n.invalid(child("/bind", name), "missing input"))
+			}
+		}
+	}
 	p.nodes[n.ID] = n
-	return nil
+}
+
+// unresolved says why a path of a typed graph has no source.
+func (p *Plan) unresolved(n Node, path, s string, available map[string]bool) error {
+	parts := strings.Split(s, ".")
+	switch parts[0] {
+	case "$input":
+		if len(parts) == 1 && len(p.Artifacts()) != 0 {
+			return n.invalid(path, "project artifact fields explicitly")
+		}
+	case "$nodes":
+		if len(parts) < 3 || parts[2] != "output" || !available[parts[1]] {
+			return issue("PATH_UNAVAILABLE", n.ID, n.Path+path, "reference outside producer scope")
+		}
+		if kind := p.nodes[parts[1]].Kind; kind != "task" && kind != "wait" {
+			return n.invalid(path, "no typed output")
+		}
+	default:
+		return issue("PATH_UNAVAILABLE", n.ID, n.Path+path, "reference outside producer scope")
+	}
+	return issue("UNKNOWN_PORT", n.ID, n.Path+path, "unknown field or unsafe traversal")
 }
 
 func (p *Plan) permitsReaders(next *Plan) bool {

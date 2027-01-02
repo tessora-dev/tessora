@@ -129,9 +129,10 @@ func AccessWithAdapter(db store.Store, scope store.Principal, login http.Handler
 				out, err = db.Resource(r.Context(), scope, c, op, r.PathValue("rfq"), id)
 			}
 			if err != nil {
-				if d, ok := err.(*compiler.Diagnostic); ok {
+				// One problem, or every bind problem of the candidate.
+				if all := compiler.Problems(err); all != nil {
 					w.WriteHeader(422)
-					json.NewEncoder(w).Encode(store.Object{"diagnostics": []any{d}})
+					json.NewEncoder(w).Encode(store.Object{"diagnostics": all})
 					return
 				}
 				switch err {
