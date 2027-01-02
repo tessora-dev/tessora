@@ -332,7 +332,12 @@ read-only information. See [owner decision 1](#owner-decisions).
 volume, publishes it to JetStream, and answers `200 {"delivered": true}` once the
 broker acknowledged it. When the broker does not acknowledge within 10 seconds it
 answers `202 {"delivered": false}`: the result is stored and the sidecar keeps sending
-it, also after a restart. Either answer means the worker may go on. An output that
+it, also after a restart. While it is stored the sidecar renews the task's lease, so
+that the result still counts when the broker takes it, and stops at the task's
+`deadline`, whether the worker sent heartbeats or not: the lease then ends one lease
+after the last renewal, and the kernel dispatches the task again. Each renewal is
+written to the stored result, so a sidecar that restarts sends it for as long as the
+lease was renewed (work item 42). Either answer means the worker may go on. An output that
 makes the result larger than 64 KiB gets `413`. Delivered means the broker has the
 result. The kernel still applies its own checks, so a result whose lease has ended is
 dropped there, as today.

@@ -11,8 +11,13 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/nats-io/nats.go"
+	"github.com/nats-io/nats.go/jetstream"
 )
 
 func TestSpool(t *testing.T) {
@@ -38,6 +43,13 @@ func TestSpool(t *testing.T) {
 			if got := all(); !reflect.DeepEqual(got, []Stored{a, b}) {
 				t.Fatal(got)
 			}
+			// One result is read by its ID.
+			if got, ok, err := s.Get(b.ID); err != nil || !ok || !reflect.DeepEqual(got, b) {
+				t.Fatal(got, ok, err)
+			}
+			if got, ok, err := s.Get("ATTEMPT-c"); err != nil || ok {
+				t.Fatal(got, ok, err)
+			}
 			// Deleting is safe to repeat: a crash may come between the
 			// broker's acknowledgement and the delete.
 			for range 2 {
@@ -61,6 +73,9 @@ func TestSpool(t *testing.T) {
 		if d.Put(Stored{ID: id}) == nil || d.Delete(id) == nil {
 			t.Fatal("accepted the ID ", id)
 		}
+		if _, ok, err := d.Get(id); ok || err == nil {
+			t.Fatal("read the ID ", id)
+		}
 	}
 	if err := d.Put(Stored{ID: "kept", Data: []byte("secret")}); err != nil {
 		t.Fatal(err)
@@ -78,6 +93,11 @@ func TestSpool(t *testing.T) {
 	got, err := d.All()
 	if err != nil || len(got) != 1 || got[0].ID != "kept" || string(got[0].Data) != "secret" {
 		t.Fatal(got, err)
+	}
+	for _, id := range []string{"broken", "renamed", "absent"} {
+		if v, ok, err := d.Get(id); ok || err != nil {
+			t.Fatal("read ", id, ": ", v, err)
+		}
 	}
 	if _, err = Dir(filepath.Join(dir, "missing")).All(); err != nil {
 		t.Fatal("an empty spool is not an error: ", err)
@@ -172,6 +192,192 @@ func TestRenewable(t *testing.T) {
 	h.beat = now.Add(3 * time.Minute)
 	if !r.renewable(h, now.Add(3*time.Minute+HeartbeatSilence)) {
 		t.Fatal("heartbeats carry a task past its first deadline")
+	}
+}
+
+// publisher is a broker that takes a result, or does not.
+type publisher struct {
+	jetstream.JetStream
+	down bool
+	took chan string
+}
+
+func (p *publisher) PublishMsg(_ context.Context, m *nats.Msg, _ ...jetstream.PublishOpt) (*jetstream.PubAck, error) {
+	if p.down {
+		return nil, errors.New("no acknowledgement")
+	}
+	p.took <- string(m.Data)
+	return &jetstream.PubAck{}, nil
+}
+
+// Work item 42. A result that the broker does not take is renewed until the
+// task's deadline and no longer. Each renewal is written to the spool, so
+// that a process which starts later knows how long the result still counts.
+// counting counts the reads of a spool.
+type counting struct {
+	Dir
+	all, gets int
+}
+
+func (s *counting) All() ([]Stored, error) { s.all++; return s.Dir.All() }
+
+func (s *counting) Get(id string) (Stored, bool, error) { s.gets++; return s.Dir.Get(id) }
+
+// A renewal of one stored result reads and writes that result alone. Many
+// may wait for the broker at once, and the write is made under the lock
+// that every call of the worker takes.
+func TestRespool(t *testing.T) {
+	now := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
+	spool := &counting{Dir: Dir(t.TempDir())}
+	r := clock(&now)
+	r.o.Spool = spool
+	for _, id := range []string{"A", "B"} {
+		if err := spool.Put(Stored{ID: id, Data: []byte(id), Expires: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := &hold{attempt: "A", state: stored, expires: now.Add(time.Minute)}
+	respool := func() { r.mu.Lock(); r.respool(h); r.mu.Unlock() }
+	respool()
+	if spool.all != 0 || spool.gets != 1 {
+		t.Fatalf("a renewal read the spool %d times as a whole and %d times by ID", spool.all, spool.gets)
+	}
+	a, _, _ := spool.Dir.Get("A")
+	b, _, _ := spool.Dir.Get("B")
+	if !a.Expires.Equal(now.Add(time.Minute)) || string(a.Data) != "A" || !b.Expires.Equal(now) {
+		t.Fatal("after the renewal the spool holds ", a, b)
+	}
+	// A result that the broker took is not written back.
+	if err := spool.Delete("A"); err != nil {
+		t.Fatal(err)
+	}
+	h.expires = now.Add(2 * time.Minute)
+	respool()
+	if _, ok, err := spool.Dir.Get("A"); ok || err != nil {
+		t.Fatal("a delivered result is in the spool again: ", err)
+	}
+}
+
+func TestStoredResult(t *testing.T) {
+	start := time.Date(2026, 12, 31, 8, 0, 0, 0, time.UTC)
+	now := start
+	var mu sync.Mutex
+	at := func() time.Time { mu.Lock(); defer mu.Unlock(); return now }
+	set := func(v time.Time) { mu.Lock(); now = v; mu.Unlock() }
+	dir := Dir(t.TempDir())
+	runtime := func(broker *publisher) *Runtime {
+		r := clock(&now)
+		r.o.Now, r.o.Spool, r.o.JS, r.registered = at, dir, broker, true
+		return r
+	}
+	ctx := context.Background()
+	wait := func(what string, ok func() bool) {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); !ok(); time.Sleep(time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatal("timed out waiting for ", what)
+			}
+		}
+	}
+	spooled := func() time.Time {
+		t.Helper()
+		all, err := dir.All()
+		if err != nil || len(all) != 1 || all[0].ID != "ATTEMPT" {
+			t.Fatal("the spool holds ", all, err)
+		}
+		return all[0].Expires
+	}
+
+	// The Controller answers and grants every renewal. The broker does not
+	// take the result.
+	first := runtime(&publisher{down: true})
+	renewals := 0
+	first.ask = func(_ context.Context, op, _ string, _ map[string]string, _, _ any) error {
+		if op != "renew" {
+			t.Error("asked for ", op)
+		}
+		renewals++
+		return nil
+	}
+	const limit = 10 * time.Minute
+	h := &hold{id: "a", attempt: "ATTEMPT", epoch: 1, d: dispatch{ID: "D", DispatchID: "D", TaskID: "T", Tenant: "acme", Namespace: "lab", Pool: "echo"},
+		claimed: start, renewed: start, expires: start.Add(time.Minute), deadline: start.Add(limit), beat: start, sent: make(chan struct{})}
+	// The worker sent a heartbeat once. It is done, and its silence since
+	// does not end the renewal of its result.
+	first.holds["a"] = h
+	if delivered, err := first.Complete(ctx, "a", map[string]any{"n": 1}); err != nil || delivered {
+		t.Fatal(delivered, err)
+	}
+	if !spooled().Equal(start.Add(time.Minute)) {
+		t.Fatal("stored with another lease than the task had: ", spooled())
+	}
+	held := func(f func(*hold) bool) func() bool {
+		return func() bool { first.mu.Lock(); defer first.mu.Unlock(); return f(h) }
+	}
+	// Five minutes, a renewal every 20 seconds.
+	for after := 20 * time.Second; after <= 5*time.Minute; after += 20 * time.Second {
+		set(start.Add(after))
+		first.step(ctx)
+		wait("a renewal", held(func(h *hold) bool { return h.renewed.Equal(at()) && !h.renewing && !h.sending }))
+	}
+	restart := at()
+	if renewals != 15 || !spooled().Equal(restart.Add(time.Minute)) {
+		t.Fatalf("%d renewals, and the spool says the lease ends at %s, want %s", renewals, spooled(), restart.Add(time.Minute))
+	}
+
+	// The process ends here and another starts on the same spool, four
+	// minutes after the lease that the result was stored with. The lease was
+	// renewed, so the result is sent and not dropped.
+	broker := &publisher{took: make(chan string, 1)}
+	second := runtime(broker)
+	kept, err := dir.All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second.adopt(kept)
+	second.step(ctx)
+	select {
+	case data := <-broker.took:
+		if !strings.Contains(data, `"attemptId":"ATTEMPT"`) || !strings.Contains(data, `"payload":{"n":1}`) {
+			t.Fatal("sent ", data)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a result whose lease was renewed did not survive the restart")
+	}
+	wait("an empty spool", func() bool { all, _ := dir.All(); return len(all) == 0 })
+
+	// Without that restart the first process renews until the task's
+	// deadline, and then lets the lease end.
+	check := Stored{ID: "ATTEMPT", Subject: "evt.v1.acme.echo.result", Data: []byte("{}"), Expires: restart.Add(time.Minute)}
+	if err = dir.Put(check); err != nil {
+		t.Fatal(err)
+	}
+	for after := 5*time.Minute + 20*time.Second; after < limit; after += 20 * time.Second {
+		set(start.Add(after))
+		first.step(ctx)
+		wait("a renewal", held(func(h *hold) bool { return h.renewed.Equal(at()) && !h.renewing && !h.sending }))
+	}
+	last := at()
+	if renewals != 29 || !spooled().Equal(last.Add(time.Minute)) {
+		t.Fatalf("%d renewals until %s, and the spool says %s", renewals, last.Sub(start), spooled())
+	}
+	for _, after := range []time.Duration{limit, limit + 20*time.Second, limit + 39*time.Second} {
+		set(start.Add(after))
+		first.step(ctx)
+		wait("the send", held(func(h *hold) bool { return !h.sending }))
+		if renewals != 29 || !held(func(h *hold) bool { return h.state == stored && !h.renewing })() {
+			t.Fatal("a stored result was renewed past the task's deadline, at ", after)
+		}
+	}
+	// The lease that the last renewal gave is over. The Controller
+	// dispatches the task again, and the result is no longer kept.
+	set(last.Add(time.Minute))
+	first.step(ctx)
+	if cancelled, reason := first.Heartbeat("a"); !cancelled || reason != "lease_lost" {
+		t.Fatal(cancelled, reason)
+	}
+	if all, _ := dir.All(); len(all) != 0 {
+		t.Fatal("the result of a lease that ended is still in the spool: ", all)
 	}
 }
 

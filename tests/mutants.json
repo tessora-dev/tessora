@@ -990,8 +990,8 @@
   "edits": [
    {
     "file": "internal/runtime/runtime.go",
-    "old": "\tsent := r.o.Now()\n\tfor ctx.Err() == nil {\n\t\terr := r.client().Call(ctx, \"renew\"",
-    "new": "\tfor ctx.Err() == nil {\n\t\tsent := r.o.Now()\n\t\terr := r.client().Call(ctx, \"renew\""
+    "old": "\tsent := r.o.Now()\n\task := r.ask\n\tif ask == nil {\n\t\task = r.client().Call\n\t}\n\tfor ctx.Err() == nil {\n\t\terr := ask(ctx, \"renew\"",
+    "new": "\task := r.ask\n\tif ask == nil {\n\t\task = r.client().Call\n\t}\n\tfor ctx.Err() == nil {\n\t\tsent := r.o.Now()\n\t\terr := ask(ctx, \"renew\""
    }
   ]
  },
@@ -1945,6 +1945,34 @@
     "file": "internal/runtime/runtime.go",
     "old": "if !h.counted && now.Sub(h.done) > 5*time.Minute {",
     "new": "if now.Sub(h.done) > 5*time.Minute {"
+   }
+  ]
+ },
+ {
+  "id": "stored-result-deadline",
+  "breaks": "A stored result is not renewed past the task's deadline",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestStoredResult",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "now.Sub(h.renewed) >= r.renew && r.renewable(h, now) {",
+    "new": "now.Sub(h.renewed) >= r.renew && (h.state == stored || r.renewable(h, now)) {"
+   }
+  ]
+ },
+ {
+  "id": "stored-result-lease",
+  "breaks": "A renewal of a stored result is written to the spool",
+  "lane": "go",
+  "packages": "./internal/runtime",
+  "tests": "TestStoredResult",
+  "edits": [
+   {
+    "file": "internal/runtime/runtime.go",
+    "old": "\t\t\tif h.state == stored {\n\t\t\t\tr.respool(h)\n\t\t\t}\n",
+    "new": ""
    }
   ]
  }
